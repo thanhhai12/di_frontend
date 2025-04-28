@@ -46,8 +46,8 @@ function AbTestTicketInfo() {
         </div>
       </div>
       <div>
-        <Button label='Edit Filters' className="p-button-rounded p-button-text" onClick={""} />
-        <Button label='Delete' className="p-button-rounded p-button-text" onClick={""} />
+        <Button label='Edit Filters' className="p-button-rounded p-button-text" />
+        <Button label='Delete' className="p-button-rounded p-button-text" severity="warning"/>
         <Button label='Back' className="p-button-rounded p-button-text" onClick={() => navigate(-1)} />
       </div>
     </div>

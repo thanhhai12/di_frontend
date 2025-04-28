@@ -1,11 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Header from '../../layout/Header';
 import Sidebar from '../../layout/Sidebar';
 import AbTestTicket from '../../components/AbTestTicket';
-
+import { useSelector, useDispatch } from "react-redux";
+import { useNavigate } from 'react-router-dom';
 
 function CustomReport() {
+    const navigate = useNavigate();
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const selectedGame = useSelector((state) => state.selectedGame);
+
+    useEffect(() => {
+        if (!selectedGame) {
+            navigate('/project-list');
+        }
+    }, [selectedGame, navigate]);
 
     return (
         <div className="flex h-screen overflow-hidden">
