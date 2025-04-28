@@ -1,0 +1,81 @@
+import React, { useState, useEffect } from 'react';
+import { DataTable } from 'primereact/datatable';
+import { Column } from 'primereact/column';
+import { Button } from 'primereact/button';
+import { useSelector, useDispatch } from "react-redux";
+import AbTestNewTicket from './AbTestNewTicket';
+import { useNavigate } from 'react-router-dom';
+
+
+function AbTestTicket() {
+  const navigate = useNavigate();
+  const selectedGame = useSelector((state) => state.selectedGame);
+  const [ticketList, setTicketList] = useState([]);
+  const [ticketPreview, setTicketPreview] = useState(null);
+  const [ticketPerPage, setTicketPerPage] = useState(10);
+  const [page, setPage] = useState(1);
+
+  const [createNew, setCreateNew] = useState(false);
+  const gameId = () => {
+    if (selectedGame) {
+      return selectedGame.id;
+    } else {
+      return null;
+    }
+  }
+  const toggleCreateNew = () => {
+    setCreateNew(!createNew);
+  }
+
+  const rowSelected = (e) => {
+    console.log(e);
+    navigate(`/ab-test-custom-report/${e.value.id}`);
+  }
+
+  useEffect(() => {
+    const fetchTickets = async () => {
+      try {
+        const base_url = window.env.API_URL;
+        let url_builder = `${base_url}/api/ab-test/custom-report-ticket`
+        url_builder += `?page=${page}`
+        url_builder += `&limit=${ticketPerPage}`
+        if (selectedGame) {
+          url_builder += `&project_id=${gameId()}`
+        }
+
+        const response = await fetch(url_builder);
+        const data = await response.json();
+        setTicketList(data.results);
+      } catch (error) {
+        console.error('Error fetching projects:', error);
+      }
+    };
+
+    fetchTickets();
+  }, []);
+
+
+  return (
+    <div >
+      {createNew ?
+        <AbTestNewTicket onClose={toggleCreateNew} /> : null}
+
+      <div className="relative" >
+        <Button label="Create new report" onClick={toggleCreateNew} />
+      </div>
+      <div className="h-[20px] relative"></div>
+
+
+      <DataTable value={ticketList} selectionMode="single" tableStyle={{ minWidth: '50rem' }}
+        onSelectionChange={rowSelected}
+      >
+        <Column field="id" header="ID"></Column>
+        <Column field="name" header="Name"></Column>
+        <Column field="experiment" header="Experiment"></Column>
+        <Column field="created_at" header="Created At"></Column>
+      </DataTable>
+    </div>
+  );
+}
+
+export default AbTestTicket;
