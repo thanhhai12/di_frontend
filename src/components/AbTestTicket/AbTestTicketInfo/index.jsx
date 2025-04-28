@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Button } from 'primereact/button';
 import { useSelector, useDispatch } from "react-redux";
 import { useNavigate, useParams } from 'react-router-dom';
-
+import AbTestNewTicket from '../AbTestNewTicket';
 
 
 function AbTestTicketInfo() {
@@ -11,6 +11,7 @@ function AbTestTicketInfo() {
 
   const [ticketInfo, setTicketInfo] = useState({});
   const [fetchingTicketInfo, setFetchingTicketInfo] = useState(false);
+  const [editingTicket, setEditingTicket] = useState(false);
 
   useEffect(() => {
     const fetchTicketInfo = async () => {
@@ -46,10 +47,14 @@ function AbTestTicketInfo() {
         </div>
       </div>
       <div>
-        <Button label='Edit Filters' className="p-button-rounded p-button-text" />
-        <Button label='Delete' className="p-button-rounded p-button-text" severity="warning"/>
+        <Button label='Edit Filters' onClick={() => setEditingTicket(true)} className="p-button-rounded p-button-text" />
+        <Button label='Delete' className="p-button-rounded p-button-text" severity="warning" />
         <Button label='Back' className="p-button-rounded p-button-text" onClick={() => navigate(-1)} />
       </div>
+
+      {editingTicket ?
+        <AbTestNewTicket ticketInfo={ticketInfo} onClose={() => setEditingTicket(false)}
+        /> : null}
     </div>
   );
 }

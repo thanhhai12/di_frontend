@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from 'primereact/button';
 import { useSelector, useDispatch } from "react-redux";
-import Select from 'react-select'
+import Select, { components } from 'react-select';
 import { InputText } from 'primereact/inputtext';
 import { Calendar } from 'primereact/calendar';
 import { Slider } from 'primereact/slider';
 import { InputNumber } from 'primereact/inputnumber';
 import { useNavigate } from 'react-router-dom';
+import ErrorMessage from '../../ErrorMessage';
 
 
 
@@ -21,6 +22,9 @@ function AbTestNewTicket({ onClose }) {
     }
   }
   const [fetchingFilters, setFetchingFilters] = useState(false);
+  const [creatingTicket, setCreatingTicket] = useState(false);
+  const [error, setError] = useState(null);
+
   const [reportName, setReportName] = useState("");
   const [startDate, setStartDate] = useState(new Date());
   const [endDate, setEndDate] = useState(new Date());
@@ -60,6 +64,20 @@ function AbTestNewTicket({ onClose }) {
   const cvrEventOptions = filters.event ? filters.event.map(
     (item) => { return { value: item, label: item } }
   ) : [];
+  const Option = (props) => {
+    return (
+      <div>
+        <components.Option {...props}>
+          <input
+            type="checkbox"
+            checked={props.isSelected}
+            onChange={() => null}
+          />{" "}
+          <label>{props.label}</label>
+        </components.Option>
+      </div>
+    );
+  };
 
 
   const createTicket = async () => {
@@ -90,6 +108,11 @@ function AbTestNewTicket({ onClose }) {
         },
         body: JSON.stringify(data),
       });
+      if (!response.ok) {
+        const errorData = await response.json();
+        setError(JSON.stringify(errorData));
+        return;
+      }
       const result = await response.json();
       console.log('result:', result);
 
@@ -128,177 +151,273 @@ function AbTestNewTicket({ onClose }) {
 
   return (
     <div className='fixed top-0 left-0 right-0 bottom-0 bg-gray-900/50 z-[99] flex items-center justify-center'>
-      <div className='flex flex-col gap-y-5 max-h-[90vh] overflow-y-auto rounded-xl'>
-        <div className="bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700 p-6">
-          <div className='flex justify-between items-center'>
-            <h1 className="text-2xl md:text-3xl text-gray-800 dark:text-gray-100 font-bold mb-4">
-              Create New Report
-            </h1>
-            <Button label='Cancel' className="p-button-rounded p-button-text" onClick={onClose} />
-          </div>
-          <br />
+      <div className='flex flex-col gap-y-5 max-h-[95vh] overflow-y-auto rounded-xl'>
+        <div className="flex bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700">
 
-          <h5>Report name <span className='text-red-500'>*</span></h5>
-          <InputText value={reportName} onChange={(e) => setReportName(e.target.value)} />
-          <br />
-          <br />
+          <div className='w-[500px] bg-gray-50 p-8'>
 
-          <div className='flex gap-x-5'>
-            <div>
-              <h5>Start date </h5>
-              <Calendar className='z-[999]' dateFormat="dd/mm/yy" value={startDate} onChange={(e) => setStartDate(e.value)} />
+            <h3 className='text-xl font-bold'>General Filters</h3>
+            <div className='flex gap-x-3'>
+              <div>
+                <h5>Start date </h5>
+                <Calendar className='z-[999]' dateFormat="dd/mm/yy" value={startDate} onChange={(e) => setStartDate(e.value)} />
+              </div>
+              <div>
+                <h5>End date </h5>
+                <Calendar className='z-[999]' dateFormat="dd/mm/yy" value={endDate} onChange={(e) => setEndDate(e.value)} />
+              </div>
             </div>
+
+
+            <div className='flex gap-x-3 mt-1'>
+              <div className='flex items-center gap-x-3'>
+                <h5>Date diff</h5>
+                <InputNumber inputStyle={{ width: '4rem', padding: '6px' }} buttonLayout="vertical" value={diffDateStart} onValueChange={(e) => setDiffDateStart(e.value)} />
+              </div>
+              <div className='flex items-center gap-x-3'>
+                <h5>-</h5>
+                <InputNumber inputStyle={{ width: '4rem', padding: '6px' }} value={diffDateEnd} onValueChange={(e) => setDiffDateEnd(e.value)} />
+              </div>
+            </div>
+
+
             <div>
-              <h5>End date </h5>
-              <Calendar className='z-[999]' dateFormat="dd/mm/yy" value={endDate} onChange={(e) => setEndDate(e.value)} />
+              <h5>Country</h5>
+              <Select
+                isMulti
+                isLoading={fetchingFilters}
+                closeMenuOnSelect={false}
+                hideSelectedOptions={false}
+                components={{ Option }}
+                className="basic-multi-select min-w-[200px]"
+                classNamePrefix="select"
+                options={countryOptions}
+                value={countries}
+                onChange={(e) => setCountries(e)}
+              />
+            </div>
+
+            <div>
+              <h5>AB Test</h5>
+              <Select
+                isMulti
+                isLoading={fetchingFilters}
+                closeMenuOnSelect={false}
+                hideSelectedOptions={false}
+                components={{ Option }}
+                className="basic-multi-select min-w-[200px]"
+                classNamePrefix="select"
+                options={experimentOptions}
+                value={experiments}
+                onChange={(e) => setExperiments(e)}
+              />
+            </div>
+
+            <div>
+              <h5>Variant</h5>
+              <Select
+                isMulti
+                isLoading={fetchingFilters}
+                closeMenuOnSelect={false}
+                hideSelectedOptions={false}
+                components={{ Option }}
+                className="basic-multi-select min-w-[200px]"
+                classNamePrefix="select"
+                options={experimentOptions}
+                value={experiments}
+                onChange={(e) => setExperiments(e)}
+              />
+            </div>
+
+
+            <br />
+            <h3 className='text-xl font-bold'>UA Filters</h3>
+
+            <div>
+              <h5>Channel</h5>
+              <Select
+                isMulti
+                isLoading={fetchingFilters}
+                closeMenuOnSelect={false}
+                hideSelectedOptions={false}
+                components={{ Option }}
+                className="basic-multi-select min-w-[200px]"
+                classNamePrefix="select"
+                options={experimentOptions}
+                value={experiments}
+                onChange={(e) => setExperiments(e)}
+              />
+            </div>
+
+
+            <div>
+              <h5>Campaign</h5>
+              <Select
+                isMulti
+                isLoading={fetchingFilters}
+                closeMenuOnSelect={false}
+                hideSelectedOptions={false}
+                components={{ Option }}
+                className="basic-multi-select min-w-[200px]"
+                classNamePrefix="select"
+                options={experimentOptions}
+                value={experiments}
+                onChange={(e) => setExperiments(e)}
+              />
+            </div>
+
+
+            <div>
+              <h5>Adgroup</h5>
+              <Select
+                isMulti
+                isLoading={fetchingFilters}
+                closeMenuOnSelect={false}
+                hideSelectedOptions={false}
+                components={{ Option }}
+                className="basic-multi-select min-w-[200px]"
+                classNamePrefix="select"
+                options={experimentOptions}
+                value={experiments}
+                onChange={(e) => setExperiments(e)}
+              />
+            </div>
+
+
+            <div>
+              <h5>Creative</h5>
+              <Select
+                isMulti
+                isLoading={fetchingFilters}
+                closeMenuOnSelect={false}
+                hideSelectedOptions={false}
+                components={{ Option }}
+                className="basic-multi-select min-w-[200px]"
+                classNamePrefix="select"
+                options={experimentOptions}
+                value={experiments}
+                onChange={(e) => setExperiments(e)}
+              />
+            </div>
+
+
+            <br />
+            <h3 className='text-xl font-bold'>Calculation properties</h3>
+
+            <div className='flex'>
+              <div className='mr-3'>
+                <h5>Metric class</h5>
+                <Select
+                  isMulti
+                  isLoading={fetchingFilters}
+                  closeMenuOnSelect={false}
+                  hideSelectedOptions={false}
+                  components={{ Option }}
+                  className="basic-multi-select min-w-[200px]"
+                  classNamePrefix="select"
+                  options={experimentOptions}
+                  value={experiments}
+                  onChange={(e) => setExperiments(e)}
+                />
+              </div>
+              <div>
+                <h5>Baseline</h5>
+                <Select
+                  isMulti
+                  isLoading={fetchingFilters}
+                  closeMenuOnSelect={false}
+                  hideSelectedOptions={false}
+                  components={{ Option }}
+                  className="basic-multi-select min-w-[200px]"
+                  classNamePrefix="select"
+                  options={experimentOptions}
+                  value={experiments}
+                  onChange={(e) => setExperiments(e)}
+                />
+              </div>
+            </div>
+            <div className='flex gap-x-5 mt-2 items-center'>
+              <h5>Significant interval</h5>
+              <InputNumber inputStyle={{ width: '150px', padding: '6px' }} buttonLayout="vertical" value={diffDateStart} onValueChange={(e) => setDiffDateStart(e.value)} />
+            </div>
+
+          </div>
+          <div className='p-8 bg-blue-50 w-[500px]'>
+            <h3 className='text-xl font-bold'>Custom metrics</h3>
+
+            <div>
+              <h5>Cohort metrics</h5>
+              <Select
+                isMulti
+                isLoading={fetchingFilters}
+                closeMenuOnSelect={false}
+                hideSelectedOptions={false}
+                components={{ Option }}
+                className="basic-multi-select min-w-[200px]"
+                classNamePrefix="select"
+                options={experimentOptions}
+                value={experiments}
+                onChange={(e) => setExperiments(e)}
+              />
+            </div>
+
+            <div>
+              <h5>General metrics</h5>
+              <Select
+                isMulti
+                isLoading={fetchingFilters}
+                closeMenuOnSelect={false}
+                hideSelectedOptions={false}
+                components={{ Option }}
+                className="basic-multi-select min-w-[200px]"
+                classNamePrefix="select"
+                options={dateMetricOptions}
+                value={dateMetrics}
+                onChange={(e) => setDateMetrics(e)}
+              />
+            </div>
+
+            <div>
+              <h5>Event name</h5>
+              <Select
+                isMulti
+                isLoading={fetchingFilters}
+                closeMenuOnSelect={false}
+                hideSelectedOptions={false}
+                components={{ Option }}
+                className="basic-multi-select min-w-[200px]"
+                classNamePrefix="select"
+                options={experimentOptions}
+                value={experiments}
+                onChange={(e) => setExperiments(e)}
+              />
+            </div>
+
+            <div className='flex justify-between items-center'>
+              <h1 className="text-2xl md:text-3xl text-gray-800 dark:text-gray-100 font-bold mt-10 mb-5">
+                Create New Report
+              </h1>
+            </div>
+
+            <h5>Report name <span className='text-red-500'>*</span></h5>
+            <InputText style={{ width: '100%' }} value={reportName} onChange={(e) => setReportName(e.target.value)} />
+            <div className='mt-10 flex gap-x-5 justify-end'>
+              <Button label='Cancel' className="p-button-rounded p-button-text" onClick={onClose} />
+              <Button onClick={createTicket} label={creatingTicket ? "Saving" : "Create Ticket"} className="bg-blue-500 text-white hover:bg-blue-600" />
             </div>
           </div>
 
-
-          <div className='flex gap-x-5'>
-            <div>
-              <h5>Date diff start</h5>
-              <InputNumber value={diffDateStart} onValueChange={(e) => setDiffDateStart(e.value)} />
-            </div>
-            <div>
-              <h5>Date diff end</h5>
-              <InputNumber value={diffDateEnd} onValueChange={(e) => setDiffDateEnd(e.value)} />
-            </div>
-          </div>
-
-
-          <br />
-          <div>
-            <h5>Country</h5>
-            <Select
-              isMulti
-              isLoading={fetchingFilters}
-              closeMenuOnSelect={false}
-              className="basic-multi-select min-w-[200px]"
-              classNamePrefix="select"
-              options={countryOptions}
-              value={countries}
-              onChange={(e) => setCountries(e)}
-            />
-          </div>
-          <br />
-
-          <div>
-            <h5>Version</h5>
-            <Select
-              isMulti
-              isLoading={fetchingFilters}
-              closeMenuOnSelect={false}
-              className="basic-multi-select min-w-[200px]"
-              classNamePrefix="select"
-              options={versionOptions}
-              value={versions}
-              onChange={(e) => setVersions(e)}
-            />
-          </div>
-          <br />
-
-
-          <div>
-            <h5>Platform</h5>
-            <Select
-              isMulti
-              isLoading={fetchingFilters}
-              closeMenuOnSelect={false}
-              className="basic-multi-select min-w-[200px]"
-              classNamePrefix="select"
-              options={platformOptions}
-              value={platforms}
-              onChange={(e) => setPlatforms(e)}
-            />
-          </div>
-          <br />
-
-
-          <div>
-            <h5>Experiment</h5>
-            <Select
-              isMulti
-              isLoading={fetchingFilters}
-              closeMenuOnSelect={false}
-              className="basic-multi-select min-w-[200px]"
-              classNamePrefix="select"
-              options={experimentOptions}
-              value={experiments}
-              onChange={(e) => setExperiments(e)}
-            />
-          </div>
-          <br />
-
-
-          <div>
-            <h5>General metrics</h5>
-            <Select
-              isMulti
-              isLoading={fetchingFilters}
-              closeMenuOnSelect={false}
-              className="basic-multi-select min-w-[200px]"
-              classNamePrefix="select"
-              options={dateMetricOptions}
-              value={dateMetrics}
-              onChange={(e) => setDateMetrics(e)}
-            />
-          </div>
-          <br />
-
-{/* 
-          <div>
-            <h5>Cohort metrics</h5>
-            <Select
-              isMulti
-              isLoading={fetchingFilters}
-              closeMenuOnSelect={false}
-              className="basic-multi-select min-w-[200px]"
-              classNamePrefix="select"
-              options={cohortMetricOptions}
-              value={cohortMetrics}
-              onChange={(e) => setCohortMetrics(e)}
-            />
-          </div>
-          <br />
-
-
-          <div>
-            <h5>Avg events</h5>
-            <Select
-              isMulti
-              isLoading={fetchingFilters}
-              closeMenuOnSelect={false}
-              className="basic-multi-select min-w-[200px]"
-              classNamePrefix="select"
-              options={avgEventOptions}
-              value={avgEvents}
-              onChange={(e) => setAvgEvents(e)}
-            />
-          </div>
-          <br />
-
-
-          <div>
-            <h5>Cvr events</h5>
-            <Select
-              isMulti
-              isLoading={fetchingFilters}
-              closeMenuOnSelect={false}
-              className="basic-multi-select min-w-[200px]"
-              classNamePrefix="select"
-              options={cvrEventOptions}
-              value={cvrEvents}
-              onChange={(e) => setCvrEvents(e)}
-            />
-          </div>
-          <br /> */}
 
           <div className="flex flex-col gap-y-5">
-            <Button onClick={createTicket} label="Create Ticket" className="bg-blue-500 text-white hover:bg-blue-600" />
           </div>
 
-          <div className='h-[220px]'></div>
+          {error && (
+            <ErrorMessage
+              message={error}
+              onClose={() => setError(null)}
+              duration={10000}
+            />
+          )}
         </div>
       </div>
     </div>
