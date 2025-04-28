@@ -38,46 +38,51 @@ function AbTestChart() {
     const groupedData = chartDataGroupByMetric()
     for (const metricName in groupedData) {
       const calculatedVariants = calculateData(groupedData[metricName])
+      const maxValue = Math.max(Math.abs(calculatedVariants[1]), Math.abs(calculatedVariants[2]))
       calculatedData[metricName] = {
-        labels: [metricName],
-        datasets: [
-          {
-            label: 'Variant 1',
-            backgroundColor: '#FF999999',
-            borderColor: '#FF0000',
-            data: [calculatedVariants[1]],
-            borderWidth: 1,
+        chartData: {
+          labels: [metricName],
+          datasets: [
+            {
+              label: 'Variant 1',
+              backgroundColor: '#FF999999',
+              borderColor: '#FF0000',
+              data: [calculatedVariants[1]],
+              borderWidth: 1,
+            },
+            {
+              label: 'Variant 2',
+              backgroundColor: '#99FF9999',
+              borderColor: '#00FF00',
+              data: [calculatedVariants[2]],
+              borderWidth: 1,
+            }
+          ]
+        },
+        chartOptions: {
+          responsive: true,
+          plugins: {
+            legend: {
+              position: 'top',
+            },
           },
-          {
-            label: 'Variant 2',
-            backgroundColor: '#99FF9999',
-            borderColor: '#00FF00',
-            data: [calculatedVariants[2]],
-            borderWidth: 1,
-          }
-        ]
-      }
-    }
-    return calculatedData
-  }
-  const chartOptions = {
-    responsive: true,
-    plugins: {
-      legend: {
-        position: 'top',
-      },
-    },
-    indexAxis: 'y',
-    scales: {
-      x: {
-        ticks: {
-          format: {
-            style: 'percent'
+          indexAxis: 'y',
+          scales: {
+            x: {
+              ticks: {
+                format: {
+                  style: 'percent'
+                },
+              },
+              min: -maxValue,
+              max: maxValue,
+            }
           }
         }
       }
     }
-  };
+    return calculatedData
+  }
 
   useEffect(() => {
     const fetchChartData = async () => {
@@ -98,10 +103,10 @@ function AbTestChart() {
 
   }, []);
   return (
-    <div className='flex flex-col gap-y-5'>
+    <div className='flex flex-col gap-y-5 animate-fade'>
       <div className='flex gap-5 justify-between items-center'>
         <div className='text-2xl font-bold'>AB Test Charts</div>
-        <Button label='Refresh' />
+        <Button label='Refresh dashboard' />
       </div>
       <div className='flex gap-5 flex-wrap'>
 
@@ -110,15 +115,11 @@ function AbTestChart() {
             key={metricName}
             className='max-w-[500px] min-w-[400px] bg-white dark:bg-gray-800 shadow-lg rounded-xl border border-gray-200 dark:border-gray-700 p-6'
           >
-            <Transition duration={500} in={true} nodeRef={nodeRef} >
-              {state => (
-                <div ref={nodeRef} className={`fade fade-${state}`}
-                >
-                  <h3 className="text-lg font-semibold mb-4">{metricName}</h3>
-                  <Chart type="bar" data={value} options={chartOptions} />
-                </div>
-              )}
-            </Transition>
+            <div >
+              <h3 className="text-lg font-semibold mb-4">{metricName}</h3>
+              <Chart type="bar" data={value.chartData} options={value.chartOptions} />
+            </div>
+
           </div>
         ))}
       </div>
