@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 
 import Sidebar from '../../layout/Sidebar';
 import Header from '../../layout/Header';
+import Tabs from '../../layout/Tabs';
 import GameList from '../../components/GameSelector/GameList'
 
 function ProjectList() {
@@ -13,7 +14,7 @@ function ProjectList() {
     <div className="flex h-screen overflow-hidden">
 
       {/* Sidebar */}
-      <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+      {/* <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} /> */}
       {/* <GameListHeader /> */}
 
       {/* Content area */}
@@ -21,6 +22,7 @@ function ProjectList() {
 
         {/*  Site header */}
         <Header sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+        <Tabs />
 
         <main className="grow">
           <div className="px-4 sm:px-6 lg:px-8 py-8 w-full max-w-9xl mx-auto">

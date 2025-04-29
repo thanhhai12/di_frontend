@@ -28,7 +28,7 @@ function App() {
   return (
     <>
       <Routes>
-        <Route exact path="/" element={<Dashboard />} />
+        <Route exact path="/" element={<ProjectList />} />
         <Route exact path="/project-list" element={<ProjectList />} />
         <Route exact path="/ab-test-custom-report" element={<CustomReport />} />
         <Route path="/ab-test-custom-report/:id" element={<CustomReportItem />} />

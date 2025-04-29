@@ -1,0 +1,78 @@
+import React, { useState } from 'react';
+import { useLocation, Link } from 'react-router-dom';
+import { Button } from 'primereact/button';
+import { NavLink } from 'react-router-dom';
+
+const Tabs = () => {
+  const location = useLocation();
+  const [hoveredItem, setHoveredItem] = useState(null);
+
+  const navItems = [
+    {
+      to: "/",
+      label: "Performance"
+    },
+    {
+      to: "/",
+      label: "Ads activity"
+    },
+    {
+      to: "/",
+      label: "IAP"
+    },
+    {
+      to: "/",
+      label: "Retention"
+    },
+    {
+      to: "/",
+      label: "Sessions"
+    },
+    {
+      to: "/ab-test-custom-report",
+      label: "A/B tests",
+      subItems: [
+        { to: "/", label: "Overview" },
+        { to: "/ab-test-custom-report", label: "Custom report" },
+      ]
+    },
+  ]
+
+  return (
+    <div className='relative'>
+      <div className="flex gap-x-3 bg-sky-700 ml-5 mr-5 pl-5 rounded-xl">
+        {navItems.map((item) => (
+          <div
+            key={item.label}
+            className="relative"
+            onMouseEnter={() => setHoveredItem(item.label)}
+            onMouseLeave={() => setHoveredItem(null)}
+          >
+            <NavLink to={item.to} className="block">
+              <div className='text-white flex items-center justify-center hover:bg-sky-900 transition-colors duration-200 p-4'>
+                {item.label}
+              </div>
+            </NavLink>
+
+            {/* Dropdown Menu */}
+            {hoveredItem === item.label && item.subItems && (
+              <div className="absolute top-10 left-0 w-48 bg-white dark:bg-gray-800 shadow-lg rounded-lg mt-1 py-2 z-50 animate-fadeIn">
+                {item.subItems.map((subItem) => (
+                  <NavLink
+                    key={subItem.label}
+                    to={subItem.to}
+                    className="block px-4 py-2 text-gray-800 dark:text-white hover:bg-sky-100 dark:hover:bg-sky-900 transition-colors duration-200"
+                  >
+                    {subItem.label}
+                  </NavLink>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export default Tabs;

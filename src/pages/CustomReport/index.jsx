@@ -4,6 +4,7 @@ import Sidebar from '../../layout/Sidebar';
 import AbTestTicket from '../../components/AbTestTicket';
 import { useSelector, useDispatch } from "react-redux";
 import { useNavigate } from 'react-router-dom';
+import Tabs from '../../layout/Tabs';
 
 function CustomReport() {
     const navigate = useNavigate();
@@ -19,11 +20,12 @@ function CustomReport() {
     return (
         <div className="flex h-screen overflow-hidden">
             {/* Sidebar */}
-            <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+            {/* <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} /> */}
             {/* Content area */}
             <div className="relative flex flex-col flex-1 overflow-y-auto overflow-x-hidden">
                 {/* Header */}
                 <Header sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+                <Tabs />
 
                 {/* Main content */}
                 <main className="grow">

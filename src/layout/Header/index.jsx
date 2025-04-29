@@ -6,6 +6,8 @@ import React, { useState } from 'react';
 // import ThemeToggle from '../lib/ThemeToggle';
 import UserMenu from '../../lib/DropdownProfile';
 import GameSelector from '../../components/GameSelector';
+import logo from '../../images/logo.png'
+import { NavLink } from 'react-router-dom';
 
 function Header({
   sidebarOpen,
@@ -24,7 +26,7 @@ function Header({
           <div className="flex">
 
             {/* Hamburger button */}
-            <button
+            {/* <button
               className="text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 lg:hidden"
               aria-controls="sidebar"
               aria-expanded={sidebarOpen}
@@ -36,8 +38,12 @@ function Header({
                 <rect x="4" y="11" width="16" height="2" />
                 <rect x="4" y="17" width="16" height="2" />
               </svg>
-            </button>
-
+            </button> */}
+            <div className='w-[80px] h-[50px]'>
+              <NavLink to='/' >
+                <img src={logo} />
+              </NavLink>
+            </div>
             <GameSelector />
 
           </div>
