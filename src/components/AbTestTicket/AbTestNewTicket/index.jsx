@@ -11,7 +11,7 @@ import ErrorMessage from '../../ErrorMessage';
 
 
 
-function AbTestNewTicket({ onClose }) {
+function AbTestNewTicket({ currentTicket, onClose }) {
   const navigate = useNavigate();
   const selectedGame = useSelector((state) => state.selectedGame);
   const gameId = () => {
@@ -25,7 +25,8 @@ function AbTestNewTicket({ onClose }) {
   const [creatingTicket, setCreatingTicket] = useState(false);
   const [error, setError] = useState(null);
 
-  const [reportName, setReportName] = useState("");
+  const currentReportName = currentTicket ? currentTicket.name : "";
+  const [reportName, setReportName] = useState(currentReportName);
   const [startDate, setStartDate] = useState(new Date());
   const [endDate, setEndDate] = useState(new Date());
   const [diffDateStart, setDiffDateStart] = useState(0);
@@ -34,7 +35,9 @@ function AbTestNewTicket({ onClose }) {
   const [versions, setVersions] = useState([]);
   const [platforms, setPlatforms] = useState([]);
   const [experiments, setExperiments] = useState([]);
-  const [dateMetrics, setDateMetrics] = useState([]);
+  const currentTicketDateMetrics = currentTicket ? currentTicket.date_metrics
+    .split(',').map((item) => { return { value: item, label: item } }) : [];
+  const [dateMetrics, setDateMetrics] = useState(currentTicketDateMetrics);
   const [cohortMetrics, setCohortMetrics] = useState([]);
   const [avgEvents, setAvgEvents] = useState([]);
   const [cvrEvents, setCvrEvents] = useState([]);
@@ -146,6 +149,8 @@ function AbTestNewTicket({ onClose }) {
     };
 
     fetchFilterValues();
+    console.log("currentTicket:", currentTicket);
+
   }, []);
 
 
@@ -395,7 +400,7 @@ function AbTestNewTicket({ onClose }) {
 
             <div className='flex justify-between items-center'>
               <h1 className="text-2xl md:text-3xl text-gray-800 dark:text-gray-100 font-bold mt-10 mb-5">
-                Create New Report
+                {currentTicket ? "Edit Report" : "Create New Report"}
               </h1>
             </div>
 
@@ -403,7 +408,7 @@ function AbTestNewTicket({ onClose }) {
             <InputText style={{ width: '100%' }} value={reportName} onChange={(e) => setReportName(e.target.value)} />
             <div className='mt-10 flex gap-x-5 justify-end'>
               <Button label='Cancel' className="p-button-rounded p-button-text" onClick={onClose} />
-              <Button onClick={createTicket} label={creatingTicket ? "Saving" : "Create Ticket"} className="bg-blue-500 text-white hover:bg-blue-600" />
+              <Button onClick={createTicket} label={creatingTicket ? "Saving" : currentTicket ? "Save Ticket" : "Create Ticket"} className="bg-blue-500 text-white hover:bg-blue-600" />
             </div>
           </div>
 

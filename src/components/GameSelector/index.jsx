@@ -17,7 +17,7 @@ function GameSelector() {
     <div>
 
       <NavLink end to="/project-list" className="block">
-        <Button severity="secondary" label={gameName()} >
+        <Button severity="secondary" label={gameName()} style={{ padding: "10px 20px 10px 20px"}}>
           <img />
         </Button>
       </NavLink>

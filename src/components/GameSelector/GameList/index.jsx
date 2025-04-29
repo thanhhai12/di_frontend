@@ -3,9 +3,11 @@ import { useSelector, useDispatch } from "react-redux";
 import { increment, decrement } from '../../../action/counter';
 import { selectGame, deselectGame } from '../../../action/GameSelect';
 import { Button } from 'primereact/button';
+import { useNavigate } from 'react-router-dom';
 
 
 function GameList() {
+  const navigate = useNavigate();
   const [projectList, setProjectList] = useState([]);
   const counter = useSelector((state) => state.counter);
   const selectedGame = useSelector((state) => state.selectedGame);
@@ -18,6 +20,7 @@ function GameList() {
   }
   const selectAGame = (game) => {
     dispatch(selectGame(game));
+    navigate('/ab-test-custom-report');
   }
 
   useEffect(() => {

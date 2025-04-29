@@ -2,10 +2,16 @@ import { Chart } from 'primereact/chart';
 import { useEffect, useState, useRef } from 'react';
 import { Transition } from 'react-transition-group';
 import { Button } from 'primereact/button';
+import { useParams } from 'react-router-dom';
+import ErrorMessage from '../../ErrorMessage';
 
 function AbTestChart() {
+  const { id } = useParams();
+
   const nodeRef = useRef(null);
   const [chartData, setChartData] = useState([]);
+  const [error, setError] = useState(null);
+
   const chartDataGroupByMetric = () => {
     // group by object.metric_name
     const groupedData = chartData.reduce((acc, obj) => {
@@ -27,10 +33,12 @@ function AbTestChart() {
       const variant = obj.variant;
       variants[variant] = obj.f0_
     })
-    const calculatedVariants = {
-      1: (variants[1] - variants[0]) / variants[0],
-      2: (variants[2] - variants[0]) / variants[0],
-    }
+    const calculatedVariants = Object.entries(variants).reduce((acc, [key, value]) => {
+      if (key != 0) {
+        acc[key] = (value - variants[0]) / variants[0];
+      }
+      return acc;
+    }, {});
     return calculatedVariants
   }
   const calculatedChartData = () => {
@@ -38,26 +46,19 @@ function AbTestChart() {
     const groupedData = chartDataGroupByMetric()
     for (const metricName in groupedData) {
       const calculatedVariants = calculateData(groupedData[metricName])
-      const maxValue = Math.max(Math.abs(calculatedVariants[1]), Math.abs(calculatedVariants[2]))
+      const maxValue = Math.max(...Object.values(calculatedVariants).map(Math.abs));
       calculatedData[metricName] = {
         chartData: {
           labels: [metricName],
-          datasets: [
-            {
-              label: 'Variant 1',
-              backgroundColor: '#FF999999',
-              borderColor: '#FF0000',
-              data: [calculatedVariants[1]],
-              borderWidth: 1,
-            },
-            {
-              label: 'Variant 2',
-              backgroundColor: '#99FF9999',
-              borderColor: '#00FF00',
-              data: [calculatedVariants[2]],
+          datasets: Object.entries(calculatedVariants).map(([key, value]) => {
+            return {
+              label: `Variant ${key}`,
+              backgroundColor: value < 0 ? '#FF999999' : '#99FF9999',
+              borderColor: value < 0 ? '#FF0000' : '#00FF00',
+              data: [value],
               borderWidth: 1,
             }
-          ]
+          }),
         },
         chartOptions: {
           responsive: true,
@@ -74,8 +75,8 @@ function AbTestChart() {
                   style: 'percent'
                 },
               },
-              min: -maxValue,
-              max: maxValue,
+              min: -maxValue || -0.01,
+              max: maxValue || 0.01,
             }
           }
         }
@@ -89,11 +90,17 @@ function AbTestChart() {
       try {
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/custom-report/metrics-variant-comparision`
+        url_builder += `?id=${id}`
 
         const response = await fetch(url_builder);
         const data = await response.json();
-        setChartData(data);
-        console.log("chartData", data);
+        if (!response.ok) {
+          setError(JSON.stringify(data));
+          return;
+        } else {
+          setChartData(data);
+          console.log("chartData", data);
+        }
       } catch (error) {
         console.error('Error fetching projects:', error);
       }
@@ -123,7 +130,13 @@ function AbTestChart() {
           </div>
         ))}
       </div>
-
+      {error && (
+        <ErrorMessage
+          message={error}
+          onClose={() => setError(null)}
+          duration={10000}
+        />
+      )}
     </div>
   );
 }
