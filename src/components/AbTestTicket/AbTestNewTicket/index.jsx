@@ -184,7 +184,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
 
       // redirect to the ticket page
       if (result && result.id) {
-        navigate(`/ab-test-custom-report/${result.id}`);
+        onClose({ status: "EDITED" })
       }
 
     } catch (error) {
@@ -210,7 +210,6 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     };
 
     fetchFilterValues();
-    console.log("currentTicket:", currentTicket);
 
   }, []);
 
@@ -449,7 +448,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
             <h5>Report name <span className='text-red-500'>*</span></h5>
             <InputText style={{ width: '100%' }} value={reportName} onChange={(e) => setReportName(e.target.value)} />
             <div className='mt-10 flex gap-x-5 justify-end'>
-              <Button label='Cancel' className="p-button-rounded p-button-text" onClick={onClose} />
+              <Button label='Cancel' className="p-button-rounded p-button-text" onClick={() => onClose({ status: "CANCEL" })} />
               <Button onClick={currentTicket ? editTicket : createTicket} label={creatingTicket ? "Saving" : currentTicket ? "Save Ticket" : "Create Ticket"} className="bg-blue-500 text-white hover:bg-blue-600" />
             </div>
           </div>

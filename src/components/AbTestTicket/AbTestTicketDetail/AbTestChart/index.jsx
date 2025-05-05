@@ -2,14 +2,11 @@ import { Chart } from 'primereact/chart';
 import { useEffect, useState, useRef } from 'react';
 import { Transition } from 'react-transition-group';
 import { Button } from 'primereact/button';
-import { useParams } from 'react-router-dom';
-import ErrorMessage from '../../ErrorMessage';
+import ErrorMessage from '../../../ErrorMessage';
 
-function AbTestChart() {
-  const { id } = useParams();
-
-  const nodeRef = useRef(null);
+function AbTestChart({ id, baseline, refreshCount }) {
   const [chartData, setChartData] = useState([]);
+  const [fetchingChartData, setFetchingChartData] = useState(false);
   const [error, setError] = useState(null);
 
   const chartDataGroupByMetric = () => {
@@ -34,8 +31,8 @@ function AbTestChart() {
       variants[variant] = obj.f0_
     })
     const calculatedVariants = Object.entries(variants).reduce((acc, [key, value]) => {
-      if (key != 0) {
-        acc[key] = (value - variants[0]) / variants[0];
+      if (key != baseline) {
+        acc[key] = (value - variants[baseline]) / variants[baseline];
       }
       return acc;
     }, {});
@@ -84,39 +81,39 @@ function AbTestChart() {
     }
     return calculatedData
   }
+  const fetchChartData = async () => {
+    console.log("refreshCount", refreshCount);
+    setChartData([])
+    try {
+      setFetchingChartData(true)
+
+      const base_url = window.env.API_URL;
+      let url_builder = `${base_url}/api/ab-test/custom-report/metrics-variant-comparision`
+      url_builder += `?id=${id}`
+
+      const response = await fetch(url_builder);
+      const data = await response.json();
+      if (!response.ok) {
+        setError(JSON.stringify(data));
+        return;
+      } else {
+        setChartData(data);
+      }
+
+      setFetchingChartData(false)
+    } catch (error) {
+      console.error('Error fetching projects:', error);
+    }
+  };
 
   useEffect(() => {
-    const fetchChartData = async () => {
-      try {
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/ab-test/custom-report/metrics-variant-comparision`
-        url_builder += `?id=${id}`
-
-        const response = await fetch(url_builder);
-        const data = await response.json();
-        if (!response.ok) {
-          setError(JSON.stringify(data));
-          return;
-        } else {
-          setChartData(data);
-          console.log("chartData", data);
-        }
-      } catch (error) {
-        console.error('Error fetching projects:', error);
-      }
-    };
-
     fetchChartData();
+  }, [refreshCount]);
 
-  }, []);
   return (
     <div className='flex flex-col gap-y-5 animate-fade'>
-      <div className='flex gap-5 justify-between items-center'>
-        <div className='text-2xl font-bold'>Metrics Variant Comparision</div>
-        <Button label='Refresh dashboard' />
-      </div>
       <div className='flex gap-5 flex-wrap'>
-
+        {fetchingChartData ? "Loading Chart Data..." : chartData.length == 0 ? "No Chart Data." : ""}
         {Object.entries(calculatedChartData()).map(([metricName, value]) => (
           <div
             key={metricName}

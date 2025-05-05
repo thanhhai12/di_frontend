@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import Header from '../../../layout/Header';
 import Sidebar from '../../../layout/Sidebar';
 import { Button } from 'primereact/button';
-import AbTestTicketInfo from '../../../components/AbTestTicket/AbTestTicketInfo';
-import AbTestChart from '../../../components/AbTestTicket/AbTestChart';
+import AbTestTicketDetail from '../../../components/AbTestTicket/AbTestTicketDetail';
 import Tabs from '../../../layout/Tabs';
 
 
@@ -34,16 +33,8 @@ function CustomReportItem() {
                         </div>
 
                         {/* Content */}
-                        <div className="bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700 p-6">
-                            <div className="" >
-                                <AbTestTicketInfo />
-                            </div>
-                        </div>
-
                         <div>
-                            <div className="mt-5">
-                                <AbTestChart />
-                            </div>
+                            <AbTestTicketDetail />
                         </div>
                     </div>
                 </main>
