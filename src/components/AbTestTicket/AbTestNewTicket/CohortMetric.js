@@ -1,0 +1,152 @@
+
+const dateDiffArray = "D1,D2,D3,D4,D5,D6,D7,D8,D9,D10,D11,D12,D13,D14,D15,D16,D17,D18,D19,D20,D21,D22,D23,D24,D25,D26,D27,D28,D29,D30,D45,D60,D90,D120,D150,D180,D210,D240,D270,D300,D330,D360"
+export const treeData = [
+  {
+    key: 'retention',
+    label: 'retention',
+    children: dateDiffArray.split(',').map((value) => {
+      return {
+        key: "retention." + value,
+        label: value,
+      }
+    })
+  },
+  {
+    key: 'ltv',
+    label: 'ltv',
+    children: [
+      {
+        key: 'ltv.total',
+        label: 'total',
+        children: dateDiffArray.split(',').map((value) => {
+          return {
+            key: "ltv.total." + value,
+            label: value,
+          }
+        })
+      },
+      {
+        key: 'ltv.in_app_ads',
+        label: 'in_app_ads',
+        children: [
+          {
+            key: 'ltv.in_app_ads.total',
+            label: 'total',
+            children: dateDiffArray.split(',').map((value) => {
+              return {
+                key: "ltv.in_app_ads.total." + value,
+                label: value,
+              }
+            })
+          },
+          {
+            key: '',
+            label: 'reward',
+            children: dateDiffArray.split(',').map((value) => {
+              return {
+                key: "ltv.in_app_ads.reward." + value,
+                label: value,
+              }
+            })
+          },
+          {
+            key: 'ltv.in_app_ads.inter',
+            label: 'inter',
+            children: dateDiffArray.split(',').map((value) => {
+              return {
+                key: "ltv.in_app_ads.inter." + value,
+                label: value,
+              }
+            })
+          },
+          {
+            key: 'ltv.in_app_ads.banner',
+            label: 'banner',
+            children: dateDiffArray.split(',').map((value) => {
+              return {
+                key: "ltv.in_app_ads.banner." + value,
+                label: value,
+              }
+            })
+          },
+          {
+            key: 'ltv.in_app_ads.appopen',
+            label: 'appopen',
+            children: dateDiffArray.split(',').map((value) => {
+              return {
+                key: "ltv.in_app_ads.appopen." + value,
+                label: value,
+              }
+            })
+          },
+        ]
+      },
+      {
+        key: 'ltv.in_app_purchase',
+        label: 'in_app_purchase',
+        children: dateDiffArray.split(',').map((value) => {
+          return {
+            key: "ltv.in_app_purchase." + value,
+            label: value,
+          }
+        })
+      },
+    ]
+  },
+  {
+    key: 'impression',
+    label: 'impression',
+    children: [
+      {
+        key: 'impression.total',
+        label: 'total',
+        children: dateDiffArray.split(',').map((value) => {
+          return {
+            key: "impression.total." + value,
+            label: value,
+          }
+        })
+      },
+      {
+        key: 'impression.reward',
+        label: 'reward',
+        children: dateDiffArray.split(',').map((value) => {
+          return {
+            key: "impression.reward." + value,
+            label: value,
+          }
+        })
+      },
+      {
+        key: 'impression.inter',
+        label: 'inter',
+        children: dateDiffArray.split(',').map((value) => {
+          return {
+            key: "impression.inter." + value,
+            label: value,
+          }
+        })
+      },
+      {
+        key: 'impression.banner',
+        label: 'banner',
+        children: dateDiffArray.split(',').map((value) => {
+          return {
+            key: "impression.banner." + value,
+            label: value,
+          }
+        })
+      },
+      {
+        key: 'impression.appopen',
+        label: 'appopen',
+        children: dateDiffArray.split(',').map((value) => {
+          return {
+            key: "impression.appopen." + value,
+            label: value,
+          }
+        })
+      },
+    ]
+  }
+];

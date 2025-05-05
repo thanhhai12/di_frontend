@@ -18,7 +18,7 @@ function AbTestTicketInfo() {
 
   const handleDelete = async () => {
     const base_url = window.env.API_URL;
-    let url_builder = `${base_url}/api/ab-test/custom-report-ticket/delete`
+    let url_builder = `${base_url}/api/ab-test/custom-report-ticket`
     url_builder += `/${id}`
     const response = await fetch(url_builder, {
       method: 'DELETE',
@@ -70,7 +70,7 @@ function AbTestTicketInfo() {
         </div>
       </div>
       <div>
-        <Button label='Edit Filters' onClick={() => setEditingTicket(true)} className="p-button-rounded p-button-text" />
+        <Button label='Edit Report Filters' onClick={() => setEditingTicket(true)} className="p-button-rounded p-button-text" />
         <Button label='Delete' onClick={() => setShowConfirmDelete(true)} className="p-button-rounded p-button-text" severity="warning" />
         <Button label='Back' className="p-button-rounded p-button-text" onClick={() => navigate(-1)} />
       </div>

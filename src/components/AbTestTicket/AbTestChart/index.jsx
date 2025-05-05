@@ -112,7 +112,7 @@ function AbTestChart() {
   return (
     <div className='flex flex-col gap-y-5 animate-fade'>
       <div className='flex gap-5 justify-between items-center'>
-        <div className='text-2xl font-bold'>AB Test Charts</div>
+        <div className='text-2xl font-bold'>Metrics Variant Comparision</div>
         <Button label='Refresh dashboard' />
       </div>
       <div className='flex gap-5 flex-wrap'>
@@ -120,7 +120,9 @@ function AbTestChart() {
         {Object.entries(calculatedChartData()).map(([metricName, value]) => (
           <div
             key={metricName}
-            className='max-w-[500px] min-w-[400px] bg-white dark:bg-gray-800 shadow-lg rounded-xl border border-gray-200 dark:border-gray-700 p-6'
+            className='max-w-[500px] min-w-[400px] bg-white dark:bg-gray-800 shadow-lg rounded-xl
+            border border-gray-200 dark:border-gray-700 p-6
+            transition-colors duration-200 hover:bg-gray-50 dark:hover:bg-gray-700'
           >
             <div >
               <h3 className="text-lg font-semibold mb-4">{metricName}</h3>

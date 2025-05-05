@@ -45,16 +45,22 @@ function GameList() {
 
       {/* Cards */}
       {projectList.map((project) => (
-        <div key={project.app_id} className={`col-span-full sm:col-span-6 xl:col-span-4 px-5 pt-5 pb-5 dark:bg-gray-800 
-          shadow-lg rounded-lg border border-gray-200 dark:border-gray-700/60 mb-6 cursor-pointer transition-transform duration-300 
+        <div key={project.app_id} className={`bg-cover bg-center bg-no-repeat col-span-full sm:col-span-6 xl:col-span-4 px-5 pt-5 pb-5 dark:bg-gray-800 
+          shadow-lg rounded-xl border border-gray-200 dark:border-gray-700/60 mb-6 cursor-pointer transition-transform duration-300 
           hover:scale-105 ${selectedGame && selectedGame.app_name == project.app_name ? 'bg-blue-300' : 'bg-white'}`}
           onClick={selectAGame.bind(this, project)}
+          style={{
+            backgroundImage: `url(${project.icon_url})`
+          }}
         >
-          <h2 className='font-bold'>{project.app_name}</h2>
-          <div>{project.app_project_id}</div>
-          <div>{project.app_property_id}</div>
-          <div>{project.app_id}</div>
-          <h2>{project.platform}</h2>
+          <div>
+            <h2 className='font-bold bg-white p-3 rounded-xl'>{project.app_name}</h2>
+            <div className='h-[120px]'></div>
+            {/* <div>{project.app_project_id}</div>
+            <div>{project.app_property_id}</div>
+            <div>{project.app_id}</div>
+            <h2>{project.platform}</h2> */}
+          </div>
         </div>
       ))}
     </div>

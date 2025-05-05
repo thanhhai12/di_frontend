@@ -6,15 +6,20 @@ import { InputText } from 'primereact/inputtext';
 import { Calendar } from 'primereact/calendar';
 import { Slider } from 'primereact/slider';
 import { InputNumber } from 'primereact/inputnumber';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import ErrorMessage from '../../ErrorMessage';
-
+import { Tree } from 'primereact/tree';
+import { treeData } from './CohortMetric'
 
 
 function AbTestNewTicket({ currentTicket, onClose }) {
   const navigate = useNavigate();
+  const { id } = useParams();  // Get ticket ID from URL
   const selectedGame = useSelector((state) => state.selectedGame);
   const gameId = () => {
+    if (currentTicket) {
+      return currentTicket.project
+    }
     if (selectedGame) {
       return selectedGame.id;
     } else {
@@ -24,49 +29,67 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   const [fetchingFilters, setFetchingFilters] = useState(false);
   const [creatingTicket, setCreatingTicket] = useState(false);
   const [error, setError] = useState(null);
+  const [filters, setFilters] = useState({});
+
+  const itemOptionMapper = (item) => { return { value: item, label: item } }
 
   const currentReportName = currentTicket ? currentTicket.name : "";
   const [reportName, setReportName] = useState(currentReportName);
-  const [startDate, setStartDate] = useState(new Date());
-  const [endDate, setEndDate] = useState(new Date());
-  const [diffDateStart, setDiffDateStart] = useState(0);
-  const [diffDateEnd, setDiffDateEnd] = useState(30);
-  const [countries, setCountries] = useState([]);
-  const [versions, setVersions] = useState([]);
+  const currentStartDate = currentTicket ? new Date(currentTicket.start_date) : new Date();
+  const [startDate, setStartDate] = useState(currentStartDate);
+  const currentEndDate = currentTicket ? new Date(currentTicket.end_date) : new Date();
+  const [endDate, setEndDate] = useState(currentEndDate);
+  const currentDiffDateStart = currentTicket ? currentTicket.date_diff_start : 0;
+  const [diffDateStart, setDiffDateStart] = useState(currentDiffDateStart);
+  const currentDiffDateEnd = currentTicket ? currentTicket.date_diff_end : 7;
+  const [diffDateEnd, setDiffDateEnd] = useState(currentDiffDateEnd);
+  const countryOptions = filters.country ? filters.country.map(itemOptionMapper) : [];
+  const currentCountries = currentTicket ? currentTicket.country.split(',').map(itemOptionMapper) : [];
+  const [countries, setCountries] = useState(currentCountries);
+  const experimentOptions = filters.experiment ? filters.experiment.map(itemOptionMapper) : [];
+  const currentExperiments = currentTicket ? currentTicket.experiment.split(',').map(itemOptionMapper) : [];
+  const [experiments, setExperiments] = useState(currentExperiments);
+  const versionOptions = filters.version ? filters.version.map(itemOptionMapper) : [];
+  const currentVersions = currentTicket ? currentTicket.version.split(',').map(itemOptionMapper) : [];
+  const [versions, setVersions] = useState(currentVersions);
   const [platforms, setPlatforms] = useState([]);
-  const [experiments, setExperiments] = useState([]);
-  const currentTicketDateMetrics = currentTicket ? currentTicket.date_metrics
-    .split(',').map((item) => { return { value: item, label: item } }) : [];
-  const [dateMetrics, setDateMetrics] = useState(currentTicketDateMetrics);
-  const [cohortMetrics, setCohortMetrics] = useState([]);
-  const [avgEvents, setAvgEvents] = useState([]);
-  const [cvrEvents, setCvrEvents] = useState([]);
+  const variantOptions = filters.variant ? filters.variant.map(itemOptionMapper) : [];
+  const currentVariants = currentTicket ? currentTicket.variant.split(',').map(itemOptionMapper) : [];
+  const [variants, setVariants] = useState(currentVariants);
+  const channelOptions = filters.channel ? filters.channel.map(itemOptionMapper) : [];
+  const currentChannels = currentTicket ? currentTicket.channel.split(',').map(itemOptionMapper) : [];
+  const [channels, setChannels] = useState(currentChannels);
+  const campaignOptions = filters.campaign ? filters.campaign.map(itemOptionMapper) : [];
+  const currentCampaigns = currentTicket ? currentTicket.campaign.split(',').map(itemOptionMapper) : [];
+  const [campaigns, setCampaigns] = useState(currentCampaigns);
+  const adgroupOptions = filters.adgroup ? filters.adgroup.map(itemOptionMapper) : [];
+  const currentAdgroups = currentTicket ? currentTicket.adgroup.split(',').map(itemOptionMapper) : [];
+  const [adgroups, setAdgroups] = useState(currentAdgroups);
+  const creativeOptions = filters.creative ? filters.creative.map(itemOptionMapper) : [];
+  const currentCreatives = currentTicket ? currentTicket.creative.split(',').map(itemOptionMapper) : [];
+  const [creatives, setCreatives] = useState(currentCreatives);
+  const dateMetricOptions = filters.general_metric ? filters.general_metric.map(itemOptionMapper) : [];
+  const currentDateMetrics = currentTicket ? currentTicket.date_metrics.split(',').map(itemOptionMapper) : [];
+  const [dateMetrics, setDateMetrics] = useState(currentDateMetrics);
+  const eventNameOptions = filters.event_name ? filters.event_name.map(itemOptionMapper) : [];
+  const currentEventNames = currentTicket ? currentTicket.events.split(',').map(itemOptionMapper) : [];
+  const [eventNames, setEventNames] = useState(currentEventNames);
+  const currentCohortMetrics = currentTicket ? currentTicket.cohort_metrics.split(',') : [];
+  const [cohortMetrics, setCohortMetrics] = useState(currentCohortMetrics);
 
-  const [filters, setFilters] = useState({});
-  const countryOptions = filters.country ? filters.country.map(
-    (item) => { return { value: item, label: item } }
-  ) : [];
-  const versionOptions = filters.version ? filters.version.map(
-    (item) => { return { value: item, label: item } }
-  ) : [];
-  const platformOptions = filters.platform ? filters.platform.map(
-    (item) => { return { value: item, label: item } }
-  ) : [];
-  const experimentOptions = filters.experiment ? filters.experiment.map(
-    (item) => { return { value: item, label: item } }
-  ) : [];
-  const dateMetricOptions = filters.general_metric ? filters.general_metric.map(
-    (item) => { return { value: item, label: item } }
-  ) : [];
-  const cohortMetricOptions = filters.cohort_metrics ? filters.cohort_metrics.map(
-    (item) => { return { value: item, label: item } }
-  ) : [];
-  const avgEventOptions = filters.event ? filters.event.map(
-    (item) => { return { value: item, label: item } }
-  ) : [];
-  const cvrEventOptions = filters.event ? filters.event.map(
-    (item) => { return { value: item, label: item } }
-  ) : [];
+  const metricClassOptions = [
+    { value: "mean", label: "Mean" },
+    { value: "median", label: "Median" },
+  ]
+  const currentMetricClass = currentTicket ? itemOptionMapper(currentTicket.metric_class) : {};
+  const [metricClass, setMetricClass] = useState(currentMetricClass);
+  const baselineOptions = variants
+  const currentBaseline = currentTicket ? itemOptionMapper(currentTicket.baseline) : {};
+  const [baseline, setBaseline] = useState(currentBaseline);
+  const currentSignificantInterval = currentTicket ? currentTicket.significant_interval : 0.05;
+  const [significantInterval, setSignificantInterval] = useState(currentSignificantInterval);
+
+
   const Option = (props) => {
     return (
       <div>
@@ -82,30 +105,70 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     );
   };
 
-
-  const createTicket = async () => {
-    const data = {
+  const ticketData = (project_id) => {
+    return {
       project: gameId(),
       name: reportName,
       start_date: startDate.toISOString().split('T')[0],
       end_date: endDate.toISOString().split('T')[0],
-      diff_date_start: diffDateStart,
-      diff_date_end: diffDateEnd,
+      date_diff_start: diffDateStart,
+      date_diff_end: diffDateEnd,
       country: countries.map((item) => item.value).join(','),
-      version: versions.map((item) => item.value).join(','),
-      platform: platforms.map((item) => item.value).join(','),
       experiment: experiments.map((item) => item.value).join(','),
+      version: versions.map((item) => item.value).join(','),
+      variant: variants.map((item) => item.value).join(','),
+      platform: platforms.map((item) => item.value).join(','),
+      channel: channels.map((item) => item.value).join(','),
+      campaign: campaigns.map((item) => item.value).join(','),
+      adgroup: adgroups.map((item) => item.value).join(','),
+      creative: creatives.map((item) => item.value).join(','),
+      metric_class: metricClass.value,
+      baseline: baseline.value,
+      significant_interval: significantInterval,
+      cohort_metrics: cohortMetrics.join(','),
       date_metrics: dateMetrics.map((item) => item.value).join(','),
-      cohort_metrics: cohortMetrics.map((item) => item.value).join(','),
-      avg_events: avgEvents.map((item) => item.value).join(','),
-      cvr_events: cvrEvents.map((item) => item.value).join(','),
+      events: eventNames.map((item) => item.value).join(','),
     }
+  }
+
+  const createTicket = async () => {
+    const data = ticketData()
     console.log('data:', data);
     try {
       const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/ab-test/custom-report-ticket/create`
+      let url_builder = `${base_url}/api/ab-test/custom-report-ticket`
       const response = await fetch(url_builder, {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        setError(JSON.stringify(errorData));
+        return;
+      }
+      const result = await response.json();
+
+      // redirect to the ticket page
+      if (result && result.id) {
+        navigate(`/ab-test-custom-report/${result.id}`);
+      }
+
+    } catch (error) {
+      console.error('Error creating ticket:', error);
+    }
+  }
+  const editTicket = async () => {
+    const data = ticketData()
+    console.log('data:', data);
+    try {
+      const base_url = window.env.API_URL;
+      let url_builder = `${base_url}/api/ab-test/custom-report-ticket`
+      url_builder += `/${id}`
+      const response = await fetch(url_builder, {
+        method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -136,9 +199,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
         setFetchingFilters(true);
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/custom-report-ticket/filter-list`
-        if (selectedGame) {
-          url_builder += `?project_id=${gameId()}`
-        }
+        url_builder += `?project_id=${gameId()}`
         const response = await fetch(url_builder);
         const data = await response.json();
         setFilters(data);
@@ -153,13 +214,21 @@ function AbTestNewTicket({ currentTicket, onClose }) {
 
   }, []);
 
+  const addToCohortMetric = (e) => {
+    console.log(e.node.key);
+    console.log(e.node);
+    if (!e.node.children && !cohortMetrics.includes(e.node.key)) {
+      setCohortMetrics([...cohortMetrics, e.node.key])
+    }
+  }
+
 
   return (
     <div className='fixed top-0 left-0 right-0 bottom-0 bg-gray-900/50 z-[99] flex items-center justify-center'>
-      <div className='flex flex-col gap-y-5 max-h-[95vh] overflow-y-auto rounded-xl'>
+      <div className='flex flex-col gap-y-5 max-h-[99vh] overflow-y-auto rounded-xl'>
         <div className="flex bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700">
 
-          <div className='w-[500px] bg-gray-50 p-8'>
+          <div className='w-[510px] bg-gray-50 p-8'>
 
             <h3 className='text-xl font-bold'>General Filters</h3>
             <div className='flex gap-x-3'>
@@ -184,126 +253,99 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                 <InputNumber inputStyle={{ width: '4rem', padding: '6px' }} value={diffDateEnd} onValueChange={(e) => setDiffDateEnd(e.value)} />
               </div>
             </div>
-
-
-            <div>
-              <h5>Country</h5>
-              <Select
-                isMulti
-                isLoading={fetchingFilters}
-                closeMenuOnSelect={false}
-                hideSelectedOptions={false}
-                components={{ Option }}
-                className="basic-multi-select min-w-[200px]"
-                classNamePrefix="select"
-                options={countryOptions}
-                value={countries}
-                onChange={(e) => setCountries(e)}
-              />
-            </div>
-
-            <div>
-              <h5>AB Test</h5>
-              <Select
-                isMulti
-                isLoading={fetchingFilters}
-                closeMenuOnSelect={false}
-                hideSelectedOptions={false}
-                components={{ Option }}
-                className="basic-multi-select min-w-[200px]"
-                classNamePrefix="select"
-                options={experimentOptions}
-                value={experiments}
-                onChange={(e) => setExperiments(e)}
-              />
-            </div>
-
-            <div>
-              <h5>Variant</h5>
-              <Select
-                isMulti
-                isLoading={fetchingFilters}
-                closeMenuOnSelect={false}
-                hideSelectedOptions={false}
-                components={{ Option }}
-                className="basic-multi-select min-w-[200px]"
-                classNamePrefix="select"
-                options={experimentOptions}
-                value={experiments}
-                onChange={(e) => setExperiments(e)}
-              />
-            </div>
+            {
+              [
+                {
+                  label: "Country",
+                  options: countryOptions,
+                  value: countries,
+                  onChange: setCountries
+                },
+                {
+                  label: "AB Test",
+                  options: experimentOptions,
+                  value: experiments,
+                  onChange: setExperiments
+                },
+                {
+                  label: "Version",
+                  options: versionOptions,
+                  value: versions,
+                  onChange: setVersions
+                },
+                {
+                  label: "Variant",
+                  options: variantOptions,
+                  value: variants,
+                  onChange: (e) => { setVariants(e); setBaseline(null) }
+                },
+              ].map(item => (
+                <div key={item.label}>
+                  <h5>{item.label}</h5>
+                  <Select
+                    isMulti
+                    isLoading={fetchingFilters}
+                    closeMenuOnSelect={false}
+                    hideSelectedOptions={false}
+                    components={{ Option }}
+                    className="basic-multi-select min-w-[200px]"
+                    classNamePrefix="select"
+                    options={item.options}
+                    value={item.value}
+                    onChange={item.onChange}
+                  />
+                </div>
+              ))
+            }
 
 
             <br />
             <h3 className='text-xl font-bold'>UA Filters</h3>
 
-            <div>
-              <h5>Channel</h5>
-              <Select
-                isMulti
-                isLoading={fetchingFilters}
-                closeMenuOnSelect={false}
-                hideSelectedOptions={false}
-                components={{ Option }}
-                className="basic-multi-select min-w-[200px]"
-                classNamePrefix="select"
-                options={experimentOptions}
-                value={experiments}
-                onChange={(e) => setExperiments(e)}
-              />
-            </div>
-
-
-            <div>
-              <h5>Campaign</h5>
-              <Select
-                isMulti
-                isLoading={fetchingFilters}
-                closeMenuOnSelect={false}
-                hideSelectedOptions={false}
-                components={{ Option }}
-                className="basic-multi-select min-w-[200px]"
-                classNamePrefix="select"
-                options={experimentOptions}
-                value={experiments}
-                onChange={(e) => setExperiments(e)}
-              />
-            </div>
-
-
-            <div>
-              <h5>Adgroup</h5>
-              <Select
-                isMulti
-                isLoading={fetchingFilters}
-                closeMenuOnSelect={false}
-                hideSelectedOptions={false}
-                components={{ Option }}
-                className="basic-multi-select min-w-[200px]"
-                classNamePrefix="select"
-                options={experimentOptions}
-                value={experiments}
-                onChange={(e) => setExperiments(e)}
-              />
-            </div>
-
-
-            <div>
-              <h5>Creative</h5>
-              <Select
-                isMulti
-                isLoading={fetchingFilters}
-                closeMenuOnSelect={false}
-                hideSelectedOptions={false}
-                components={{ Option }}
-                className="basic-multi-select min-w-[200px]"
-                classNamePrefix="select"
-                options={experimentOptions}
-                value={experiments}
-                onChange={(e) => setExperiments(e)}
-              />
-            </div>
+            {
+              [
+                {
+                  label: "Channel",
+                  options: channelOptions,
+                  value: channels,
+                  onChange: setChannels
+                },
+                {
+                  label: "Campaign",
+                  options: campaignOptions,
+                  value: campaigns,
+                  onChange: setCampaigns
+                },
+                {
+                  label: "Adgroup",
+                  options: adgroupOptions,
+                  value: adgroups,
+                  onChange: setAdgroups
+                },
+                {
+                  label: "Creative",
+                  options: creativeOptions,
+                  value: creatives,
+                  onChange: setCreatives
+                },
+              ].map(item => (
+                <div key={item.label}>
+                  <h5>{item.label}</h5>
+                  <Select
+                    isMulti
+                    isLoading={fetchingFilters}
+                    closeMenuOnSelect={false}
+                    hideSelectedOptions={false}
+                    components={{ Option }}
+                    className="basic-multi-select min-w-[200px]"
+                    classNamePrefix="select"
+                    options={item.options}
+                    value={item.value}
+                    onChange={item.onChange}
+                  />
+                </div>
+              ))
+            }
 
 
             <br />
@@ -313,94 +355,94 @@ function AbTestNewTicket({ currentTicket, onClose }) {
               <div className='mr-3'>
                 <h5>Metric class</h5>
                 <Select
-                  isMulti
-                  isLoading={fetchingFilters}
-                  closeMenuOnSelect={false}
-                  hideSelectedOptions={false}
-                  components={{ Option }}
                   className="basic-multi-select min-w-[200px]"
                   classNamePrefix="select"
-                  options={experimentOptions}
-                  value={experiments}
-                  onChange={(e) => setExperiments(e)}
+                  options={metricClassOptions}
+                  value={metricClass}
+                  onChange={setMetricClass}
                 />
               </div>
               <div>
                 <h5>Baseline</h5>
                 <Select
-                  isMulti
-                  isLoading={fetchingFilters}
-                  closeMenuOnSelect={false}
-                  hideSelectedOptions={false}
-                  components={{ Option }}
                   className="basic-multi-select min-w-[200px]"
                   classNamePrefix="select"
-                  options={experimentOptions}
-                  value={experiments}
-                  onChange={(e) => setExperiments(e)}
+                  options={baselineOptions}
+                  value={baseline}
+                  onChange={setBaseline}
                 />
               </div>
             </div>
             <div className='flex gap-x-5 mt-2 items-center'>
               <h5>Significant interval</h5>
-              <InputNumber inputStyle={{ width: '150px', padding: '6px' }} buttonLayout="vertical" value={diffDateStart} onValueChange={(e) => setDiffDateStart(e.value)} />
+              <InputNumber inputStyle={{ width: '150px', padding: '6px' }} buttonLayout="vertical"
+                value={significantInterval} onValueChange={setSignificantInterval} />
             </div>
 
           </div>
-          <div className='p-8 bg-blue-50 w-[500px]'>
+          <div className='p-8 bg-blue-50 w-[550px]'>
             <h3 className='text-xl font-bold'>Custom metrics</h3>
 
-            <div>
+            <div >
               <h5>Cohort metrics</h5>
-              <Select
-                isMulti
-                isLoading={fetchingFilters}
-                closeMenuOnSelect={false}
-                hideSelectedOptions={false}
-                components={{ Option }}
-                className="basic-multi-select min-w-[200px]"
-                classNamePrefix="select"
-                options={experimentOptions}
-                value={experiments}
-                onChange={(e) => setExperiments(e)}
-              />
+              <div className='flex gap-x-3'>
+                <div className='w-[230px] h-[200px] overflow-y-scroll'>
+                  <Tree value={treeData} className="" style={{ padding: 0 }}
+                    selectionMode="single"
+                    onSelect={addToCohortMetric} />
+                </div>
+                <div className='w-[230px] h-[200px] overflow-y-scroll'>
+                  <h5 className='font-bold'>Selected</h5>
+                  {cohortMetrics.map((item) => (
+                    <div className='cursor-pointer hover:line-through'
+                      onClick={() => {
+                        setCohortMetrics(cohortMetrics.filter(metric => metric !== item))
+                      }}>
+                      {item}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
             </div>
 
-            <div>
-              <h5>General metrics</h5>
-              <Select
-                isMulti
-                isLoading={fetchingFilters}
-                closeMenuOnSelect={false}
-                hideSelectedOptions={false}
-                components={{ Option }}
-                className="basic-multi-select min-w-[200px]"
-                classNamePrefix="select"
-                options={dateMetricOptions}
-                value={dateMetrics}
-                onChange={(e) => setDateMetrics(e)}
-              />
-            </div>
 
-            <div>
-              <h5>Event name</h5>
-              <Select
-                isMulti
-                isLoading={fetchingFilters}
-                closeMenuOnSelect={false}
-                hideSelectedOptions={false}
-                components={{ Option }}
-                className="basic-multi-select min-w-[200px]"
-                classNamePrefix="select"
-                options={experimentOptions}
-                value={experiments}
-                onChange={(e) => setExperiments(e)}
-              />
-            </div>
+            {
+              [
+                {
+                  label: "General metrics",
+                  options: dateMetricOptions,
+                  value: dateMetrics,
+                  onChange: setDateMetrics
+                },
+                {
+                  label: "Event name",
+                  options: eventNameOptions,
+                  value: eventNames,
+                  onChange: setEventNames
+                },
+              ].map(item => (
+                <div key={item.label}>
+                  <h5>{item.label}</h5>
+                  <Select
+                    isMulti
+                    isLoading={fetchingFilters}
+                    closeMenuOnSelect={false}
+                    hideSelectedOptions={false}
+                    components={{ Option }}
+                    className="basic-multi-select min-w-[200px]"
+                    classNamePrefix="select"
+                    options={item.options}
+                    value={item.value}
+                    onChange={item.onChange}
+                  />
+                </div>
+              ))
+            }
 
             <div className='flex justify-between items-center'>
               <h1 className="text-2xl md:text-3xl text-gray-800 dark:text-gray-100 font-bold mt-10 mb-5">
-                {currentTicket ? "Edit Report" : "Create New Report"}
+                {currentTicket ? "Edit Report Filters" : "Create New Report"}
               </h1>
             </div>
 
@@ -408,7 +450,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
             <InputText style={{ width: '100%' }} value={reportName} onChange={(e) => setReportName(e.target.value)} />
             <div className='mt-10 flex gap-x-5 justify-end'>
               <Button label='Cancel' className="p-button-rounded p-button-text" onClick={onClose} />
-              <Button onClick={createTicket} label={creatingTicket ? "Saving" : currentTicket ? "Save Ticket" : "Create Ticket"} className="bg-blue-500 text-white hover:bg-blue-600" />
+              <Button onClick={currentTicket ? editTicket : createTicket} label={creatingTicket ? "Saving" : currentTicket ? "Save Ticket" : "Create Ticket"} className="bg-blue-500 text-white hover:bg-blue-600" />
             </div>
           </div>
 
