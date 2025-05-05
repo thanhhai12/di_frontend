@@ -81,7 +81,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     { value: "mean", label: "Mean" },
     { value: "median", label: "Median" },
   ]
-  const currentMetricClass = currentTicket && currentTicket.metric_class ? itemOptionMapper(currentTicket.metric_class) : {};
+  const currentMetricClass = currentTicket && currentTicket.metric_class ? itemOptionMapper(currentTicket.metric_class) : metricClassOptions[0];
   const [metricClass, setMetricClass] = useState(currentMetricClass);
   const baselineOptions = variants
   const currentBaseline = currentTicket && currentTicket.baseline ? itemOptionMapper(currentTicket.baseline) : {};
@@ -131,19 +131,33 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     }
     let change = false
     Object.entries(ticket).forEach(([key, value]) => {
-      if (currentTicket[key] != value) {
+      if (currentTicket && currentTicket[key] != value) {
         change = true
       }
     })
-    if (!change) {
-      onClose({ status: "CANCEL" })
-    } else {
-      return ticket
+    if (!change && currentTicket) {
+      return {
+        ticket: ticket,
+        validate: true,
+        message: "CANCEL"
+      }
+    }
+    return {
+      ticket: ticket,
+      validate: true,
+      message: "OK"
     }
   }
 
   const createTicket = async () => {
     const data = ticketData()
+    if (!data.validate) {
+      return
+    }
+    if (data.message == "CANCEL") {
+      onClose({ status: "CANCEL" })
+      return
+    }
     console.log('data:', data);
     try {
       const base_url = window.env.API_URL;
@@ -153,7 +167,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify(data.ticket),
       });
       if (!response.ok) {
         const errorData = await response.json();
@@ -173,6 +187,13 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   }
   const editTicket = async () => {
     const data = ticketData()
+    if (!data.validate) {
+      return
+    }
+    if (data.message == "CANCEL") {
+      onClose({ status: "CANCEL" })
+      return
+    }
     console.log('data:', data);
     try {
       const base_url = window.env.API_URL;
@@ -183,7 +204,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify(data.ticket),
       });
       if (!response.ok) {
         const errorData = await response.json();
@@ -370,6 +391,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   options={metricClassOptions}
                   value={metricClass}
                   onChange={setMetricClass}
+                  menuPlacement='top'
                 />
               </div>
               <div>
@@ -380,6 +402,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   options={baselineOptions}
                   value={baseline}
                   onChange={setBaseline}
+                  menuPlacement='top'
                 />
               </div>
             </div>
