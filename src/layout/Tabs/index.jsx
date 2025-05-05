@@ -5,6 +5,7 @@ import { NavLink } from 'react-router-dom';
 
 const Tabs = () => {
   const location = useLocation();
+  const { pathname } = location;
   const [hoveredItem, setHoveredItem] = useState(null);
 
   const navItems = [
@@ -49,7 +50,10 @@ const Tabs = () => {
             onMouseLeave={() => setHoveredItem(null)}
           >
             <NavLink to={item.to} className="block">
-              <div className='text-white flex items-center justify-center hover:bg-sky-900 transition-colors duration-200 p-4'>
+              <div className={`text-white flex items-center justify-center hover:bg-sky-900 
+              transition-colors duration-200 p-4
+              `}
+              >
                 {item.label}
               </div>
             </NavLink>
@@ -61,7 +65,9 @@ const Tabs = () => {
                   <NavLink
                     key={subItem.label}
                     to={subItem.to}
-                    className="block px-4 py-2 text-gray-800 dark:text-white hover:bg-sky-100 dark:hover:bg-sky-900 transition-colors duration-200"
+                    className="block px-4 py-2 text-gray-800 dark:text-white hover:bg-sky-100
+                    dark:hover:bg-sky-900 transition-colors duration-200
+                    "
                   >
                     {subItem.label}
                   </NavLink>

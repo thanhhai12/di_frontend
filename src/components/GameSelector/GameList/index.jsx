@@ -3,11 +3,14 @@ import { useSelector, useDispatch } from "react-redux";
 import { increment, decrement } from '../../../action/counter';
 import { selectGame, deselectGame } from '../../../action/GameSelect';
 import { Button } from 'primereact/button';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 
 function GameList() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirect = searchParams.get('redirect');
+
   const [projectList, setProjectList] = useState([]);
   const counter = useSelector((state) => state.counter);
   const selectedGame = useSelector((state) => state.selectedGame);
@@ -20,7 +23,7 @@ function GameList() {
   }
   const selectAGame = (game) => {
     dispatch(selectGame(game));
-    navigate('/ab-test-custom-report');
+    navigate(redirect);
   }
 
   useEffect(() => {
@@ -47,7 +50,10 @@ function GameList() {
       {projectList.map((project) => (
         <div key={project.app_id} className={`bg-cover bg-center bg-no-repeat col-span-full sm:col-span-6 xl:col-span-4 px-5 pt-5 pb-5 dark:bg-gray-800 
           shadow-lg rounded-xl border border-gray-200 dark:border-gray-700/60 mb-6 cursor-pointer transition-transform duration-300 
-          hover:scale-105 ${selectedGame && selectedGame.app_name == project.app_name ? 'bg-blue-300' : 'bg-white'}`}
+          hover:scale-105 ${selectedGame && selectedGame.app_name === project.app_name
+            ? 'ring-5 ring-blue-800'
+            : ''
+          }`}
           onClick={selectAGame.bind(this, project)}
           style={{
             backgroundImage: `url(${project.icon_url})`

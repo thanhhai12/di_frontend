@@ -13,7 +13,7 @@ function CustomReport() {
 
     useEffect(() => {
         if (!selectedGame) {
-            navigate('/project-list');
+            navigate('/project-list?redirect=/ab-test-custom-report');
         }
     }, [selectedGame, navigate]);
 

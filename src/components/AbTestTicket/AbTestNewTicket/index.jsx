@@ -105,7 +105,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     );
   };
 
-  const ticketData = (project_id) => {
+  const ticketData = () => {
     return {
       project: gameId(),
       name: reportName,
