@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from 'primereact/button';
 import { useSelector, useDispatch } from "react-redux";
-import Select, { components } from 'react-select';
+import Select, { components, createFilter } from 'react-select';
 import { InputText } from 'primereact/inputtext';
 import { Calendar } from 'primereact/calendar';
-import { Slider } from 'primereact/slider';
 import { InputNumber } from 'primereact/inputnumber';
 import { useNavigate, useParams } from 'react-router-dom';
 import ErrorMessage from '../../ErrorMessage';
@@ -39,9 +38,9 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   const [startDate, setStartDate] = useState(currentStartDate);
   const currentEndDate = currentTicket && currentTicket.end_date ? new Date(currentTicket.end_date) : new Date();
   const [endDate, setEndDate] = useState(currentEndDate);
-  const currentDiffDateStart = currentTicket && currentTicket.date_diff_start ? currentTicket.date_diff_start : 0;
+  const currentDiffDateStart = currentTicket && currentTicket.date_diff_start ? currentTicket.date_diff_start : null;
   const [diffDateStart, setDiffDateStart] = useState(currentDiffDateStart);
-  const currentDiffDateEnd = currentTicket && currentTicket.date_diff_end ? currentTicket.date_diff_end : 7;
+  const currentDiffDateEnd = currentTicket && currentTicket.date_diff_end ? currentTicket.date_diff_end : null;
   const [diffDateEnd, setDiffDateEnd] = useState(currentDiffDateEnd);
   const countryOptions = filters.country ? filters.country.map(itemOptionMapper) : [];
   const currentCountries = currentTicket && currentTicket.country ? currentTicket.country.split(',').map(itemOptionMapper) : [];
@@ -90,18 +89,20 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   const [significantInterval, setSignificantInterval] = useState(currentSignificantInterval);
 
 
-  const Option = (props) => {
+  const Option = ({ children, ...props }) => {
+    const { onMouseMove, onMouseOver, ...rest } = props.innerProps;
+    const newProps = Object.assign(props, { innerProps: rest });
     return (
-      <div>
-        <components.Option {...props}>
-          <input
-            type="checkbox"
-            checked={props.isSelected}
-            onChange={() => null}
-          />{" "}
-          <label>{props.label}</label>
-        </components.Option>
-      </div>
+      <components.Option
+        {...newProps}
+      >
+        <input
+          type="checkbox"
+          checked={props.isSelected}
+          onChange={() => null}
+        />{" "}
+        {children}
+      </components.Option>
     );
   };
 
@@ -123,7 +124,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
       adgroup: adgroups.map((item) => item.value).join(','),
       creative: creatives.map((item) => item.value).join(','),
       metric_class: metricClass.value,
-      baseline: baseline.value,
+      baseline: baseline ? baseline.value : null,
       significant_interval: significantInterval,
       cohort_metrics: cohortMetrics.join(','),
       date_metrics: dateMetrics.map((item) => item.value).join(','),
@@ -284,6 +285,16 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                 <InputNumber inputStyle={{ width: '4rem', padding: '6px' }} value={diffDateEnd} onValueChange={(e) => setDiffDateEnd(e.value)} />
               </div>
             </div>
+            <div>
+              <h5>AB Test</h5>
+              <Select
+                className="basic-multi-select min-w-[200px]"
+                classNamePrefix="select"
+                options={experimentOptions}
+                value={experiments}
+                onChange={setExperiments}
+              />
+            </div>
             {
               [
                 {
@@ -291,12 +302,6 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   options: countryOptions,
                   value: countries,
                   onChange: setCountries
-                },
-                {
-                  label: "AB Test",
-                  options: experimentOptions,
-                  value: experiments,
-                  onChange: setExperiments
                 },
                 {
                   label: "Version",
@@ -468,6 +473,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                     options={item.options}
                     value={item.value}
                     onChange={item.onChange}
+                    filterOption={createFilter({ ignoreAccents: false })}
                   />
                 </div>
               ))

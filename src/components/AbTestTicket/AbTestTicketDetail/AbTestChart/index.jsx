@@ -4,55 +4,27 @@ import { Transition } from 'react-transition-group';
 import { Button } from 'primereact/button';
 import ErrorMessage from '../../../ErrorMessage';
 
-function AbTestChart({ id, baseline, refreshCount }) {
+function AbTestChart({ ticketInfo, refreshCount }) {
   const [chartData, setChartData] = useState([]);
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [error, setError] = useState(null);
 
-  const chartDataGroupByMetric = () => {
-    // group by object.metric_name
-    const groupedData = chartData.reduce((acc, obj) => {
-      const metricName = obj.metric_name;
-      if (!metricName) {
-        return acc;
-      }
-      if (!acc[metricName]) {
-        acc[metricName] = [];
-      }
-      acc[metricName].push(obj);
-      return acc;
-    }, {});
-    return groupedData;
-  }
-  const calculateData = (groupedData) => {
-    const variants = {}
-    groupedData.forEach((obj) => {
-      const variant = obj.variant;
-      variants[variant] = obj.f0_
-    })
-    const calculatedVariants = Object.entries(variants).reduce((acc, [key, value]) => {
-      if (key != baseline) {
-        acc[key] = (value - variants[baseline]) / variants[baseline];
-      }
-      return acc;
-    }, {});
-    return calculatedVariants
-  }
   const calculatedChartData = () => {
     const calculatedData = {}
-    const groupedData = chartDataGroupByMetric()
-    for (const metricName in groupedData) {
-      const calculatedVariants = calculateData(groupedData[metricName])
-      const maxValue = Math.max(...Object.values(calculatedVariants).map(Math.abs));
+    for (const metricName in chartData) {
+      const diffs = chartData[metricName].map((item) => {
+        return item.diff
+      })
+      const maxValue = Math.max(...diffs.map(Math.abs));
       calculatedData[metricName] = {
         chartData: {
           labels: [metricName],
-          datasets: Object.entries(calculatedVariants).map(([key, value]) => {
+          datasets: chartData[metricName].map((item) => {
             return {
-              label: `Variant ${key}`,
-              backgroundColor: value < 0 ? '#FF999999' : '#99FF9999',
-              borderColor: value < 0 ? '#FF0000' : '#00FF00',
-              data: [value],
+              label: `Variant ${item.variant}`,
+              backgroundColor: !item.is_significant ? "#99999999" : item.diff < 0 ? '#FF999999' : '#99FF9999',
+              borderColor: item.diff < 0 ? '#FF0000' : '#00FF00',
+              data: [item.diff],
               borderWidth: 1,
             }
           }),
@@ -88,8 +60,8 @@ function AbTestChart({ id, baseline, refreshCount }) {
       setFetchingChartData(true)
 
       const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/ab-test/custom-report/metrics-variant-comparision`
-      url_builder += `?id=${id}`
+      let url_builder = `${base_url}/api/ab-test/custom-report/metrics-variant-comparision_v2`
+      url_builder += `?id=${ticketInfo.id}`
 
       const response = await fetch(url_builder);
       const data = await response.json();
@@ -108,7 +80,7 @@ function AbTestChart({ id, baseline, refreshCount }) {
 
   useEffect(() => {
     fetchChartData();
-  }, [refreshCount]);
+  }, [ticketInfo, refreshCount]);
 
   return (
     <div className='flex flex-col gap-y-5 animate-fade'>

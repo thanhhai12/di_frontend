@@ -6,6 +6,8 @@ import AbTestNewTicket from '../AbTestNewTicket';
 import ConfirmDeletion from '../../ConfirmDeletion';
 import ErrorMessage from '../../ErrorMessage';
 import AbTestChart from './AbTestChart';
+import { Dropdown } from 'primereact/dropdown';
+
 
 function AbTestTicketDetail() {
   const navigate = useNavigate();
@@ -80,6 +82,9 @@ function AbTestTicketDetail() {
             <div>
               End date: <span className='font-bold'>{ticketInfo.end_date}</span>
             </div>
+            <div>
+              Significant interval: <span className='font-bold'>{ticketInfo.significant_interval}</span>
+            </div>
           </div>
           <div>
             <Button label='Edit Report Filters' onClick={() => setEditingTicket(true)} className="p-button-rounded p-button-text" />
@@ -113,11 +118,18 @@ function AbTestTicketDetail() {
             <div className='text-2xl font-bold'>Metrics Variant Comparision</div>
             <Button label='Refresh dashboard' onClick={() => { setChartRefreshCount(chartRefreshCount + 1) }} />
           </div>
-          <AbTestChart
-            id={id}
-            baseline={ticketInfo.baseline}
-            refreshCount={chartRefreshCount}
-          />
+          <div className='flex items-center mb-4'>
+            <div className='w-[20px] h-[20px] bg-gray-300 m-2'></div>Is not significant
+            <div className='w-[20px] h-[20px] bg-red-300 m-2 ml-10'></div>{"< 0"}
+            <div className='w-[20px] h-[20px] bg-green-200 m-2 ml-10'></div>{"> 0"}
+          </div>
+          <div>
+            {ticketInfo.id ? <AbTestChart
+              ticketInfo={ticketInfo}
+              refreshCount={chartRefreshCount}
+            /> : null}
+
+          </div>
         </div>
       </div>
     </div>
