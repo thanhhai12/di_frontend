@@ -19,6 +19,7 @@
     "moment": "^2.29.4",
     "primereact": "^10.9.4",
     "react": "^19.0.0",
+    "react-date-range": "^2.0.1",
     "react-day-picker": "^9.4.1",
     "react-dom": "^19.0.0",
     "react-dotenv": "^0.1.3",

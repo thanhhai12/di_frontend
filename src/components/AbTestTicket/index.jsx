@@ -5,13 +5,14 @@ import { Button } from 'primereact/button';
 import { useSelector, useDispatch } from "react-redux";
 import AbTestNewTicket from './AbTestNewTicket';
 import { useNavigate } from 'react-router-dom';
-
+import ErrorMessage from '../ErrorMessage';
 
 function AbTestTicket() {
   const navigate = useNavigate();
   const selectedGame = useSelector((state) => state.selectedGame);
   const [ticketList, setTicketList] = useState([]);
   const [ticketPreview, setTicketPreview] = useState(null);
+  const [error, setError] = useState(null);
   const [ticketPerPage, setTicketPerPage] = useState(10);
   const [page, setPage] = useState(1);
 
@@ -44,6 +45,11 @@ function AbTestTicket() {
         }
 
         const response = await fetch(url_builder);
+        if (!response.ok) {
+          const errorData = await response.json();
+          setError(JSON.stringify(errorData));
+          return;
+        }
         const data = await response.json();
         setTicketList(data.results);
       } catch (error) {
@@ -74,6 +80,13 @@ function AbTestTicket() {
         <Column field="experiment" header="Experiment"></Column>
         <Column field="created_at" header="Created At"></Column>
       </DataTable>
+      {error && (
+        <ErrorMessage
+          message={error}
+          onClose={() => setError(null)}
+          duration={10000}
+        />
+      )}
     </div>
   );
 }

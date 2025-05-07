@@ -1,0 +1,4 @@
+.p-cascadeselect-sublist {
+    max-height: 500px;
+    overflow-y: auto;
+}

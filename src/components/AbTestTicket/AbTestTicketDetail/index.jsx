@@ -47,6 +47,11 @@ function AbTestTicketDetail() {
       let url_builder = `${base_url}/api/ab-test/custom-report-ticket`
       url_builder += `/${id}`
       const response = await fetch(url_builder);
+      if (!response.ok) {
+        const errorData = await response.json();
+        setError(JSON.stringify(errorData));
+        return;
+      }
       const data = await response.json();
       setTicketInfo(data);
       setFetchingTicketInfo(false);
@@ -71,22 +76,34 @@ function AbTestTicketDetail() {
     <div>
       <div className="bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700 p-6">
 
-        <div className='flex gap-y-5 justify-between items-center'>
-          <div>
+        <div className='flex flex-col lg:flex-row gap-y-5 justify-between'>
+          <div className='break-words'>
             <div>
               Report Name: <span className='font-bold'>{ticketInfo.name}</span>
             </div>
             <div>
-              Start date: <span className='font-bold'>{ticketInfo.start_date}</span>
+              Date range: <span className='font-bold'>{ticketInfo.start_date} to {ticketInfo.end_date}</span>
             </div>
             <div>
-              End date: <span className='font-bold'>{ticketInfo.end_date}</span>
+              Experiment: <span className='font-bold'>{ticketInfo.experiment}</span>
+            </div>
+            <div>
+              Country: <span className='font-bold'>{ticketInfo.country ? ticketInfo.country : "No filter"}</span>
+            </div>
+            <div>
+              Version: <span className='font-bold'>{ticketInfo.version ? ticketInfo.version : "No filter"}</span>
+            </div>
+            <div>
+              Baseline: <span className='font-bold'>{ticketInfo.baseline ? ticketInfo.baseline : "Unset"}</span>
             </div>
             <div>
               Significant interval: <span className='font-bold'>{ticketInfo.significant_interval}</span>
             </div>
+            <div>
+              General metrics: <p className='font-bold w-[300px]'>{ticketInfo.date_metrics ? ticketInfo.date_metrics : "No filter"}</p>
+            </div>
           </div>
-          <div>
+          <div className='mt-auto'>
             <Button label='Edit Report Filters' onClick={() => setEditingTicket(true)} className="p-button-rounded p-button-text" />
             <Button label='Delete' onClick={() => setShowConfirmDelete(true)} className="p-button-rounded p-button-text" severity="warning" />
             <Button label='Back' className="p-button-rounded p-button-text" onClick={() => navigate(-1)} />

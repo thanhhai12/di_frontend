@@ -5,7 +5,7 @@ import { Button } from 'primereact/button';
 import ErrorMessage from '../../../ErrorMessage';
 
 function AbTestChart({ ticketInfo, refreshCount }) {
-  const [chartData, setChartData] = useState([]);
+  const [chartData, setChartData] = useState({});
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [error, setError] = useState(null);
 
@@ -84,8 +84,10 @@ function AbTestChart({ ticketInfo, refreshCount }) {
 
   return (
     <div className='flex flex-col gap-y-5 animate-fade'>
+      <div className='text-lg'>
+        {fetchingChartData ? "Loading Chart Data..." : Object.keys(chartData).length == 0 ? "No Chart Data." : ""}
+      </div>
       <div className='flex gap-5 flex-wrap'>
-        {fetchingChartData ? "Loading Chart Data..." : chartData.length == 0 ? "No Chart Data." : ""}
         {Object.entries(calculatedChartData()).map(([metricName, value]) => (
           <div
             key={metricName}

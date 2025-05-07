@@ -9,6 +9,10 @@ import { useNavigate, useParams } from 'react-router-dom';
 import ErrorMessage from '../../ErrorMessage';
 import { Tree } from 'primereact/tree';
 import { treeData } from './CohortMetric'
+import MyDateRangePicker from './MyDateRangePicker';
+import { Option, MultiValue } from './CustomSelect';
+import { CascadeSelect } from 'primereact/cascadeselect';
+import './custom-select.css';
 
 
 function AbTestNewTicket({ currentTicket, onClose }) {
@@ -88,23 +92,6 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   const currentSignificantInterval = currentTicket && currentTicket.significant_interval ? currentTicket.significant_interval : 0.05;
   const [significantInterval, setSignificantInterval] = useState(currentSignificantInterval);
 
-
-  const Option = ({ children, ...props }) => {
-    const { onMouseMove, onMouseOver, ...rest } = props.innerProps;
-    const newProps = Object.assign(props, { innerProps: rest });
-    return (
-      <components.Option
-        {...newProps}
-      >
-        <input
-          type="checkbox"
-          checked={props.isSelected}
-          onChange={() => null}
-        />{" "}
-        {children}
-      </components.Option>
-    );
-  };
 
   const ticketData = () => {
     const ticket = {
@@ -234,6 +221,11 @@ function AbTestNewTicket({ currentTicket, onClose }) {
         let url_builder = `${base_url}/api/ab-test/custom-report-ticket/filter-list`
         url_builder += `?project_id=${gameId()}`
         const response = await fetch(url_builder);
+        if (!response.ok) {
+          const errorData = await response.json();
+          setError(JSON.stringify(errorData));
+          return;
+        }
         const data = await response.json();
         setFilters(data);
         setFetchingFilters(false);
@@ -247,48 +239,44 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   }, []);
 
   const addToCohortMetric = (e) => {
-    console.log(e.node.key);
-    console.log(e.node);
-    if (!e.node.children && !cohortMetrics.includes(e.node.key)) {
-      setCohortMetrics([...cohortMetrics, e.node.key])
+    console.log(e.value.key);
+    if (!cohortMetrics.includes(e.value.key)) {
+      setCohortMetrics([e.value.key, ...cohortMetrics])
     }
   }
-
 
   return (
     <div className='fixed top-0 left-0 right-0 bottom-0 bg-gray-900/50 z-[99] flex items-center justify-center'>
       <div className='flex flex-col gap-y-5 max-h-[99vh] overflow-y-auto rounded-xl'>
-        <div className="flex bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700">
-
-          <div className='w-[510px] bg-gray-50 p-8'>
+        <div className="dark:bg-gray-800 shadow-lg rounded-sm
+          border border-gray-200 dark:border-gray-700
+          flex flex-col lg:flex-row bg-blue-50 bg-white
+        ">
+          <div className='max-w-[650px] bg-gray-50 p-8'>
 
             <h3 className='text-xl font-bold'>General Filters</h3>
-            <div className='flex gap-x-3'>
-              <div>
-                <h5>Start date </h5>
-                <Calendar className='z-[999]' dateFormat="dd/mm/yy" value={startDate} onChange={(e) => setStartDate(e.value)} />
-              </div>
-              <div>
-                <h5>End date </h5>
-                <Calendar className='z-[999]' dateFormat="dd/mm/yy" value={endDate} onChange={(e) => setEndDate(e.value)} />
-              </div>
+            <div className='flex flex-col lg:flex-row lg:items-center mb-1'>
+              <h5 className='min-w-[100px]'>Date range</h5>
+              <MyDateRangePicker
+                startDate={startDate}
+                endDate={endDate}
+                onStartDateChange={setStartDate}
+                onEndDateChange={setEndDate}
+              />
             </div>
 
 
-            <div className='flex gap-x-3 mt-1'>
-              <div className='flex items-center gap-x-3'>
-                <h5>Date diff</h5>
-                <InputNumber inputStyle={{ width: '4rem', padding: '6px' }} buttonLayout="vertical" value={diffDateStart} onValueChange={(e) => setDiffDateStart(e.value)} />
-              </div>
-              <div className='flex items-center gap-x-3'>
-                <h5>-</h5>
-                <InputNumber inputStyle={{ width: '4rem', padding: '6px' }} value={diffDateEnd} onValueChange={(e) => setDiffDateEnd(e.value)} />
-              </div>
+            <div className='flex flex-col lg:flex-row lg:items-center mt-1 mb-1'>
+              <h5 className='w-[100px]'>Date diff</h5>
+              <InputNumber inputStyle={{ width: '4rem', padding: '4px 6px 4px 6px' }} buttonLayout="vertical" value={diffDateStart} onValueChange={(e) => setDiffDateStart(e.value)} />
+              <h5 className='ml-4 mr-4'>-</h5>
+              <InputNumber inputStyle={{ width: '4rem', padding: '4px 6px 4px 6px' }} value={diffDateEnd} onValueChange={(e) => setDiffDateEnd(e.value)} />
+
             </div>
-            <div>
-              <h5>AB Test</h5>
+            <div className='flex flex-col lg:flex-row lg:items-center mb-1'>
+              <h5 className='w-[120px]'>AB Test</h5>
               <Select
-                className="basic-multi-select min-w-[200px]"
+                className="basic-multi-select w-full"
                 classNamePrefix="select"
                 options={experimentOptions}
                 value={experiments}
@@ -316,19 +304,20 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   onChange: (e) => { setVariants(e); setBaseline(null) }
                 },
               ].map(item => (
-                <div key={item.label}>
-                  <h5>{item.label}</h5>
+                <div key={item.label} className='flex flex-col lg:flex-row lg:items-center mb-1'>
+                  <h5 className='w-[120px]'>{item.label}</h5>
                   <Select
                     isMulti
                     isLoading={fetchingFilters}
                     closeMenuOnSelect={false}
                     hideSelectedOptions={false}
-                    components={{ Option }}
-                    className="basic-multi-select min-w-[200px]"
+                    components={{ Option, MultiValue }}
+                    className="basic-multi-select w-full"
                     classNamePrefix="select"
                     options={item.options}
                     value={item.value}
                     onChange={item.onChange}
+                  // placeholder="Leave empty to select all"
                   />
                 </div>
               ))
@@ -365,15 +354,15 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   onChange: setCreatives
                 },
               ].map(item => (
-                <div key={item.label}>
-                  <h5>{item.label}</h5>
+                <div key={item.label} className='flex flex-col lg:flex-row lg:items-center mb-1'>
+                  <h5 className='w-[120px]'>{item.label}</h5>
                   <Select
                     isMulti
                     isLoading={fetchingFilters}
                     closeMenuOnSelect={false}
                     hideSelectedOptions={false}
                     components={{ Option }}
-                    className="basic-multi-select min-w-[200px]"
+                    className="basic-multi-select w-full"
                     classNamePrefix="select"
                     options={item.options}
                     value={item.value}
@@ -387,11 +376,11 @@ function AbTestNewTicket({ currentTicket, onClose }) {
             <br />
             <h3 className='text-xl font-bold'>Calculation properties</h3>
 
-            <div className='flex'>
+            <div className='flex flex-col lg:flex-row'>
               <div className='mr-3'>
                 <h5>Metric class</h5>
                 <Select
-                  className="basic-multi-select min-w-[200px]"
+                  className="basic-multi-select w-[200px]"
                   classNamePrefix="select"
                   options={metricClassOptions}
                   value={metricClass}
@@ -399,10 +388,10 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   menuPlacement='top'
                 />
               </div>
-              <div>
+              <div className='mr-3'>
                 <h5>Baseline</h5>
                 <Select
-                  className="basic-multi-select min-w-[200px]"
+                  className="basic-multi-select w-[200px]"
                   classNamePrefix="select"
                   options={baselineOptions}
                   value={baseline}
@@ -410,29 +399,31 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   menuPlacement='top'
                 />
               </div>
-            </div>
-            <div className='flex gap-x-5 mt-2 items-center'>
-              <h5>Significant interval</h5>
-              <InputNumber inputStyle={{ width: '150px', padding: '6px' }} buttonLayout="vertical"
-                value={significantInterval} onValueChange={setSignificantInterval} />
+              <div>
+                <h5>Significant interval</h5>
+                <InputNumber inputStyle={{ width: '150px', padding: '6px' }} buttonLayout="vertical"
+                  value={significantInterval} onValueChange={setSignificantInterval} />
+              </div>
             </div>
 
           </div>
-          <div className='p-8 bg-blue-50 w-[550px]'>
+          <div className='max-w-[660px] p-8 bg-blue-50 '>
             <h3 className='text-xl font-bold'>Custom metrics</h3>
 
             <div >
-              <h5>Cohort metrics</h5>
-              <div className='flex gap-x-3'>
-                <div className='w-[230px] h-[200px] overflow-y-scroll'>
-                  <Tree value={treeData} className="" style={{ padding: 0 }}
-                    selectionMode="single"
-                    onSelect={addToCohortMetric} />
+              <div className='flex gap-x-3 mt-4 mb-4'>
+                <div className=''>
+                  <CascadeSelect onChange={addToCohortMetric} options={treeData}
+                    optionLabel="label" optionGroupLabel="label"
+                    optionGroupChildren={['children', 'children', 'children']}
+                    style={{ width: '200px' }}
+                    placeholder='Cohort metrics...'
+                  />
                 </div>
-                <div className='w-[230px] h-[200px] overflow-y-scroll'>
-                  <h5 className='font-bold'>Selected</h5>
+                <div className='w-full max-h-[150px] overflow-y-auto'>
+                  <h5 className='font-bold'>Selected Cohort metrics</h5>
                   {cohortMetrics.map((item) => (
-                    <div className='cursor-pointer hover:line-through'
+                    <div key={item} className='cursor-pointer hover:line-through'
                       onClick={() => {
                         setCohortMetrics(cohortMetrics.filter(metric => metric !== item))
                       }}>
@@ -460,15 +451,15 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   onChange: setEventNames
                 },
               ].map(item => (
-                <div key={item.label}>
-                  <h5>{item.label}</h5>
+                <div key={item.label} className='flex flex-col lg:flex-row lg:items-center mb-1'>
+                  <h5 className='w-[120px]'>{item.label}</h5>
                   <Select
                     isMulti
                     isLoading={fetchingFilters}
                     closeMenuOnSelect={false}
                     hideSelectedOptions={false}
-                    components={{ Option }}
-                    className="basic-multi-select min-w-[200px]"
+                    components={{ Option, MultiValue }}
+                    className="basic-multi-select w-full"
                     classNamePrefix="select"
                     options={item.options}
                     value={item.value}
