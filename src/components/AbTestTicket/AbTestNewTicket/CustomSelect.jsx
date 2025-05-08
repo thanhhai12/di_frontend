@@ -1,5 +1,7 @@
 import Select, { components, createFilter } from 'react-select';
 
+import { CascadeSelect } from 'primereact/cascadeselect';
+import { treeData } from './CohortMetric'
 
 export const Option = ({ children, ...props }) => {
   const { onMouseMove, onMouseOver, ...rest } = props.innerProps;
@@ -11,8 +13,26 @@ export const Option = ({ children, ...props }) => {
       <input
         type="checkbox"
         checked={props.isSelected}
-        onChange={() => null}
       />{" "}
+      {children}
+    </components.Option>
+  );
+};
+
+export const CascadeOption = ({ children, ...props }) => {
+  const { onMouseMove, onMouseOver, ...rest } = props.innerProps;
+  const newProps = Object.assign(props, { innerProps: rest });
+  return (
+    <components.Option
+      {...newProps}
+    >
+      Hello
+      <CascadeSelect onChange={addToCohortMetric} options={treeData}
+        optionLabel="label" optionGroupLabel="label"
+        optionGroupChildren={['children', 'children', 'children']}
+        style={{ width: '200px' }}
+        placeholder='Cohort metrics...'
+      />
       {children}
     </components.Option>
   );

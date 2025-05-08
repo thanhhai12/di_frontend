@@ -74,10 +74,10 @@ function AbTestTicketDetail() {
 
   return (
     <div>
-      <div className="bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700 p-6">
+      <div className="ring-2 bg-white dark:bg-gray-800 rounded-sm border border-gray-200 dark:border-gray-700 p-6">
 
         <div className='flex flex-col lg:flex-row gap-y-5 justify-between'>
-          <div className='break-words'>
+          <div className='break-words text-sm'>
             <div>
               Report Name: <span className='font-bold'>{ticketInfo.name}</span>
             </div>

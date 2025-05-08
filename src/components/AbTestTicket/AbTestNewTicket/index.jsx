@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button } from 'primereact/button';
 import { useSelector, useDispatch } from "react-redux";
 import Select, { components, createFilter } from 'react-select';
@@ -10,9 +10,11 @@ import ErrorMessage from '../../ErrorMessage';
 import { Tree } from 'primereact/tree';
 import { treeData } from './CohortMetric'
 import MyDateRangePicker from './MyDateRangePicker';
-import { Option, MultiValue } from './CustomSelect';
+import { Option, MultiValue, CascadeOption } from './CustomSelect';
 import { CascadeSelect } from 'primereact/cascadeselect';
 import './custom-select.css';
+import { Slider } from 'primereact/slider';
+import { Checkbox } from 'primereact/checkbox';
 
 
 function AbTestNewTicket({ currentTicket, onClose }) {
@@ -245,17 +247,52 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     }
   }
 
+  const dateDiffRangeOnChange = (e) => {
+    if (e.value[0] < e.value[1]) {
+      setDiffDateStart(e.value[0])
+      setDiffDateEnd(e.value[1])
+    } else {
+      setDiffDateStart(e.value[1])
+      setDiffDateEnd(e.value[0])
+    }
+  }
+  const toggleDateDiff = (e) => {
+    if (!!diffDateEnd) {
+      setDiffDateStart(null)
+      setDiffDateEnd(null)
+    } else {
+      setDiffDateStart(0)
+      setDiffDateEnd(30)
+    }
+  }
+
+  const onCustomSelectChange = (e, handler, options) => {
+    const selectall = e.find(e => e.value == "selectall")
+    if (e.length > 0 && selectall) {
+      handler(options)
+    } else {
+      handler(e)
+    }
+  }
+  const customSelectOptions = (options) => {
+    if (options.length < 100) {
+      return [{ value: "selectall", label: "Select All" }].concat(options)
+    } else {
+      return options
+    }
+  }
+
   return (
     <div className='fixed top-0 left-0 right-0 bottom-0 bg-gray-900/50 z-[99] flex items-center justify-center'>
-      <div className='flex flex-col gap-y-5 max-h-[99vh] overflow-y-auto rounded-xl'>
+      <div className='text-sm ring-3 flex flex-col gap-y-5 max-h-[99vh] overflow-y-auto rounded-xl'>
         <div className="dark:bg-gray-800 shadow-lg rounded-sm
           border border-gray-200 dark:border-gray-700
           flex flex-col lg:flex-row bg-blue-50 bg-white
         ">
-          <div className='max-w-[650px] bg-gray-50 p-8'>
+          <div className='max-w-[800px] bg-gray-50 p-9'>
 
-            <h3 className='text-xl font-bold'>General Filters</h3>
-            <div className='flex flex-col lg:flex-row lg:items-center mb-1'>
+            <h3 className='text-xl font-bold mb-2'>General Filters</h3>
+            <div className='flex flex-col mb-2'>
               <h5 className='min-w-[100px]'>Date range</h5>
               <MyDateRangePicker
                 startDate={startDate}
@@ -266,112 +303,127 @@ function AbTestNewTicket({ currentTicket, onClose }) {
             </div>
 
 
-            <div className='flex flex-col lg:flex-row lg:items-center mt-1 mb-1'>
+            <div className='mt-2 mb-3 z-[-1]'>
               <h5 className='w-[100px]'>Date diff</h5>
-              <InputNumber inputStyle={{ width: '4rem', padding: '4px 6px 4px 6px' }} buttonLayout="vertical" value={diffDateStart} onValueChange={(e) => setDiffDateStart(e.value)} />
-              <h5 className='ml-4 mr-4'>-</h5>
-              <InputNumber inputStyle={{ width: '4rem', padding: '4px 6px 4px 6px' }} value={diffDateEnd} onValueChange={(e) => setDiffDateEnd(e.value)} />
+              <div className='flex items-center'>
+                <Checkbox onChange={toggleDateDiff} checked={!!diffDateEnd}
+                  className='mr-4'
+                ></Checkbox>
+                <div className='w-[20px]'>{diffDateStart}</div>
+                <Slider
+                  value={[diffDateStart, diffDateEnd]}
+                  onChange={dateDiffRangeOnChange}
+                  range
+                  max={60}
+                  className='w-[300px] m-4'
+                  disabled={!!!diffDateEnd}
+                /> {diffDateEnd}
+              </div>
+            </div>
 
+            <div className='lg:flex flex-wrap justify-between gap-2 items-end'>
+              <div className=''>
+                <h5 className='w-[120px]'>AB Test</h5>
+                <Select
+                  className="basic-multi-select w-[350px]"
+                  classNamePrefix="select"
+                  options={experimentOptions}
+                  value={experiments}
+                  onChange={setExperiments}
+                />
+              </div>
+              {
+                [
+                  {
+                    label: "Country",
+                    options: countryOptions,
+                    value: countries,
+                    onChange: setCountries
+                  },
+                  {
+                    label: "Version",
+                    options: versionOptions,
+                    value: versions,
+                    onChange: setVersions
+                  },
+                  {
+                    label: "Variant",
+                    options: variantOptions,
+                    value: variants,
+                    onChange: (e) => { setVariants(e); setBaseline(null) }
+                  },
+                ].map(item => (
+                  <div key={item.label} className=''>
+                    <h5 className='w-[120px]'>{item.label}</h5>
+                    <Select
+                      isMulti
+                      isLoading={fetchingFilters}
+                      closeMenuOnSelect={false}
+                      hideSelectedOptions={false}
+                      components={{ Option, MultiValue }}
+                      className="basic-multi-select w-full lg:w-[350px]"
+                      classNamePrefix="select"
+                      value={item.value}
+                      options={customSelectOptions(item.options)}
+                      onChange={(e) => onCustomSelectChange(e, item.onChange, item.options)}
+                    // placeholder="Leave empty to select all"
+                    />
+                  </div>
+                ))
+              }
             </div>
-            <div className='flex flex-col lg:flex-row lg:items-center mb-1'>
-              <h5 className='w-[120px]'>AB Test</h5>
-              <Select
-                className="basic-multi-select w-full"
-                classNamePrefix="select"
-                options={experimentOptions}
-                value={experiments}
-                onChange={setExperiments}
-              />
-            </div>
-            {
-              [
-                {
-                  label: "Country",
-                  options: countryOptions,
-                  value: countries,
-                  onChange: setCountries
-                },
-                {
-                  label: "Version",
-                  options: versionOptions,
-                  value: versions,
-                  onChange: setVersions
-                },
-                {
-                  label: "Variant",
-                  options: variantOptions,
-                  value: variants,
-                  onChange: (e) => { setVariants(e); setBaseline(null) }
-                },
-              ].map(item => (
-                <div key={item.label} className='flex flex-col lg:flex-row lg:items-center mb-1'>
-                  <h5 className='w-[120px]'>{item.label}</h5>
-                  <Select
-                    isMulti
-                    isLoading={fetchingFilters}
-                    closeMenuOnSelect={false}
-                    hideSelectedOptions={false}
-                    components={{ Option, MultiValue }}
-                    className="basic-multi-select w-full"
-                    classNamePrefix="select"
-                    options={item.options}
-                    value={item.value}
-                    onChange={item.onChange}
-                  // placeholder="Leave empty to select all"
-                  />
-                </div>
-              ))
-            }
 
 
             <br />
-            <h3 className='text-xl font-bold'>UA Filters</h3>
+            <h3 className='text-xl font-bold mb-2'>UA Filters</h3>
 
-            {
-              [
-                {
-                  label: "Channel",
-                  options: channelOptions,
-                  value: channels,
-                  onChange: setChannels
-                },
-                {
-                  label: "Campaign",
-                  options: campaignOptions,
-                  value: campaigns,
-                  onChange: setCampaigns
-                },
-                {
-                  label: "Adgroup",
-                  options: adgroupOptions,
-                  value: adgroups,
-                  onChange: setAdgroups
-                },
-                {
-                  label: "Creative",
-                  options: creativeOptions,
-                  value: creatives,
-                  onChange: setCreatives
-                },
-              ].map(item => (
-                <div key={item.label} className='flex flex-col lg:flex-row lg:items-center mb-1'>
-                  <h5 className='w-[120px]'>{item.label}</h5>
-                  <Select
-                    isMulti
-                    isLoading={fetchingFilters}
-                    closeMenuOnSelect={false}
-                    hideSelectedOptions={false}
-                    components={{ Option }}
-                    className="basic-multi-select w-full"
-                    classNamePrefix="select"
-                    options={item.options}
-                    value={item.value}
-                    onChange={item.onChange}
-                  />
-                </div>
-              ))
-            }
-
+            <div className='lg:flex flex-wrap justify-between gap-2 items-end'>
+              {
+                [
+                  {
+                    label: "Channel",
+                    options: channelOptions,
+                    value: channels,
+                    onChange: setChannels
+                  },
+                  {
+                    label: "Campaign",
+                    options: campaignOptions,
+                    value: campaigns,
+                    onChange: setCampaigns
+                  },
+                  {
+                    label: "Adgroup",
+                    options: adgroupOptions,
+                    value: adgroups,
+                    onChange: setAdgroups
+                  },
+                  {
+                    label: "Creative",
+                    options: creativeOptions,
+                    value: creatives,
+                    onChange: setCreatives
+                  },
+                ].map(item => (
+                  <div key={item.label} className=''>
+                    <h5 className='w-[120px]'>{item.label}</h5>
+                    <Select
+                      isMulti
+                      isLoading={fetchingFilters}
+                      closeMenuOnSelect={false}
+                      hideSelectedOptions={false}
+                      components={{ Option, MultiValue }}
+                      className="basic-multi-select w-full lg:w-[350px]"
+                      classNamePrefix="select"
+                      value={item.value}
+                      options={customSelectOptions(item.options)}
+                      onChange={(e) => onCustomSelectChange(e, item.onChange, item.options)}
+                      menuPlacement='top'
+                    />
+                  </div>
+                ))
+              }
+            </div>
 
             <br />
             <h3 className='text-xl font-bold'>Calculation properties</h3>
@@ -407,29 +459,29 @@ function AbTestNewTicket({ currentTicket, onClose }) {
             </div>
 
           </div>
-          <div className='max-w-[660px] p-8 bg-blue-50 '>
+          <div className='max-w-[800px] p-8 bg-blue-50 '>
             <h3 className='text-xl font-bold'>Custom metrics</h3>
 
             <div >
-              <div className='flex gap-x-3 mt-4 mb-4'>
-                <div className=''>
-                  <CascadeSelect onChange={addToCohortMetric} options={treeData}
-                    optionLabel="label" optionGroupLabel="label"
-                    optionGroupChildren={['children', 'children', 'children']}
-                    style={{ width: '200px' }}
-                    placeholder='Cohort metrics...'
-                  />
-                </div>
-                <div className='w-full max-h-[150px] overflow-y-auto'>
-                  <h5 className='font-bold'>Selected Cohort metrics</h5>
-                  {cohortMetrics.map((item) => (
-                    <div key={item} className='cursor-pointer hover:line-through'
-                      onClick={() => {
-                        setCohortMetrics(cohortMetrics.filter(metric => metric !== item))
-                      }}>
-                      {item}
-                    </div>
-                  ))}
+              <div className='flex flex-col lg:flex-row items-center gap-x-1 mt-3 mb-4'>
+                <CascadeSelect onChange={addToCohortMetric} options={treeData}
+                  optionLabel="label" optionGroupLabel="label"
+                  optionGroupChildren={['children', 'children', 'children']}
+                  style={{ width: '200px' }}
+                  placeholder='Cohort metrics...'
+                />
+                <div className='bg-white p-2 rounded-lg ring-gray-300 ring-1'>
+                  <h5 className=''>Selected Cohort metrics</h5>
+                  <div className='flex flex wrap gap-1 w-[350px] max-h-[100px] overflow-y-auto'>
+                    {cohortMetrics.map((item) => (
+                      <div key={item} className='cursor-pointer hover:line-through bg-gray-200 px-1'
+                        onClick={() => {
+                          setCohortMetrics(cohortMetrics.filter(metric => metric !== item))
+                        }}>
+                        {item}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -471,7 +523,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
             }
 
             <div className='flex justify-between items-center'>
-              <h1 className="text-2xl md:text-3xl text-gray-800 dark:text-gray-100 font-bold mt-10 mb-5">
+              <h1 className="text-xl md:text-2xl text-gray-800 dark:text-gray-100 font-bold mt-10 mb-4">
                 {currentTicket ? "Edit Report Filters" : "Create New Report"}
               </h1>
             </div>
@@ -497,7 +549,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
           )}
         </div>
       </div>
-    </div>
+    </div >
   );
 }
 
