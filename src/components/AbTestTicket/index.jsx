@@ -6,15 +6,18 @@ import { useSelector, useDispatch } from "react-redux";
 import AbTestNewTicket from './AbTestNewTicket';
 import { useNavigate } from 'react-router-dom';
 import ErrorMessage from '../ErrorMessage';
+import { Paginator } from 'primereact/paginator';
 
 function AbTestTicket() {
   const navigate = useNavigate();
   const selectedGame = useSelector((state) => state.selectedGame);
   const [ticketList, setTicketList] = useState([]);
-  const [ticketPreview, setTicketPreview] = useState(null);
+  const [totalTickets, setTotalTickets] = useState(0);
   const [error, setError] = useState(null);
-  const [ticketPerPage, setTicketPerPage] = useState(10);
+  
+  const [first, setFirst] = useState(0);
   const [page, setPage] = useState(1);
+  const [ticketPerPage, setTicketPerPage] = useState(10);
 
   const [createNew, setCreateNew] = useState(false);
   const gameId = () => {
@@ -34,7 +37,7 @@ function AbTestTicket() {
   }
 
   useEffect(() => {
-    const fetchTickets = async () => {
+    const fetchTickets = async (page, ticketPerPage) => {
       try {
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/custom-report-ticket`
@@ -52,14 +55,21 @@ function AbTestTicket() {
         }
         const data = await response.json();
         setTicketList(data.results);
+        setTotalTickets(data.total)
       } catch (error) {
         console.error('Error fetching projects:', error);
       }
     };
 
-    fetchTickets();
-  }, []);
+    fetchTickets(page, ticketPerPage);
+  }, [page, ticketPerPage]);
 
+
+  const onPageChange = (e) => {
+    setFirst(e.first)
+    setPage(e.page + 1)
+    setTicketPerPage(e.rows)
+  };
 
   return (
     <div >
@@ -80,6 +90,15 @@ function AbTestTicket() {
         <Column field="experiment" header="Experiment"></Column>
         <Column field="created_at" header="Created At"></Column>
       </DataTable>
+
+      <Paginator
+        first={first}
+        rows={ticketPerPage}
+        totalRecords={totalTickets}
+        rowsPerPageOptions={[10, 20, 30]}
+        onPageChange={onPageChange}
+      />
+
       {error && (
         <ErrorMessage
           message={error}

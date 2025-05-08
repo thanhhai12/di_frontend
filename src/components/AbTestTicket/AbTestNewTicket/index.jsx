@@ -248,7 +248,10 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   }
 
   const dateDiffRangeOnChange = (e) => {
-    if (e.value[0] < e.value[1]) {
+    if (e.value[0] == 0 && e.value[1] == 0) {
+      setDiffDateStart(null)
+      setDiffDateEnd(null)
+    } else if (e.value[0] < e.value[1]) {
       setDiffDateStart(e.value[0])
       setDiffDateEnd(e.value[1])
     } else {
@@ -289,7 +292,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
           border border-gray-200 dark:border-gray-700
           flex flex-col lg:flex-row bg-blue-50 bg-white
         ">
-          <div className='max-w-[800px] bg-gray-50 p-9'>
+          <div className='max-w-[550px] bg-gray-50 p-9'>
 
             <h3 className='text-xl font-bold mb-2'>General Filters</h3>
             <div className='flex flex-col mb-2'>
@@ -325,7 +328,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
               <div className=''>
                 <h5 className='w-[120px]'>AB Test</h5>
                 <Select
-                  className="basic-multi-select w-[350px]"
+                  className="basic-multi-select w-[230px]"
                   classNamePrefix="select"
                   options={experimentOptions}
                   value={experiments}
@@ -361,7 +364,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                       closeMenuOnSelect={false}
                       hideSelectedOptions={false}
                       components={{ Option, MultiValue }}
-                      className="basic-multi-select w-full lg:w-[350px]"
+                      className="basic-multi-select w-full lg:w-[230px]"
                       classNamePrefix="select"
                       value={item.value}
                       options={customSelectOptions(item.options)}
@@ -413,7 +416,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                       closeMenuOnSelect={false}
                       hideSelectedOptions={false}
                       components={{ Option, MultiValue }}
-                      className="basic-multi-select w-full lg:w-[350px]"
+                      className="basic-multi-select w-full lg:w-[230px]"
                       classNamePrefix="select"
                       value={item.value}
                       options={customSelectOptions(item.options)}
@@ -428,7 +431,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
             <br />
             <h3 className='text-xl font-bold'>Calculation properties</h3>
 
-            <div className='flex flex-col lg:flex-row'>
+            <div className='flex flex-wrap'>
               <div className='mr-3'>
                 <h5>Metric class</h5>
                 <Select
@@ -451,7 +454,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   menuPlacement='top'
                 />
               </div>
-              <div>
+              <div className='mt-2'>
                 <h5>Significant interval</h5>
                 <InputNumber inputStyle={{ width: '150px', padding: '6px' }} buttonLayout="vertical"
                   value={significantInterval} onValueChange={setSignificantInterval} />
@@ -459,7 +462,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
             </div>
 
           </div>
-          <div className='max-w-[800px] p-8 bg-blue-50 '>
+          <div className='w-[1000px] p-8 bg-blue-50 '>
             <h3 className='text-xl font-bold'>Custom metrics</h3>
 
             <div >

@@ -26,8 +26,7 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
   }
 
   return (
-    <div className="font-bold select-none flex flex-wrap gap-y-1 mt-1 mb-1 p-1 bg-gray-200 rounded-xl items-center">
-
+    <div className="max-w-[550px] font-bold select-none flex flex-wrap gap-y-1 gap-x-4 mt-1 mb-1 p-1 bg-gray-200 rounded-xl items-center">
       <div className='ml-2 font-normal'>
         Select last:
       </div>
@@ -69,7 +68,7 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
       }
 
       <div onClick={onDateRangeClick}
-        className={`flex py-1 px-3 rounded-lg cursor-pointer ml-3
+        className={`flex py-1 px-3 rounded-lg cursor-pointer ml-1
           ${raisedButton == 0 ? "bg-white" : ""}`
         }
       >
@@ -81,7 +80,7 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
 
       {
         showCalender ?
-          <div>
+          <div className=''>
             <div className='fixed top-0 left-0 right-0 bottom-0 z-[99]'
               onClick={() => setShowCalender(false)}
             ></div>

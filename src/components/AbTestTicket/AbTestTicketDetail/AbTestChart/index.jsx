@@ -12,14 +12,20 @@ function AbTestChart({ ticketInfo, refreshCount }) {
   const calculatedChartData = () => {
     const calculatedData = {}
     for (const metricName in chartData) {
-      const diffs = chartData[metricName].map((item) => {
+      const variants = chartData[metricName].variants
+      console.log(variants);
+      if (!variants) {
+        calculatedData[metricName] = chartData[metricName]
+        continue
+      }
+      const diffs = variants.map((item) => {
         return item.diff
       })
       const maxValue = Math.max(...diffs.map(Math.abs));
       calculatedData[metricName] = {
         chartData: {
           labels: [metricName],
-          datasets: chartData[metricName].map((item) => {
+          datasets: variants.map((item) => {
             return {
               label: `Variant ${item.variant}`,
               backgroundColor: !item.is_significant ? "#99999999" : item.diff < 0 ? '#FF999999' : '#99FF9999',
@@ -53,32 +59,33 @@ function AbTestChart({ ticketInfo, refreshCount }) {
     }
     return calculatedData
   }
-  const fetchChartData = async () => {
-    console.log("refreshCount", refreshCount);
-    setChartData([])
-    try {
-      setFetchingChartData(true)
-
-      const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/ab-test/custom-report/metrics-variant-comparision_v2`
-      url_builder += `?id=${ticketInfo.id}`
-
-      const response = await fetch(url_builder);
-      const data = await response.json();
-      if (!response.ok) {
-        setError(JSON.stringify(data));
-        return;
-      } else {
-        setChartData(data);
-      }
-
-      setFetchingChartData(false)
-    } catch (error) {
-      console.error('Error fetching projects:', error);
-    }
-  };
 
   useEffect(() => {
+    const fetchChartData = async () => {
+      console.log("refreshCount", refreshCount);
+      setChartData([])
+      try {
+        setFetchingChartData(true)
+
+        const base_url = window.env.API_URL;
+        let url_builder = `${base_url}/api/ab-test/custom-report/metrics-variant-comparision_v2`
+        url_builder += `?id=${ticketInfo.id}`
+
+        const response = await fetch(url_builder);
+        const data = await response.json();
+        if (!response.ok) {
+          setError(JSON.stringify(data));
+          return;
+        } else {
+          setChartData(data);
+        }
+
+        setFetchingChartData(false)
+      } catch (error) {
+        console.error('Error fetching projects:', error);
+      }
+    };
+
     fetchChartData();
   }, [ticketInfo, refreshCount]);
 
@@ -97,7 +104,12 @@ function AbTestChart({ ticketInfo, refreshCount }) {
           >
             <div >
               <h3 className="text-lg font-semibold mb-4">{metricName}</h3>
-              <Chart type="bar" data={value.chartData} options={value.chartOptions} />
+              {value.error ?
+                <div>
+                  {value.error}<br />
+                  {value.message}
+                </div>
+                : <Chart type="bar" data={value.chartData} options={value.chartOptions} />}
             </div>
 
           </div>
