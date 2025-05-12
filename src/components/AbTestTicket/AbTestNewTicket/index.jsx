@@ -80,8 +80,6 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   const eventNameOptions = filters.event_name ? filters.event_name.map(itemOptionMapper) : [];
   const currentEventNames = currentTicket && currentTicket.events ? currentTicket.events.split(',').map(itemOptionMapper) : [];
   const [eventNames, setEventNames] = useState(currentEventNames);
-  const currentCohortMetrics = currentTicket && currentTicket.cohort_metrics ? currentTicket.cohort_metrics.split(',') : [];
-  const [cohortMetrics, setCohortMetrics] = useState(currentCohortMetrics);
 
   const metricClassOptions = [
     { value: "mean", label: "Mean" },
@@ -98,26 +96,48 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   const activityMetricOptions = filters.activity_metric ? filters.activity_metric.map(obj => {
     return { key: obj.metric_id, label: obj.metric_name }
   }) : []
-  // const currentActivityMetric = currentTicket && currentTicket.activity_metric_id ? currentTicket.activity_metric_id.split(',').map(
-  //   item => ) : {};
-  const [activityMetric, setActivityMetric] = useState({})
+  const currentActivityMetric = currentTicket && currentTicket.activity_metric_id ? currentTicket.activity_metric_id.split(',').reduce((o, v) => {
+    o[v] = { checked: true }
+    return o
+  }, {}) : {};
+  const [activityMetric, setActivityMetric] = useState(currentActivityMetric)
   const eventMetricOptions = filters.event_metric ? filters.event_metric.map(obj => {
     return { key: obj.event_id, label: obj.event_name }
   }) : []
-  const [conversionMetric, setConversionMetric] = useState({})
-  const [avgActionMetric, setAvgActionMetric] = useState({})
+  const currentConversionMetric = currentTicket && currentTicket.conversion_metric_id ? currentTicket.conversion_metric_id.split(',').reduce((o, v) => {
+    o[v] = { checked: true }
+    return o
+  }, {}) : {};
+  const [conversionMetric, setConversionMetric] = useState(currentConversionMetric)
+  const currentAvgactionMetric = currentTicket && currentTicket.avg_action_metric_id ? currentTicket.avg_action_metric_id.split(',').reduce((o, v) => {
+    o[v] = { checked: true }
+    return o
+  }, {}) : {};
+  const [avgActionMetric, setAvgActionMetric] = useState(currentAvgactionMetric)
   const customMetricOptions = filters.custom_metric ? filters.custom_metric.map(obj => {
     return { key: obj.metric_id, label: obj.metric_name }
   }) : []
-  const [customMetric, setCustomMetric] = useState({})
+  const currentCustomMetric = currentTicket && currentTicket.custom_metric_id ? currentTicket.custom_metric_id.split(',').reduce((o, v) => {
+    o[v] = { checked: true }
+    return o
+  }, {}) : {};
+  const [customMetric, setCustomMetric] = useState(currentCustomMetric)
+  const currentCohortMetrics = currentTicket && currentTicket.cohort_metrics ? currentTicket.cohort_metrics.split(',').reduce((o, v) => {
+    o[v] = { checked: true }
+    return o
+  }, {}) : {};
+  const [cohortMetrics, setCohortMetrics] = useState(currentCohortMetrics);
 
 
   const ticketData = () => {
-    const selected = Object.keys(activityMetric).filter(v => v != "parent_")
-    const selected_names = activityMetricOptions.filter(o => selected.includes(o.key)).map(o => o.label)
-    // console.log("activityMetricOptions", activityMetricOptions);
-    // console.log("selected_names", selected_names);
-
+    const selected_activity = Object.keys(activityMetric).filter(v => v != "parent_")
+    const selected_activity_metric = activityMetricOptions.filter(o => selected_activity.includes(o.key)).map(o => o.label)
+    const selected_conversion = Object.keys(conversionMetric).filter(v => v != "parent_")
+    const selected_conversion_metric = eventMetricOptions.filter(o => selected_conversion.includes(o.key)).map(o => o.label)
+    const selected_avgaction = Object.keys(avgActionMetric).filter(v => v != "parent_")
+    const selected_avgaction_metric = eventMetricOptions.filter(o => selected_avgaction.includes(o.key)).map(o => o.label)
+    const selected_custom = Object.keys(customMetric).filter(v => v != "parent_")
+    const selected_custom_metric = customMetricOptions.filter(o => selected_custom.includes(o.key)).map(o => o.label)
 
     const ticket = {
       project: gameId(),
@@ -139,12 +159,15 @@ function AbTestNewTicket({ currentTicket, onClose }) {
       baseline: baseline ? baseline.value : null,
       significant_interval: significantInterval,
 
-      date_metrics: selected_names.join(','),
+      date_metrics: selected_activity_metric.join(','),
       activity_metric_id: Object.keys(activityMetric).filter(v => v != "parent_").join(','),
-
-      // cohort_metrics: cohortMetrics.join(','),
-      // date_metrics: dateMetrics.map((item) => item.value).join(','),
-      // events: eventNames.map((item) => item.value).join(','),
+      conversion_metrics: selected_conversion_metric.join(','),
+      conversion_metric_id: Object.keys(conversionMetric).filter(v => v != "parent_").join(','),
+      avg_action_metrics: selected_avgaction_metric.join(','),
+      avg_action_metric_id: Object.keys(avgActionMetric).filter(v => v != "parent_").join(','),
+      custom_metrics: selected_custom_metric.join(','),
+      custom_metric_id: Object.keys(customMetric).filter(v => v != "parent_").join(','),
+      cohort_metrics: Object.keys(cohortMetrics).filter(v => !v.startsWith("parent_")).join(','),
     }
     let change = false
     Object.entries(ticket).forEach(([key, value]) => {
@@ -304,8 +327,6 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   }
 
   const onMetricChange = (e) => {
-    // console.log(e);
-    // currentTicket.activity_metric_id.split(',')
     setActivityMetric(e.value)
   }
 
@@ -530,6 +551,8 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                       <Tree
                         selectionMode="checkbox"
                         value={item.value}
+                        filter
+                        expandedKeys={{ "parent_": true }}
                         selectionKeys={item.selectionKeys}
                         onSelectionChange={item.onChange}
                         className="w-[350px] h-[150px] overflow-auto metric-tree"

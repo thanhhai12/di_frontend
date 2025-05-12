@@ -3,7 +3,7 @@
 const dateDiffArray = "D1,D2,D3,D4,D5"
 export const treeData = [
   {
-    key: 'retention',
+    key: 'parent_retention',
     label: 'retention',
     children: dateDiffArray.split(',').map((value) => {
       return {
@@ -13,11 +13,11 @@ export const treeData = [
     })
   },
   {
-    key: 'ltv',
+    key: 'parent_ltv',
     label: 'ltv',
     children: [
       {
-        key: 'ltv.total',
+        key: 'parent_ltv.total',
         label: 'total',
         children: dateDiffArray.split(',').map((value) => {
           return {
@@ -27,11 +27,11 @@ export const treeData = [
         })
       },
       {
-        key: 'ltv.in_app_ads',
+        key: 'parent_ltv.in_app_ads',
         label: 'in_app_ads',
         children: [
           {
-            key: 'ltv.in_app_ads.total',
+            key: 'parent_ltv.in_app_ads.total',
             label: 'total',
             children: dateDiffArray.split(',').map((value) => {
               return {
@@ -41,7 +41,7 @@ export const treeData = [
             })
           },
           {
-            key: '',
+            key: 'parent_ltv.in_app_ads.reward',
             label: 'reward',
             children: dateDiffArray.split(',').map((value) => {
               return {
@@ -51,7 +51,7 @@ export const treeData = [
             })
           },
           {
-            key: 'ltv.in_app_ads.inter',
+            key: 'parent_ltv.in_app_ads.inter',
             label: 'inter',
             children: dateDiffArray.split(',').map((value) => {
               return {
@@ -61,7 +61,7 @@ export const treeData = [
             })
           },
           {
-            key: 'ltv.in_app_ads.banner',
+            key: 'parent_ltv.in_app_ads.banner',
             label: 'banner',
             children: dateDiffArray.split(',').map((value) => {
               return {
@@ -71,7 +71,7 @@ export const treeData = [
             })
           },
           {
-            key: 'ltv.in_app_ads.appopen',
+            key: 'parent_ltv.in_app_ads.appopen',
             label: 'appopen',
             children: dateDiffArray.split(',').map((value) => {
               return {
@@ -83,7 +83,7 @@ export const treeData = [
         ]
       },
       {
-        key: 'ltv.in_app_purchase',
+        key: 'parent_ltv.in_app_purchase',
         label: 'in_app_purchase',
         children: dateDiffArray.split(',').map((value) => {
           return {
@@ -95,11 +95,11 @@ export const treeData = [
     ]
   },
   {
-    key: 'impression',
+    key: 'parent_impression',
     label: 'impression',
     children: [
       {
-        key: 'impression.total',
+        key: 'parent_impression.total',
         label: 'total',
         children: dateDiffArray.split(',').map((value) => {
           return {
@@ -109,7 +109,7 @@ export const treeData = [
         })
       },
       {
-        key: 'impression.reward',
+        key: 'parent_impression.reward',
         label: 'reward',
         children: dateDiffArray.split(',').map((value) => {
           return {
@@ -119,7 +119,7 @@ export const treeData = [
         })
       },
       {
-        key: 'impression.inter',
+        key: 'parent_impression.inter',
         label: 'inter',
         children: dateDiffArray.split(',').map((value) => {
           return {
@@ -129,7 +129,7 @@ export const treeData = [
         })
       },
       {
-        key: 'impression.banner',
+        key: 'parent_impression.banner',
         label: 'banner',
         children: dateDiffArray.split(',').map((value) => {
           return {
@@ -139,7 +139,7 @@ export const treeData = [
         })
       },
       {
-        key: 'impression.appopen',
+        key: 'parent_impression.appopen',
         label: 'appopen',
         children: dateDiffArray.split(',').map((value) => {
           return {
