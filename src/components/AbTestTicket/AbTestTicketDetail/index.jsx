@@ -77,7 +77,7 @@ function AbTestTicketDetail() {
       <div className="ring-2 bg-white dark:bg-gray-800 rounded-sm border border-gray-200 dark:border-gray-700 p-6">
 
         <div className='flex flex-col lg:flex-row gap-y-5 justify-between'>
-          <div className='break-words text-sm'>
+          <div className='break-words text-sm max-w-[500px]'>
             <div>
               Report Name: <span className='font-bold'>{ticketInfo.name}</span>
             </div>
@@ -100,7 +100,7 @@ function AbTestTicketDetail() {
               Significant interval: <span className='font-bold'>{ticketInfo.significant_interval}</span>
             </div>
             <div>
-              General metrics: <p className='font-bold w-[300px]'>{ticketInfo.date_metrics ? ticketInfo.date_metrics : "No filter"}</p>
+              General metrics: <p className='font-bold'>{ticketInfo.date_metrics ? ticketInfo.date_metrics : "No filter"}</p>
             </div>
           </div>
           <div className='mt-auto'>

@@ -10,7 +10,7 @@ import ErrorMessage from '../../ErrorMessage';
 import { Tree } from 'primereact/tree';
 import { treeData } from './CohortMetric'
 import MyDateRangePicker from './MyDateRangePicker';
-import { Option, MultiValue, CascadeOption } from './CustomSelect';
+import { Option, MultiValue, togglerTemplate } from './CustomSelect';
 import { CascadeSelect } from 'primereact/cascadeselect';
 import './custom-select.css';
 import { Slider } from 'primereact/slider';
@@ -73,6 +73,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   const creativeOptions = filters.creative ? filters.creative.map(itemOptionMapper) : [];
   const currentCreatives = currentTicket && currentTicket.creative ? currentTicket.creative.split(',').map(itemOptionMapper) : [];
   const [creatives, setCreatives] = useState(currentCreatives);
+
   const dateMetricOptions = filters.general_metric ? filters.general_metric.map(itemOptionMapper) : [];
   const currentDateMetrics = currentTicket && currentTicket.date_metrics ? currentTicket.date_metrics.split(',').map(itemOptionMapper) : [];
   const [dateMetrics, setDateMetrics] = useState(currentDateMetrics);
@@ -94,8 +95,30 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   const currentSignificantInterval = currentTicket && currentTicket.significant_interval ? currentTicket.significant_interval : 0.05;
   const [significantInterval, setSignificantInterval] = useState(currentSignificantInterval);
 
+  const activityMetricOptions = filters.activity_metric ? filters.activity_metric.map(obj => {
+    return { key: obj.metric_id, label: obj.metric_name }
+  }) : []
+  // const currentActivityMetric = currentTicket && currentTicket.activity_metric_id ? currentTicket.activity_metric_id.split(',').map(
+  //   item => ) : {};
+  const [activityMetric, setActivityMetric] = useState(currentActivityMetric)
+  const eventMetricOptions = filters.event_metric ? filters.event_metric.map(obj => {
+    return { key: obj.event_id, label: obj.event_name }
+  }) : []
+  const [conversionMetric, setConversionMetric] = useState({})
+  const [avgActionMetric, setAvgActionMetric] = useState({})
+  const customMetricOptions = filters.custom_metric ? filters.custom_metric.map(obj => {
+    return { key: obj.metric_id, label: obj.metric_name }
+  }) : []
+  const [customMetric, setCustomMetric] = useState({})
+
 
   const ticketData = () => {
+    const selected = Object.keys(activityMetric).filter(v => v != "parent_")
+    const selected_names = activityMetricOptions.filter(o => selected.includes(o.key)).map(o => o.label)
+    // console.log("activityMetricOptions", activityMetricOptions);
+    // console.log("selected_names", selected_names);
+
+
     const ticket = {
       project: gameId(),
       name: reportName,
@@ -115,9 +138,13 @@ function AbTestNewTicket({ currentTicket, onClose }) {
       metric_class: metricClass.value,
       baseline: baseline ? baseline.value : null,
       significant_interval: significantInterval,
-      cohort_metrics: cohortMetrics.join(','),
-      date_metrics: dateMetrics.map((item) => item.value).join(','),
-      events: eventNames.map((item) => item.value).join(','),
+
+      date_metrics: selected_names.join(','),
+      activity_metric_id: Object.keys(activityMetric).filter(v => v != "parent_").join(','),
+
+      // cohort_metrics: cohortMetrics.join(','),
+      // date_metrics: dateMetrics.map((item) => item.value).join(','),
+      // events: eventNames.map((item) => item.value).join(','),
     }
     let change = false
     Object.entries(ticket).forEach(([key, value]) => {
@@ -139,16 +166,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     }
   }
 
-  const createTicket = async () => {
-    const data = ticketData()
-    if (!data.validate) {
-      return
-    }
-    if (data.message == "CANCEL") {
-      onClose({ status: "CANCEL" })
-      return
-    }
-    console.log('data:', data);
+  const createTicket = async (data) => {
     try {
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/ab-test/custom-report-ticket`
@@ -157,7 +175,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(data.ticket),
+        body: JSON.stringify(data),
       });
       if (!response.ok) {
         const errorData = await response.json();
@@ -175,16 +193,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
       console.error('Error creating ticket:', error);
     }
   }
-  const editTicket = async () => {
-    const data = ticketData()
-    if (!data.validate) {
-      return
-    }
-    if (data.message == "CANCEL") {
-      onClose({ status: "CANCEL" })
-      return
-    }
-    console.log('data:', data);
+  const editTicket = async (data) => {
     try {
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/ab-test/custom-report-ticket`
@@ -194,7 +203,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(data.ticket),
+        body: JSON.stringify(data),
       });
       if (!response.ok) {
         const errorData = await response.json();
@@ -211,6 +220,22 @@ function AbTestNewTicket({ currentTicket, onClose }) {
 
     } catch (error) {
       console.error('Error creating ticket:', error);
+    }
+  }
+  const onSave = () => {
+    const data = ticketData()
+    if (!data.validate) {
+      return
+    }
+    if (data.message == "CANCEL") {
+      onClose({ status: "CANCEL" })
+      return
+    }
+    console.log('data:', data);
+    if (currentTicket) {
+      editTicket(data.ticket)
+    } else {
+      createTicket(data.ticket)
     }
   }
 
@@ -239,13 +264,6 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     fetchFilterValues();
 
   }, []);
-
-  const addToCohortMetric = (e) => {
-    console.log(e.value.key);
-    if (!cohortMetrics.includes(e.value.key)) {
-      setCohortMetrics([e.value.key, ...cohortMetrics])
-    }
-  }
 
   const dateDiffRangeOnChange = (e) => {
     if (e.value[0] == 0 && e.value[1] == 0) {
@@ -278,11 +296,17 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     }
   }
   const customSelectOptions = (options) => {
-    if (options.length < 100) {
+    if (options.length < 100 && options.length > 0) {
       return [{ value: "selectall", label: "Select All" }].concat(options)
     } else {
       return options
     }
+  }
+
+  const onMetricChange = (e) => {
+    // console.log(e);
+    // currentTicket.activity_metric_id.split(',')
+    setActivityMetric(e.value)
   }
 
   return (
@@ -292,7 +316,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
           border border-gray-200 dark:border-gray-700
           flex flex-col lg:flex-row bg-blue-50 bg-white
         ">
-          <div className='max-w-[550px] bg-gray-50 p-9'>
+          <div className='lg:w-[550px] bg-gray-50 p-9'>
 
             <h3 className='text-xl font-bold mb-2'>General Filters</h3>
             <div className='flex flex-col mb-2'>
@@ -338,6 +362,12 @@ function AbTestNewTicket({ currentTicket, onClose }) {
               {
                 [
                   {
+                    label: "Variant",
+                    options: variantOptions,
+                    value: variants,
+                    onChange: (e) => { setVariants(e); setBaseline(null) }
+                  },
+                  {
                     label: "Country",
                     options: countryOptions,
                     value: countries,
@@ -348,12 +378,6 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                     options: versionOptions,
                     value: versions,
                     onChange: setVersions
-                  },
-                  {
-                    label: "Variant",
-                    options: variantOptions,
-                    value: variants,
-                    onChange: (e) => { setVariants(e); setBaseline(null) }
                   },
                 ].map(item => (
                   <div key={item.label} className=''>
@@ -366,6 +390,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                       components={{ Option, MultiValue }}
                       className="basic-multi-select w-full lg:w-[230px]"
                       classNamePrefix="select"
+                      onSelectAll={() => { console.log("WHAT") }}
                       value={item.value}
                       options={customSelectOptions(item.options)}
                       onChange={(e) => onCustomSelectChange(e, item.onChange, item.options)}
@@ -431,11 +456,11 @@ function AbTestNewTicket({ currentTicket, onClose }) {
             <br />
             <h3 className='text-xl font-bold'>Calculation properties</h3>
 
-            <div className='flex flex-wrap'>
-              <div className='mr-3'>
+            <div className='flex flex-wrap gap-y-2 gap-x-3'>
+              <div className=''>
                 <h5>Metric class</h5>
                 <Select
-                  className="basic-multi-select w-[200px]"
+                  className="basic-multi-select w-[150px]"
                   classNamePrefix="select"
                   options={metricClassOptions}
                   value={metricClass}
@@ -443,10 +468,10 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   menuPlacement='top'
                 />
               </div>
-              <div className='mr-3'>
+              <div className=''>
                 <h5>Baseline</h5>
                 <Select
-                  className="basic-multi-select w-[200px]"
+                  className="basic-multi-select w-[150px]"
                   classNamePrefix="select"
                   options={baselineOptions}
                   value={baseline}
@@ -454,76 +479,68 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   menuPlacement='top'
                 />
               </div>
-              <div className='mt-2'>
+              <div className=''>
                 <h5>Significant interval</h5>
-                <InputNumber inputStyle={{ width: '150px', padding: '6px' }} buttonLayout="vertical"
+                <InputNumber inputStyle={{ width: '120px', padding: '6px' }} buttonLayout="vertical"
                   value={significantInterval} onValueChange={setSignificantInterval} />
               </div>
             </div>
 
           </div>
-          <div className='w-[1000px] p-8 bg-blue-50 '>
-            <h3 className='text-xl font-bold'>Custom metrics</h3>
+          <div className='lg:w-[790px] p-8 bg-blue-50 '>
+            <h3 className='text-xl font-bold mb-2'>Custom metrics</h3>
 
-            <div >
-              <div className='flex flex-col lg:flex-row items-center gap-x-1 mt-3 mb-4'>
-                <CascadeSelect onChange={addToCohortMetric} options={treeData}
-                  optionLabel="label" optionGroupLabel="label"
-                  optionGroupChildren={['children', 'children', 'children']}
-                  style={{ width: '200px' }}
-                  placeholder='Cohort metrics...'
-                />
-                <div className='bg-white p-2 rounded-lg ring-gray-300 ring-1'>
-                  <h5 className=''>Selected Cohort metrics</h5>
-                  <div className='flex flex wrap gap-1 w-[350px] max-h-[100px] overflow-y-auto'>
-                    {cohortMetrics.map((item) => (
-                      <div key={item} className='cursor-pointer hover:line-through bg-gray-200 px-1'
-                        onClick={() => {
-                          setCohortMetrics(cohortMetrics.filter(metric => metric !== item))
-                        }}>
-                        {item}
-                      </div>
-                    ))}
+            <div className='flex flex-wrap gap-x-5 gap-y-1'>
+              {
+                [
+                  {
+                    label: "Activity metrics",
+                    value: [{ key: "parent_", label: "Activity metrics", children: activityMetricOptions }],
+                    selectionKeys: activityMetric,
+                    onChange: onMetricChange,
+                  },
+                  {
+                    label: "Cohort metrics",
+                    value: treeData,
+                    selectionKeys: cohortMetrics,
+                    onChange: (e) => setCohortMetrics(e.value),
+                  },
+                  {
+                    label: "Conversion rate",
+                    value: [{ key: "parent_", label: "Conversion rate", children: eventMetricOptions }],
+                    selectionKeys: conversionMetric,
+                    onChange: (e) => setConversionMetric(e.value),
+                  },
+                  {
+                    label: "Avg Action",
+                    value: [{ key: "parent_", label: "Avg Action", children: eventMetricOptions }],
+                    selectionKeys: avgActionMetric,
+                    onChange: (e) => setAvgActionMetric(e.value),
+                  },
+                  {
+                    label: "Custom metrics",
+                    value: [{ key: "parent_", label: "Custom metrics", children: customMetricOptions }],
+                    selectionKeys: customMetric,
+                    onChange: (e) => setCustomMetric(e.value),
+                  },
+                ].map(item => (
+                  <div key={item.label}>
+                    <div>
+                      <h5 className=''>{item.label}</h5>
+                      <Tree
+                        selectionMode="checkbox"
+                        value={item.value}
+                        selectionKeys={item.selectionKeys}
+                        onSelectionChange={item.onChange}
+                        className="w-[350px] h-[150px] overflow-auto metric-tree"
+                        togglerTemplate={togglerTemplate}
+                      />
+                    </div>
                   </div>
-                </div>
-              </div>
-
+                ))
+              }
             </div>
 
-
-            {
-              [
-                {
-                  label: "General metrics",
-                  options: dateMetricOptions,
-                  value: dateMetrics,
-                  onChange: setDateMetrics
-                },
-                {
-                  label: "Event name",
-                  options: eventNameOptions,
-                  value: eventNames,
-                  onChange: setEventNames
-                },
-              ].map(item => (
-                <div key={item.label} className='flex flex-col lg:flex-row lg:items-center mb-1'>
-                  <h5 className='w-[120px]'>{item.label}</h5>
-                  <Select
-                    isMulti
-                    isLoading={fetchingFilters}
-                    closeMenuOnSelect={false}
-                    hideSelectedOptions={false}
-                    components={{ Option, MultiValue }}
-                    className="basic-multi-select w-full"
-                    classNamePrefix="select"
-                    options={item.options}
-                    value={item.value}
-                    onChange={item.onChange}
-                    filterOption={createFilter({ ignoreAccents: false })}
-                  />
-                </div>
-              ))
-            }
 
             <div className='flex justify-between items-center'>
               <h1 className="text-xl md:text-2xl text-gray-800 dark:text-gray-100 font-bold mt-10 mb-4">
@@ -535,7 +552,10 @@ function AbTestNewTicket({ currentTicket, onClose }) {
             <InputText style={{ width: '100%' }} value={reportName} onChange={(e) => setReportName(e.target.value)} />
             <div className='mt-10 flex gap-x-5 justify-end'>
               <Button label='Cancel' className="p-button-rounded p-button-text" onClick={() => onClose({ status: "CANCEL" })} />
-              <Button onClick={currentTicket ? editTicket : createTicket} label={creatingTicket ? "Saving" : currentTicket ? "Save Ticket" : "Create Ticket"} className="bg-blue-500 text-white hover:bg-blue-600" />
+              <Button onClick={onSave}
+                label={creatingTicket ? "Saving" : currentTicket ? "Save Ticket" : "Create Ticket"}
+                className="bg-blue-500 text-white hover:bg-blue-600"
+              />
             </div>
           </div>
 

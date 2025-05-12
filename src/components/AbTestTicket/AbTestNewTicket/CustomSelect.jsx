@@ -1,7 +1,7 @@
 import Select, { components, createFilter } from 'react-select';
+import { classNames } from 'primereact/utils';
+import { Checkbox } from 'primereact/checkbox';
 
-import { CascadeSelect } from 'primereact/cascadeselect';
-import { treeData } from './CohortMetric'
 
 export const Option = ({ children, ...props }) => {
   const { onMouseMove, onMouseOver, ...rest } = props.innerProps;
@@ -9,30 +9,9 @@ export const Option = ({ children, ...props }) => {
   return (
     <components.Option
       {...newProps}
+      className='my-option'
     >
-      <input
-        type="checkbox"
-        checked={props.isSelected}
-      />{" "}
-      {children}
-    </components.Option>
-  );
-};
-
-export const CascadeOption = ({ children, ...props }) => {
-  const { onMouseMove, onMouseOver, ...rest } = props.innerProps;
-  const newProps = Object.assign(props, { innerProps: rest });
-  return (
-    <components.Option
-      {...newProps}
-    >
-      Hello
-      <CascadeSelect onChange={addToCohortMetric} options={treeData}
-        optionLabel="label" optionGroupLabel="label"
-        optionGroupChildren={['children', 'children', 'children']}
-        style={{ width: '200px' }}
-        placeholder='Cohort metrics...'
-      />
+      <Checkbox readOnly checked={props.isSelected} />
       {children}
     </components.Option>
   );
@@ -44,13 +23,13 @@ const MoreSelectedBadge = ({ items }) => {
     background: "#d4eefa",
     borderRadius: "4px",
     fontSize: "11px",
-    padding: "3px",
+    padding: "4px",
     order: 99
   };
 
   const title = items.join(", ");
   const length = items.length;
-  const label = `+ ${length} item${length !== 1 ? "s" : ""} selected`;
+  const label = `+ ${length} `;
 
   return (
     <div style={style} title={title}>
@@ -60,7 +39,7 @@ const MoreSelectedBadge = ({ items }) => {
 };
 
 export const MultiValue = ({ index, getValue, ...props }) => {
-  const maxToShow = 3;
+  const maxToShow = 1;
   const overflow = getValue()
     .slice(maxToShow)
     .map((x) => x.label);
@@ -70,4 +49,29 @@ export const MultiValue = ({ index, getValue, ...props }) => {
   ) : index === maxToShow ? (
     <MoreSelectedBadge items={overflow} />
   ) : null;
+};
+
+
+export const MenuList = ({ onSelectAll, ...props }) => {
+  return (
+    <div>
+      <div onClick={onSelectAll}>
+        Select All
+      </div>
+      <components.MenuList {...props} />
+    </div>
+  )
+};
+
+
+
+export const togglerTemplate = (node, options) => {
+  if (!node) { return }
+  const expanded = options.expanded;
+
+  return (
+    <button type="button" className="p-tree-toggler p-link" tabIndex={-1} onClick={options.onClick}>
+      {expanded ? "-" : "+"}
+    </button>
+  );
 };
