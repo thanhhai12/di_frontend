@@ -100,7 +100,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   }) : []
   // const currentActivityMetric = currentTicket && currentTicket.activity_metric_id ? currentTicket.activity_metric_id.split(',').map(
   //   item => ) : {};
-  const [activityMetric, setActivityMetric] = useState(currentActivityMetric)
+  const [activityMetric, setActivityMetric] = useState({})
   const eventMetricOptions = filters.event_metric ? filters.event_metric.map(obj => {
     return { key: obj.event_id, label: obj.event_name }
   }) : []
