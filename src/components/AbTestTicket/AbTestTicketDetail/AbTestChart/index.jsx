@@ -26,7 +26,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
         const maxValue = Math.max(...diffs.map(Math.abs));
         calculatedData[metricType][metricName] = {
           chartData: {
-            labels: [metricName],
+            labels: [""],
             datasets: variants.map((item) => {
               return {
                 label: `Variant ${item.variant}`,

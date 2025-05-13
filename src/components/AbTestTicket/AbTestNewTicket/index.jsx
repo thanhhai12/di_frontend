@@ -138,6 +138,8 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     const selected_avgaction_metric = eventMetricOptions.filter(o => selected_avgaction.includes(o.key)).map(o => o.label)
     const selected_custom = Object.keys(customMetric).filter(v => v != "parent_")
     const selected_custom_metric = customMetricOptions.filter(o => selected_custom.includes(o.key)).map(o => o.label)
+    console.log(selected_activity_metric);
+
 
     const ticket = {
       project: gameId(),
@@ -147,7 +149,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
       date_diff_start: diffDateStart,
       date_diff_end: diffDateEnd,
       country: countries.map((item) => item.value).join(','),
-      experiment: experiments.map((item) => item.value).join(','),
+      experiment: experiments.value,
       version: versions.map((item) => item.value).join(','),
       variant: variants.map((item) => item.value).join(','),
       platform: platforms.map((item) => item.value).join(','),
@@ -516,7 +518,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                 [
                   {
                     label: "Activity metrics",
-                    value: [{ key: "parent_", label: "Activity metrics", children: activityMetricOptions }],
+                    value: activityMetricOptions,
                     selectionKeys: activityMetric,
                     onChange: onMetricChange,
                   },
@@ -528,19 +530,19 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   },
                   {
                     label: "Conversion rate",
-                    value: [{ key: "parent_", label: "Conversion rate", children: eventMetricOptions }],
+                    value: eventMetricOptions,
                     selectionKeys: conversionMetric,
                     onChange: (e) => setConversionMetric(e.value),
                   },
                   {
                     label: "Avg Action",
-                    value: [{ key: "parent_", label: "Avg Action", children: eventMetricOptions }],
+                    value: eventMetricOptions,
                     selectionKeys: avgActionMetric,
                     onChange: (e) => setAvgActionMetric(e.value),
                   },
                   {
                     label: "Custom metrics",
-                    value: [{ key: "parent_", label: "Custom metrics", children: customMetricOptions }],
+                    value: customMetricOptions,
                     selectionKeys: customMetric,
                     onChange: (e) => setCustomMetric(e.value),
                   },
