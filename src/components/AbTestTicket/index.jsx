@@ -10,11 +10,12 @@ import { Paginator } from 'primereact/paginator';
 
 function AbTestTicket() {
   const navigate = useNavigate();
-  const selectedGame = useSelector((state) => state.selectedGame);
+  const selectedGame = useSelector((state) => state.game.selectedGame);
+  const selectedExperiment = useSelector((state) => state.experiment.selectedExperiment);
   const [ticketList, setTicketList] = useState([]);
   const [totalTickets, setTotalTickets] = useState(0);
   const [error, setError] = useState(null);
-  
+
   const [first, setFirst] = useState(0);
   const [page, setPage] = useState(1);
   const [ticketPerPage, setTicketPerPage] = useState(10);
@@ -46,6 +47,9 @@ function AbTestTicket() {
         if (selectedGame) {
           url_builder += `&project_id=${gameId()}`
         }
+        if (selectedExperiment) {
+          url_builder += `&experiment=${selectedExperiment.value}`
+        }
 
         const response = await fetch(url_builder);
         if (!response.ok) {
@@ -62,7 +66,7 @@ function AbTestTicket() {
     };
 
     fetchTickets(page, ticketPerPage);
-  }, [page, ticketPerPage]);
+  }, [page, ticketPerPage, selectedExperiment, selectedGame]);
 
 
   const onPageChange = (e) => {

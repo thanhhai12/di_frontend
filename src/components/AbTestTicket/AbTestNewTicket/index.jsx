@@ -20,7 +20,7 @@ import { Checkbox } from 'primereact/checkbox';
 function AbTestNewTicket({ currentTicket, onClose }) {
   const navigate = useNavigate();
   const { id } = useParams();  // Get ticket ID from URL
-  const selectedGame = useSelector((state) => state.selectedGame);
+  const selectedGame = useSelector((state) => state.game.selectedGame);
   const gameId = () => {
     if (currentTicket) {
       return currentTicket.project
@@ -38,18 +38,18 @@ function AbTestNewTicket({ currentTicket, onClose }) {
 
   const itemOptionMapper = (item) => { return { value: item, label: item } }
 
-  const currentReportName = currentTicket && currentTicket.name ? currentTicket.name : "";
+  const currentReportName = currentTicket?.name || "";
   const [reportName, setReportName] = useState(currentReportName);
-  const currentStartDate = currentTicket && currentTicket.start_date ? new Date(currentTicket.start_date) : new Date();
+  const currentStartDate = currentTicket?.start_date ? new Date(currentTicket.start_date) : new Date();
   const [startDate, setStartDate] = useState(currentStartDate);
-  const currentEndDate = currentTicket && currentTicket.end_date ? new Date(currentTicket.end_date) : new Date();
+  const currentEndDate = currentTicket?.end_date ? new Date(currentTicket.end_date) : new Date();
   const [endDate, setEndDate] = useState(currentEndDate);
-  const currentDiffDateStart = currentTicket && currentTicket.date_diff_start ? currentTicket.date_diff_start : null;
+  const currentDiffDateStart = currentTicket?.date_diff_start;
   const [diffDateStart, setDiffDateStart] = useState(currentDiffDateStart);
-  const currentDiffDateEnd = currentTicket && currentTicket.date_diff_end ? currentTicket.date_diff_end : null;
+  const currentDiffDateEnd = currentTicket?.date_diff_end;
   const [diffDateEnd, setDiffDateEnd] = useState(currentDiffDateEnd);
-  const countryOptions = filters.country ? filters.country.map(itemOptionMapper) : [];
-  const currentCountries = currentTicket && currentTicket.country ? currentTicket.country.split(',').map(itemOptionMapper) : [];
+  const countryOptions = (filters.country || []).map(itemOptionMapper);
+  const currentCountries = currentTicket?.country ? currentTicket.country.split(',').map(itemOptionMapper) : [];
   const [countries, setCountries] = useState(currentCountries);
   const experimentOptions = filters.experiment ? filters.experiment.map(itemOptionMapper) : [];
   const currentExperiments = currentTicket && currentTicket.experiment ? currentTicket.experiment.split(',').map(itemOptionMapper) : [];
@@ -73,13 +73,6 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   const creativeOptions = filters.creative ? filters.creative.map(itemOptionMapper) : [];
   const currentCreatives = currentTicket && currentTicket.creative ? currentTicket.creative.split(',').map(itemOptionMapper) : [];
   const [creatives, setCreatives] = useState(currentCreatives);
-
-  const dateMetricOptions = filters.general_metric ? filters.general_metric.map(itemOptionMapper) : [];
-  const currentDateMetrics = currentTicket && currentTicket.date_metrics ? currentTicket.date_metrics.split(',').map(itemOptionMapper) : [];
-  const [dateMetrics, setDateMetrics] = useState(currentDateMetrics);
-  const eventNameOptions = filters.event_name ? filters.event_name.map(itemOptionMapper) : [];
-  const currentEventNames = currentTicket && currentTicket.events ? currentTicket.events.split(',').map(itemOptionMapper) : [];
-  const [eventNames, setEventNames] = useState(currentEventNames);
 
   const metricClassOptions = [
     { value: "mean", label: "Mean" },
@@ -124,6 +117,18 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   const [customMetric, setCustomMetric] = useState(currentCustomMetric)
   const currentCohortMetrics = currentTicket && currentTicket.cohort_metrics ? currentTicket.cohort_metrics.split(',').reduce((o, v) => {
     o[v] = { checked: true }
+    const names = v.split('.')
+    const parents = []
+    for (let i = 0; i < names.length - 1; i++) {
+      if (i == 0) {
+        parents.push(names[i])
+      } else {
+        parents.push(parents[i - 1] + '.' + names[i])
+      }
+    }
+    parents.map(v => {
+      o["parent_" + v] = { partialChecked: true }
+    })
     return o
   }, {}) : {};
   const [cohortMetrics, setCohortMetrics] = useState(currentCohortMetrics);
@@ -329,6 +334,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   }
 
   const onMetricChange = (e) => {
+    // console.log(e);
     setActivityMetric(e.value)
   }
 
@@ -413,7 +419,6 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                       components={{ Option, MultiValue }}
                       className="basic-multi-select w-full lg:w-[230px]"
                       classNamePrefix="select"
-                      onSelectAll={() => { console.log("WHAT") }}
                       value={item.value}
                       options={customSelectOptions(item.options)}
                       onChange={(e) => onCustomSelectChange(e, item.onChange, item.options)}

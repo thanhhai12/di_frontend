@@ -15,6 +15,7 @@ import ProjectList from './pages/ProjectList';
 import CustomReport from './pages/CustomReport';
 import CustomReportItem from './pages/CustomReport/ItemView';
 import AbTestOverview from './pages/AbTestOverview';
+import BlankPage from './pages/Blank';
 
 function App() {
 
@@ -29,7 +30,7 @@ function App() {
   return (
     <>
       <Routes>
-        <Route exact path="/" element={<ProjectList />} />
+        <Route exact path="/" element={<BlankPage />} />
         <Route exact path="/project-list" element={<ProjectList />} />
 
 

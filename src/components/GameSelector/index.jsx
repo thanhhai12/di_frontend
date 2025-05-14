@@ -4,7 +4,7 @@ import { Button } from 'primereact/button';
 import { useSelector, useDispatch } from "react-redux";
 
 function GameSelector() {
-  const selectedGame = useSelector((state) => state.selectedGame);
+  const selectedGame = useSelector((state) => state.game.selectedGame);
   const gameName = () => {
     if (selectedGame) {
       return selectedGame.app_name;

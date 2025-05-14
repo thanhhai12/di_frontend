@@ -9,7 +9,7 @@ import Tabs from '../../layout/Tabs';
 function CustomReport() {
     const navigate = useNavigate();
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const selectedGame = useSelector((state) => state.selectedGame);
+    const selectedGame = useSelector((state) => state.game.selectedGame);
 
     useEffect(() => {
         if (!selectedGame) {
@@ -41,9 +41,7 @@ function CustomReport() {
                         </div>
 
                         {/* Content */}
-                        <div className="bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700 p-6">
-                            <AbTestTicket />
-                        </div>
+                        <AbTestTicket />
 
                     </div>
                 </main>

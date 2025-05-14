@@ -25,14 +25,15 @@ function AbTestChart({ ticketInfo, refreshCount }) {
           return item.diff
         })
 
-        const labels = variants.map(item => "V" + item.variant);
-        const left_values = variants.map(item => item.diff - Math.abs(item.ci_95[0]));
+        const labels = variants.map(item => item.variant + "‎");
+        const left_values = variants.map(item => item.ci_95_pct[0]);
 
         const center_values = diffs;
-        const right_values = variants.map(item => item.diff + Math.abs(item.ci_95[1]));
+        const right_values = variants.map(item => item.ci_95_pct[1]);
         const p_values = variants.map(item => item.is_significant);
 
         const maxValue = Math.max(...[...left_values, ...right_values].map(Math.abs));
+        const maxValueLittle = maxValue / 2;
 
         const bar_left = {
           type: 'bar',
@@ -90,15 +91,15 @@ function AbTestChart({ ticketInfo, refreshCount }) {
 
           // Text
           annotations.push({
-            x: lv, y: labels[i], text: lv.toFixed(2), showarrow: false,
+            x: lv, y: labels[i], text: (lv * 100).toFixed(2) + "%", showarrow: false,
             font: { color: 'red', size: 10 }, xanchor: 'right'
           });
-          // annotations.push({
-          //   x: cv, y: labels[i], text: cv.toFixed(2), showarrow: false,
-          //   font: { color: 'black', size: 10 }, xanchor: 'center'
-          // });
           annotations.push({
-            x: rv, y: labels[i], text: rv.toFixed(2), showarrow: false,
+            x: cv, y: labels[i], text: (cv * 100).toFixed(2) + "%", showarrow: false,
+            font: { color: 'black', size: 10 }, xanchor: 'center', yanchor: 'top'
+          });
+          annotations.push({
+            x: rv, y: labels[i], text: (rv * 100).toFixed(2) + "%", showarrow: false,
             font: { color: 'green', size: 10 }, xanchor: 'left'
           });
         }
@@ -113,7 +114,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
               showgrid: true,
               tickformat: ',.0%',
               constraintoward: 'center',
-              range: [-maxValue, maxValue]
+              range: [-maxValue - maxValueLittle, maxValue + maxValueLittle]
             },
             shapes: [{
               type: 'line',
@@ -184,7 +185,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                     : <Plot
                       data={value.data}
                       layout={value.layout}
-                      className={`w-[300px] h-[${value.labels.length}00px]`}
+                      className={`w-[300px] h-[${value.labels.length * 75}px]`}
                     />
                   }
                 </div>

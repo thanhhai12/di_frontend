@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { Button } from 'primereact/button';
 import { NavLink } from 'react-router-dom';
+import ExperimentSelector from '../../components/AbTestExperiment/ExperimentSelector'
 
 const Tabs = () => {
   const location = useLocation();
@@ -41,7 +42,7 @@ const Tabs = () => {
 
   return (
     <div className='relative'>
-      <div className="flex gap-x-3 bg-sky-700 ml-5 mr-5 pl-5 rounded-xl">
+      <div className="flex items-center gap-x-3 bg-sky-700 ml-5 mr-5 pl-5 rounded-xl">
         {navItems.map((item) => (
           <div
             key={item.label}
@@ -76,6 +77,13 @@ const Tabs = () => {
             )}
           </div>
         ))}
+
+        {pathname.includes("/ab-test") && (
+          <div className="ml-auto mr-5">
+            <ExperimentSelector />
+          </div>
+        )}
+
       </div>
     </div>
   );

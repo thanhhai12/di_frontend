@@ -1,11 +1,13 @@
 import { combineReducers } from "redux";
 
 import counter from "./counter";
-import selectedGame from "./GameSelect";
+import gameSelectReducer from "./GameSelect";
+import experimentReducer from './ExperimentSelect';
 
 const allReducers = combineReducers({
   counter,
-  selectedGame
+  game: gameSelectReducer,
+  experiment: experimentReducer,
   // add more reducers here
 });
 

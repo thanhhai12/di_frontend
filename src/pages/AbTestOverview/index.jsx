@@ -1,19 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import Header from '../../layout/Header';
 import Sidebar from '../../layout/Sidebar';
-import AbTestTicket from '../../components/AbTestTicket';
 import { useSelector, useDispatch } from "react-redux";
 import { useNavigate } from 'react-router-dom';
 import Tabs from '../../layout/Tabs';
+import AbTestExperiment from '../../components/AbTestExperiment';
 
 function AbTestOverview() {
     const navigate = useNavigate();
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const selectedGame = useSelector((state) => state.selectedGame);
+    const selectedGame = useSelector((state) => state.game.selectedGame);
 
     useEffect(() => {
         if (!selectedGame) {
-            navigate('/project-list?redirect=/ab-test-custom-report');
+            navigate('/project-list?redirect=/ab-test-overview');
         }
     }, [selectedGame, navigate]);
 
@@ -41,9 +41,7 @@ function AbTestOverview() {
                         </div>
 
                         {/* Content */}
-                        <div className="bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700 p-6">
-                            <AbTestTicket />
-                        </div>
+                        <AbTestExperiment />
 
                     </div>
                 </main>

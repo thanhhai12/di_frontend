@@ -13,7 +13,7 @@ function GameList() {
 
   const [projectList, setProjectList] = useState([]);
   const counter = useSelector((state) => state.counter);
-  const selectedGame = useSelector((state) => state.selectedGame);
+  const selectedGame = useSelector((state) => state.game.selectedGame);
   const dispatch = useDispatch();
 
   const testRedux = () => {
@@ -23,7 +23,11 @@ function GameList() {
   }
   const selectAGame = (game) => {
     dispatch(selectGame(game));
-    navigate(redirect);
+    if (redirect) {
+      navigate(redirect);
+    } else {
+      navigate('/');
+    }
   }
 
   useEffect(() => {
