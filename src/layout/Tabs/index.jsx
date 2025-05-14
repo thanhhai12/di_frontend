@@ -30,10 +30,10 @@ const Tabs = () => {
       label: "Sessions"
     },
     {
-      to: "/ab-test-custom-report",
+      to: "/ab-test-overview",
       label: "A/B tests",
       subItems: [
-        { to: "/", label: "Overview" },
+        { to: "/ab-test-overview", label: "Overview" },
         { to: "/ab-test-custom-report", label: "Custom report" },
       ]
     },

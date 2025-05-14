@@ -14,6 +14,7 @@ import Dashboard from './pages/Dashboard';
 import ProjectList from './pages/ProjectList';
 import CustomReport from './pages/CustomReport';
 import CustomReportItem from './pages/CustomReport/ItemView';
+import AbTestOverview from './pages/AbTestOverview';
 
 function App() {
 
@@ -30,6 +31,9 @@ function App() {
       <Routes>
         <Route exact path="/" element={<ProjectList />} />
         <Route exact path="/project-list" element={<ProjectList />} />
+
+
+        <Route exact path="/ab-test-overview" element={<AbTestOverview />} />
         <Route exact path="/ab-test-custom-report" element={<CustomReport />} />
         <Route path="/ab-test-custom-report/:id" element={<CustomReportItem />} />
       </Routes>

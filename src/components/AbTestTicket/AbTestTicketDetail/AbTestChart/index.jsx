@@ -4,6 +4,7 @@ import { Transition } from 'react-transition-group';
 import { Button } from 'primereact/button';
 import ErrorMessage from '../../../ErrorMessage';
 import { Accordion, AccordionTab } from 'primereact/accordion';
+import Plot from 'react-plotly.js';
 
 function AbTestChart({ ticketInfo, refreshCount }) {
   const [chartData, setChartData] = useState({});
@@ -23,39 +24,105 @@ function AbTestChart({ ticketInfo, refreshCount }) {
         const diffs = variants.map((item) => {
           return item.diff
         })
-        const maxValue = Math.max(...diffs.map(Math.abs));
-        calculatedData[metricType][metricName] = {
-          chartData: {
-            labels: [""],
-            datasets: variants.map((item) => {
-              return {
-                label: `Variant ${item.variant}`,
-                backgroundColor: !item.is_significant ? "#99999999" : item.diff < 0 ? '#FF999999' : '#99FF9999',
-                borderColor: item.diff < 0 ? '#FF0000' : '#00FF00',
-                data: [item.diff],
-                borderWidth: 1,
-              }
-            }),
-          },
-          chartOptions: {
-            responsive: true,
-            plugins: {
-              legend: {
-                position: 'top',
-              },
-            },
-            indexAxis: 'y',
-            scales: {
-              x: {
-                ticks: {
-                  format: {
-                    style: 'percent'
-                  },
-                },
-                min: -maxValue || -0.01,
-                max: maxValue || 0.01,
-              }
+
+        const labels = variants.map(item => "V" + item.variant);
+        const left_values = variants.map(item => item.diff - Math.abs(item.ci_95[0]));
+
+        const center_values = diffs;
+        const right_values = variants.map(item => item.diff + Math.abs(item.ci_95[1]));
+        const p_values = variants.map(item => item.is_significant);
+
+        const maxValue = Math.max(...[...left_values, ...right_values].map(Math.abs));
+
+        const bar_left = {
+          type: 'bar',
+          orientation: 'h',
+          y: labels,
+          x: [],
+          base: [],
+          marker: { color: [] },
+          name: 'Left',
+          hoverinfo: 'none',
+          showlegend: false,
+        };
+
+        const bar_right = {
+          type: 'bar',
+          orientation: 'h',
+          y: labels,
+          x: [],
+          base: [],
+          marker: { color: [] },
+          name: 'Right',
+          hoverinfo: 'none',
+          showlegend: false,
+        };
+
+        const annotations = [];
+
+        for (let i = 0; i < labels.length; i++) {
+          const lv = left_values[i];
+          const cv = center_values[i];
+          const rv = right_values[i];
+          const p = p_values[i];
+
+          // Chọn màu
+          let light = '#cccccc', dark = '#999999'; // default gray
+          if (p) {
+            if (cv >= 0) {
+              light = '#b6e3b6';
+              dark = '#197d30';
+            } else {
+              light = '#f5b6b6';
+              dark = '#c92b2b';
             }
+          }
+
+          // Left bar
+          bar_left.x.push(Math.abs(cv - lv));
+          bar_left.base.push(Math.min(lv, cv));
+          bar_left.marker.color.push(light);
+
+          // Right bar
+          bar_right.x.push(Math.abs(rv - cv));
+          bar_right.base.push(Math.min(cv, rv));
+          bar_right.marker.color.push(dark);
+
+          // Text
+          annotations.push({
+            x: lv, y: labels[i], text: lv.toFixed(2), showarrow: false,
+            font: { color: 'red', size: 10 }, xanchor: 'right'
+          });
+          // annotations.push({
+          //   x: cv, y: labels[i], text: cv.toFixed(2), showarrow: false,
+          //   font: { color: 'black', size: 10 }, xanchor: 'center'
+          // });
+          annotations.push({
+            x: rv, y: labels[i], text: rv.toFixed(2), showarrow: false,
+            font: { color: 'green', size: 10 }, xanchor: 'left'
+          });
+        }
+
+        calculatedData[metricType][metricName] = {
+          labels: labels,
+          data: [bar_left, bar_right],
+          layout: {
+            barmode: 'overlay',
+            xaxis: {
+              zeroline: false,
+              showgrid: true,
+              tickformat: ',.0%',
+              constraintoward: 'center',
+              range: [-maxValue, maxValue]
+            },
+            shapes: [{
+              type: 'line',
+              x0: 0, x1: 0,
+              y0: -0.5, y1: labels.length - 0.5,
+              line: { color: 'red', width: 2, dash: 'dash' }
+            }],
+            annotations: annotations,
+            margin: { l: 25, r: 0, t: 0, b: 25 }
           }
         }
       }
@@ -104,8 +171,8 @@ function AbTestChart({ ticketInfo, refreshCount }) {
               {Object.entries(value).map(([metricName, value]) => (
                 <div
                   key={metricName}
-                  className='max-w-[500px] min-w-[400px] bg-white dark:bg-gray-800 shadow-lg rounded-xl
-                    border border-gray-200 dark:border-gray-700 p-6
+                  className='bg-white dark:bg-gray-800 shadow-lg rounded-xl
+                    border border-gray-200 dark:border-gray-700 p-3
                     transition-colors duration-200 hover:bg-gray-50 dark:hover:bg-gray-700'
                 >
                   <h3 className="text-lg font-semibold mb-4">{metricName}</h3>
@@ -114,7 +181,12 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                       {value.error}<br />
                       {value.message}
                     </div>
-                    : <Chart type="bar" data={value.chartData} options={value.chartOptions} />}
+                    : <Plot
+                      data={value.data}
+                      layout={value.layout}
+                      className={`w-[300px] h-[${value.labels.length}00px]`}
+                    />
+                  }
                 </div>
               ))}
             </div>
