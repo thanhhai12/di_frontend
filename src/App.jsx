@@ -16,6 +16,8 @@ import CustomReport from './pages/CustomReport';
 import CustomReportItem from './pages/CustomReport/ItemView';
 import AbTestOverview from './pages/AbTestOverview';
 import BlankPage from './pages/Blank';
+import Header from './layout/Header';
+import Tabs from './layout/Tabs';
 
 function App() {
 
@@ -29,6 +31,8 @@ function App() {
 
   return (
     <>
+      <Header />
+      <Tabs />
       <Routes>
         <Route exact path="/" element={<BlankPage />} />
         <Route exact path="/project-list" element={<ProjectList />} />

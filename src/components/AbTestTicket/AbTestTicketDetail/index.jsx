@@ -7,11 +7,15 @@ import ConfirmDeletion from '../../ConfirmDeletion';
 import ErrorMessage from '../../ErrorMessage';
 import AbTestChart from './AbTestChart';
 import { Dropdown } from 'primereact/dropdown';
+import { selectTicket, clearTicket } from '../../../action/TicketSelect';
+import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
+import { selectGame, deselectGame } from '../../../action/GameSelect';
 
 
 function AbTestTicketDetail() {
   const navigate = useNavigate();
   const { id } = useParams();  // Get ticket ID from URL
+  const dispatch = useDispatch();
 
   const [ticketInfo, setTicketInfo] = useState({});
   const [fetchingTicketInfo, setFetchingTicketInfo] = useState(false);
@@ -54,6 +58,9 @@ function AbTestTicketDetail() {
       }
       const data = await response.json();
       setTicketInfo(data);
+      dispatch(selectTicket(data))
+      dispatch(selectExperiment(data.experiment))
+      // dispatch(selectGame(data.project))
       setFetchingTicketInfo(false);
     } catch (error) {
       console.error('Error fetching projects:', error);
@@ -62,7 +69,7 @@ function AbTestTicketDetail() {
 
   useEffect(() => {
     fetchTicketInfo();
-  }, []);
+  }, [id]);
 
   const handleOnEditTicket = ({ status }) => {
     setEditingTicket(false)
@@ -71,36 +78,99 @@ function AbTestTicketDetail() {
       setChartRefreshCount(chartRefreshCount + 1)
     }
   }
+  const shorten = (metric) => {
+    if (!metric) {
+      return ""
+    }
+    const metricName = metric.split(',')
+    const take = metricName.slice(0, 3)
+    const finalString = take.join(', ') + (metricName.length > 3 ? ',...' : '')
+    return finalString
+  }
 
   return (
     <div>
       <div className="ring-2 bg-white dark:bg-gray-800 rounded-sm border border-gray-200 dark:border-gray-700 p-6">
 
         <div className='flex flex-col lg:flex-row gap-y-5 justify-between'>
-          <div className='break-words text-sm max-w-[500px]'>
-            <div>
-              Report Name: <span className='font-bold'>{ticketInfo.name}</span>
+          <div className='text-xs flex gap-x-5'>
+            <div className='bg-gray-100 p-3 rounded-xl w-[300px]'>
+              {
+                [
+                  {
+                    label: "Report Name",
+                    value: ticketInfo.name
+                  },
+                  {
+                    label: "Date range",
+                    value: ticketInfo.start_date + " to " + ticketInfo.end_date
+                  },
+                  {
+                    label: "Experiment",
+                    value: ticketInfo.experiment
+                  },
+                  {
+                    label: "Country",
+                    value: shorten(ticketInfo.country)
+                  },
+                  {
+                    label: "Version",
+                    value: ticketInfo.version
+                  },
+                  {
+                    label: "Baseline",
+                    value: ticketInfo.baseline || "0"
+                  },
+                  {
+                    label: "Significant interval",
+                    value: ticketInfo.significant_interval
+                  }
+                ].map(item => (
+                  <>
+                    <div>
+                      <div className="font-bold text-blue-400">{item.label}</div>
+                      <div className="">
+                        {item.value}
+                      </div>
+                    </div>
+                  </>
+                ))
+              }
             </div>
-            <div>
-              Date range: <span className='font-bold'>{ticketInfo.start_date} to {ticketInfo.end_date}</span>
-            </div>
-            <div>
-              Experiment: <span className='font-bold'>{ticketInfo.experiment}</span>
-            </div>
-            <div>
-              Country: <span className='font-bold'>{ticketInfo.country ? ticketInfo.country : "No filter"}</span>
-            </div>
-            <div>
-              Version: <span className='font-bold'>{ticketInfo.version ? ticketInfo.version : "No filter"}</span>
-            </div>
-            <div>
-              Baseline: <span className='font-bold'>{ticketInfo.baseline ? ticketInfo.baseline : "Unset"}</span>
-            </div>
-            <div>
-              Significant interval: <span className='font-bold'>{ticketInfo.significant_interval}</span>
-            </div>
-            <div>
-              General metrics: <p className='font-bold'>{ticketInfo.date_metrics ? ticketInfo.date_metrics : "No filter"}</p>
+            <div className='bg-gray-100 p-2 rounded-xl max-w-[400px]'>
+              {
+                [
+                  {
+                    label: "Activity metrics",
+                    value: ticketInfo.date_metrics
+                  },
+                  {
+                    label: "Cohort metrics",
+                    value: ticketInfo.cohort_metrics
+                  },
+                  {
+                    label: "Conversion rate",
+                    value: ticketInfo.conversion_metrics
+                  },
+                  {
+                    label: "Avg Action",
+                    value: ticketInfo.avg_action_metrics
+                  },
+                  {
+                    label: "Custom metrics",
+                    value: ticketInfo.custom_metrics
+                  }
+                ].map(item => (
+                  <>
+                    <div className="bg-white rounded-lg p-2 mb-2">
+                      <div className="font-bold text-blue-400">{item.label}</div>
+                      <div className="">
+                        {shorten(item.value)}
+                      </div>
+                    </div>
+                  </>
+                ))
+              }
             </div>
           </div>
           <div className='mt-auto'>

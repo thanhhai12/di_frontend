@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { Button } from 'primereact/button';
 import { NavLink } from 'react-router-dom';
-import ExperimentSelector from '../../components/AbTestExperiment/ExperimentSelector'
+import ExperimentSelector from './ExperimentSelector'
+import TicketSelector from './TicketSelector';
+import './tabs.css';
 
 const Tabs = () => {
   const location = useLocation();
@@ -78,11 +80,14 @@ const Tabs = () => {
           </div>
         ))}
 
-        {pathname.includes("/ab-test") && (
-          <div className="ml-auto mr-5">
+        <div className='ml-auto flex items-center gap-x-3 mr-3 tab-selectors'>
+          {pathname.includes("/ab-test-custom-report/") && (
+            <TicketSelector />
+          )}
+          {pathname.includes("/ab-test") && (
             <ExperimentSelector />
-          </div>
-        )}
+          )}
+        </div>
 
       </div>
     </div>

@@ -7,14 +7,17 @@ import AbTestNewTicket from './AbTestNewTicket';
 import { useNavigate } from 'react-router-dom';
 import ErrorMessage from '../ErrorMessage';
 import { Paginator } from 'primereact/paginator';
+import { selectTicket, clearTicket } from '../../action/TicketSelect';
 
 function AbTestTicket() {
   const navigate = useNavigate();
+    const dispatch = useDispatch();
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const selectedExperiment = useSelector((state) => state.experiment.selectedExperiment);
   const [ticketList, setTicketList] = useState([]);
   const [totalTickets, setTotalTickets] = useState(0);
   const [error, setError] = useState(null);
+  const [fetchingTicketList, setFetchingTicketList] = useState(false);
 
   const [first, setFirst] = useState(0);
   const [page, setPage] = useState(1);
@@ -40,6 +43,10 @@ function AbTestTicket() {
   useEffect(() => {
     const fetchTickets = async (page, ticketPerPage) => {
       try {
+        if (!selectedGame) {
+          return
+        }
+        setFetchingTicketList(true);
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/custom-report-ticket`
         url_builder += `?page=${page}`
@@ -48,7 +55,7 @@ function AbTestTicket() {
           url_builder += `&project_id=${gameId()}`
         }
         if (selectedExperiment) {
-          url_builder += `&experiment=${selectedExperiment.value}`
+          url_builder += `&experiment=${selectedExperiment}`
         }
 
         const response = await fetch(url_builder);
@@ -60,12 +67,14 @@ function AbTestTicket() {
         const data = await response.json();
         setTicketList(data.results);
         setTotalTickets(data.total)
+        setFetchingTicketList(false);
       } catch (error) {
         console.error('Error fetching projects:', error);
       }
     };
 
     fetchTickets(page, ticketPerPage);
+    dispatch(selectTicket(null))
   }, [page, ticketPerPage, selectedExperiment, selectedGame]);
 
 
@@ -85,6 +94,7 @@ function AbTestTicket() {
       </div>
       <div className="h-[20px] relative"></div>
 
+      {fetchingTicketList ? "Loading..." : null}
 
       <DataTable value={ticketList} selectionMode="single" tableStyle={{ minWidth: '50rem' }}
         onSelectionChange={rowSelected}

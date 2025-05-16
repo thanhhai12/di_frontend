@@ -12,20 +12,18 @@ function CustomReport() {
     const selectedGame = useSelector((state) => state.game.selectedGame);
 
     useEffect(() => {
-        if (!selectedGame) {
-            navigate('/project-list?redirect=/ab-test-custom-report');
-        }
+        // if (!selectedGame) {
+        //     navigate('/project-list?redirect=/ab-test-custom-report');
+        // }
     }, [selectedGame, navigate]);
 
     return (
-        <div className="flex h-screen overflow-hidden">
+        <div className="flex h-screen">
             {/* Sidebar */}
             {/* <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} /> */}
             {/* Content area */}
-            <div className="relative flex flex-col flex-1 overflow-y-auto overflow-x-hidden">
+            <div className="relative flex flex-col flex-1">
                 {/* Header */}
-                <Header sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
-                <Tabs />
 
                 {/* Main content */}
                 <main className="grow">

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from "react-redux";
-import { increment, decrement } from '../../../action/counter';
-import { selectGame, deselectGame } from '../../../action/GameSelect';
+import { increment, decrement } from '../../action/counter';
+import { selectGame, deselectGame } from '../../action/GameSelect';
 import { Button } from 'primereact/button';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -22,6 +22,7 @@ function GameList() {
     console.log('Counter value after:', counter);
   }
   const selectAGame = (game) => {
+    localStorage.setItem('selectedGame', JSON.stringify(game));
     dispatch(selectGame(game));
     if (redirect) {
       navigate(redirect);

@@ -1,0 +1,11 @@
+.tab-selectors .p-dropdown-label,
+.p-dropdown-filter,
+.p-dropdown-header {
+    padding: 6px;
+    font-size: 14px;
+}
+
+.tab-selectors .p-dropdown {
+    border: 1px solid #333;
+    border-radius: 10px;
+}

@@ -2,6 +2,7 @@ import { useSelector, useDispatch } from "react-redux";
 import Select from 'react-select';
 import React, { useState, useEffect } from 'react';
 import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
+import { Dropdown } from 'primereact/dropdown';
 
 function ExperimentSelector() {
   const dispatch = useDispatch();
@@ -9,17 +10,21 @@ function ExperimentSelector() {
   const [experimentList, setExperimentList] = useState([]);
   const experimentOptions = experimentList.map((experiment) => ({
     value: experiment.ab_test,
-    label: experiment.ab_test,
+    name: experiment.ab_test,
   }));
   const [loading, setLoading] = useState(false);
 
   const setExperiment = (e) => {
-    dispatch(selectExperiment(e))
+    dispatch(selectExperiment(e.value))
+    localStorage.setItem('selectedExperiment', JSON.stringify(e.value));
   }
 
   useEffect(() => {
     const fetchExperiments = async () => {
       try {
+        if (experimentList.length > 0) {
+          return;
+        }
         setLoading(true);
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/experiments`
@@ -34,24 +39,35 @@ function ExperimentSelector() {
         setExperimentList(data);
         setLoading(false);
       } catch (error) {
-        console.error('Error fetching projects:', error);
+        console.error('Error fetching experiments:', error);
       }
     };
 
     fetchExperiments();
+    // Load saved experiment from localStorage
+    const savedExperiment = localStorage.getItem('selectedExperiment');
+    if (savedExperiment != "undefined" && savedExperiment != null) {
+      const parsedExperiment = JSON.parse(savedExperiment);
+      dispatch(selectExperiment(parsedExperiment));
+    } else {
+      dispatch(deselectExperiment());
+    }
+
   }, []);
 
   return (
     <div>
       <div className="text-sm">
-        <Select
-          isLoading={loading}
-          className=""
+        <Dropdown
+          loading={loading}
           value={selectedExperiment}
-          options={experimentOptions}
           onChange={setExperiment}
-          placeholder="Select an experiment"
-        />
+          options={experimentOptions}
+          optionLabel="name"
+          placeholder="Select experiment"
+          filter
+          showClear
+          className="w-[200px]" />
       </div>
     </div>
   );

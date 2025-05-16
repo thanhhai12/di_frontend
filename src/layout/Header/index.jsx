@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 // import Help from '../lib/DropdownHelp';
 // import ThemeToggle from '../lib/ThemeToggle';
 import UserMenu from '../../lib/DropdownProfile';
-import GameSelector from '../../components/GameSelector';
+import GameSelector from './GameSelector';
 import logo from '../../images/logo.png'
 import { NavLink } from 'react-router-dom';
 
@@ -40,7 +40,7 @@ function Header({
               </svg>
             </button> */}
             <div className='w-[80px] h-[50px]'>
-              <NavLink to='/' >
+              <NavLink to='/project-list' >
                 <img src={logo} />
               </NavLink>
             </div>

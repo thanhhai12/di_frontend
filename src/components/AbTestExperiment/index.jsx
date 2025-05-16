@@ -22,10 +22,7 @@ function AbTestExperiment() {
 
   const rowSelected = (e) => {
     console.log(e);
-    dispatch(selectExperiment({
-      value: e.value.ab_test,
-      label: e.value.ab_test,
-    }))
+    dispatch(selectExperiment(e.value.ab_test))
   }
 
   useEffect(() => {
