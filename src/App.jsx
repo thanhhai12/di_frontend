@@ -32,6 +32,7 @@ function App() {
   return (
     <>
       <Header />
+      <div className='h-[70px]'></div>
       <Tabs />
       <Routes>
         <Route exact path="/" element={<BlankPage />} />

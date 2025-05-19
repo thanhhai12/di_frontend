@@ -126,14 +126,16 @@ function AbTestTicketDetail() {
                     value: ticketInfo.significant_interval
                   }
                 ].map(item => (
-                  <>
-                    <div>
-                      <div className="font-bold text-blue-400">{item.label}</div>
-                      <div className="">
-                        {item.value}
-                      </div>
-                    </div>
-                  </>
+                  <div key={item.label}>
+                    {item.value && (
+                      <>
+                        <div className="font-bold text-blue-400">{item.label}</div>
+                        <div className="">
+                          {item.value}
+                        </div>
+                      </>
+                    )}
+                  </div>
                 ))
               }
             </div>
@@ -161,14 +163,12 @@ function AbTestTicketDetail() {
                     value: ticketInfo.custom_metrics
                   }
                 ].map(item => (
-                  <>
-                    <div className="bg-white rounded-lg p-2 mb-2">
-                      <div className="font-bold text-blue-400">{item.label}</div>
-                      <div className="">
-                        {shorten(item.value)}
-                      </div>
+                  <div key={item.label} className="bg-white rounded-lg p-2 mb-2">
+                    <div className="font-bold text-blue-400">{item.label}</div>
+                    <div className="">
+                      {shorten(item.value)}
                     </div>
-                  </>
+                  </div>
                 ))
               }
             </div>
