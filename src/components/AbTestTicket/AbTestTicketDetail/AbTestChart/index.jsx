@@ -138,10 +138,10 @@ function AbTestChart({ ticketInfo, refreshCount }) {
   useEffect(() => {
     const fetchChartData = async () => {
       console.log("refreshCount", refreshCount);
+      if (fetchingChartData) return;
       setChartData([])
       try {
         setFetchingChartData(true)
-
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/custom-report/metrics-variant-comparision_v2`
         url_builder += `?id=${ticketInfo.id}`

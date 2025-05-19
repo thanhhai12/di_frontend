@@ -2,3 +2,7 @@
 .chart-table .p-datatable-thead th {
     padding: 4px;
 }
+.distribution-chart .p-datatable-tbody td,
+.distribution-chart .p-datatable-thead th {
+    padding: 4px;
+}

@@ -38,7 +38,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       Object.keys(metricByDateChartDataByVariant).map((key) => {
         return {
           x: metricByDateChartDataByVariant[key].map(item => item.event_date),
-          y: metricByDateChartDataByVariant[key].map(item => item.metric_value),
+          y: metricByDateChartDataByVariant[key].map(item => item.chart_value),
           name: key,
           type: 'scatter',
           mode: 'lines+markers',
@@ -46,10 +46,65 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         }
       }),
     layout: {
-      title: {text: 'Metric by Date'},
-      margin: { l: 25, r: 0, t: 25, b: 35 }
+      title: { text: 'Metric by Date' },
+      margin: { l: 35, r: 0, t: 25, b: 35 }
     }
   }
+
+  const metricByDateDiffChartDataByVariant = (chartData?.metrics_by_date_diff || []).reduce((o, item) => {
+    const variant = item.variant;
+    if (!o[variant]) {
+      o[variant] = [];
+    } else {
+      o[variant] = o[variant].concat(item);
+    }
+    return o;
+  }, {});
+  const metricByDateDiffChartData = {
+    data:
+      Object.keys(metricByDateDiffChartDataByVariant).map((key) => {
+        return {
+          x: metricByDateDiffChartDataByVariant[key].map(item => item.date_diff),
+          y: metricByDateDiffChartDataByVariant[key].map(item => item.chart_value),
+          name: key,
+          type: 'scatter',
+          mode: 'lines+markers',
+          marker: { size: 6 },
+        }
+      }),
+    layout: {
+      title: { text: 'Metric by Date Diff' },
+      margin: { l: 35, r: 0, t: 25, b: 35 }
+    }
+  }
+
+  const metricByDateDiffCumsumChartDataByVariant = (chartData?.metrics_by_date_diff_cumsum || []).reduce((o, item) => {
+    const variant = item.variant;
+    if (!o[variant]) {
+      o[variant] = [];
+    } else {
+      o[variant] = o[variant].concat(item);
+    }
+    return o;
+  }, {});
+  const metricByDateDiffCumsumChartData = {
+    data:
+      Object.keys(metricByDateDiffCumsumChartDataByVariant).map((key) => {
+        return {
+          x: metricByDateDiffCumsumChartDataByVariant[key].map(item => item.date_diff),
+          y: metricByDateDiffCumsumChartDataByVariant[key].map(item => item.chart_value),
+          name: key,
+          type: 'scatter',
+          mode: 'lines+markers',
+          marker: { size: 6 },
+        }
+      }),
+    layout: {
+      title: { text: 'Metric by Date Diff Cumsum' },
+      margin: { l: 35, r: 0, t: 25, b: 35 }
+    }
+  }
+
 
   const distributionChartDataByVariant = (chartData?.distribution || []).reduce((o, item) => {
     const variant = item.variant;
@@ -64,8 +119,8 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     data:
       Object.keys(distributionChartDataByVariant).map((key) => {
         return {
-          x: distributionChartDataByVariant[key].map(item => item.distribution),
-          y: distributionChartDataByVariant[key].map(item => item.user_metric_value),
+          x: distributionChartDataByVariant[key].map(item => item.user_metric_value),
+          y: distributionChartDataByVariant[key].map(item => item.distribution),
           name: key,
           type: 'scatter',
           mode: 'lines+markers',
@@ -73,10 +128,18 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         }
       }),
     layout: {
-      title: {text: 'Distribution'},
-      margin: { l: 25, r: 0, t: 25, b: 35 }
+      title: { text: 'Distribution' },
+      margin: { l: 35, r: 0, t: 25, b: 35 }
     }
   }
+  const distributionAverage = Object.keys(distributionChartDataByVariant).map(key => {
+    return {
+      variant: key,
+      mean: distributionChartDataByVariant[key][0].mean.toFixed(4),
+      median: distributionChartDataByVariant[key][0].approximate_median.toFixed(4),
+      mode: distributionChartDataByVariant[key][0].mode.toFixed(4),
+    }
+  })
 
   useEffect(() => {
     const fetchChartData = async () => {
@@ -122,24 +185,32 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
             className={`w-[500px] h-[300px]`}
           />
         </div>
-        <div>
+        <div className='distribution-chart'>
           <Plot
             data={distributionChartData.data}
             layout={distributionChartData.layout}
+            className={`w-[500px] h-[200px]`}
+          />
+          <div className='ml-2'>
+            <DataTable value={distributionAverage} style={{ fontSize: "12px", padding: "0px" }} >
+              <Column field="variant" header=""></Column>
+              <Column field="mean" header="Mean"></Column>
+              <Column field="median" header="Median"></Column>
+              <Column field="mode" header="Mode"></Column>
+            </DataTable>
+          </div>
+        </div>
+        <div>
+          <Plot
+            data={metricByDateDiffChartData.data}
+            layout={metricByDateDiffChartData.layout}
             className={`w-[500px] h-[300px]`}
           />
         </div>
         <div>
           <Plot
-            data={metricByDateChartData.data}
-            layout={metricByDateChartData.layout}
-            className={`w-[500px] h-[300px]`}
-          />
-        </div>
-        <div>
-          <Plot
-            data={metricByDateChartData.data}
-            layout={metricByDateChartData.layout}
+            data={metricByDateDiffCumsumChartData.data}
+            layout={metricByDateDiffCumsumChartData.layout}
             className={`w-[500px] h-[300px]`}
           />
         </div>
