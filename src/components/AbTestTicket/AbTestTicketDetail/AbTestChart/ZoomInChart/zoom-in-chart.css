@@ -6,3 +6,7 @@
 .distribution-chart .p-datatable-thead th {
     padding: 4px;
 }
+
+.distribution-chart .p-inputnumber-input {
+    /* padding: 0; */
+}

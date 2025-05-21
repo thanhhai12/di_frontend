@@ -4,11 +4,16 @@ import ErrorMessage from '../../../../ErrorMessage';
 import { useEffect, useState, useRef } from 'react';
 import './zoom-in-chart.css';
 import Plot from 'react-plotly.js';
+import { InputNumber } from 'primereact/inputnumber';
+
 
 function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   const [error, setError] = useState(null);
   const [chartData, setChartData] = useState({});
   const [fetchingChartData, setFetchingChartData] = useState(false);
+  const [compareMetricByDate, setCompareMetricByDate] = useState(false);
+  const [distributionInterval, setDistributionInterval] = useState(2)
+  const [distributionChartDataRaw, setDistributionChartDataRaw] = useState(null)
 
   const formattedRawChartData = rawChartData?.variants.map(item => {
     return {
@@ -27,7 +32,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   const metricByDateChartDataByVariant = (chartData?.metric_by_date || []).reduce((o, item) => {
     const variant = item.variant;
     if (!o[variant]) {
-      o[variant] = [];
+      o[variant] = [item];
     } else {
       o[variant] = o[variant].concat(item);
     }
@@ -38,7 +43,11 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       Object.keys(metricByDateChartDataByVariant).map((key) => {
         return {
           x: metricByDateChartDataByVariant[key].map(item => item.event_date),
-          y: metricByDateChartDataByVariant[key].map(item => item.chart_value),
+          y: compareMetricByDate ?
+            metricByDateChartDataByVariant[key].map((item, index) =>
+              item.chart_value / metricByDateChartDataByVariant[ticketInfo.baseline || '0'][index].chart_value - 1
+            )
+            : metricByDateChartDataByVariant[key].map(item => item.chart_value),
           name: key,
           type: 'scatter',
           mode: 'lines+markers',
@@ -46,15 +55,23 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         }
       }),
     layout: {
-      title: { text: 'Metric by Date' },
-      margin: { l: 35, r: 0, t: 25, b: 35 }
+      yaxis: {
+        tickformat: compareMetricByDate ? '.0%' : null,
+      },
+      legend: {
+        x: 0.5,
+        xanchor: 'center',
+        y: 1,
+        orientation: "h"
+      },
+      margin: { l: 45, r: 0, t: 0, b: 35 }
     }
   }
 
   const metricByDateDiffChartDataByVariant = (chartData?.metrics_by_date_diff || []).reduce((o, item) => {
     const variant = item.variant;
     if (!o[variant]) {
-      o[variant] = [];
+      o[variant] = [item];
     } else {
       o[variant] = o[variant].concat(item);
     }
@@ -73,15 +90,21 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         }
       }),
     layout: {
-      title: { text: 'Metric by Date Diff' },
-      margin: { l: 35, r: 0, t: 25, b: 35 }
+      legend: {
+        x: 0.5,
+        xanchor: 'center',
+        y: 1,
+        orientation: "h"
+      },
+      margin: { l: 45, r: 0, t: 0, b: 35 }
     }
   }
+
 
   const metricByDateDiffCumsumChartDataByVariant = (chartData?.metrics_by_date_diff_cumsum || []).reduce((o, item) => {
     const variant = item.variant;
     if (!o[variant]) {
-      o[variant] = [];
+      o[variant] = [item];
     } else {
       o[variant] = o[variant].concat(item);
     }
@@ -100,16 +123,21 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         }
       }),
     layout: {
-      title: { text: 'Metric by Date Diff Cumsum' },
-      margin: { l: 35, r: 0, t: 25, b: 35 }
+      legend: {
+        x: 0.5,
+        xanchor: 'center',
+        y: 1,
+        orientation: "h"
+      },
+      margin: { l: 45, r: 0, t: 0, b: 35 }
     }
   }
 
 
-  const distributionChartDataByVariant = (chartData?.distribution || []).reduce((o, item) => {
+  const distributionChartDataByVariant = (distributionChartDataRaw || chartData?.distribution || []).reduce((o, item) => {
     const variant = item.variant;
     if (!o[variant]) {
-      o[variant] = [];
+      o[variant] = [item];
     } else {
       o[variant] = o[variant].concat(item);
     }
@@ -128,8 +156,13 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         }
       }),
     layout: {
-      title: { text: 'Distribution' },
-      margin: { l: 35, r: 0, t: 25, b: 35 }
+      legend: {
+        x: 0.5,
+        xanchor: 'center',
+        y: 1,
+        orientation: "h"
+      },
+      margin: { l: 45, r: 0, t: 0, b: 35 }
     }
   }
   const distributionAverage = Object.keys(distributionChartDataByVariant).map(key => {
@@ -154,6 +187,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         url_builder += `?id=${ticketInfo.id}`
         url_builder += `&metric_type=${metricType}`
         url_builder += `&metric_id=${metricId}`
+        // url_builder += `&refresh=true`
 
         const response = await fetch(url_builder);
         const data = await response.json();
@@ -174,61 +208,121 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   }, [ticketInfo, metricType, metricId]);
 
 
+  const getDistributionChartDataRaw = async () => {
+    if (fetchingChartData) return
+    setDistributionChartDataRaw([]);
+    setFetchingChartData(true)
+    const base_url = window.env.API_URL;
+    let url_builder = `${base_url}/api/ab-test/custom-report/distribution-chart`
+    url_builder += `?id=${ticketInfo.id}`
+    url_builder += `&metric_type=${metricType}`
+    url_builder += `&metric_id=${metricId}`
+    url_builder += `&interval=${distributionInterval}`
+
+    const response = await fetch(url_builder);
+    const data = await response.json();
+    if (!response.ok) {
+      setError(JSON.stringify(data));
+      return;
+    } else {
+      setDistributionChartDataRaw(data.data);
+    }
+    setFetchingChartData(false)
+  }
+
+
   return (
     <div className="zoom-in-chart">
       {fetchingChartData ? "Loading Chart Data..." : null}
-      <div className='flex gap-x-8 gap-y-3 flex-wrap'>
-        <div>
-          <Plot
-            data={metricByDateChartData.data}
-            layout={metricByDateChartData.layout}
-            className={`w-[500px] h-[300px]`}
-          />
-        </div>
-        <div className='distribution-chart'>
-          <Plot
-            data={distributionChartData.data}
-            layout={distributionChartData.layout}
-            className={`w-[500px] h-[200px]`}
-          />
-          <div className='ml-2'>
-            <DataTable value={distributionAverage} style={{ fontSize: "12px", padding: "0px" }} >
-              <Column field="variant" header=""></Column>
-              <Column field="mean" header="Mean"></Column>
-              <Column field="median" header="Median"></Column>
-              <Column field="mode" header="Mode"></Column>
-            </DataTable>
+      <div className='flex gap-x-0 gap-y-3 flex-wrap justify-between'>
+        <div className='flex flex-col items-center '>
+          <h4>Metric by date</h4>
+          <div className='flex items-start'>
+            <Plot
+              data={metricByDateChartData.data}
+              layout={metricByDateChartData.layout}
+              className={`w-[690px] h-[250px]`}
+              config={{ displaylogo: false }}
+            />
+            <div className='bg-gray-200 p-1 rounded-xl cursor-pointer'
+              onClick={() => setCompareMetricByDate(!compareMetricByDate)}
+            >
+              <div className={`p-1 rounded-lg ${compareMetricByDate ? "" : "bg-white"}`}>
+                Default
+              </div>
+              <div className={`p-1  rounded-lg ${compareMetricByDate ? "bg-white" : ""}`}>
+                Compare
+              </div>
+            </div>
           </div>
         </div>
-        <div>
+        <div className='flex flex-col items-center'>
+          <h4>Metric by date diff</h4>
           <Plot
             data={metricByDateDiffChartData.data}
             layout={metricByDateDiffChartData.layout}
-            className={`w-[500px] h-[300px]`}
+            className={`w-[500px] h-[250px]`}
+            config={{ displaylogo: false }}
           />
         </div>
-        <div>
+        <div className='flex flex-col items-center distribution-chart'>
+          <h4>Metric distribution</h4>
+          <div className='flex'>
+            <Plot
+              data={distributionChartData.data}
+              layout={distributionChartData.layout}
+              className={`w-[690px] h-[250px]`}
+              config={{ displaylogo: false }}
+            />
+            <div className='flex flex-col'>
+              Interval
+              <InputNumber
+                value={distributionInterval}
+                onValueChange={(e) => setDistributionInterval(e.value)}
+                inputStyle={{ width: '50px', padding: "6px" }}
+              />
+              <div className='bg-gray-100 p-1 rounded-lg cursor-pointer'
+                onClick={getDistributionChartDataRaw}
+              >
+                Reload
+              </div>
+            </div>
+          </div>
+          <div className='ml-2'>
+          </div>
+        </div>
+        <div className='flex flex-col items-center'>
+          <h4>Metric by date diff cumsum</h4>
           <Plot
             data={metricByDateDiffCumsumChartData.data}
             layout={metricByDateDiffCumsumChartData.layout}
-            className={`w-[500px] h-[300px]`}
+            className={`w-[500px] h-[250px]`}
+            config={{ displaylogo: false }}
           />
         </div>
       </div>
-      <div className='chart-table'>
-        <DataTable value={formattedRawChartData} style={{ fontSize: "14px", padding: "0px" }} >
-          <Column field="variant" header="variant"></Column>
-          <Column field="treatment_mean" header="treatment_mean"></Column>
-          <Column field="baseline_mean" header="baseline_mean"></Column>
-          <Column field="diff" header="diff"></Column>
-          <Column field="t_stat" header="t_stat"></Column>
-          <Column field="p_value" header="p_value"></Column>
-          <Column field="ci_95_pct" header="ci_95_pct"></Column>
-          <Column field="ci_99_pct" header="ci_99_pct"></Column>
-          <Column field="is_significant" header="is_significant"></Column>
-        </DataTable>
+      <div className='flex justify-between'>
+        <div className='distribution-chart'>
+          <DataTable value={distributionAverage} style={{ fontSize: "12px", padding: "0px" }} >
+            <Column field="variant" header=""></Column>
+            <Column field="mean" header="Mean"></Column>
+            <Column field="median" header="Median"></Column>
+          </DataTable>
+        </div>
+        <div className='chart-table'>
+          <DataTable value={formattedRawChartData} style={{ fontSize: "14px", padding: "0px" }} >
+            <Column field="variant" header="variant"></Column>
+            <Column field="treatment_mean" header="treatment_mean"></Column>
+            <Column field="baseline_mean" header="baseline_mean"></Column>
+            <Column field="diff" header="diff"></Column>
+            <Column field="t_stat" header="t_stat"></Column>
+            <Column field="p_value" header="p_value"></Column>
+            <Column field="ci_95_pct" header="ci_95_pct"></Column>
+            <Column field="ci_99_pct" header="ci_99_pct"></Column>
+            <Column field="is_significant" header="is_significant"></Column>
+          </DataTable>
+        </div>
       </div>
-
       {error && (
         <ErrorMessage
           message={error}

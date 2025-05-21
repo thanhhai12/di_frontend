@@ -202,6 +202,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                       data={value.data}
                       layout={value.layout}
                       className={`w-[300px] h-[${value.labels.length * 75}px]`}
+                      config={{ displaylogo: false }}
                     />
                   }
                 </div>
@@ -216,7 +217,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
         header={selectedChartZoomIn?.label}
         visible={selectedChartZoomIn}
         onHide={() => setSelectedChartZoomIn(null)}
-        style={{ width: '1200px' }}
+        style={{ width: '1350px' }}
       >
         <ZoomInChart
           ticketInfo={ticketInfo}
