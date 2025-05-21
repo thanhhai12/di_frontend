@@ -109,6 +109,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
 
         calculatedData[metricType][metricName] = {
           raw_data: chartData[metricType][metricName],
+          metric_name: chartData[metricType][metricName].metric_name,
           labels: labels,
           data: [bar_left, bar_right],
           layout: {
@@ -145,6 +146,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/custom-report/metrics-variant-comparision_v2`
         url_builder += `?id=${ticketInfo.id}`
+        // url_builder += `&refresh=true`
 
         const response = await fetch(url_builder);
         const data = await response.json();
@@ -181,7 +183,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                     transition-colors duration-200 hover:bg-gray-50 dark:hover:bg-gray-700'
                 >
                   <div className='flex justify-between items-center mb-4'>
-                    <h3 className="text-lg font-semibold">{metricName}</h3>
+                    <h3 className="text-lg font-semibold">{value.metric_name}</h3>
                     <svg className='w-[15px] h-[15px] mt-1 ml-2 cursor-pointer'
                       onClick={() => setSelectedChartZoomIn({
                         label: metricType + " > " + metricName,

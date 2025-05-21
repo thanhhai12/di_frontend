@@ -169,7 +169,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     return {
       variant: key,
       mean: distributionChartDataByVariant[key][0].mean.toFixed(4),
-      median: distributionChartDataByVariant[key][0].approximate_median.toFixed(4),
+      median: distributionChartDataByVariant[key][0].median.toFixed(4),
       mode: distributionChartDataByVariant[key][0].mode.toFixed(4),
     }
   })
@@ -193,6 +193,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         const data = await response.json();
         if (!response.ok) {
           setError(JSON.stringify(data));
+          setFetchingChartData(false)
           return;
         } else {
           setChartData(data);
@@ -223,6 +224,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     const data = await response.json();
     if (!response.ok) {
       setError(JSON.stringify(data));
+      setFetchingChartData(false)
       return;
     } else {
       setDistributionChartDataRaw(data.data);

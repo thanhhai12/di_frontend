@@ -4,7 +4,7 @@ import { Button } from 'primereact/button';
 import { useSelector, useDispatch } from "react-redux";
 import { Dropdown } from 'primereact/dropdown';
 import { selectGame, deselectGame } from '../../../action/GameSelect';
-import { set } from 'date-fns';
+import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
 
 function GameSelector() {
   const dispatch = useDispatch();
@@ -20,6 +20,7 @@ function GameSelector() {
   const setGame = (e) => {
     const selectedGame = projectList.find((game) => game.id === e.value);
     dispatch(selectGame(selectedGame));
+    dispatch(deselectExperiment());
     localStorage.setItem('selectedGame', JSON.stringify(selectedGame));
   }
 

@@ -253,6 +253,9 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     }
   }
   const onSave = () => {
+    if (fetchingFilters) {
+      return
+    }
     const data = ticketData()
     if (!data.validate) {
       return
@@ -583,7 +586,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
             <div className='mt-10 flex gap-x-5 justify-end'>
               <Button label='Cancel' className="p-button-rounded p-button-text" onClick={() => onClose({ status: "CANCEL" })} />
               <Button onClick={onSave}
-                label={creatingTicket ? "Saving" : currentTicket ? "Save Ticket" : "Create Ticket"}
+                label={fetchingFilters ? "Loading..." : creatingTicket ? "Saving" : currentTicket ? "Save Ticket" : "Create Ticket"}
                 className="bg-blue-500 text-white hover:bg-blue-600"
               />
             </div>

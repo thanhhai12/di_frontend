@@ -18,6 +18,7 @@ import AbTestOverview from './pages/AbTestOverview';
 import BlankPage from './pages/Blank';
 import Header from './layout/Header';
 import Tabs from './layout/Tabs';
+import AbTestItemOverviewPage from './pages/AbTestOverview/ItemOverview';
 
 function App() {
 
@@ -40,6 +41,7 @@ function App() {
 
 
         <Route exact path="/ab-test-overview" element={<AbTestOverview />} />
+        <Route path="/ab-test-overview/:id" element={<AbTestItemOverviewPage />} />
         <Route exact path="/ab-test-custom-report" element={<CustomReport />} />
         <Route path="/ab-test-custom-report/:id" element={<CustomReportItem />} />
       </Routes>
