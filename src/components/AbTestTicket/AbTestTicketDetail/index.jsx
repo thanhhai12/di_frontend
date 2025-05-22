@@ -54,6 +54,7 @@ function AbTestTicketDetail() {
       if (!response.ok) {
         const errorData = await response.json();
         setError(JSON.stringify(errorData));
+        setFetchingTicketInfo(false);
         return;
       }
       const data = await response.json();

@@ -348,9 +348,23 @@ function AbTestNewTicket({ currentTicket, onClose }) {
           border border-gray-200 dark:border-gray-700
           flex flex-col lg:flex-row bg-blue-50 bg-white
         ">
+
           <div className='lg:w-[550px] bg-gray-50 p-9'>
 
-            <h3 className='text-xl font-bold mb-2'>General Filters</h3>
+            <div className='flex justify-between items-center'>
+              <h1 className="text-xl md:text-2xl text-gray-800 dark:text-gray-100 font-bold mb-2">
+                {currentTicket ? "Edit Report Filters" : "Create New Report"}
+              </h1>
+            </div>
+
+            <h5>Report name <span className='text-red-500'>*</span></h5>
+            <InputText style={{ width: '100%' }} value={reportName} onChange={(e) => setReportName(e.target.value)} />
+
+
+
+
+            <h3 className='text-xl font-bold mt-4 mb-2'>General Filters</h3>
+
             <div className='flex flex-col mb-2'>
               <h5 className='min-w-[100px]'>Date range</h5>
               <MyDateRangePicker
@@ -518,7 +532,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
             </div>
 
           </div>
-          <div className='lg:w-[790px] p-8 bg-blue-50 '>
+          <div className='lg:w-[850px] p-8 bg-blue-50 '>
             <h3 className='text-xl font-bold mb-2'>Custom metrics</h3>
 
             <div className='flex flex-wrap gap-x-5 gap-y-1'>
@@ -565,7 +579,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                         expandedKeys={{ "parent_": true }}
                         selectionKeys={item.selectionKeys}
                         onSelectionChange={item.onChange}
-                        className="w-[350px] h-[150px] overflow-auto metric-tree"
+                        className="w-[370px] h-[150px] overflow-auto metric-tree"
                         togglerTemplate={togglerTemplate}
                       />
                     </div>
@@ -574,15 +588,6 @@ function AbTestNewTicket({ currentTicket, onClose }) {
               }
             </div>
 
-
-            <div className='flex justify-between items-center'>
-              <h1 className="text-xl md:text-2xl text-gray-800 dark:text-gray-100 font-bold mt-10 mb-4">
-                {currentTicket ? "Edit Report Filters" : "Create New Report"}
-              </h1>
-            </div>
-
-            <h5>Report name <span className='text-red-500'>*</span></h5>
-            <InputText style={{ width: '100%' }} value={reportName} onChange={(e) => setReportName(e.target.value)} />
             <div className='mt-10 flex gap-x-5 justify-end'>
               <Button label='Cancel' className="p-button-rounded p-button-text" onClick={() => onClose({ status: "CANCEL" })} />
               <Button onClick={onSave}

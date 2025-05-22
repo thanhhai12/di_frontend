@@ -44,9 +44,13 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         return {
           x: metricByDateChartDataByVariant[key].map(item => item.event_date),
           y: compareMetricByDate ?
-            metricByDateChartDataByVariant[key].map((item, index) =>
-              item.chart_value / metricByDateChartDataByVariant[ticketInfo.baseline || '0'][index].chart_value - 1
-            )
+            metricByDateChartDataByVariant[key].map((item, index) => {
+              let value = null
+              try {
+                value = item.chart_value / metricByDateChartDataByVariant[ticketInfo.baseline || '0'][index].chart_value - 1
+              } catch { }
+              return value
+            })
             : metricByDateChartDataByVariant[key].map(item => item.chart_value),
           name: key,
           type: 'scatter',

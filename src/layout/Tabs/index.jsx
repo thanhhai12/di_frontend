@@ -34,6 +34,7 @@ const Tabs = () => {
     },
     {
       to: "/ab-test-overview",
+      glow: "/ab-test",
       label: "A/B tests",
       subItems: [
         { to: "/ab-test-overview", label: "Overview" },
@@ -53,7 +54,8 @@ const Tabs = () => {
             onMouseLeave={() => setHoveredItem(null)}
           >
             <NavLink to={item.to} className="block">
-              <div className={`text-white flex items-center justify-center hover:bg-sky-900 
+              <div className={`text-white flex items-center justify-center 
+              ${pathname.includes(item.glow) ? "bg-sky-900" : ""} hover:bg-sky-900 
               transition-colors duration-200 p-4
               `}
               >

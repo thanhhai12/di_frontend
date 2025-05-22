@@ -48,6 +48,7 @@ function TicketSelector() {
         if (!response.ok) {
           const errorData = await response.json();
           setError(JSON.stringify(errorData));
+          setLoading(false);
           return;
         }
         const data = await response.json();

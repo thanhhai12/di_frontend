@@ -11,7 +11,7 @@ import { selectTicket, clearTicket } from '../../action/TicketSelect';
 
 function AbTestTicket() {
   const navigate = useNavigate();
-    const dispatch = useDispatch();
+  const dispatch = useDispatch();
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const selectedExperiment = useSelector((state) => state.experiment.selectedExperiment);
   const [ticketList, setTicketList] = useState([]);
@@ -62,6 +62,7 @@ function AbTestTicket() {
         if (!response.ok) {
           const errorData = await response.json();
           setError(JSON.stringify(errorData));
+          setFetchingTicketList(false);
           return;
         }
         const data = await response.json();

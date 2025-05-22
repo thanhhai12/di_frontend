@@ -3,8 +3,10 @@ import Select from 'react-select';
 import React, { useState, useEffect } from 'react';
 import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
 import { Dropdown } from 'primereact/dropdown';
+import { useNavigate } from 'react-router-dom';
 
 function ExperimentSelector() {
+  const navigate = useNavigate();
   const dispatch = useDispatch();
   const selectedExperiment = useSelector((state) => state.experiment.selectedExperiment);
   const [experimentList, setExperimentList] = useState([]);
@@ -17,6 +19,9 @@ function ExperimentSelector() {
   const setExperiment = (e) => {
     dispatch(selectExperiment(e.value))
     localStorage.setItem('selectedExperiment', JSON.stringify(e.value));
+    if (e.value) {
+      navigate(`/ab-test-overview/${e.value}`);
+    }
   }
 
   useEffect(() => {
@@ -33,6 +38,7 @@ function ExperimentSelector() {
         if (!response.ok) {
           const errorData = await response.json();
           setError(JSON.stringify(errorData));
+          setLoading(false);
           return;
         }
         const data = await response.json();

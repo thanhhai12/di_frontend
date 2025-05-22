@@ -3,8 +3,14 @@ import { Dropdown } from 'primereact/dropdown';
 import React, { useState, useEffect } from 'react';
 import Plot from 'react-plotly.js';
 import { MultiSelect } from 'primereact/multiselect';
+import { useSelector, useDispatch } from "react-redux";
+import { useNavigate, useParams } from 'react-router-dom';
+import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
 
 function AbTestItemOverview() {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { id } = useParams();  // Get ticket ID from URL
   const activityMetricOptions = [
     { name: 'Ads impression', value: 'ads_impression' },
     { name: 'Revenue', value: 'revenue' },
@@ -12,12 +18,38 @@ function AbTestItemOverview() {
     { name: 'IAP', value: 'iap' },
   ]
   const [selectedActivityMetric, setSelectedActivityMetric] = useState(null)
-  const chartOptions = [
-    { name: 'In-app payments (IAP)', value: 'iap' },
-    { name: 'Subscriptions (SUB)', value: 'sub' },
-    { name: 'Advertising (AD)', value: 'ad' },
-  ]
-  const [selectedChartOptions, setSelectedChartOptions] = useState(null)
+  const metricOptions = {
+    ads_impression: [
+      { name: 'banner_ad_imp', value: 'banner_ad_imp' },
+      { name: 'inter_ad_imp', value: 'inter_ad_imp' },
+      { name: 'app_open_ad_imp', value: 'app_open_ad_imp' },
+      { name: 'rw_ad_imp', value: 'rw_ad_imp' },
+    ],
+    retention: [
+      { name: 'retention', value: 'retention' },
+    ],
+    iap: [
+      { name: 'iap_rate', value: 'iap_rate' },
+    ],
+    revenue: [
+      { name: 'iap_revenue_usd', value: 'iap_revenue_usd' },
+      { name: 'ad_revenue_usd', value: 'ad_revenue_usd' },
+      { name: 'total_revenue_usd', value: 'total_revenue_usd' },
+    ]
+  }
+  const [selectedMetricOptions, setSelectedMetricOptions] = useState(null)
+
+  useEffect(() => {
+    dispatch(selectExperiment(id))
+  }, []);
+
+
+  const setMetrics = e => {
+    console.log(e);
+    setSelectedActivityMetric(e.value)
+    const selectedChartMetric = metricOptions[e.value].map(item => item.value)
+    setSelectedMetricOptions(selectedChartMetric)
+  }
 
   return (
     <div>
@@ -85,7 +117,7 @@ function AbTestItemOverview() {
           Activity metrics
           <Dropdown
             value={selectedActivityMetric}
-            onChange={(e) => setSelectedActivityMetric(e.value)}
+            onChange={setMetrics}
             options={activityMetricOptions}
             optionLabel="name"
             placeholder="Select a metric type"
@@ -98,9 +130,9 @@ function AbTestItemOverview() {
       <div className='mt-6'>
         <div className='flex'>
           <MultiSelect
-            value={selectedChartOptions}
-            onChange={(e) => setSelectedChartOptions(e.value)}
-            options={chartOptions}
+            value={selectedMetricOptions}
+            onChange={e => setSelectedMetricOptions(e.value)}
+            options={metricOptions[selectedActivityMetric]}
             optionLabel="name"
             placeholder="Select options"
             maxSelectedLabels={1}
