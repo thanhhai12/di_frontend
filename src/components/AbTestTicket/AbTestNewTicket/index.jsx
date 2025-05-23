@@ -532,7 +532,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
             </div>
 
           </div>
-          <div className='lg:w-[850px] p-8 bg-blue-50 '>
+          <div className='lg:w-[820px] p-8 bg-blue-50 '>
             <h3 className='text-xl font-bold mb-2'>Custom metrics</h3>
 
             <div className='flex flex-wrap gap-x-5 gap-y-1'>
@@ -579,7 +579,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                         expandedKeys={{ "parent_": true }}
                         selectionKeys={item.selectionKeys}
                         onSelectionChange={item.onChange}
-                        className="w-[370px] h-[150px] overflow-auto metric-tree"
+                        className="w-[360px] h-[200px] overflow-auto metric-tree"
                         togglerTemplate={togglerTemplate}
                       />
                     </div>

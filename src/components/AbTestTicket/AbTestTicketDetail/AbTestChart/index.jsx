@@ -172,7 +172,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
       <div className='text-lg'>
         {fetchingChartData ? "Loading Chart Data..." : Object.keys(chartData).length == 0 ? "No Chart Data." : ""}
       </div>
-      <Accordion multiple activeIndex={0}>
+      <Accordion multiple activeIndex={[0,1,2,3,4]}>
         {Object.entries(calculatedChartData()).map(([metricType, value]) => (
           <AccordionTab key={metricType} header={metricType}>
             <div className='flex gap-5 flex-wrap'>

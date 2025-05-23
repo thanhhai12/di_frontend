@@ -6,6 +6,7 @@ import { MultiSelect } from 'primereact/multiselect';
 import { useSelector, useDispatch } from "react-redux";
 import { useNavigate, useParams } from 'react-router-dom';
 import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
+import AbTestOverviewFilterBoard from './AbTestOverviewFilterBoard';
 
 function AbTestItemOverview() {
   const dispatch = useDispatch();
@@ -37,15 +38,126 @@ function AbTestItemOverview() {
       { name: 'total_revenue_usd', value: 'total_revenue_usd' },
     ]
   }
-  const [selectedMetricOptions, setSelectedMetricOptions] = useState(null)
+  const [selectedMetricOptions, setSelectedMetricOptions] = useState([])
+
+  const [chartData, setChartData] = useState({});
+  const [fetchingChartData, setFetchingChartData] = useState(false);
+  const [openFilterBoard, setOpenFilterBoard] = useState(false);
+
+  const metricByDateChartDataByVariant = (chartData.metrics_by_date || []).reduce((o, item) => {
+    const variant = item.variant;
+    if (!o[variant]) {
+      o[variant] = [item];
+    } else {
+      o[variant] = o[variant].concat(item);
+    }
+    return o;
+  }, {});
+  const metricByDateChartData = {
+    data:
+      Object.keys(metricByDateChartDataByVariant).map((key) => {
+        return {
+          x: metricByDateChartDataByVariant[key].map(item => item.event_date),
+          y: metricByDateChartDataByVariant[key].map(item => {
+            // Sum up all selected metrics for each data point
+            return selectedMetricOptions.reduce((sum, metric) => {
+              return sum + (item[metric] || 0);
+            }, 0) || 0;
+          }),
+          name: key,
+          type: 'scatter',
+          mode: 'lines+markers',
+          marker: { size: 6 },
+        }
+      }),
+    layout: {
+      legend: {
+        x: 0.5,
+        xanchor: 'center',
+        y: 1,
+        orientation: "h"
+      },
+      margin: { l: 45, r: 0, t: 0, b: 35 }
+    }
+  }
+
+  const metricByDateDiffChartDataByVariant = (chartData.metrics_by_date_diff || []).reduce((o, item) => {
+    const variant = item.variant;
+    if (!o[variant]) {
+      o[variant] = [item];
+    } else {
+      o[variant] = o[variant].concat(item);
+    }
+    return o;
+  }, {});
+  const metricByDateDiffChartData = {
+    data:
+      Object.keys(metricByDateDiffChartDataByVariant).map((key) => {
+        return {
+          x: metricByDateDiffChartDataByVariant[key].map(item => item.date_diff),
+          y: metricByDateDiffChartDataByVariant[key].map(item => {
+            // Sum up all selected metrics for each data point
+            return selectedMetricOptions.reduce((sum, metric) => {
+              return sum + (item[metric] || 0);
+            }, 0) || 0;
+          }),
+          name: key,
+          type: 'scatter',
+          mode: 'lines+markers',
+          marker: { size: 6 },
+        }
+      }),
+    layout: {
+      legend: {
+        x: 0.5,
+        xanchor: 'center',
+        y: 1,
+        orientation: "h"
+      },
+      margin: { l: 45, r: 0, t: 0, b: 35 }
+    }
+  }
+
 
   useEffect(() => {
+    const fetchChartData = async () => {
+      setChartData([])
+      try {
+        setFetchingChartData(true)
+        const base_url = window.env.API_URL;
+        let url_builder = `${base_url}/api/ab-test/overview-charts`
+        // url_builder += `&refresh=true`
+
+        const payload = {}
+        const response = await fetch(url_builder, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          setError(JSON.stringify(data));
+          setFetchingChartData(false)
+          return;
+        } else {
+          setChartData(data);
+          setFetchingChartData(false)
+        }
+      } catch (error) {
+        console.error('Error fetching projects:', error);
+      }
+    };
+
+    fetchChartData();
+    setMetrics({ value: "ads_impression" })
     dispatch(selectExperiment(id))
   }, []);
 
 
   const setMetrics = e => {
-    console.log(e);
+    // console.log(e);
     setSelectedActivityMetric(e.value)
     const selectedChartMetric = metricOptions[e.value].map(item => item.value)
     setSelectedMetricOptions(selectedChartMetric)
@@ -124,7 +236,7 @@ function AbTestItemOverview() {
             className="w-[300px] ml-4"
           />
         </div>
-        <Button>Edit Filters</Button>
+        <Button onClick={e => setOpenFilterBoard(true)}>Edit Filters</Button>
       </div>
 
       <div className='mt-6'>
@@ -139,30 +251,38 @@ function AbTestItemOverview() {
             className="w-[300px] ml-auto"
           />
         </div>
-        <div className='flex p-3 gap-5 justify-first flex-wrap'>
+        <div className='flex p-3 gap-5 justify-center flex-wrap'>
           <div className='flex flex-col bg-white rounded-xl p-4 ring-2'>
             Ad impression by date
             <Plot
-              className={`w-[690px] h-[250px]`}
+              data={metricByDateChartData.data}
+              layout={metricByDateChartData.layout}
+              className={`w-[690px] h-[300px]`}
               config={{ displaylogo: false }}
             />
           </div>
           <div className='flex flex-col bg-white rounded-xl p-4 ring-2'>
             Ad impression curve
             <Plot
-              className={`w-[690px] h-[250px]`}
+              data={metricByDateDiffChartData.data}
+              layout={metricByDateDiffChartData.layout}
+              className={`w-[690px] h-[300px]`}
               config={{ displaylogo: false }}
             />
           </div>
           <div className='flex flex-col bg-white rounded-xl p-4 ring-2'>
             Funnel
             <Plot
-              className={`w-[690px] h-[250px]`}
+              className={`w-[690px] h-[300px]`}
               config={{ displaylogo: false }}
             />
           </div>
         </div>
       </div>
+
+      {openFilterBoard ?
+        (<AbTestOverviewFilterBoard />)
+        : null}
 
     </div>
   )
