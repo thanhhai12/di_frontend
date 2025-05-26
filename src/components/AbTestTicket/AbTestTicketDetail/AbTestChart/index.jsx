@@ -119,7 +119,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
               showgrid: true,
               tickformat: ',.0%',
               constraintoward: 'center',
-              range: [-maxValue - maxValueLittle, maxValue + maxValueLittle]
+              range: [-maxValue - maxValueLittle, maxValue + maxValueLittle],
             },
             shapes: [{
               type: 'line',
@@ -128,7 +128,9 @@ function AbTestChart({ ticketInfo, refreshCount }) {
               line: { color: 'red', width: 2, dash: 'dash' }
             }],
             annotations: annotations,
-            margin: { l: 25, r: 0, t: 0, b: 25 }
+            margin: { l: 25, r: 0, t: 0, b: 25 },
+            width: 300,
+            height: labels.length * 65,
           }
         }
       }
@@ -172,7 +174,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
       <div className='text-lg'>
         {fetchingChartData ? "Loading Chart Data..." : Object.keys(chartData).length == 0 ? "No Chart Data." : ""}
       </div>
-      <Accordion multiple activeIndex={[0,1,2,3,4]}>
+      <Accordion multiple activeIndex={[0, 1, 2, 3, 4]}>
         {Object.entries(calculatedChartData()).map(([metricType, value]) => (
           <AccordionTab key={metricType} header={metricType}>
             <div className='flex gap-5 flex-wrap'>
@@ -204,7 +206,6 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                     : <Plot
                       data={value.data}
                       layout={value.layout}
-                      className={`w-[300px] h-[${value.labels.length * 75}px]`}
                       config={{ displaylogo: false }}
                     />
                   }

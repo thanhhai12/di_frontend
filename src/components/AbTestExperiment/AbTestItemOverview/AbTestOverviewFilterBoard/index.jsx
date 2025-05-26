@@ -4,12 +4,22 @@ import { Checkbox } from 'primereact/checkbox';
 import { Slider } from 'primereact/slider';
 import { MultiSelect } from 'primereact/multiselect';
 import { InputNumber } from 'primereact/inputnumber';
+import { Button } from 'primereact/button';
+import { Dropdown } from 'primereact/dropdown';
 
-function AbTestOverviewFilterBoard(currentTicket) {
+function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
   const [fetchingFilters, setFetchingFilters] = useState(false);
   const [error, setError] = useState(null);
   const [filters, setFilters] = useState({});
 
+  const savedFilterValues = JSON.parse(localStorage.getItem('savedOverviewFilterValues'))
+  const sourceDataOptions = [
+    { label: 'MMP source data', value: 'mmp' },
+    { label: 'Ingame source data', value: 'ingame' },
+  ]
+  const currentSourceData = savedFilterValues?.sourceData
+  const [sourceData, setSourceData] = useState(currentSourceData)
+  
   const itemOptionMapper = (item) => { return { value: item, label: item } }
   const currentStartDate = currentTicket?.start_date ? new Date(currentTicket.start_date) : new Date();
   const [startDate, setStartDate] = useState(currentStartDate);
@@ -79,9 +89,47 @@ function AbTestOverviewFilterBoard(currentTicket) {
       setDiffDateEnd(30)
     }
   }
-  return (
 
-    <div className='fixed top-0 left-0 right-0 bottom-0 bg-gray-900/50 z-[99] flex items-center justify-center'>
+  const filterData = () => {
+    const ticket = {
+      sourceData: sourceData
+    }
+    let change = false
+    Object.entries(ticket).forEach(([key, value]) => {
+      if (savedFilterValues && savedFilterValues[key] != value) {
+        change = true
+      }
+    })
+    if (!change && savedFilterValues) {
+      return {
+        ticket: ticket,
+        validate: true,
+        message: "CANCEL"
+      }
+    }
+    return {
+      ticket: ticket,
+      validate: true,
+      message: "OK"
+    }
+  }
+
+  const onSave = (e) => {
+    const data = filterData()
+    if (!data.validate) {
+      return
+    }
+    if (data.message == "CANCEL") {
+      onClose({ status: "CANCEL" })
+      return
+    }
+    console.log('data:', data);
+    localStorage.setItem('savedOverviewFilterValues', JSON.stringify(data.ticket))
+    onClose({ status: "SAVED" })
+  }
+
+  return (
+    <div className='fixed inset-0 bg-gray-900/50 z-[99] flex items-center justify-center'>
       <div className='text-sm ring-3 flex flex-col gap-y-5 max-h-[99vh] overflow-y-auto rounded-xl'>
         <div className="dark:bg-gray-800 shadow-lg rounded-sm
           border border-gray-200 dark:border-gray-700
@@ -117,15 +165,20 @@ function AbTestOverviewFilterBoard(currentTicket) {
                   range
                   max={60}
                   className='w-[300px] m-4'
-                  disabled={!!!diffDateEnd}
+                  disabled={!diffDateEnd}
                 /> {diffDateEnd}
               </div>
             </div>
 
             <div className='lg:flex flex-wrap justify-between gap-2 items-end'>
               <div className=''>
-                <h5 className='w-[120px]'>AB Test</h5>
-                <MultiSelect
+                <h5 className='w-[120px]'>Source data</h5>
+                <Dropdown
+                  options={sourceDataOptions}
+                  value={sourceData}
+                  onChange={e => { setSourceData(e.value) }}
+                  placeholder="Select..."
+                  className="w-[230px]"
                 />
               </div>
               {
@@ -137,21 +190,22 @@ function AbTestOverviewFilterBoard(currentTicket) {
                     onChange: (e) => { setVariants(e); setBaseline(null) }
                   },
                   {
-                    label: "Country",
-                    options: countryOptions,
-                    value: countries,
-                    onChange: setCountries
-                  },
-                  {
                     label: "Version",
                     options: versionOptions,
                     value: versions,
                     onChange: setVersions
                   },
+                  {
+                    label: "Country",
+                    options: countryOptions,
+                    value: countries,
+                    onChange: setCountries
+                  },
                 ].map(item => (
                   <div key={item.label} className=''>
-                    <h5 className='w-[120px]'>{item.label}</h5>
+                    <h5 className=''>{item.label}</h5>
                     <MultiSelect
+                      className="w-[230px]"
                     // placeholder="Leave empty to select all"
                     />
                   </div>
@@ -221,9 +275,17 @@ function AbTestOverviewFilterBoard(currentTicket) {
               </div>
             </div>
 
-          </div>
+            <div className="flex justify-end mt-4">
+              <Button label='Cancel'
+                className="p-button-rounded p-button-text"
+                onClick={() => onClose({ status: "CANCEL" })}
+              />
+              <Button onClick={onSave}
+                label={fetchingFilters ? "Loading..." : "Save filters"}
+                className="bg-blue-500 text-white hover:bg-blue-600"
+              />
+            </div>
 
-          <div className="flex flex-col gap-y-5">
           </div>
 
           {error && (

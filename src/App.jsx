@@ -19,16 +19,17 @@ import BlankPage from './pages/Blank';
 import Header from './layout/Header';
 import Tabs from './layout/Tabs';
 import AbTestItemOverviewPage from './pages/AbTestOverview/ItemOverview';
+import LoginPage from './pages/Auth/Login';
 
 function App() {
 
   const location = useLocation();
 
   useEffect(() => {
-    document.querySelector('html').style.scrollBehavior = 'auto'
-    window.scroll({ top: 0 })
-    document.querySelector('html').style.scrollBehavior = ''
-  }, [location.pathname]); // triggered on route change
+    const fetchAccountInfo = () => {
+      
+    }
+  }, []);
 
   return (
     <>
@@ -37,8 +38,10 @@ function App() {
       <Tabs />
       <Routes>
         <Route exact path="/" element={<BlankPage />} />
-        <Route exact path="/project-list" element={<ProjectList />} />
 
+        <Route exact path="/login" element={<LoginPage />} />
+
+        <Route exact path="/project-list" element={<ProjectList />} />
 
         <Route exact path="/ab-test-overview" element={<AbTestOverview />} />
         <Route path="/ab-test-overview/:id" element={<AbTestItemOverviewPage />} />

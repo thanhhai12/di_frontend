@@ -65,7 +65,7 @@ const Tabs = () => {
 
             {/* Dropdown Menu */}
             {hoveredItem === item.label && item.subItems && (
-              <div className="absolute top-10 left-0 w-48 bg-white dark:bg-gray-800 shadow-lg rounded-lg mt-1 py-2 z-50 animate-fadeIn">
+              <div className="absolute top-9 left-0 w-48 bg-white dark:bg-gray-800 shadow-lg rounded-lg mt-1 py-2 z-50 animate-fadeIn">
                 {item.subItems.map((subItem) => (
                   <NavLink
                     key={subItem.label}
@@ -86,7 +86,7 @@ const Tabs = () => {
           {pathname.includes("/ab-test-custom-report/") && (
             <TicketSelector />
           )}
-          {pathname.includes("/ab-test") && (
+          {(pathname.includes("/ab-test-overview/") || pathname.includes("/ab-test-custom-report")) && (
             <ExperimentSelector />
           )}
         </div>

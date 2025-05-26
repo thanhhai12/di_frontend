@@ -7,6 +7,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { useNavigate, useParams } from 'react-router-dom';
 import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
 import AbTestOverviewFilterBoard from './AbTestOverviewFilterBoard';
+import { Checkbox } from 'primereact/checkbox';
 
 function AbTestItemOverview() {
   const dispatch = useDispatch();
@@ -21,10 +22,10 @@ function AbTestItemOverview() {
   const [selectedActivityMetric, setSelectedActivityMetric] = useState(null)
   const metricOptions = {
     ads_impression: [
-      { name: 'banner_ad_imp', value: 'banner_ad_imp' },
-      { name: 'inter_ad_imp', value: 'inter_ad_imp' },
-      { name: 'app_open_ad_imp', value: 'app_open_ad_imp' },
-      { name: 'rw_ad_imp', value: 'rw_ad_imp' },
+      { name: 'banner_ad_imp', value: 'banner_imp' },
+      { name: 'inter_ad_imp', value: 'inter_imp' },
+      { name: 'app_open_ad_imp', value: 'appopen_imp' },
+      { name: 'rw_ad_imp', value: 'reward_imp' },
     ],
     retention: [
       { name: 'retention', value: 'retention' },
@@ -33,9 +34,8 @@ function AbTestItemOverview() {
       { name: 'iap_rate', value: 'iap_rate' },
     ],
     revenue: [
-      { name: 'iap_revenue_usd', value: 'iap_revenue_usd' },
-      { name: 'ad_revenue_usd', value: 'ad_revenue_usd' },
-      { name: 'total_revenue_usd', value: 'total_revenue_usd' },
+      { name: 'iap_revenue_usd', value: 'iap_rev' },
+      { name: 'total_revenue_usd', value: 'total_ad_rev' },
     ]
   }
   const [selectedMetricOptions, setSelectedMetricOptions] = useState([])
@@ -43,80 +43,77 @@ function AbTestItemOverview() {
   const [chartData, setChartData] = useState({});
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [openFilterBoard, setOpenFilterBoard] = useState(false);
+  const [compareMode, setCompareMode] = useState(false);
 
-  const metricByDateChartDataByVariant = (chartData.metrics_by_date || []).reduce((o, item) => {
-    const variant = item.variant;
-    if (!o[variant]) {
-      o[variant] = [item];
-    } else {
-      o[variant] = o[variant].concat(item);
-    }
-    return o;
-  }, {});
-  const metricByDateChartData = {
-    data:
-      Object.keys(metricByDateChartDataByVariant).map((key) => {
-        return {
-          x: metricByDateChartDataByVariant[key].map(item => item.event_date),
-          y: metricByDateChartDataByVariant[key].map(item => {
-            // Sum up all selected metrics for each data point
-            return selectedMetricOptions.reduce((sum, metric) => {
-              return sum + (item[metric] || 0);
-            }, 0) || 0;
-          }),
-          name: key,
-          type: 'scatter',
-          mode: 'lines+markers',
-          marker: { size: 6 },
-        }
-      }),
-    layout: {
-      legend: {
-        x: 0.5,
-        xanchor: 'center',
-        y: 1,
-        orientation: "h"
-      },
-      margin: { l: 45, r: 0, t: 0, b: 35 }
+  const calculateByDateChartData = (chart, x_value) => {
+    return {
+      data:
+        Object.keys(chart).map((key) => {
+          let x = []
+          try {
+            x = chart[key][selectedMetricOptions[0]].map(item => item[x_value])
+          } catch { }
+          const y = x.map(() => 0)
+          for (let index = 0; index < x.length; index++) {
+            selectedMetricOptions.forEach(metric => {
+              if (!chart[key][metric]) return
+              const data = chart[key][metric][index]
+              if (data[x_value] == x[index]) {
+                y[index] += data.metric_value || 0
+              }
+            });
+          }
+          if (compareMode) {
+            const y_bottom = y.map(() => 0)
+            for (let index = 0; index < x.length; index++) {
+              selectedMetricOptions.forEach(metric => {
+                if (!chart[key][metric]) return
+                const data = chart[key][metric][index]
+                if (data[x_value] == x[index]) {
+                  let value = 0
+                  try {
+                    value = chart["0"][metric][index].metric_value
+                  } catch { }
+                  y_bottom[index] += value
+                }
+              });
+              if (y_bottom[index] != 0) {
+                y[index] = y[index] / y_bottom[index] - 1
+              } else {
+                y[index] = null
+              }
+            }
+          }
+          return {
+            x: x,
+            y: y,
+            name: key,
+            type: 'scatter',
+            mode: 'lines+markers',
+            marker: { size: 6 },
+            line: {
+              shape: 'spline',
+              width: 3
+            },
+          }
+        }),
+      layout: {
+        yaxis: {
+          tickformat: compareMode ? '.0%' : null,
+        },
+        legend: {
+          x: 0.5,
+          xanchor: 'center',
+          y: 1,
+          orientation: "h"
+        },
+        margin: { l: 45, r: 0, t: 0, b: 35 }
+      }
     }
   }
 
-  const metricByDateDiffChartDataByVariant = (chartData.metrics_by_date_diff || []).reduce((o, item) => {
-    const variant = item.variant;
-    if (!o[variant]) {
-      o[variant] = [item];
-    } else {
-      o[variant] = o[variant].concat(item);
-    }
-    return o;
-  }, {});
-  const metricByDateDiffChartData = {
-    data:
-      Object.keys(metricByDateDiffChartDataByVariant).map((key) => {
-        return {
-          x: metricByDateDiffChartDataByVariant[key].map(item => item.date_diff),
-          y: metricByDateDiffChartDataByVariant[key].map(item => {
-            // Sum up all selected metrics for each data point
-            return selectedMetricOptions.reduce((sum, metric) => {
-              return sum + (item[metric] || 0);
-            }, 0) || 0;
-          }),
-          name: key,
-          type: 'scatter',
-          mode: 'lines+markers',
-          marker: { size: 6 },
-        }
-      }),
-    layout: {
-      legend: {
-        x: 0.5,
-        xanchor: 'center',
-        y: 1,
-        orientation: "h"
-      },
-      margin: { l: 45, r: 0, t: 0, b: 35 }
-    }
-  }
+  const metricByDateChartData = calculateByDateChartData(chartData?.metrics_by_date || {}, "date")
+  const metricByDateDiffChartData = calculateByDateChartData(chartData?.metrics_by_date_diff || {}, "date_diff")
 
 
   useEffect(() => {
@@ -126,7 +123,7 @@ function AbTestItemOverview() {
         setFetchingChartData(true)
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/overview-charts`
-        // url_builder += `&refresh=true`
+        // url_builder += `?refresh=true`
 
         const payload = {}
         const response = await fetch(url_builder, {
@@ -240,7 +237,14 @@ function AbTestItemOverview() {
       </div>
 
       <div className='mt-6'>
-        <div className='flex'>
+        <div className='flex justify-end items-center'>
+          <div className='mr-3 bg-white p-3 rounded-lg ring-1 ring-gray-200'>
+            <Checkbox inputId="compare-mode"
+              onChange={() => setCompareMode(!compareMode)}
+              checked={compareMode}
+            />
+            <label htmlFor="compare-mode" className="ml-2">Compare mode</label>
+          </div>
           <MultiSelect
             value={selectedMetricOptions}
             onChange={e => setSelectedMetricOptions(e.value)}
@@ -248,24 +252,24 @@ function AbTestItemOverview() {
             optionLabel="name"
             placeholder="Select options"
             maxSelectedLabels={1}
-            className="w-[300px] ml-auto"
+            className="w-[300px]"
           />
         </div>
         <div className='flex p-3 gap-5 justify-center flex-wrap'>
-          <div className='flex flex-col bg-white rounded-xl p-4 ring-2'>
-            Ad impression by date
-            <Plot
-              data={metricByDateChartData.data}
-              layout={metricByDateChartData.layout}
-              className={`w-[690px] h-[300px]`}
-              config={{ displaylogo: false }}
-            />
-          </div>
           <div className='flex flex-col bg-white rounded-xl p-4 ring-2'>
             Ad impression curve
             <Plot
               data={metricByDateDiffChartData.data}
               layout={metricByDateDiffChartData.layout}
+              className={`w-[690px] h-[300px]`}
+              config={{ displaylogo: false }}
+            />
+          </div>
+          <div className='flex flex-col bg-white rounded-xl p-4 ring-2'>
+            Ad impression by date
+            <Plot
+              data={metricByDateChartData.data}
+              layout={metricByDateChartData.layout}
               className={`w-[690px] h-[300px]`}
               config={{ displaylogo: false }}
             />
@@ -281,7 +285,9 @@ function AbTestItemOverview() {
       </div>
 
       {openFilterBoard ?
-        (<AbTestOverviewFilterBoard />)
+        (<AbTestOverviewFilterBoard
+          onClose={() => setOpenFilterBoard(false)}
+        />)
         : null}
 
     </div>

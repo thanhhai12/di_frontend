@@ -17,7 +17,7 @@ const store = configureStore({
 
 
 ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
+  // <React.StrictMode>
     <Router>
       <ThemeProvider>
         <PrimeReactProvider>
@@ -27,5 +27,5 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         </PrimeReactProvider>
       </ThemeProvider>
     </Router>
-  </React.StrictMode>
+  // </React.StrictMode>
 );
