@@ -12,6 +12,7 @@ import './lib/charts/ChartjsConfig';
 // Import pages
 import Dashboard from './pages/Dashboard';
 import ProjectList from './pages/ProjectList';
+import ProjectForm from './pages/ProjectForm';
 import CustomReport from './pages/CustomReport';
 import CustomReportItem from './pages/CustomReport/ItemView';
 import AbTestOverview from './pages/AbTestOverview';
@@ -27,7 +28,7 @@ function App() {
 
   useEffect(() => {
     const fetchAccountInfo = () => {
-      
+
     }
   }, []);
 
@@ -38,11 +39,10 @@ function App() {
       <Tabs />
       <Routes>
         <Route exact path="/" element={<BlankPage />} />
-
         <Route exact path="/login" element={<LoginPage />} />
-
         <Route exact path="/project-list" element={<ProjectList />} />
-
+        <Route exact path="/project/create" element={<ProjectForm />} />
+        <Route exact path="/project/:id/edit" element={<ProjectForm />} />
         <Route exact path="/ab-test-overview" element={<AbTestOverview />} />
         <Route path="/ab-test-overview/:id" element={<AbTestItemOverviewPage />} />
         <Route exact path="/ab-test-custom-report" element={<CustomReport />} />
