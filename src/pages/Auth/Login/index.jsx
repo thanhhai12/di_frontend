@@ -2,9 +2,14 @@ import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useSelector, useDispatch } from "react-redux";
+import { setUserProfile } from '../../../action/UserProfile';
+import { GoogleLogin } from '@react-oauth/google';
+import { useGoogleLogin } from '@react-oauth/google';
 
 function LoginPage() {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const [credentials, setCredentials] = useState({
     username: '',
     password: ''
@@ -18,7 +23,9 @@ function LoginPage() {
     setError('');
 
     try {
-      const response = await fetch('/api/login', {
+      const base_url = window.env.API_URL;
+      let url_builder = `${base_url}/api/auth/login/`
+      const response = await fetch(url_builder, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(credentials)
@@ -26,20 +33,60 @@ function LoginPage() {
 
       if (response.ok) {
         const data = await response.json();
-        localStorage.setItem('token', data.token);
-        navigate('/dashboard');
+        localStorage.setItem('userToken', data.token);
+        dispatch(setUserProfile(data.user))
+        navigate('/');
       } else {
         setError('Invalid credentials');
       }
     } catch (err) {
+      console.error(err);
       setError('Something went wrong');
     } finally {
       setLoading(false);
     }
   };
 
+  const loginWithGoogle = useGoogleLogin({
+    onSuccess: async codeResponse => {
+      console.log(codeResponse)
+      try {
+        const base_url = window.env.API_URL;
+        let url_builder = `${base_url}/api/auth/google-login/`
+        const response = await fetch(url_builder, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: codeResponse.code,
+            redirect_uri: "http://localhost:5173"
+          })
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          localStorage.setItem('userToken', data.token);
+          dispatch(setUserProfile(data.user))
+          navigate('/');
+        } else {
+          const data = await response.json();
+          setError(JSON.stringify(data));
+        }
+      } catch (err) {
+        console.error(err);
+        setError('Something went wrong');
+      } finally {
+        setLoading(false);
+      }
+    },
+    onError: res => {
+      console.log(res);
+    },
+    flow: 'auth-code',
+  });
+
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-gray-900 flex items-center justify-center">
+    <div className="bg-gray-100 dark:bg-gray-900 flex flex-col items-center justify-center">
+      <div className='h-[100px]'></div>
       <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-lg w-full max-w-md">
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Welcome Back! ✨</h1>
@@ -51,10 +98,10 @@ function LoginPage() {
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
               Username
             </label>
-            <InputText 
+            <InputText
               value={credentials.username}
               onChange={(e) => setCredentials(prev => ({
-                ...prev, 
+                ...prev,
                 username: e.target.value
               }))}
               className="w-full"
@@ -66,11 +113,11 @@ function LoginPage() {
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
               Password
             </label>
-            <InputText 
+            <InputText
               type="password"
               value={credentials.password}
               onChange={(e) => setCredentials(prev => ({
-                ...prev, 
+                ...prev,
                 password: e.target.value
               }))}
               className="w-full"
@@ -84,11 +131,18 @@ function LoginPage() {
             </div>
           )}
 
-          <Button 
+          <Button
             type="submit"
             label={loading ? 'Signing in...' : 'Sign In'}
             disabled={loading}
             className="w-full"
+          />
+          <div className='w-full flex justify-center mt-5'>or</div>
+          <GoogleLogin
+            onSuccess={loginWithGoogle}
+            onError={() => {
+              setError('Sign in with Google failed!')
+            }}
           />
         </form>
       </div>

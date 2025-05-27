@@ -200,10 +200,12 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     try {
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/ab-test/custom-report-ticket`
+      const token = localStorage.getItem('userToken');
       const response = await fetch(url_builder, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          "Authorization": `Token ${token}`,
         },
         body: JSON.stringify(data),
       });
@@ -228,10 +230,12 @@ function AbTestNewTicket({ currentTicket, onClose }) {
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/ab-test/custom-report-ticket`
       url_builder += `/${id}`
+      const token = localStorage.getItem('userToken');
       const response = await fetch(url_builder, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
+          "Authorization": `Token ${token}`,
         },
         body: JSON.stringify(data),
       });
