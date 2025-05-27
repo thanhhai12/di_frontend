@@ -11,8 +11,8 @@ import './lib/charts/ChartjsConfig';
 
 // Import pages
 import Dashboard from './pages/Dashboard';
-import ProjectList from './pages/ProjectList';
-import ProjectForm from './pages/ProjectForm';
+import GameList from './components/GameList';
+import ProjectForm from './components/GameList/ProjectForm';
 import CustomReport from './pages/CustomReport';
 import CustomReportItem from './pages/CustomReport/ItemView';
 import AbTestOverview from './pages/AbTestOverview';
@@ -21,6 +21,7 @@ import Header from './layout/Header';
 import Tabs from './layout/Tabs';
 import AbTestItemOverviewPage from './pages/AbTestOverview/ItemOverview';
 import LoginPage from './pages/Auth/Login';
+import ProjectList from './pages/ProjectList';
 
 function App() {
 
