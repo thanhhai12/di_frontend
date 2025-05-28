@@ -68,7 +68,7 @@ function AbTestTicket() {
         });
         if (!response.ok) {
           const errorData = await response.json();
-          setError(JSON.stringify(errorData));
+          setError(errorData);
           setFetchingTicketList(false);
           return;
         }
@@ -102,9 +102,10 @@ function AbTestTicket() {
       </div>
       <div className="h-[20px] relative"></div>
 
-      {fetchingTicketList ? "Loading..." : null}
-
-      <DataTable value={ticketList} selectionMode="single" tableStyle={{ minWidth: '50rem' }}
+      <DataTable
+        value={ticketList}
+        selectionMode="single"
+        loading={fetchingTicketList}
         onSelectionChange={rowSelected}
       >
         <Column field="id" header="ID"></Column>

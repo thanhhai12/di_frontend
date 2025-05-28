@@ -135,7 +135,7 @@ function AbTestItemOverview() {
         });
         const data = await response.json();
         if (!response.ok) {
-          setError(JSON.stringify(data));
+          setError(data);
           setFetchingChartData(false)
           return;
         } else {

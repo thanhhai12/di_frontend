@@ -48,8 +48,8 @@ function LoginPage() {
   };
 
   const loginWithGoogle = useGoogleLogin({
+    flow: 'auth-code',
     onSuccess: async codeResponse => {
-      console.log(codeResponse)
       try {
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/auth/google-login/`
@@ -69,7 +69,7 @@ function LoginPage() {
           navigate('/');
         } else {
           const data = await response.json();
-          setError(JSON.stringify(data));
+          setError(data);
         }
       } catch (err) {
         console.error(err);
@@ -80,8 +80,7 @@ function LoginPage() {
     },
     onError: res => {
       console.log(res);
-    },
-    flow: 'auth-code',
+    }
   });
 
   return (
@@ -139,6 +138,7 @@ function LoginPage() {
           />
           <div className='w-full flex justify-center mt-5'>or</div>
           <GoogleLogin
+            ux_mode='popup'
             onSuccess={loginWithGoogle}
             onError={() => {
               setError('Sign in with Google failed!')

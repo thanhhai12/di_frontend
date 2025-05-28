@@ -13,6 +13,7 @@ function AbTestExperiment() {
   const dispatch = useDispatch();
   const [experimentList, setExperimentList] = useState([]);
   const [totalTickets, setTotalTickets] = useState(0);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   const [first, setFirst] = useState(0);
@@ -29,17 +30,21 @@ function AbTestExperiment() {
   useEffect(() => {
     const fetchExperiments = async (page, ticketPerPage) => {
       try {
+        setLoading(true)
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/experiments`
 
         const response = await fetch(url_builder);
-        if (!response.ok) {
+        if (response.ok) {
+          const data = await response.json();
+          setExperimentList(data);
+          setLoading(false)
+        } else {
           const errorData = await response.json();
-          setError(JSON.stringify(errorData));
+          setError(errorData);
+          setLoading(false)
           return;
         }
-        const data = await response.json();
-        setExperimentList(data);
       } catch (error) {
         console.error('Error fetching projects:', error);
       }
@@ -55,10 +60,11 @@ function AbTestExperiment() {
 
   return (
     <div >
-
-
-      <DataTable value={experimentList} selectionMode="single"
+      <DataTable
+        value={experimentList}
+        selectionMode="single"
         onSelectionChange={rowSelected}
+        loading={loading}
       >
         <Column field="ab_test" header="Experiment"></Column>
       </DataTable>

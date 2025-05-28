@@ -27,6 +27,7 @@ import AbTestItemOverviewPage from './pages/AbTestOverview/ItemOverview';
 import LoginPage from './pages/Auth/Login';
 import ProjectList from './pages/ProjectList';
 import InvitationPage  from './pages/Auth/Invitation';
+import AdminPage from './pages/Admin';
  
 function App() {
   const location = useLocation();
@@ -83,14 +84,19 @@ function App() {
       <Tabs />
       <Routes>
         <Route exact path="/" element={<BlankPage />} />
+
         <Route exact path="/login" element={<LoginPage />} />
         <Route exact path="/invitation" element={<InvitationPage />} />
 
+        <Route exact path="/admin" element={<AdminPage />} />
+
         <Route exact path="/project-list" element={<ProjectList />} />
         <Route exact path="/project/create" element={<ProjectForm />} />
-        <Route exact path="/project/:id/edit" element={<ProjectForm />} />
+        <Route path="/project/:id/edit" element={<ProjectForm />} />
+
         <Route exact path="/ab-test-overview" element={<AbTestOverview />} />
         <Route path="/ab-test-overview/:id" element={<AbTestItemOverviewPage />} />
+
         <Route exact path="/ab-test-custom-report" element={<CustomReport />} />
         <Route path="/ab-test-custom-report/:id" element={<CustomReportItem />} />
       </Routes>
