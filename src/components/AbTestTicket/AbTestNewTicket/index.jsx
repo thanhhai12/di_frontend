@@ -311,7 +311,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
       });
       if (!response.ok) {
         const errorData = await response.json();
-        setError(JSON.stringify(errorData));
+        setError(errorData);
         return;
       }
       const result = await response.json();
@@ -338,7 +338,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
       });
       if (!response.ok) {
         const errorData = await response.json();
-        setError(JSON.stringify(errorData));
+        setError(errorData);
         return;
       }
       const result = await response.json();
@@ -382,7 +382,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
         const response = await fetch(url_builder);
         if (!response.ok) {
           const errorData = await response.json();
-          setError(JSON.stringify(errorData));
+          setError(errorData);
           return;
         }
         const data = await response.json();

@@ -1,7 +1,7 @@
 import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSelector, useDispatch } from "react-redux";
 import { setUserProfile } from '../../../action/UserProfile';
 import { GoogleLogin } from '@react-oauth/google';
@@ -10,6 +10,8 @@ import { useGoogleLogin } from '@react-oauth/google';
 function InvitationPage() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const [searchParams] = useSearchParams();
+  const email = searchParams.get('email');
   const [credentials, setCredentials] = useState({
     username: '',
     password: ''
@@ -69,7 +71,7 @@ function InvitationPage() {
           navigate('/');
         } else {
           const data = await response.json();
-          setError(JSON.stringify(data));
+          setError(data);
         }
       } catch (err) {
         console.error(err);
@@ -100,7 +102,7 @@ function InvitationPage() {
               Email
             </label>
             <InputText
-              value={credentials.username}
+              value={email}
               disabled
               className="w-full"
             />

@@ -17,7 +17,7 @@ const store = configureStore({
 const oauth_google_client_id = window.env.OAUTH_GOOGLE_CLIENT_ID
 
 ReactDOM.createRoot(document.getElementById('root')).render(
-  // <React.StrictMode>
+  <React.StrictMode>
   <Router>
     <ThemeProvider>
       <PrimeReactProvider>
@@ -29,5 +29,5 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       </PrimeReactProvider>
     </ThemeProvider>
   </Router>
-  // </React.StrictMode>
+  </React.StrictMode>
 );

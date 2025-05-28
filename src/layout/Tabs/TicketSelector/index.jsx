@@ -44,10 +44,17 @@ function TicketSelector() {
           url_builder += `&experiment=${selectedExperiment}`
         }
 
-        const response = await fetch(url_builder);
-        if (!response.ok) {
+        const token = localStorage.getItem('userToken');
+        const response = await fetch(url_builder, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            "Authorization": `Token ${token}`,
+          }
+        });
+        if (!response.ok) { 
           const errorData = await response.json();
-          setError(JSON.stringify(errorData));
+          setError(errorData);
           setLoading(false);
           return;
         }

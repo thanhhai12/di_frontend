@@ -39,7 +39,7 @@ function ExperimentSelector() {
         const response = await fetch(url_builder);
         if (!response.ok) {
           const errorData = await response.json();
-          setError(JSON.stringify(errorData));
+          setError(errorData);
           setLoading(false);
           return;
         }

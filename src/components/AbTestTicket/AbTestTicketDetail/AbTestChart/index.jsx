@@ -153,7 +153,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
         const response = await fetch(url_builder);
         const data = await response.json();
         if (!response.ok) {
-          setError(JSON.stringify(data));
+          setError(data);
           setFetchingChartData(false)
           return;
         } else {

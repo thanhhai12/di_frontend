@@ -39,7 +39,8 @@ function AbTestTicketDetail() {
       setShowConfirmDelete(false);
       navigate(`/ab-test-custom-report/`);
     } else {
-      setError(JSON.stringify(await response.json()));
+      const errorData = await response.json()
+      setError(errorData);
     }
 
   };
@@ -53,7 +54,7 @@ function AbTestTicketDetail() {
       const response = await fetch(url_builder);
       if (!response.ok) {
         const errorData = await response.json();
-        setError(JSON.stringify(errorData));
+        setError(errorData);
         setFetchingTicketInfo(false);
         return;
       }
