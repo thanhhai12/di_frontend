@@ -1,11 +1,9 @@
-import { Chart } from 'primereact/chart';
-import { useEffect, useState, useRef } from 'react';
-import { Transition } from 'react-transition-group';
-import { Button } from 'primereact/button';
-import ErrorMessage from '../../../ErrorMessage';
+import { useEffect, useState } from 'react';
 import { Accordion, AccordionTab } from 'primereact/accordion';
-import Plot from 'react-plotly.js';
 import { Dialog } from 'primereact/dialog';
+import { Button } from 'primereact/button';
+import Plot from 'react-plotly.js';
+import ErrorMessage from '../../../ErrorMessage';
 import ZoomInChart from './ZoomInChart';
 
 function AbTestChart({ ticketInfo, refreshCount }) {
@@ -14,23 +12,20 @@ function AbTestChart({ ticketInfo, refreshCount }) {
   const [error, setError] = useState(null);
   const [selectedChartZoomIn, setSelectedChartZoomIn] = useState(null);
 
+  // Calculate chart data for Plotly
   const calculatedChartData = () => {
-    const calculatedData = {}
+    const calculatedData = {};
     for (const metricType in chartData) {
-      calculatedData[metricType] = {}
+      calculatedData[metricType] = {};
       for (const metricName in chartData[metricType]) {
-        const variants = chartData[metricType][metricName].variants
+        const variants = chartData[metricType][metricName].variants;
         if (!variants) {
-          calculatedData[metricType][metricName] = chartData[metricType][metricName]
-          continue
+          calculatedData[metricType][metricName] = chartData[metricType][metricName];
+          continue;
         }
-        const diffs = variants.map((item) => {
-          return item.diff
-        })
-
+        const diffs = variants.map((item) => item.diff);
         const labels = variants.map(item => item.variant + "‎");
         const left_values = variants.map(item => item.ci_95_pct[0]);
-
         const center_values = diffs;
         const right_values = variants.map(item => item.ci_95_pct[1]);
         const p_values = variants.map(item => item.is_significant);
@@ -70,15 +65,15 @@ function AbTestChart({ ticketInfo, refreshCount }) {
           const rv = right_values[i];
           const p = p_values[i];
 
-          // Chọn màu
-          let light = '#cccccc', dark = '#999999'; // default gray
+          // Color palette
+          let light = '#EEEEEE', dark = '#DDDDDD'; // blue for modern look
           if (p) {
             if (cv >= 0) {
-              light = '#b6e3b6';
-              dark = '#197d30';
+              light = '#bbf7d0';
+              dark = '#22c55e';
             } else {
-              light = '#f5b6b6';
-              dark = '#c92b2b';
+              light = '#fecaca';
+              dark = '#ef4444';
             }
           }
 
@@ -94,16 +89,16 @@ function AbTestChart({ ticketInfo, refreshCount }) {
 
           // Text
           annotations.push({
-            x: lv, y: labels[i], text: (lv * 100).toFixed(2) + "%", showarrow: false,
-            font: { color: 'red', size: 10 }, xanchor: 'right'
+            x: lv, y: labels[i], text: (lv * 100).toFixed(2) + "%",
+            showarrow: false, font: { color: '#64748b', size: 11 }, xanchor: 'right'
           });
           annotations.push({
-            x: cv, y: labels[i], text: (cv * 100).toFixed(2) + "%", showarrow: false,
-            font: { color: 'black', size: 10 }, xanchor: 'center', yanchor: 'top'
+            x: cv, y: labels[i], text: (cv * 100).toFixed(2) + "%",
+            showarrow: false, font: { color: '#0f172a', size: 13, weight: 'bold' }, xanchor: 'center', yanchor: 'top'
           });
           annotations.push({
-            x: rv, y: labels[i], text: (rv * 100).toFixed(2) + "%", showarrow: false,
-            font: { color: 'green', size: 10 }, xanchor: 'left'
+            x: rv, y: labels[i], text: (rv * 100).toFixed(2) + "%",
+            showarrow: false, font: { color: '#64748b', size: 11 }, xanchor: 'left'
           });
         }
 
@@ -120,110 +115,189 @@ function AbTestChart({ ticketInfo, refreshCount }) {
               tickformat: ',.0%',
               constraintoward: 'center',
               range: [-maxValue - maxValueLittle, maxValue + maxValueLittle],
+              title: 'Difference (%)',
+              gridcolor: '#e5e7eb',
+              linecolor: '#6366f1',
+              tickfont: { color: '#64748b', size: 12 }
+            },
+            yaxis: {
+              automargin: true,
+              tickfont: { color: '#64748b', size: 13 }
             },
             shapes: [{
               type: 'line',
               x0: 0, x1: 0,
               y0: -0.5, y1: labels.length - 0.5,
-              line: { color: 'red', width: 2, dash: 'dash' }
+              line: { color: '#6366f1', width: 2, dash: 'dash' }
             }],
             annotations: annotations,
-            margin: { l: 25, r: 0, t: 0, b: 25 },
-            width: 300,
-            height: labels.length * 65,
+            margin: { l: 60, r: 20, t: 20, b: 40 },
+            // width removed for responsive
+            height: labels.length * 70,
+            paper_bgcolor: '#f8fafc',
+            plot_bgcolor: '#f8fafc',
+            font: { family: 'Inter, sans-serif' }
           }
-        }
+        };
       }
     }
-    return calculatedData
-  }
+    return calculatedData;
+  };
 
   useEffect(() => {
     const fetchChartData = async () => {
-      console.log("refreshCount", refreshCount);
       if (fetchingChartData) return;
-      setChartData([])
+      setChartData([]);
       try {
-        setFetchingChartData(true)
+        setFetchingChartData(true);
         const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/ab-test/custom-report/metrics-variant-comparision_v2`
-        url_builder += `?id=${ticketInfo.id}`
-        url_builder += `&refresh=true`
-
+        let url_builder = `${base_url}/api/ab-test/custom-report/metrics-variant-comparision_v2?id=${ticketInfo.id}&refresh=true`;
         const response = await fetch(url_builder);
         const data = await response.json();
         if (!response.ok) {
           setError(JSON.stringify(data));
-          setFetchingChartData(false)
+          setFetchingChartData(false);
           return;
         } else {
           setChartData(data.charts);
-          console.log(data.sql);
-          
         }
-
-        setFetchingChartData(false)
+        setFetchingChartData(false);
       } catch (error) {
-        console.error('Error fetching projects:', error);
+        setError('Error fetching chart data');
+        setFetchingChartData(false);
       }
     };
-
     fetchChartData();
+    // eslint-disable-next-line
   }, [ticketInfo, refreshCount]);
 
   return (
-    <div className='flex flex-col gap-y-2 animate-fade'>
-      <div className='text-lg'>
-        {fetchingChartData ? "Loading Chart Data..." : Object.keys(chartData).length == 0 ? "No Chart Data." : ""}
+    <div className="flex flex-col gap-y-4 animate-fade">
+      <div className="text-base text-gray-500 mb-2">
+        {fetchingChartData ? "Loading Chart Data..." : Object.keys(chartData).length === 0 ? "No Chart Data." : ""}
       </div>
       <Accordion multiple activeIndex={[0, 1, 2, 3, 4]}>
         {Object.entries(calculatedChartData()).map(([metricType, value]) => (
-          <AccordionTab key={metricType} header={metricType}>
-            <div className='flex gap-5 flex-wrap'>
+          <AccordionTab
+            key={metricType}
+            header={
+              <span className="flex items-center gap-2 text-lg font-semibold text-indigo-700 dark:text-indigo-300">
+                <i className="pi pi-chart-bar" /> {metricType}
+              </span>
+            }
+          >
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
               {Object.entries(value).map(([metricName, value]) => (
                 <div
                   key={metricName}
-                  className='bg-white dark:bg-gray-800 shadow-lg rounded-xl
-                    border border-gray-200 dark:border-gray-700 p-3
-                    transition-colors duration-200 hover:bg-gray-50 dark:hover:bg-gray-700'
+                  className="bg-white dark:bg-gray-900 shadow-xl rounded-2xl border border-gray-200 dark:border-gray-700 p-5 transition-transform duration-200 hover:scale-105 hover:shadow-2xl relative flex flex-col items-center"
                 >
-                  <div className='flex justify-between items-center mb-4'>
-                    <h3 className="text-lg font-semibold">{value.metric_name}</h3>
-                    <svg className='w-[15px] h-[15px] mt-1 ml-2 cursor-pointer'
+                  <div className="flex justify-between items-center mb-3 w-full">
+                    <h3 className="text-sm font-semibold text-gray-800 dark:text-white">{value.metric_name}</h3>
+                    <button
+                      className="p-2 rounded-full transition-all duration-200 hover:bg-indigo-100 dark:hover:bg-indigo-900 hover:scale-125 active:scale-95 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                       onClick={() => setSelectedChartZoomIn({
                         label: metricType + " > " + metricName,
                         rawData: value.raw_data,
                         metricType: metricType,
                         metricId: metricName,
                       })}
+                      title="Zoom In"
+                      style={{ display: 'flex', alignItems: 'center', border: 'none', background: 'none', cursor: 'pointer' }}
                     >
-                      <path d="M7.01744 10.398C6.91269 10.3985 6.8089 10.378 6.71215 10.3379C6.61541 10.2977 6.52766 10.2386 6.45405 10.1641L1.13907 4.84913C1.03306 4.69404 0.985221 4.5065 1.00399 4.31958C1.02276 4.13266 1.10693 3.95838 1.24166 3.82747C1.37639 3.69655 1.55301 3.61742 1.74039 3.60402C1.92777 3.59062 2.11386 3.64382 2.26584 3.75424L7.01744 8.47394L11.769 3.75424C11.9189 3.65709 12.097 3.61306 12.2748 3.62921C12.4527 3.64535 12.6199 3.72073 12.7498 3.84328C12.8797 3.96582 12.9647 4.12842 12.9912 4.30502C13.0177 4.48162 12.9841 4.662 12.8958 4.81724L7.58083 10.1322C7.50996 10.2125 7.42344 10.2775 7.32656 10.3232C7.22968 10.3689 7.12449 10.3944 7.01744 10.398Z" fill="currentColor"></path>
-                    </svg>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <circle cx="11" cy="11" r="7" strokeWidth="2" />
+                        <line x1="16.5" y1="16.5" x2="21" y2="21" strokeWidth="2" strokeLinecap="round" />
+                        <line x1="11" y1="8" x2="11" y2="14" strokeWidth="2" strokeLinecap="round" />
+                        <line x1="8" y1="11" x2="14" y2="11" strokeWidth="2" strokeLinecap="round" />
+                      </svg>
+                    </button>
                   </div>
-                  {value.error ?
-                    <div>
-                      {value.error}<br />
-                      {value.message}
+                  {value.error ? (
+                    <div className="text-red-500">{value.error}<br />{value.message}</div>
+                  ) : (
+                    <div className="flex justify-center items-center w-full" style={{ minHeight: value.layout.height }}>
+                      <div
+                        style={{
+                          width: '100%',
+                          maxWidth: 380,
+                          minWidth: 0,
+                          margin: '0 auto',
+                          display: 'flex',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Plot
+                          data={value.data.map((trace, idx) => ({
+                            ...trace,
+                            // Add custom hovertemplate for all bars
+                            hoverinfo: 'x+y+text',
+                            hovertemplate:
+                              idx === 0
+                                ? 'Variant: %{y}<br>Left: %{base:.2%} → %{x:.2%}<extra></extra>'
+                                : 'Variant: %{y}<br>Right: %{base:.2%} → %{x:.2%}<extra></extra>',
+                          }))}
+                          layout={{
+                            ...value.layout,
+                            autosize: true,
+                            width: undefined,
+                            height: value.layout.height,
+                            // Move bold diff value to center of the bar
+                            annotations: value.layout.annotations.map(a => {
+                              // Only adjust the bold diff value (center value)
+                              if (
+                                a.font &&
+                                a.font.weight === 'bold'
+                              ) {
+                                // Find left and right annotation for this y
+                                const left = value.layout.annotations.find(
+                                  an => an.y === a.y && an.x !== a.x && an.xanchor === 'right'
+                                );
+                                const right = value.layout.annotations.find(
+                                  an => an.y === a.y && an.x !== a.x && an.xanchor === 'left'
+                                );
+                                if (left && right) {
+                                  // Place at the center between left.x and right.x
+                                  return {
+                                    ...a,
+                                    x: (left.x + right.x) / 2,
+                                    y: a.y,
+                                    xanchor: 'center',
+                                    yanchor: 'middle'
+                                  };
+                                }
+                              }
+                              return a;
+                            }),
+                          }}
+                          useResizeHandler={true}
+                          config={{
+                            displaylogo: false,
+                            responsive: true,
+                            modeBarButtonsToRemove: [
+                              'sendDataToCloud', 'autoScale2d', 'resetScale2d', 'select2d', 'lasso2d'
+                            ]
+                          }}
+                          style={{ width: '100%', height: value.layout.height, minWidth: 0 }}
+                        />
+                      </div>
                     </div>
-                    : <Plot
-                      data={value.data}
-                      layout={value.layout}
-                      config={{ displaylogo: false }}
-                    />
-                  }
+                  )}
                 </div>
               ))}
             </div>
           </AccordionTab>
-        ))
-        }
+        ))}
       </Accordion>
 
       <Dialog
         header={selectedChartZoomIn?.label}
-        visible={selectedChartZoomIn}
+        visible={!!selectedChartZoomIn}
         onHide={() => setSelectedChartZoomIn(null)}
-        style={{ width: '1350px' }}
+        style={{ width: '90vw', maxWidth: 1400 }}
+        className="rounded-2xl"
+        draggable={false}
+        resizable={false}
       >
         <ZoomInChart
           ticketInfo={ticketInfo}

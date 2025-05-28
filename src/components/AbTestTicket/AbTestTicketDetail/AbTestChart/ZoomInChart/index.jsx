@@ -8,6 +8,11 @@ import { InputNumber } from 'primereact/inputnumber';
 
 
 function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
+  // Early return: If required props are missing, render nothing (prevents blank page on close)
+  if (!ticketInfo || !rawChartData || !metricType || !metricId) {
+    return null;
+  }
+
   const [error, setError] = useState(null);
   const [chartData, setChartData] = useState({});
   const [fetchingChartData, setFetchingChartData] = useState(false);
@@ -237,95 +242,412 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   }
 
 
+  // --- Helper: Color mapping for variants ---
+  const variantColors = {
+    0: "#2563eb", // blue-600
+    1: "#10b981", // emerald-500
+    2: "#f59e42", // orange-400
+    default: "#64748b", // slate-500
+  };
+  const getVariantColor = (variant) =>
+    variantColors[variant] || variantColors.default;
+
+  // --- Helper: Find most impactful variant (highest |diff|, not baseline) ---
+  const impactfulVariant =
+    formattedRawChartData &&
+    formattedRawChartData
+      .filter((v) => v.variant !== (ticketInfo?.baseline || "0"))
+      .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0];
+
+  // --- Metric Cards Data ---
+  const baselineVariant =
+    formattedRawChartData &&
+    formattedRawChartData.find((v) => v.variant === (ticketInfo?.baseline || "0"));
+  const metricCards = impactfulVariant
+    ? [
+        {
+          label: "Mean",
+          value: impactfulVariant.treatment_mean,
+          color: getVariantColor(impactfulVariant.variant),
+        },
+        {
+          label: "Diff vs Baseline",
+          value: impactfulVariant.diff,
+          color:
+            impactfulVariant.diff > 0
+              ? "text-green-600"
+              : impactfulVariant.diff < 0
+              ? "text-red-600"
+              : "text-gray-600",
+        },
+        {
+          label: "p-value",
+          value: impactfulVariant.p_value,
+          icon:
+            impactfulVariant.is_significant === "Yes" ? (
+              <span className="ml-1 text-green-600" title="Statistically Significant">
+                ✔
+              </span>
+            ) : (
+              <span className="ml-1 text-gray-400" title="Not Significant">
+                ✖
+              </span>
+            ),
+          color:
+            impactfulVariant.is_significant === "Yes"
+              ? "text-green-600"
+              : "text-gray-600",
+        },
+        {
+          label: "T-stat",
+          value: impactfulVariant.t_stat,
+        },
+        {
+          label: "CI 95%",
+          value: impactfulVariant.ci_95_pct,
+        },
+        {
+          label: "Impact",
+          value:
+            impactfulVariant.diff > 0
+              ? "Positive"
+              : impactfulVariant.diff < 0
+              ? "Negative"
+              : "Neutral",
+          color:
+            impactfulVariant.diff > 0
+              ? "bg-green-100 text-green-700"
+              : impactfulVariant.diff < 0
+              ? "bg-red-100 text-red-700"
+              : "bg-gray-100 text-gray-700",
+        },
+      ]
+    : [];
+
+  // --- Chart Data: Add color and significance cues ---
+  const addChartColors = (dataArr) =>
+    dataArr.map((trace) => ({
+      ...trace,
+      line: {
+        ...trace.line,
+        color: getVariantColor(trace.name),
+        width: 2,
+        dash:
+          formattedRawChartData?.find((v) => v.variant === trace.name)
+            ?.is_significant === "Yes"
+            ? "solid"
+            : "dot",
+      },
+      marker: {
+        ...trace.marker,
+        color: getVariantColor(trace.name),
+      },
+      hovertemplate:
+        "<b>Variant %{name}</b><br>Date: %{x}<br>Value: %{y:.4f}<extra></extra>",
+    }));
+
+  // --- Chart Layout: Responsive, unified style ---
+  const unifiedLayout = {
+    paper_bgcolor: "#f9fafb",
+    plot_bgcolor: "#f9fafb",
+    font: { family: "Inter, sans-serif", size: 13, color: "#374151" },
+    hovermode: "x unified",
+    legend: {
+      x: 0.5,
+      xanchor: "center",
+      y: 1,
+      orientation: "h",
+      font: { size: 13 },
+    },
+    margin: { l: 45, r: 0, t: 0, b: 35 },
+    autosize: true,
+  };
+
+  // --- Table: Significance badge ---
+  const significanceBodyTemplate = (rowData) =>
+    rowData.is_significant === "Yes" ? (
+      <span className="inline-flex items-center px-2 py-0.5 rounded bg-green-100 text-green-700 text-xs font-semibold">
+        ✔ Significant
+      </span>
+    ) : (
+      <span className="inline-flex items-center px-2 py-0.5 rounded bg-gray-100 text-gray-600 text-xs font-semibold">
+        ✖ Not Sig.
+      </span>
+    );
+
+  // --- Table: Impact badge ---
+  const impactBodyTemplate = (rowData) => {
+    const diff = parseFloat(rowData.diff);
+    if (diff > 0)
+      return (
+        <span className="inline-block px-2 py-0.5 rounded bg-green-100 text-green-700 text-xs">
+          Positive
+        </span>
+      );
+    if (diff < 0)
+      return (
+        <span className="inline-block px-2 py-0.5 rounded bg-red-100 text-red-700 text-xs">
+          Negative
+        </span>
+      );
+    return (
+      <span className="inline-block px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-xs">
+        Neutral
+      </span>
+    );
+  };
+
+  // --- Table: Sortable, sticky header ---
+  const tableCommonProps = {
+    style: { fontSize: "13px" },
+    className: "p-datatable-sm sticky-header",
+    scrollable: true,
+    scrollHeight: "220px",
+    sortMode: "multiple",
+    removableSort: true,
+  };
+
+  // --- Responsive grid classes ---
+  const gridCol = "flex-1 min-w-[320px] max-w-[720px]";
+
   return (
-    <div className="zoom-in-chart">
-      {fetchingChartData ? "Loading Chart Data..." : null}
-      <div className='flex gap-x-0 gap-y-3 flex-wrap justify-between'>
-        <div className='flex flex-col items-center '>
-          <h4>Metric by date</h4>
-          <div className='flex items-start'>
-            <Plot
-              data={metricByDateChartData.data}
-              layout={metricByDateChartData.layout}
-              className={`w-[690px] h-[250px]`}
-              config={{ displaylogo: false }}
-            />
-            <div className='bg-gray-200 p-1 rounded-xl cursor-pointer'
-              onClick={() => setCompareMetricByDate(!compareMetricByDate)}
+    <div className="zoom-in-chart bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-4 md:p-6 relative">
+      {/* Overlay Spinner (only overlays charts, not whole page) */}
+      {fetchingChartData && (
+        <div className="absolute inset-0 bg-white/60 dark:bg-gray-900/60 flex items-center justify-center z-20 rounded-2xl">
+          <span className="animate-spin border-2 border-blue-400 border-t-transparent rounded-full w-8 h-8"></span>
+        </div>
+      )}
+
+      {/* Metric Cards */}
+      <div className="flex flex-wrap gap-4 mb-6">
+        {metricCards.map((card) => (
+          <div
+            key={card.label}
+            className={`flex flex-col items-start justify-center rounded-xl shadow bg-gray-50 dark:bg-gray-800 px-4 py-3 min-w-[120px] max-w-[180px]`}
+            style={{
+              borderLeft: `4px solid ${
+                card.color?.startsWith("text-")
+                  ? undefined
+                  : card.color || "#e5e7eb"
+              }`,
+              opacity: fetchingChartData ? 0.6 : 1,
+            }}
+          >
+            <span className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">
+              {card.label}
+            </span>
+            <span
+              className={`text-lg font-semibold ${
+                card.color?.startsWith("text-") ? card.color : ""
+              }`}
             >
-              <div className={`p-1 rounded-lg ${compareMetricByDate ? "" : "bg-white"}`}>
+              {card.value}
+              {card.icon}
+            </span>
+            {card.label === "Impact" && (
+              <span className={`mt-1 text-xs rounded px-2 py-0.5 ${card.color}`}>
+                {card.value}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Charts Grid */}
+      <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${fetchingChartData ? "pointer-events-none opacity-60" : ""}`}>
+        {/* Metric by Date */}
+        <div className={`${gridCol} flex flex-col bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow`}>
+          <div className="flex items-center mb-1 w-full justify-between">
+            <h4 className="text-base font-semibold text-gray-700 dark:text-gray-200">Metric by Date</h4>
+            <div className="flex bg-gray-200 dark:bg-gray-700 rounded-lg overflow-hidden shadow">
+              <button
+                className={`px-2 py-0.5 text-xs font-medium transition ${
+                  !compareMetricByDate
+                    ? "bg-white dark:bg-gray-900 text-blue-600"
+                    : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                }`}
+                onClick={() => setCompareMetricByDate(false)}
+                disabled={fetchingChartData}
+              >
                 Default
-              </div>
-              <div className={`p-1  rounded-lg ${compareMetricByDate ? "bg-white" : ""}`}>
+              </button>
+              <button
+                className={`px-2 py-0.5 text-xs font-medium transition ${
+                  compareMetricByDate
+                    ? "bg-white dark:bg-gray-900 text-blue-600"
+                    : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                }`}
+                onClick={() => setCompareMetricByDate(true)}
+                disabled={fetchingChartData}
+              >
                 Compare
-              </div>
+              </button>
             </div>
           </div>
-        </div>
-        <div className='flex flex-col items-center'>
-          <h4>Metric by date diff</h4>
           <Plot
-            data={metricByDateDiffChartData.data}
-            layout={metricByDateDiffChartData.layout}
-            className={`w-[500px] h-[250px]`}
-            config={{ displaylogo: false }}
+            data={addChartColors(metricByDateChartData.data)}
+            layout={{
+              ...unifiedLayout,
+              ...metricByDateChartData.layout,
+              yaxis: {
+                ...metricByDateChartData.layout.yaxis,
+                gridcolor: "#e5e7eb",
+                zeroline: true,
+                zerolinecolor: "#d1d5db",
+              },
+              height: 180,
+            }}
+            className="w-full"
+            config={{
+              displaylogo: false,
+              responsive: true,
+              toImageButtonOptions: { format: "png", filename: "metric_by_date" },
+            }}
           />
         </div>
-        <div className='flex flex-col items-center distribution-chart'>
-          <h4>Metric distribution</h4>
-          <div className='flex'>
-            <Plot
-              data={distributionChartData.data}
-              layout={distributionChartData.layout}
-              className={`w-[690px] h-[250px]`}
-              config={{ displaylogo: false }}
-            />
-            <div className='flex flex-col'>
-              Interval
+        {/* Metric by Date Diff */}
+        <div className={`${gridCol} flex flex-col bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow`}>
+          <h4 className="text-base font-semibold text-gray-700 dark:text-gray-200 mb-1">Metric by Date Diff</h4>
+          <Plot
+            data={addChartColors(metricByDateDiffChartData.data)}
+            layout={{
+              ...unifiedLayout,
+              ...metricByDateDiffChartData.layout,
+              yaxis: {
+                gridcolor: "#e5e7eb",
+                zeroline: true,
+                zerolinecolor: "#d1d5db",
+              },
+              height: 180,
+            }}
+            className="w-full"
+            config={{
+              displaylogo: false,
+              responsive: true,
+              toImageButtonOptions: { format: "png", filename: "metric_by_date_diff" },
+            }}
+          />
+        </div>
+        {/* Metric Distribution */}
+        <div className={`${gridCol} flex flex-col bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow`}>
+          <div className="flex items-center mb-1 w-full justify-between">
+            <h4 className="text-base font-semibold text-gray-700 dark:text-gray-200">Metric Distribution</h4>
+            <div className="flex items-center gap-1">
+              <span className="text-xs text-gray-500 dark:text-gray-400">Interval</span>
               <InputNumber
                 value={distributionInterval}
+                min={1}
+                max={100}
                 onValueChange={(e) => setDistributionInterval(e.value)}
-                inputStyle={{ width: '50px', padding: "6px" }}
+                inputStyle={{ width: "40px", padding: "2px" }}
+                showButtons
+                buttonLayout="horizontal"
+                decrementButtonClassName="p-button-secondary"
+                incrementButtonClassName="p-button-secondary"
+                disabled={fetchingChartData}
               />
-              <div className='bg-gray-100 p-1 rounded-lg cursor-pointer'
+              <button
+                className="ml-1 px-2 py-0.5 bg-blue-500 text-white rounded-lg shadow hover:bg-blue-600 transition text-xs"
                 onClick={getDistributionChartDataRaw}
+                title="Reload Distribution"
+                disabled={fetchingChartData}
               >
-                Reload
-              </div>
+                <i className="pi pi-refresh mr-1"></i>Reload
+              </button>
             </div>
           </div>
-          <div className='ml-2'>
-          </div>
-        </div>
-        <div className='flex flex-col items-center'>
-          <h4>Metric by date diff cumsum</h4>
           <Plot
-            data={metricByDateDiffCumsumChartData.data}
-            layout={metricByDateDiffCumsumChartData.layout}
-            className={`w-[500px] h-[250px]`}
-            config={{ displaylogo: false }}
+            data={addChartColors(distributionChartData.data)}
+            layout={{
+              ...unifiedLayout,
+              ...distributionChartData.layout,
+              yaxis: {
+                gridcolor: "#e5e7eb",
+                zeroline: true,
+                zerolinecolor: "#d1d5db",
+              },
+              height: 180,
+            }}
+            className="w-full"
+            config={{
+              displaylogo: false,
+              responsive: true,
+              toImageButtonOptions: { format: "png", filename: "metric_distribution" },
+            }}
+          />
+        </div>
+        {/* Metric by Date Diff Cumsum */}
+        <div className={`${gridCol} flex flex-col bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow`}>
+          <h4 className="text-base font-semibold text-gray-700 dark:text-gray-200 mb-1">Metric by Date Diff Cumsum</h4>
+          <Plot
+            data={addChartColors(metricByDateDiffCumsumChartData.data)}
+            layout={{
+              ...unifiedLayout,
+              ...metricByDateDiffCumsumChartData.layout,
+              yaxis: {
+                gridcolor: "#e5e7eb",
+                zeroline: true,
+                zerolinecolor: "#d1d5db",
+              },
+              height: 180,
+            }}
+            className="w-full"
+            config={{
+              displaylogo: false,
+              responsive: true,
+              toImageButtonOptions: { format: "png", filename: "metric_by_date_diff_cumsum" },
+            }}
           />
         </div>
       </div>
-      <div className='flex justify-between'>
-        <div className='distribution-chart'>
-          <DataTable value={distributionAverage} style={{ fontSize: "12px", padding: "0px" }} >
-            <Column field="variant" header=""></Column>
-            <Column field="mean" header="Mean"></Column>
-            <Column field="median" header="Median"></Column>
+
+      {/* Tables: Fit in one row, no scroll */}
+      <div className="flex flex-row gap-4 justify-between mt-4">
+        {/* Distribution Table */}
+        <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow w-[260px] max-h-[180px] overflow-auto">
+          <h5 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1">
+            Distribution Summary
+          </h5>
+          <DataTable
+            value={distributionAverage}
+            {...tableCommonProps}
+            scrollHeight="120px"
+            rows={distributionAverage.length}
+            paginator={false}
+          >
+            <Column field="variant" header="Variant" sortable />
+            <Column field="mean" header="Mean" sortable />
+            <Column field="median" header="Median" sortable />
+            <Column field="mode" header="Mode" sortable />
           </DataTable>
         </div>
-        <div className='chart-table'>
-          <DataTable value={formattedRawChartData} style={{ fontSize: "14px", padding: "0px" }} >
-            <Column field="variant" header="variant"></Column>
-            <Column field="treatment_mean" header="treatment_mean"></Column>
-            <Column field="baseline_mean" header="baseline_mean"></Column>
-            <Column field="diff" header="diff"></Column>
-            <Column field="t_stat" header="t_stat"></Column>
-            <Column field="p_value" header="p_value"></Column>
-            <Column field="ci_95_pct" header="ci_95_pct"></Column>
-            <Column field="ci_99_pct" header="ci_99_pct"></Column>
-            <Column field="is_significant" header="is_significant"></Column>
+        {/* Raw Chart Data Table */}
+        <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow flex-1 min-w-[320px] max-h-[180px] overflow-auto">
+          <h5 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1">
+            Raw Chart Data
+          </h5>
+          <DataTable
+            value={formattedRawChartData}
+            {...tableCommonProps}
+            scrollHeight="120px"
+            rows={formattedRawChartData.length}
+            paginator={false}
+          >
+            <Column field="variant" header="Variant" sortable />
+            <Column field="treatment_mean" header="Treatment Mean" sortable />
+            <Column field="baseline_mean" header="Baseline Mean" sortable />
+            <Column field="diff" header="Diff" sortable body={impactBodyTemplate} />
+            <Column field="t_stat" header="T Stat" sortable />
+            <Column field="p_value" header="P Value" sortable />
+            <Column field="ci_95_pct" header="CI 95%" />
+            <Column field="ci_99_pct" header="CI 99%" />
+            <Column
+              field="is_significant"
+              header="Significant"
+              body={significanceBodyTemplate}
+              sortable
+            />
           </DataTable>
         </div>
       </div>

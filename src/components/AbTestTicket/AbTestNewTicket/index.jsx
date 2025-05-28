@@ -778,7 +778,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                       expandedKeys={{ parent_: true }}
                       selectionKeys={activityMetric}
                       onSelectionChange={onMetricChange}
-                      className="w-full h-40 md:h-48 overflow-auto metric-tree"
+                      className="w-full h-60 md:h-96 overflow-auto metric-tree"
                       togglerTemplate={togglerTemplate}
                       nodeTemplate={renderTruncatedTreeLabel}
                     />
@@ -794,7 +794,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                       expandedKeys={{ parent_: true }}
                       selectionKeys={cohortMetrics}
                       onSelectionChange={(e) => setCohortMetrics(e.value)}
-                      className="w-full h-40 md:h-48 overflow-auto metric-tree"
+                      className="w-full h-60 md:h-96 overflow-auto metric-tree"
                       togglerTemplate={togglerTemplate}
                       nodeTemplate={renderTruncatedTreeLabel}
                     />
@@ -816,7 +816,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                       expandedKeys={{ parent_: true }}
                       selectionKeys={avgActionMetric}
                       onSelectionChange={(e) => setAvgActionMetric(e.value)}
-                      className="w-full h-40 md:h-48 overflow-auto metric-tree"
+                      className="w-full h-60 md:h-96 overflow-auto metric-tree"
                       togglerTemplate={togglerTemplate}
                       nodeTemplate={renderTruncatedTreeLabel}
                     />
@@ -832,7 +832,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                       expandedKeys={{ parent_: true }}
                       selectionKeys={conversionMetric}
                       onSelectionChange={(e) => setConversionMetric(e.value)}
-                      className="w-full h-40 md:h-48 overflow-auto metric-tree"
+                      className="w-full h-60 md:h-96 overflow-auto metric-tree"
                       togglerTemplate={togglerTemplate}
                       nodeTemplate={renderTruncatedTreeLabel}
                     />
@@ -853,7 +853,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                     expandedKeys={{ parent_: true }}
                     selectionKeys={customMetric}
                     onSelectionChange={(e) => setCustomMetric(e.value)}
-                    className="w-full h-40 md:h-48 overflow-auto metric-tree"
+                    className="w-full h-60 md:h-96 overflow-auto metric-tree"
                     togglerTemplate={togglerTemplate}
                     nodeTemplate={renderTruncatedTreeLabel}
                   />
