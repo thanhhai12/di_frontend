@@ -1,209 +1,311 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Button } from 'primereact/button';
+import React, { useState, useEffect, useRef } from "react";
+import { Button } from "primereact/button";
 import { useSelector, useDispatch } from "react-redux";
-import Select, { components, createFilter } from 'react-select';
-import { InputText } from 'primereact/inputtext';
-import { Calendar } from 'primereact/calendar';
-import { InputNumber } from 'primereact/inputnumber';
-import { useNavigate, useParams } from 'react-router-dom';
-import ErrorMessage from '../../ErrorMessage';
-import { Tree } from 'primereact/tree';
-import { treeData } from './CohortMetric'
-import MyDateRangePicker from './MyDateRangePicker';
-import { Option, MultiValue, togglerTemplate } from './CustomSelect';
-import { CascadeSelect } from 'primereact/cascadeselect';
-import './custom-select.css';
-import { Slider } from 'primereact/slider';
-import { Checkbox } from 'primereact/checkbox';
-
+import Select, { components, createFilter } from "react-select";
+import { InputText } from "primereact/inputtext";
+import { Calendar } from "primereact/calendar";
+import { InputNumber } from "primereact/inputnumber";
+import { useNavigate, useParams } from "react-router-dom";
+import ErrorMessage from "../../ErrorMessage";
+import { Tree } from "primereact/tree";
+import { treeData } from "./CohortMetric";
+import MyDateRangePicker from "./MyDateRangePicker";
+import { Option, MultiValue, togglerTemplate } from "./CustomSelect";
+import { CascadeSelect } from "primereact/cascadeselect";
+import "./custom-select.css";
+import { Slider } from "primereact/slider";
+import { Checkbox } from "primereact/checkbox";
 
 function AbTestNewTicket({ currentTicket, onClose }) {
   const navigate = useNavigate();
-  const { id } = useParams();  // Get ticket ID from URL
+  const { id } = useParams(); // Get ticket ID from URL
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const gameId = () => {
     if (currentTicket) {
-      return currentTicket.project
+      return currentTicket.project;
     }
     if (selectedGame) {
       return selectedGame.id;
     } else {
       return null;
     }
-  }
+  };
   const [fetchingFilters, setFetchingFilters] = useState(false);
   const [creatingTicket, setCreatingTicket] = useState(false);
   const [error, setError] = useState(null);
   const [filters, setFilters] = useState({});
 
-  const itemOptionMapper = (item) => { return { value: item, label: item } }
+  const itemOptionMapper = (item) => {
+    return { value: item, label: item };
+  };
 
   const currentReportName = currentTicket?.name || "";
   const [reportName, setReportName] = useState(currentReportName);
-  const currentStartDate = currentTicket?.start_date ? new Date(currentTicket.start_date) : new Date();
+  const currentStartDate = currentTicket?.start_date
+    ? new Date(currentTicket.start_date)
+    : new Date();
   const [startDate, setStartDate] = useState(currentStartDate);
-  const currentEndDate = currentTicket?.end_date ? new Date(currentTicket.end_date) : new Date();
+  const currentEndDate = currentTicket?.end_date
+    ? new Date(currentTicket.end_date)
+    : new Date();
   const [endDate, setEndDate] = useState(currentEndDate);
   const currentDiffDateStart = currentTicket?.date_diff_start;
   const [diffDateStart, setDiffDateStart] = useState(currentDiffDateStart);
   const currentDiffDateEnd = currentTicket?.date_diff_end;
   const [diffDateEnd, setDiffDateEnd] = useState(currentDiffDateEnd);
   const countryOptions = (filters.country || []).map(itemOptionMapper);
-  const currentCountries = currentTicket?.country ? currentTicket.country.split(',').map(itemOptionMapper) : [];
+  const currentCountries = currentTicket?.country
+    ? currentTicket.country.split(",").map(itemOptionMapper)
+    : [];
   const [countries, setCountries] = useState(currentCountries);
-  const experimentOptions = filters.experiment ? filters.experiment.map(itemOptionMapper) : [];
-  const currentExperiments = currentTicket && currentTicket.experiment ? currentTicket.experiment.split(',').map(itemOptionMapper) : [];
+  const experimentOptions = filters.experiment
+    ? filters.experiment.map(itemOptionMapper)
+    : [];
+  const currentExperiments =
+    currentTicket && currentTicket.experiment
+      ? currentTicket.experiment.split(",").map(itemOptionMapper)
+      : [];
   const [experiments, setExperiments] = useState(currentExperiments);
-  const versionOptions = filters.version ? filters.version.map(itemOptionMapper) : [];
-  const currentVersions = currentTicket && currentTicket.version ? currentTicket.version.split(',').map(itemOptionMapper) : [];
+  const versionOptions = filters.version
+    ? filters.version.map(itemOptionMapper)
+    : [];
+  const currentVersions =
+    currentTicket && currentTicket.version
+      ? currentTicket.version.split(",").map(itemOptionMapper)
+      : [];
   const [versions, setVersions] = useState(currentVersions);
   const [platforms, setPlatforms] = useState([]);
-  const variantOptions = filters.variant ? filters.variant.map(itemOptionMapper) : [];
-  const currentVariants = currentTicket && currentTicket.variant ? currentTicket.variant.split(',').map(itemOptionMapper) : [];
+  const variantOptions = filters.variant
+    ? filters.variant.map(itemOptionMapper)
+    : [];
+  const currentVariants =
+    currentTicket && currentTicket.variant
+      ? currentTicket.variant.split(",").map(itemOptionMapper)
+      : [];
   const [variants, setVariants] = useState(currentVariants);
-  const channelOptions = filters.channel ? filters.channel.map(itemOptionMapper) : [];
-  const currentChannels = currentTicket && currentTicket.channel ? currentTicket.channel.split(',').map(itemOptionMapper) : [];
+  const channelOptions = filters.channel
+    ? filters.channel.map(itemOptionMapper)
+    : [];
+  const currentChannels =
+    currentTicket && currentTicket.channel
+      ? currentTicket.channel.split(",").map(itemOptionMapper)
+      : [];
   const [channels, setChannels] = useState(currentChannels);
-  const campaignOptions = filters.campaign ? filters.campaign.map(itemOptionMapper) : [];
-  const currentCampaigns = currentTicket && currentTicket.campaign ? currentTicket.campaign.split(',').map(itemOptionMapper) : [];
+  const campaignOptions = filters.campaign
+    ? filters.campaign.map(itemOptionMapper)
+    : [];
+  const currentCampaigns =
+    currentTicket && currentTicket.campaign
+      ? currentTicket.campaign.split(",").map(itemOptionMapper)
+      : [];
   const [campaigns, setCampaigns] = useState(currentCampaigns);
-  const adgroupOptions = filters.adgroup ? filters.adgroup.map(itemOptionMapper) : [];
-  const currentAdgroups = currentTicket && currentTicket.adgroup ? currentTicket.adgroup.split(',').map(itemOptionMapper) : [];
+  const adgroupOptions = filters.adgroup
+    ? filters.adgroup.map(itemOptionMapper)
+    : [];
+  const currentAdgroups =
+    currentTicket && currentTicket.adgroup
+      ? currentTicket.adgroup.split(",").map(itemOptionMapper)
+      : [];
   const [adgroups, setAdgroups] = useState(currentAdgroups);
-  const creativeOptions = filters.creative ? filters.creative.map(itemOptionMapper) : [];
-  const currentCreatives = currentTicket && currentTicket.creative ? currentTicket.creative.split(',').map(itemOptionMapper) : [];
+  const creativeOptions = filters.creative
+    ? filters.creative.map(itemOptionMapper)
+    : [];
+  const currentCreatives =
+    currentTicket && currentTicket.creative
+      ? currentTicket.creative.split(",").map(itemOptionMapper)
+      : [];
   const [creatives, setCreatives] = useState(currentCreatives);
 
   const metricClassOptions = [
     { value: "mean", label: "Mean" },
     { value: "median", label: "Median" },
-  ]
-  const currentMetricClass = currentTicket && currentTicket.metric_class ? itemOptionMapper(currentTicket.metric_class) : metricClassOptions[0];
+  ];
+  const currentMetricClass =
+    currentTicket && currentTicket.metric_class
+      ? itemOptionMapper(currentTicket.metric_class)
+      : metricClassOptions[0];
   const [metricClass, setMetricClass] = useState(currentMetricClass);
-  const baselineOptions = variants
-  const currentBaseline = currentTicket && currentTicket.baseline ? itemOptionMapper(currentTicket.baseline) : {};
+  const baselineOptions = variants;
+  const currentBaseline =
+    currentTicket && currentTicket.baseline
+      ? itemOptionMapper(currentTicket.baseline)
+      : {};
   const [baseline, setBaseline] = useState(currentBaseline);
-  const currentSignificantInterval = currentTicket && currentTicket.significant_interval ? currentTicket.significant_interval : 0.05;
-  const [significantInterval, setSignificantInterval] = useState(currentSignificantInterval);
+  const currentSignificantInterval =
+    currentTicket && currentTicket.significant_interval
+      ? currentTicket.significant_interval
+      : 0.05;
+  const [significantInterval, setSignificantInterval] = useState(
+    currentSignificantInterval
+  );
 
-  const activityMetricOptions = filters.activity_metric ? filters.activity_metric.map(obj => {
-    return { key: obj.metric_id, label: obj.metric_name }
-  }) : []
-  const currentActivityMetric = currentTicket && currentTicket.activity_metric_id ? currentTicket.activity_metric_id.split(',').reduce((o, v) => {
-    o[v] = { checked: true }
-    return o
-  }, {}) : {};
-  const [activityMetric, setActivityMetric] = useState(currentActivityMetric)
-  const eventMetricOptions = filters.event_metric ? filters.event_metric.map(obj => {
-    return { key: obj.event_id, label: obj.event_name }
-  }) : []
-  const currentConversionMetric = currentTicket && currentTicket.conversion_metric_id ? currentTicket.conversion_metric_id.split(',').reduce((o, v) => {
-    o[v] = { checked: true }
-    return o
-  }, {}) : {};
-  const [conversionMetric, setConversionMetric] = useState(currentConversionMetric)
-  const currentAvgactionMetric = currentTicket && currentTicket.avg_action_metric_id ? currentTicket.avg_action_metric_id.split(',').reduce((o, v) => {
-    o[v] = { checked: true }
-    return o
-  }, {}) : {};
-  const [avgActionMetric, setAvgActionMetric] = useState(currentAvgactionMetric)
-  const customMetricOptions = filters.custom_metric ? filters.custom_metric.map(obj => {
-    return { key: obj.metric_id, label: obj.metric_name }
-  }) : []
-  const currentCustomMetric = currentTicket && currentTicket.custom_metric_id ? currentTicket.custom_metric_id.split(',').reduce((o, v) => {
-    o[v] = { checked: true }
-    return o
-  }, {}) : {};
-  const [customMetric, setCustomMetric] = useState(currentCustomMetric)
-  const currentCohortMetrics = currentTicket && currentTicket.cohort_metrics ? currentTicket.cohort_metrics.split(',').reduce((o, v) => {
-    o[v] = { checked: true }
-    const names = v.split('.')
-    const parents = []
-    for (let i = 0; i < names.length - 1; i++) {
-      if (i == 0) {
-        parents.push(names[i])
-      } else {
-        parents.push(parents[i - 1] + '.' + names[i])
-      }
-    }
-    parents.map(v => {
-      o["parent_" + v] = { partialChecked: true }
+  const activityMetricOptions = filters.activity_metric
+    ? filters.activity_metric.map((obj) => {
+      return { key: obj.metric_id, label: obj.metric_name };
     })
-    return o
-  }, {}) : {};
+    : [];
+  const currentActivityMetric =
+    currentTicket && currentTicket.activity_metric_id
+      ? currentTicket.activity_metric_id.split(",").reduce((o, v) => {
+        o[v] = { checked: true };
+        return o;
+      }, {})
+      : {};
+  const [activityMetric, setActivityMetric] = useState(currentActivityMetric);
+  const eventMetricOptions = filters.event_metric
+    ? filters.event_metric.map((obj) => {
+      return { key: obj.event_id, label: obj.event_name };
+    })
+    : [];
+  const currentConversionMetric =
+    currentTicket && currentTicket.conversion_metric_id
+      ? currentTicket.conversion_metric_id.split(",").reduce((o, v) => {
+        o[v] = { checked: true };
+        return o;
+      }, {})
+      : {};
+  const [conversionMetric, setConversionMetric] = useState(
+    currentConversionMetric
+  );
+  const currentAvgactionMetric =
+    currentTicket && currentTicket.avg_action_metric_id
+      ? currentTicket.avg_action_metric_id.split(",").reduce((o, v) => {
+        o[v] = { checked: true };
+        return o;
+      }, {})
+      : {};
+  const [avgActionMetric, setAvgActionMetric] = useState(
+    currentAvgactionMetric
+  );
+  const customMetricOptions = filters.custom_metric
+    ? filters.custom_metric.map((obj) => {
+      return { key: obj.metric_id, label: obj.metric_name };
+    })
+    : [];
+  const currentCustomMetric =
+    currentTicket && currentTicket.custom_metric_id
+      ? currentTicket.custom_metric_id.split(",").reduce((o, v) => {
+        o[v] = { checked: true };
+        return o;
+      }, {})
+      : {};
+  const [customMetric, setCustomMetric] = useState(currentCustomMetric);
+  const currentCohortMetrics =
+    currentTicket && currentTicket.cohort_metrics
+      ? currentTicket.cohort_metrics.split(",").reduce((o, v) => {
+        o[v] = { checked: true };
+        const names = v.split(".");
+        const parents = [];
+        for (let i = 0; i < names.length - 1; i++) {
+          if (i == 0) {
+            parents.push(names[i]);
+          } else {
+            parents.push(parents[i - 1] + "." + names[i]);
+          }
+        }
+        parents.map((v) => {
+          o["parent_" + v] = { partialChecked: true };
+        });
+        return o;
+      }, {})
+      : {};
   const [cohortMetrics, setCohortMetrics] = useState(currentCohortMetrics);
 
-
   const ticketData = () => {
-    const selected_activity = Object.keys(activityMetric).filter(v => v != "parent_")
-    const selected_activity_metric = activityMetricOptions.filter(o => selected_activity.includes(o.key)).map(o => o.label)
-    const selected_conversion = Object.keys(conversionMetric).filter(v => v != "parent_")
-    const selected_conversion_metric = eventMetricOptions.filter(o => selected_conversion.includes(o.key)).map(o => o.label)
-    const selected_avgaction = Object.keys(avgActionMetric).filter(v => v != "parent_")
-    const selected_avgaction_metric = eventMetricOptions.filter(o => selected_avgaction.includes(o.key)).map(o => o.label)
-    const selected_custom = Object.keys(customMetric).filter(v => v != "parent_")
-    const selected_custom_metric = customMetricOptions.filter(o => selected_custom.includes(o.key)).map(o => o.label)
+    const selected_activity = Object.keys(activityMetric).filter(
+      (v) => v != "parent_"
+    );
+    const selected_activity_metric = activityMetricOptions
+      .filter((o) => selected_activity.includes(o.key))
+      .map((o) => o.label);
+    const selected_conversion = Object.keys(conversionMetric).filter(
+      (v) => v != "parent_"
+    );
+    const selected_conversion_metric = eventMetricOptions
+      .filter((o) => selected_conversion.includes(o.key))
+      .map((o) => o.label);
+    const selected_avgaction = Object.keys(avgActionMetric).filter(
+      (v) => v != "parent_"
+    );
+    const selected_avgaction_metric = eventMetricOptions
+      .filter((o) => selected_avgaction.includes(o.key))
+      .map((o) => o.label);
+    const selected_custom = Object.keys(customMetric).filter(
+      (v) => v != "parent_"
+    );
+    const selected_custom_metric = customMetricOptions
+      .filter((o) => selected_custom.includes(o.key))
+      .map((o) => o.label);
     console.log(selected_activity_metric);
-
 
     const ticket = {
       project: gameId(),
       name: reportName,
-      start_date: startDate.toISOString().split('T')[0],
-      end_date: endDate.toISOString().split('T')[0],
+      start_date: startDate.toISOString().split("T")[0],
+      end_date: endDate.toISOString().split("T")[0],
       date_diff_start: diffDateStart,
       date_diff_end: diffDateEnd,
-      country: countries.map((item) => item.value).join(','),
+      country: countries.map((item) => item.value).join(","),
       experiment: experiments.value,
-      version: versions.map((item) => item.value).join(','),
-      variant: variants.map((item) => item.value).join(','),
-      platform: platforms.map((item) => item.value).join(','),
-      channel: channels.map((item) => item.value).join(','),
-      campaign: campaigns.map((item) => item.value).join(','),
-      adgroup: adgroups.map((item) => item.value).join(','),
-      creative: creatives.map((item) => item.value).join(','),
+      version: versions.map((item) => item.value).join(","),
+      variant: variants.map((item) => item.value).join(","),
+      platform: platforms.map((item) => item.value).join(","),
+      channel: channels.map((item) => item.value).join(","),
+      campaign: campaigns.map((item) => item.value).join(","),
+      adgroup: adgroups.map((item) => item.value).join(","),
+      creative: creatives.map((item) => item.value).join(","),
       metric_class: metricClass.value,
       baseline: baseline ? baseline.value : null,
       significant_interval: significantInterval,
 
-      date_metrics: selected_activity_metric.join(','),
-      activity_metric_id: Object.keys(activityMetric).filter(v => v != "parent_").join(','),
-      conversion_metrics: selected_conversion_metric.join(','),
-      conversion_metric_id: Object.keys(conversionMetric).filter(v => v != "parent_").join(','),
-      avg_action_metrics: selected_avgaction_metric.join(','),
-      avg_action_metric_id: Object.keys(avgActionMetric).filter(v => v != "parent_").join(','),
-      custom_metrics: selected_custom_metric.join(','),
-      custom_metric_id: Object.keys(customMetric).filter(v => v != "parent_").join(','),
-      cohort_metrics: Object.keys(cohortMetrics).filter(v => !v.startsWith("parent_")).join(','),
-    }
-    let change = false
+      date_metrics: selected_activity_metric.join(","),
+      activity_metric_id: Object.keys(activityMetric)
+        .filter((v) => v != "parent_")
+        .join(","),
+      conversion_metrics: selected_conversion_metric.join(","),
+      conversion_metric_id: Object.keys(conversionMetric)
+        .filter((v) => v != "parent_")
+        .join(","),
+      avg_action_metrics: selected_avgaction_metric.join(","),
+      avg_action_metric_id: Object.keys(avgActionMetric)
+        .filter((v) => v != "parent_")
+        .join(","),
+      custom_metrics: selected_custom_metric.join(","),
+      custom_metric_id: Object.keys(customMetric)
+        .filter((v) => v != "parent_")
+        .join(","),
+      cohort_metrics: Object.keys(cohortMetrics)
+        .filter((v) => !v.startsWith("parent_"))
+        .join(","),
+    };
+    let change = false;
     Object.entries(ticket).forEach(([key, value]) => {
       if (currentTicket && currentTicket[key] != value) {
-        change = true
+        change = true;
       }
-    })
+    });
     if (!change && currentTicket) {
       return {
         ticket: ticket,
         validate: true,
-        message: "CANCEL"
-      }
+        message: "CANCEL",
+      };
     }
     return {
       ticket: ticket,
       validate: true,
-      message: "OK"
-    }
-  }
+      message: "OK",
+    };
+  };
 
   const createTicket = async (data) => {
     try {
       const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/ab-test/custom-report-ticket`
+      let url_builder = `${base_url}/api/ab-test/custom-report-ticket`;
       const response = await fetch(url_builder, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify(data),
       });
@@ -218,20 +320,19 @@ function AbTestNewTicket({ currentTicket, onClose }) {
       if (result && result.id) {
         navigate(`/ab-test-custom-report/${result.id}`);
       }
-
     } catch (error) {
-      console.error('Error creating ticket:', error);
+      console.error("Error creating ticket:", error);
     }
-  }
+  };
   const editTicket = async (data) => {
     try {
       const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/ab-test/custom-report-ticket`
-      url_builder += `/${id}`
+      let url_builder = `${base_url}/api/ab-test/custom-report-ticket`;
+      url_builder += `/${id}`;
       const response = await fetch(url_builder, {
-        method: 'PUT',
+        method: "PUT",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify(data),
       });
@@ -241,45 +342,43 @@ function AbTestNewTicket({ currentTicket, onClose }) {
         return;
       }
       const result = await response.json();
-      console.log('result:', result);
+      console.log("result:", result);
 
       // redirect to the ticket page
       if (result && result.id) {
-        onClose({ status: "EDITED" })
+        onClose({ status: "EDITED" });
       }
-
     } catch (error) {
-      console.error('Error creating ticket:', error);
+      console.error("Error creating ticket:", error);
     }
-  }
+  };
   const onSave = () => {
     if (fetchingFilters) {
-      return
+      return;
     }
-    const data = ticketData()
+    const data = ticketData();
     if (!data.validate) {
-      return
+      return;
     }
     if (data.message == "CANCEL") {
-      onClose({ status: "CANCEL" })
-      return
+      onClose({ status: "CANCEL" });
+      return;
     }
-    console.log('data:', data);
+    console.log("data:", data);
     if (currentTicket) {
-      editTicket(data.ticket)
+      editTicket(data.ticket);
     } else {
-      createTicket(data.ticket)
+      createTicket(data.ticket);
     }
-  }
-
+  };
 
   useEffect(() => {
     const fetchFilterValues = async () => {
       try {
         setFetchingFilters(true);
         const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/ab-test/custom-report-ticket/filter-list`
-        url_builder += `?project_id=${gameId()}`
+        let url_builder = `${base_url}/api/ab-test/custom-report-ticket/filter-list`;
+        url_builder += `?project_id=${gameId()}`;
         const response = await fetch(url_builder);
         if (!response.ok) {
           const errorData = await response.json();
@@ -290,327 +389,512 @@ function AbTestNewTicket({ currentTicket, onClose }) {
         setFilters(data);
         setFetchingFilters(false);
       } catch (error) {
-        console.error('Error fetching projects:', error);
+        console.error("Error fetching projects:", error);
       }
     };
 
     fetchFilterValues();
-
   }, []);
 
   const dateDiffRangeOnChange = (e) => {
     if (e.value[0] == 0 && e.value[1] == 0) {
-      setDiffDateStart(null)
-      setDiffDateEnd(null)
+      setDiffDateStart(null);
+      setDiffDateEnd(null);
     } else if (e.value[0] < e.value[1]) {
-      setDiffDateStart(e.value[0])
-      setDiffDateEnd(e.value[1])
+      setDiffDateStart(e.value[0]);
+      setDiffDateEnd(e.value[1]);
     } else {
-      setDiffDateStart(e.value[1])
-      setDiffDateEnd(e.value[0])
+      setDiffDateStart(e.value[1]);
+      setDiffDateEnd(e.value[0]);
     }
-  }
+  };
   const toggleDateDiff = (e) => {
     if (!!diffDateEnd) {
-      setDiffDateStart(null)
-      setDiffDateEnd(null)
+      setDiffDateStart(null);
+      setDiffDateEnd(null);
     } else {
-      setDiffDateStart(0)
-      setDiffDateEnd(30)
+      setDiffDateStart(0);
+      setDiffDateEnd(30);
     }
-  }
+  };
 
   const onCustomSelectChange = (e, handler, options) => {
-    const selectall = e.find(e => e.value == "selectall")
+    const selectall = e.find((e) => e.value == "selectall");
     if (e.length > 0 && selectall) {
-      handler(options)
+      handler(options);
     } else {
-      handler(e)
+      handler(e);
     }
-  }
+  };
   const customSelectOptions = (options) => {
     if (options.length < 100 && options.length > 0) {
-      return [{ value: "selectall", label: "Select All" }].concat(options)
+      return [{ value: "selectall", label: "Select All" }].concat(options);
     } else {
-      return options
+      return options;
     }
-  }
+  };
 
   const onMetricChange = (e) => {
     // console.log(e);
-    setActivityMetric(e.value)
-  }
+    setActivityMetric(e.value);
+  };
+
+  // Helper to truncate long option labels
+  const truncateLabel = (label, maxLen = 20) =>
+    label && label.length > maxLen ? label.slice(0, maxLen) + "..." : label;
+
+  // Custom SingleValue and MultiValue for react-select
+  const TruncatedSingleValue = (props) => (
+    <components.SingleValue {...props}>
+      {truncateLabel(props.data.label)}
+    </components.SingleValue>
+  );
+  const TruncatedMultiValue = (props) => (
+    <components.MultiValue {...props}>
+      {truncateLabel(props.data.label)}
+    </components.MultiValue>
+  );
+
+  // Custom label renderer for PrimeReact Tree nodes (metrics)
+  const renderTruncatedTreeLabel = (node) => truncateLabel(node.label);
 
   return (
-    <div className='fixed top-0 left-0 right-0 bottom-0 bg-gray-900/50 z-[99] flex items-center justify-center'>
-      <div className='text-sm ring-3 flex flex-col gap-y-5 max-h-[99vh] overflow-y-auto rounded-xl'>
-        <div className="dark:bg-gray-800 shadow-lg rounded-sm
-          border border-gray-200 dark:border-gray-700
-          flex flex-col lg:flex-row bg-blue-50 bg-white
-        ">
-
-          <div className='lg:w-[550px] bg-gray-50 p-9'>
-
-            <div className='flex justify-between items-center'>
-              <h1 className="text-xl md:text-2xl text-gray-800 dark:text-gray-100 font-bold mb-2">
-                {currentTicket ? "Edit Report Filters" : "Create New Report"}
-              </h1>
-            </div>
-
-            <h5>Report name <span className='text-red-500'>*</span></h5>
-            <InputText style={{ width: '100%' }} value={reportName} onChange={(e) => setReportName(e.target.value)} />
-
-
-
-
-            <h3 className='text-xl font-bold mt-4 mb-2'>General Filters</h3>
-
-            <div className='flex flex-col mb-2'>
-              <h5 className='min-w-[100px]'>Date range</h5>
-              <MyDateRangePicker
-                startDate={startDate}
-                endDate={endDate}
-                onStartDateChange={setStartDate}
-                onEndDateChange={setEndDate}
-              />
-            </div>
-
-
-            <div className='mt-2 mb-3 z-[-1]'>
-              <h5 className='w-[100px]'>Date diff</h5>
-              <div className='flex items-center'>
-                <Checkbox onChange={toggleDateDiff} checked={!!diffDateEnd}
-                  className='mr-4'
-                ></Checkbox>
-                <div className='w-[20px]'>{diffDateStart}</div>
-                <Slider
-                  value={[diffDateStart, diffDateEnd]}
-                  onChange={dateDiffRangeOnChange}
-                  range
-                  max={60}
-                  className='w-[300px] m-4'
-                  disabled={!!!diffDateEnd}
-                /> {diffDateEnd}
-              </div>
-            </div>
-
-            <div className='lg:flex flex-wrap justify-between gap-2 items-end'>
-              <div className=''>
-                <h5 className='w-[120px]'>AB Test</h5>
-                <Select
-                  className="basic-multi-select w-[230px]"
-                  classNamePrefix="select"
-                  options={experimentOptions}
-                  value={experiments}
-                  onChange={setExperiments}
+    <div className="fixed inset-0 z-[99] flex items-center justify-center bg-black/40 backdrop-blur-sm">
+      <div
+        className="relative mx-auto rounded-2xl shadow-2xl overflow-hidden bg-white border border-gray-200"
+        style={{
+          width: "95vw",
+          maxWidth: "1400px",
+          height: "98vh",
+          maxHeight: "900px",
+          minHeight: "600px",
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 md:px-6 py-4 md:py-5 border-b border-gray-200 bg-white">
+          <h1 className="text-lg md:text-2xl font-bold text-black tracking-tight">
+            {currentTicket ? "Edit Report Filters" : "Create New Report"}
+          </h1>
+          <Button
+            icon="pi pi-times"
+            className="p-button-rounded p-button-text text-black hover:bg-gray-100"
+            onClick={() => onClose({ status: "CANCEL" })}
+            aria-label="Close"
+          />
+        </div>
+        {/* Content */}
+        <div className="flex flex-col gap-4 md:gap-6 px-2 md:px-6 py-4 md:py-6 overflow-y-auto flex-1 text-black bg-white">
+          {/* Filters Row: Responsive grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+            {/* Col 1: Report Name, Date Range, Date Diff */}
+            <div className="flex flex-col gap-4">
+              <div>
+                <label className="block text-sm font-semibold mb-1">
+                  Report name <span className="text-red-500">*</span>
+                </label>
+                <InputText
+                  className="w-full rounded-lg border-gray-200 focus:ring-black text-black"
+                  value={reportName}
+                  onChange={(e) => setReportName(e.target.value)}
+                  placeholder="Enter report name"
                 />
               </div>
-              {
-                [
+              <div>
+                <label className="block text-sm font-semibold mb-1">
+                  Date range
+                </label>
+                <MyDateRangePicker
+                  startDate={startDate}
+                  endDate={endDate}
+                  onStartDateChange={setStartDate}
+                  onEndDateChange={setEndDate}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold mb-1">
+                  Date diff
+                </label>
+                <div className="flex items-center gap-2 md:gap-3">
+                  <Checkbox
+                    onChange={toggleDateDiff}
+                    checked={!!diffDateEnd}
+                    className="mr-2"
+                  />
+                  <span className="w-8 text-center">{diffDateStart}</span>
+                  <Slider
+                    value={[diffDateStart, diffDateEnd]}
+                    onChange={dateDiffRangeOnChange}
+                    range
+                    max={60}
+                    className="flex-1 mx-2"
+                    disabled={!!!diffDateEnd}
+                  />
+                  <span className="w-8 text-center">{diffDateEnd}</span>
+                </div>
+              </div>
+            </div>
+            {/* Col 2: General Filters */}
+            <div className="flex flex-col gap-4">
+              <h3 className="text-base md:text-lg font-bold mb-2">
+                General Filters
+              </h3>
+              <div className="flex flex-col gap-3">
+                <div>
+                  <label className="block text-sm font-semibold mb-1">
+                    AB Test
+                  </label>
+                  <Select
+                    className="w-full"
+                    classNamePrefix="select"
+                    options={experimentOptions}
+                    value={experiments}
+                    onChange={setExperiments}
+                    placeholder="Select AB Test"
+                    components={{
+                      SingleValue: TruncatedSingleValue,
+                      MultiValue: TruncatedMultiValue,
+                      Option: (props) => (
+                        <components.Option {...props}>
+                          {truncateLabel(props.data.label)}
+                        </components.Option>
+                      ),
+                    }}
+                  />
+                </div>
+                {[
                   {
                     label: "Variant",
                     options: variantOptions,
                     value: variants,
-                    onChange: (e) => { setVariants(e); setBaseline(null) }
+                    onChange: (e) => {
+                      setVariants(e);
+                      setBaseline(null);
+                    },
                   },
                   {
                     label: "Country",
                     options: countryOptions,
                     value: countries,
-                    onChange: setCountries
+                    onChange: setCountries,
                   },
                   {
                     label: "Version",
                     options: versionOptions,
                     value: versions,
-                    onChange: setVersions
+                    onChange: setVersions,
                   },
-                ].map(item => (
-                  <div key={item.label} className=''>
-                    <h5 className='w-[120px]'>{item.label}</h5>
+                ].map((item) => (
+                  <div key={item.label}>
+                    <label className="block text-sm font-semibold mb-1">
+                      {item.label}
+                    </label>
                     <Select
                       isMulti
                       isLoading={fetchingFilters}
                       closeMenuOnSelect={false}
                       hideSelectedOptions={false}
-                      components={{ Option, MultiValue }}
-                      className="basic-multi-select w-full lg:w-[230px]"
+                      components={{
+                        Option: (props) => (
+                          <components.Option {...props}>
+                            {truncateLabel(props.data.label)}
+                          </components.Option>
+                        ),
+                        MultiValue: TruncatedMultiValue,
+                        SingleValue: TruncatedSingleValue,
+                      }}
+                      className="w-full"
                       classNamePrefix="select"
                       value={item.value}
                       options={customSelectOptions(item.options)}
-                      onChange={(e) => onCustomSelectChange(e, item.onChange, item.options)}
-                    // placeholder="Leave empty to select all"
+                      onChange={(e) =>
+                        onCustomSelectChange(e, item.onChange, item.options)
+                      }
+                      placeholder={`Select ${item.label}`}
                     />
                   </div>
-                ))
-              }
+                ))}
+              </div>
             </div>
-
-
-            <br />
-            <h3 className='text-xl font-bold mb-2'>UA Filters</h3>
-
-            <div className='lg:flex flex-wrap justify-between gap-2 items-end'>
-              {
-                [
+            {/* Col 3: UA Filters */}
+            <div className="flex flex-col gap-4">
+              <h3 className="text-base md:text-lg font-bold mb-2">
+                UA Filters
+              </h3>
+              <div className="flex flex-col gap-3">
+                {[
                   {
                     label: "Channel",
                     options: channelOptions,
                     value: channels,
-                    onChange: setChannels
+                    onChange: setChannels,
                   },
                   {
                     label: "Campaign",
                     options: campaignOptions,
                     value: campaigns,
-                    onChange: setCampaigns
+                    onChange: setCampaigns,
                   },
                   {
                     label: "Adgroup",
                     options: adgroupOptions,
                     value: adgroups,
-                    onChange: setAdgroups
+                    onChange: setAdgroups,
                   },
                   {
                     label: "Creative",
                     options: creativeOptions,
                     value: creatives,
-                    onChange: setCreatives
+                    onChange: setCreatives,
                   },
-                ].map(item => (
-                  <div key={item.label} className=''>
-                    <h5 className='w-[120px]'>{item.label}</h5>
+                ].map((item) => (
+                  <div key={item.label}>
+                    <label className="block text-sm font-semibold mb-1">
+                      {item.label}
+                    </label>
                     <Select
                       isMulti
                       isLoading={fetchingFilters}
                       closeMenuOnSelect={false}
                       hideSelectedOptions={false}
-                      components={{ Option, MultiValue }}
-                      className="basic-multi-select w-full lg:w-[230px]"
+                      components={{
+                        Option: (props) => (
+                          <components.Option {...props}>
+                            {truncateLabel(props.data.label)}
+                          </components.Option>
+                        ),
+                        MultiValue: TruncatedMultiValue,
+                        SingleValue: TruncatedSingleValue,
+                      }}
+                      className="w-full"
                       classNamePrefix="select"
                       value={item.value}
                       options={customSelectOptions(item.options)}
-                      onChange={(e) => onCustomSelectChange(e, item.onChange, item.options)}
-                      menuPlacement='top'
+                      onChange={(e) =>
+                        onCustomSelectChange(e, item.onChange, item.options)
+                      }
+                      menuPlacement="top"
+                      placeholder={`Select ${item.label}`}
                     />
                   </div>
-                ))
-              }
-            </div>
-
-            <br />
-            <h3 className='text-xl font-bold'>Calculation properties</h3>
-
-            <div className='flex flex-wrap gap-y-2 gap-x-3'>
-              <div className=''>
-                <h5>Metric class</h5>
-                <Select
-                  className="basic-multi-select w-[150px]"
-                  classNamePrefix="select"
-                  options={metricClassOptions}
-                  value={metricClass}
-                  onChange={setMetricClass}
-                  menuPlacement='top'
-                />
-              </div>
-              <div className=''>
-                <h5>Baseline</h5>
-                <Select
-                  className="basic-multi-select w-[150px]"
-                  classNamePrefix="select"
-                  options={baselineOptions}
-                  value={baseline}
-                  onChange={setBaseline}
-                  menuPlacement='top'
-                />
-              </div>
-              <div className=''>
-                <h5>Significant interval</h5>
-                <InputNumber inputStyle={{ width: '120px', padding: '6px' }} buttonLayout="vertical"
-                  value={significantInterval} onValueChange={setSignificantInterval} />
+                ))}
               </div>
             </div>
-
+            {/* Col 4: Calculation */}
+            <div className="flex flex-col gap-4">
+              <h3 className="text-base md:text-lg font-bold mb-2">
+                Calculation
+              </h3>
+              <div className="flex flex-col gap-3">
+                <div>
+                  <label className="block text-sm font-semibold mb-1">
+                    Metric class
+                  </label>
+                  <Select
+                    className="w-full md:w-36"
+                    classNamePrefix="select"
+                    options={metricClassOptions}
+                    value={metricClass}
+                    onChange={setMetricClass}
+                    menuPlacement="top"
+                    components={{
+                      SingleValue: TruncatedSingleValue,
+                      MultiValue: TruncatedMultiValue,
+                      Option: (props) => (
+                        <components.Option {...props}>
+                          {truncateLabel(props.data.label)}
+                        </components.Option>
+                      ),
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold mb-1">
+                    Baseline
+                  </label>
+                  <Select
+                    className="w-full md:w-36"
+                    classNamePrefix="select"
+                    options={baselineOptions}
+                    value={baseline}
+                    onChange={setBaseline}
+                    menuPlacement="top"
+                    components={{
+                      SingleValue: TruncatedSingleValue,
+                      MultiValue: TruncatedMultiValue,
+                      Option: (props) => (
+                        <components.Option {...props}>
+                          {truncateLabel(props.data.label)}
+                        </components.Option>
+                      ),
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold mb-1">
+                    Significant interval
+                  </label>
+                  <InputNumber
+                    inputStyle={{
+                      width: "100%",
+                      minWidth: "80px",
+                      padding: "6px",
+                    }}
+                    buttonLayout="vertical"
+                    value={significantInterval}
+                    onValueChange={setSignificantInterval}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
-          <div className='lg:w-[820px] p-8 bg-blue-50 '>
-            <h3 className='text-xl font-bold mb-2'>Custom metrics</h3>
-
-            <div className='flex flex-wrap gap-x-5 gap-y-1'>
-              {
-                [
-                  {
-                    label: "Activity metrics",
-                    value: activityMetricOptions,
-                    selectionKeys: activityMetric,
-                    onChange: onMetricChange,
-                  },
-                  {
-                    label: "Cohort metrics",
-                    value: treeData,
-                    selectionKeys: cohortMetrics,
-                    onChange: (e) => setCohortMetrics(e.value),
-                  },
-                  {
-                    label: "Conversion rate",
-                    value: eventMetricOptions,
-                    selectionKeys: conversionMetric,
-                    onChange: (e) => setConversionMetric(e.value),
-                  },
-                  {
-                    label: "Avg Action",
-                    value: eventMetricOptions,
-                    selectionKeys: avgActionMetric,
-                    onChange: (e) => setAvgActionMetric(e.value),
-                  },
-                  {
-                    label: "Custom metrics",
-                    value: customMetricOptions,
-                    selectionKeys: customMetric,
-                    onChange: (e) => setCustomMetric(e.value),
-                  },
-                ].map(item => (
-                  <div key={item.label}>
-                    <div>
-                      <h5 className=''>{item.label}</h5>
-                      <Tree
-                        selectionMode="checkbox"
-                        value={item.value}
-                        filter
-                        expandedKeys={{ "parent_": true }}
-                        selectionKeys={item.selectionKeys}
-                        onSelectionChange={item.onChange}
-                        className="w-[360px] h-[200px] overflow-auto metric-tree"
-                        togglerTemplate={togglerTemplate}
-                      />
-                    </div>
+          {/* Metrics Selection: Responsive grid */}
+          <div>
+            <h3 className="text-lg md:text-xl font-bold mb-3 md:mb-4">
+              Metrics Selection
+            </h3>
+            <div
+              className="
+                grid grid-cols-1
+                sm:grid-cols-2
+                md:grid-cols-3
+                lg:grid-cols-5
+                gap-3 md:gap-5
+              "
+            >
+              {/* Default Group: Activity metrics & Cohort metrics */}
+              <div className="bg-white rounded-lg p-2 md:p-3 shadow-sm border border-gray-200 flex flex-col gap-3 col-span-1 md:col-span-2">
+                <h4 className="font-semibold text-base mb-2">Default</h4>
+                <div className="flex flex-col md:flex-row gap-3">
+                  <div className="flex-1">
+                    <label className="block text-sm font-semibold mb-2">
+                      Activity metrics
+                    </label>
+                    <Tree
+                      selectionMode="checkbox"
+                      value={activityMetricOptions}
+                      filter
+                      expandedKeys={{ parent_: true }}
+                      selectionKeys={activityMetric}
+                      onSelectionChange={onMetricChange}
+                      className="w-full h-40 md:h-48 overflow-auto metric-tree"
+                      togglerTemplate={togglerTemplate}
+                      nodeTemplate={renderTruncatedTreeLabel}
+                    />
                   </div>
-                ))
+                  <div className="flex-1 mt-3 md:mt-0">
+                    <label className="block text-sm font-semibold mb-2">
+                      Cohort metrics
+                    </label>
+                    <Tree
+                      selectionMode="checkbox"
+                      value={treeData}
+                      filter
+                      expandedKeys={{ parent_: true }}
+                      selectionKeys={cohortMetrics}
+                      onSelectionChange={(e) => setCohortMetrics(e.value)}
+                      className="w-full h-40 md:h-48 overflow-auto metric-tree"
+                      togglerTemplate={togglerTemplate}
+                      nodeTemplate={renderTruncatedTreeLabel}
+                    />
+                  </div>
+                </div>
+              </div>
+              {/* Event Group: Avg Action & Conversion rate */}
+              <div className="bg-white rounded-lg p-2 md:p-3 shadow-sm border border-gray-200 flex flex-col gap-3 col-span-1 md:col-span-2">
+                <h4 className="font-semibold text-base mb-2">Event</h4>
+                <div className="flex flex-col md:flex-row gap-3">
+                  <div className="flex-1">
+                    <label className="block text-sm font-semibold mb-2">
+                      Avg Action
+                    </label>
+                    <Tree
+                      selectionMode="checkbox"
+                      value={eventMetricOptions}
+                      filter
+                      expandedKeys={{ parent_: true }}
+                      selectionKeys={avgActionMetric}
+                      onSelectionChange={(e) => setAvgActionMetric(e.value)}
+                      className="w-full h-40 md:h-48 overflow-auto metric-tree"
+                      togglerTemplate={togglerTemplate}
+                      nodeTemplate={renderTruncatedTreeLabel}
+                    />
+                  </div>
+                  <div className="flex-1 mt-3 md:mt-0">
+                    <label className="block text-sm font-semibold mb-2">
+                      Conversion rate
+                    </label>
+                    <Tree
+                      selectionMode="checkbox"
+                      value={eventMetricOptions}
+                      filter
+                      expandedKeys={{ parent_: true }}
+                      selectionKeys={conversionMetric}
+                      onSelectionChange={(e) => setConversionMetric(e.value)}
+                      className="w-full h-40 md:h-48 overflow-auto metric-tree"
+                      togglerTemplate={togglerTemplate}
+                      nodeTemplate={renderTruncatedTreeLabel}
+                    />
+                  </div>
+                </div>
+              </div>
+              {/* Custom Group: Custom metrics */}
+              <div className="bg-white rounded-lg p-2 md:p-3 shadow-sm border border-gray-200 flex flex-col gap-3 col-span-1">
+                <h4 className="font-semibold text-base mb-2">Custom</h4>
+                <div>
+                  <label className="block text-sm font-semibold mb-2">
+                    Custom metrics
+                  </label>
+                  <Tree
+                    selectionMode="checkbox"
+                    value={customMetricOptions}
+                    filter
+                    expandedKeys={{ parent_: true }}
+                    selectionKeys={customMetric}
+                    onSelectionChange={(e) => setCustomMetric(e.value)}
+                    className="w-full h-40 md:h-48 overflow-auto metric-tree"
+                    togglerTemplate={togglerTemplate}
+                    nodeTemplate={renderTruncatedTreeLabel}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          {/* Actions */}
+          <div className="flex flex-col sm:flex-row justify-end gap-2 md:gap-4 pt-2 md:pt-4 border-t border-gray-200">
+            <Button
+              label="Cancel"
+              className="p-button-rounded p-button-text text-black hover:bg-gray-100"
+              onClick={() => onClose({ status: "CANCEL" })}
+            />
+            <Button
+              onClick={onSave}
+              label={
+                fetchingFilters
+                  ? "Loading..."
+                  : creatingTicket
+                    ? "Saving"
+                    : currentTicket
+                      ? "Save Ticket"
+                      : "Create Ticket"
               }
-            </div>
-
-            <div className='mt-10 flex gap-x-5 justify-end'>
-              <Button label='Cancel' className="p-button-rounded p-button-text" onClick={() => onClose({ status: "CANCEL" })} />
-              <Button onClick={onSave}
-                label={fetchingFilters ? "Loading..." : creatingTicket ? "Saving" : currentTicket ? "Save Ticket" : "Create Ticket"}
-                className="bg-blue-500 text-white hover:bg-blue-600"
-              />
-            </div>
+              className="bg-black text-white font-semibold px-6 py-2 rounded-lg shadow hover:bg-gray-800 transition"
+            />
           </div>
-
-
-          <div className="flex flex-col gap-y-5">
-          </div>
-
-          {error && (
+        </div>
+        {/* Error Message */}
+        {error && (
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 w-full max-w-md">
             <ErrorMessage
               message={error}
               onClose={() => setError(null)}
               duration={10000}
             />
-          )}
-        </div>
+          </div>
+        )}
       </div>
-    </div >
+    </div>
   );
 }
 
