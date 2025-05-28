@@ -140,6 +140,8 @@ function AbTestItemOverview() {
           return;
         } else {
           setChartData(data);
+          console.log("AB test overview sql:");
+          console.log(data.sql);
           setFetchingChartData(false)
         }
       } catch (error) {

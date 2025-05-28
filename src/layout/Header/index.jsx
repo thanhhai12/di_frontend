@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 // import Notifications from '../lib/DropdownNotifications';
 // import Help from '../lib/DropdownHelp';
 // import ThemeToggle from '../lib/ThemeToggle';
-import UserMenu from '../../lib/DropdownProfile';
+import UserMenu from './DropdownProfile';
 import GameSelector from './GameSelector';
 import logo from '../../images/logo.png'
 import { NavLink } from 'react-router-dom';
