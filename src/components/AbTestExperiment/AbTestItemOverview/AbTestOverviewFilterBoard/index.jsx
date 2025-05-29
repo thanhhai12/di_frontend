@@ -6,6 +6,7 @@ import { MultiSelect } from 'primereact/multiselect';
 import { InputNumber } from 'primereact/inputnumber';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
+import './custom-select.css'
 
 function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
   const [fetchingFilters, setFetchingFilters] = useState(false);
@@ -19,40 +20,38 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
   ]
   const currentSourceData = savedFilterValues?.sourceData
   const [sourceData, setSourceData] = useState(currentSourceData)
-  
+
   const itemOptionMapper = (item) => { return { value: item, label: item } }
-  const currentStartDate = currentTicket?.start_date ? new Date(currentTicket.start_date) : new Date();
+  const currentStartDate = savedFilterValues?.startDate ? new Date(savedFilterValues.startDate) : new Date();
   const [startDate, setStartDate] = useState(currentStartDate);
-  const currentEndDate = currentTicket?.end_date ? new Date(currentTicket.end_date) : new Date();
+  const currentEndDate = savedFilterValues?.endDate ? new Date(savedFilterValues.endDate) : new Date();
   const [endDate, setEndDate] = useState(currentEndDate);
-  const currentDiffDateStart = currentTicket?.date_diff_start;
+  const currentDiffDateStart = savedFilterValues?.diffDateStart;
   const [diffDateStart, setDiffDateStart] = useState(currentDiffDateStart);
-  const currentDiffDateEnd = currentTicket?.date_diff_end;
+  const currentDiffDateEnd = savedFilterValues?.diffDateEnd;
   const [diffDateEnd, setDiffDateEnd] = useState(currentDiffDateEnd);
+
   const countryOptions = (filters.country || []).map(itemOptionMapper);
-  const currentCountries = currentTicket?.country ? currentTicket.country.split(',').map(itemOptionMapper) : [];
+  const currentCountries = savedFilterValues?.country || [];
   const [countries, setCountries] = useState(currentCountries);
-  const experimentOptions = filters.experiment ? filters.experiment.map(itemOptionMapper) : [];
-  const currentExperiments = currentTicket && currentTicket.experiment ? currentTicket.experiment.split(',').map(itemOptionMapper) : [];
-  const [experiments, setExperiments] = useState(currentExperiments);
   const versionOptions = filters.version ? filters.version.map(itemOptionMapper) : [];
-  const currentVersions = currentTicket && currentTicket.version ? currentTicket.version.split(',').map(itemOptionMapper) : [];
+  const currentVersions = savedFilterValues?.version || [];
   const [versions, setVersions] = useState(currentVersions);
-  const [platforms, setPlatforms] = useState([]);
   const variantOptions = filters.variant ? filters.variant.map(itemOptionMapper) : [];
-  const currentVariants = currentTicket && currentTicket.variant ? currentTicket.variant.split(',').map(itemOptionMapper) : [];
+  const currentVariants = savedFilterValues?.variant || [];
   const [variants, setVariants] = useState(currentVariants);
+
   const channelOptions = filters.channel ? filters.channel.map(itemOptionMapper) : [];
-  const currentChannels = currentTicket && currentTicket.channel ? currentTicket.channel.split(',').map(itemOptionMapper) : [];
+  const currentChannels = savedFilterValues?.channel || [];
   const [channels, setChannels] = useState(currentChannels);
   const campaignOptions = filters.campaign ? filters.campaign.map(itemOptionMapper) : [];
-  const currentCampaigns = currentTicket && currentTicket.campaign ? currentTicket.campaign.split(',').map(itemOptionMapper) : [];
+  const currentCampaigns = savedFilterValues?.campaign || [];
   const [campaigns, setCampaigns] = useState(currentCampaigns);
   const adgroupOptions = filters.adgroup ? filters.adgroup.map(itemOptionMapper) : [];
-  const currentAdgroups = currentTicket && currentTicket.adgroup ? currentTicket.adgroup.split(',').map(itemOptionMapper) : [];
+  const currentAdgroups = savedFilterValues?.adgroup || [];
   const [adgroups, setAdgroups] = useState(currentAdgroups);
   const creativeOptions = filters.creative ? filters.creative.map(itemOptionMapper) : [];
-  const currentCreatives = currentTicket && currentTicket.creative ? currentTicket.creative.split(',').map(itemOptionMapper) : [];
+  const currentCreatives = savedFilterValues?.creative || [];
   const [creatives, setCreatives] = useState(currentCreatives);
 
   const metricClassOptions = [
@@ -67,6 +66,29 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
   const currentSignificantInterval = currentTicket && currentTicket.significant_interval ? currentTicket.significant_interval : 0.05;
   const [significantInterval, setSignificantInterval] = useState(currentSignificantInterval);
 
+
+  useEffect(() => {
+    const fetchFilterValues = async () => {
+      try {
+        setFetchingFilters(true);
+        const base_url = window.env.API_URL;
+        let url_builder = `${base_url}/api/ab-test/filter-values`
+        const response = await fetch(url_builder);
+        if (response.ok) {
+          const data = await response.json();
+          setFilters(data);
+          setFetchingFilters(false);
+        } else {
+          const errorData = await response.json();
+          setError(errorData);
+        }
+      } catch (error) {
+        console.error("Error fetching projects:", error);
+      }
+    };
+
+    fetchFilterValues();
+  }, []);
 
   const dateDiffRangeOnChange = (e) => {
     if (e.value[0] == 0 && e.value[1] == 0) {
@@ -92,14 +114,33 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
 
   const filterData = () => {
     const ticket = {
-      sourceData: sourceData
+      sourceData: sourceData,
+
+      startDate: startDate,
+      endDate: endDate,
+      diffDateStart: diffDateStart,
+      diffDateEnd: diffDateEnd,
+
+      variant: variants,
+      version: versions,
+      country: countries,
+
+      channel: channels,
+      campaign: campaigns,
+      adgroup: adgroups,
+      creative: creatives,
     }
+    console.log(ticket);
+
     let change = false
     Object.entries(ticket).forEach(([key, value]) => {
-      if (savedFilterValues && savedFilterValues[key] != value) {
+      if (savedFilterValues &&
+        JSON.stringify(savedFilterValues[key]) != JSON.stringify(value)
+      ) {
         change = true
       }
     })
+
     if (!change && savedFilterValues) {
       return {
         ticket: ticket,
@@ -123,10 +164,13 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
       onClose({ status: "CANCEL" })
       return
     }
-    console.log('data:', data);
+    // console.log('data:', data);
     localStorage.setItem('savedOverviewFilterValues', JSON.stringify(data.ticket))
+    const timestamp = Date.now()
+    localStorage.setItem('overviewFilterValuesID', JSON.stringify(timestamp))
     onClose({ status: "SAVED" })
   }
+
 
   return (
     <div className='fixed inset-0 bg-gray-900/50 z-[99] flex items-center justify-center'>
@@ -136,7 +180,7 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
           flex flex-col lg:flex-row bg-blue-50 bg-white
         ">
 
-          <div className='lg:w-[550px] bg-gray-50 p-9'>
+          <div className='lg:w-[620px] bg-gray-50 p-9'>
 
 
             <h3 className='text-xl font-bold mb-2'>General Filters</h3>
@@ -178,7 +222,7 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
                   value={sourceData}
                   onChange={e => { setSourceData(e.value) }}
                   placeholder="Select..."
-                  className="w-[230px]"
+                  className="w-[260px]"
                 />
               </div>
               {
@@ -205,8 +249,12 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
                   <div key={item.label} className=''>
                     <h5 className=''>{item.label}</h5>
                     <MultiSelect
-                      className="w-[230px]"
-                    // placeholder="Leave empty to select all"
+                      className="w-[260px]"
+                      options={item.options}
+                      onChange={e => item.onChange(e.value)}
+                      value={item.value}
+                      maxSelectedLabels={3}
+                      placeholder="Select..."
                     />
                   </div>
                 ))
@@ -248,6 +296,14 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
                   <div key={item.label} className=''>
                     <h5 className='w-[120px]'>{item.label}</h5>
                     <MultiSelect
+                      className="w-[260px]"
+                      options={item.options}
+                      onChange={e => item.onChange(e.value)}
+                      value={item.value}
+                      showSelectAll={false}
+                      maxSelectedLabels={1}
+                      virtualScrollerOptions={{ itemSize: 43 }}
+                      placeholder="Select..."
                     />
                   </div>
                 ))
@@ -255,7 +311,7 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
             </div>
 
             <br />
-            <h3 className='text-xl font-bold'>Calculation properties</h3>
+            {/* <h3 className='text-xl font-bold'>Calculation properties</h3>
 
             <div className='flex flex-wrap gap-y-2 gap-x-3'>
               <div className=''>
@@ -273,7 +329,7 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
                 <InputNumber inputStyle={{ width: '120px', padding: '6px' }} buttonLayout="vertical"
                   value={significantInterval} onValueChange={setSignificantInterval} />
               </div>
-            </div>
+            </div> */}
 
             <div className="flex justify-end mt-4">
               <Button label='Cancel'

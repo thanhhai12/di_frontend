@@ -5,7 +5,7 @@ import { useEffect, useState, useRef } from 'react';
 import './zoom-in-chart.css';
 import Plot from 'react-plotly.js';
 import { InputNumber } from 'primereact/inputnumber';
-
+import InsetSpinner from '../../../../InsetSpinner';
 
 function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   // Early return: If required props are missing, render nothing (prevents blank page on close)
@@ -265,63 +265,63 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     formattedRawChartData.find((v) => v.variant === (ticketInfo?.baseline || "0"));
   const metricCards = impactfulVariant
     ? [
-        {
-          label: "Mean",
-          value: impactfulVariant.treatment_mean,
-          color: getVariantColor(impactfulVariant.variant),
-        },
-        {
-          label: "Diff vs Baseline",
-          value: impactfulVariant.diff,
-          color:
-            impactfulVariant.diff > 0
-              ? "text-green-600"
-              : impactfulVariant.diff < 0
+      {
+        label: "Mean",
+        value: impactfulVariant.treatment_mean,
+        color: getVariantColor(impactfulVariant.variant),
+      },
+      {
+        label: "Diff vs Baseline",
+        value: impactfulVariant.diff,
+        color:
+          impactfulVariant.diff > 0
+            ? "text-green-600"
+            : impactfulVariant.diff < 0
               ? "text-red-600"
               : "text-gray-600",
-        },
-        {
-          label: "p-value",
-          value: impactfulVariant.p_value,
-          icon:
-            impactfulVariant.is_significant === "Yes" ? (
-              <span className="ml-1 text-green-600" title="Statistically Significant">
-                ✔
-              </span>
-            ) : (
-              <span className="ml-1 text-gray-400" title="Not Significant">
-                ✖
-              </span>
-            ),
-          color:
-            impactfulVariant.is_significant === "Yes"
-              ? "text-green-600"
-              : "text-gray-600",
-        },
-        {
-          label: "T-stat",
-          value: impactfulVariant.t_stat,
-        },
-        {
-          label: "CI 95%",
-          value: impactfulVariant.ci_95_pct,
-        },
-        {
-          label: "Impact",
-          value:
-            impactfulVariant.diff > 0
-              ? "Positive"
-              : impactfulVariant.diff < 0
+      },
+      {
+        label: "p-value",
+        value: impactfulVariant.p_value,
+        icon:
+          impactfulVariant.is_significant === "Yes" ? (
+            <span className="ml-1 text-green-600" title="Statistically Significant">
+              ✔
+            </span>
+          ) : (
+            <span className="ml-1 text-gray-400" title="Not Significant">
+              ✖
+            </span>
+          ),
+        color:
+          impactfulVariant.is_significant === "Yes"
+            ? "text-green-600"
+            : "text-gray-600",
+      },
+      {
+        label: "T-stat",
+        value: impactfulVariant.t_stat,
+      },
+      {
+        label: "CI 95%",
+        value: impactfulVariant.ci_95_pct,
+      },
+      {
+        label: "Impact",
+        value:
+          impactfulVariant.diff > 0
+            ? "Positive"
+            : impactfulVariant.diff < 0
               ? "Negative"
               : "Neutral",
-          color:
-            impactfulVariant.diff > 0
-              ? "bg-green-100 text-green-700"
-              : impactfulVariant.diff < 0
+        color:
+          impactfulVariant.diff > 0
+            ? "bg-green-100 text-green-700"
+            : impactfulVariant.diff < 0
               ? "bg-red-100 text-red-700"
               : "bg-gray-100 text-gray-700",
-        },
-      ]
+      },
+    ]
     : [];
 
   // --- Chart Data: Add color and significance cues ---
@@ -412,12 +412,6 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
 
   return (
     <div className="zoom-in-chart bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-4 md:p-6 relative">
-      {/* Overlay Spinner (only overlays charts, not whole page) */}
-      {fetchingChartData && (
-        <div className="absolute inset-0 bg-white/60 dark:bg-gray-900/60 flex items-center justify-center z-20 rounded-2xl">
-          <span className="animate-spin border-2 border-blue-400 border-t-transparent rounded-full w-8 h-8"></span>
-        </div>
-      )}
 
       {/* Metric Cards */}
       <div className="flex flex-wrap gap-4 mb-6">
@@ -426,21 +420,19 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
             key={card.label}
             className={`flex flex-col items-start justify-center rounded-xl shadow bg-gray-50 dark:bg-gray-800 px-4 py-3 min-w-[120px] max-w-[180px]`}
             style={{
-              borderLeft: `4px solid ${
-                card.color?.startsWith("text-")
-                  ? undefined
-                  : card.color || "#e5e7eb"
-              }`,
-              opacity: fetchingChartData ? 0.6 : 1,
+              borderLeft: `4px solid ${card.color?.startsWith("text-")
+                ? undefined
+                : card.color || "#e5e7eb"
+                }`,
+              opacity: fetchingChartData ? 0.9 : 1,
             }}
           >
             <span className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">
               {card.label}
             </span>
             <span
-              className={`text-lg font-semibold ${
-                card.color?.startsWith("text-") ? card.color : ""
-              }`}
+              className={`text-lg font-semibold ${card.color?.startsWith("text-") ? card.color : ""
+                }`}
             >
               {card.value}
               {card.icon}
@@ -455,29 +447,30 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       </div>
 
       {/* Charts Grid */}
-      <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${fetchingChartData ? "pointer-events-none opacity-60" : ""}`}>
+      <div className={`grid grid-cols-1 md:grid-cols-2 gap-4`}>
         {/* Metric by Date */}
-        <div className={`${gridCol} flex flex-col bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow`}>
+        <div className={`${gridCol} relative flex flex-col bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow`}>
+          <InsetSpinner loading={fetchingChartData} />
           <div className="flex items-center mb-1 w-full justify-between">
+
+
             <h4 className="text-base font-semibold text-gray-700 dark:text-gray-200">Metric by Date</h4>
             <div className="flex bg-gray-200 dark:bg-gray-700 rounded-lg overflow-hidden shadow">
               <button
-                className={`px-2 py-0.5 text-xs font-medium transition ${
-                  !compareMetricByDate
-                    ? "bg-white dark:bg-gray-900 text-blue-600"
-                    : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                }`}
+                className={`px-2 py-0.5 text-xs font-medium transition ${!compareMetricByDate
+                  ? "bg-white dark:bg-gray-900 text-blue-600"
+                  : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                  }`}
                 onClick={() => setCompareMetricByDate(false)}
                 disabled={fetchingChartData}
               >
                 Default
               </button>
               <button
-                className={`px-2 py-0.5 text-xs font-medium transition ${
-                  compareMetricByDate
-                    ? "bg-white dark:bg-gray-900 text-blue-600"
-                    : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                }`}
+                className={`px-2 py-0.5 text-xs font-medium transition ${compareMetricByDate
+                  ? "bg-white dark:bg-gray-900 text-blue-600"
+                  : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                  }`}
                 onClick={() => setCompareMetricByDate(true)}
                 disabled={fetchingChartData}
               >
@@ -507,7 +500,8 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
           />
         </div>
         {/* Metric by Date Diff */}
-        <div className={`${gridCol} flex flex-col bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow`}>
+        <div className={`${gridCol} relative flex flex-col bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow`}>
+          <InsetSpinner loading={fetchingChartData} />
           <h4 className="text-base font-semibold text-gray-700 dark:text-gray-200 mb-1">Metric by Date Diff</h4>
           <Plot
             data={addChartColors(metricByDateDiffChartData.data)}
@@ -530,7 +524,8 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
           />
         </div>
         {/* Metric Distribution */}
-        <div className={`${gridCol} flex flex-col bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow`}>
+        <div className={`${gridCol} relative flex flex-col bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow`}>
+          <InsetSpinner loading={fetchingChartData} />
           <div className="flex items-center mb-1 w-full justify-between">
             <h4 className="text-base font-semibold text-gray-700 dark:text-gray-200">Metric Distribution</h4>
             <div className="flex items-center gap-1">
@@ -578,7 +573,8 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
           />
         </div>
         {/* Metric by Date Diff Cumsum */}
-        <div className={`${gridCol} flex flex-col bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow`}>
+        <div className={`${gridCol} relative flex flex-col bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow`}>
+          <InsetSpinner loading={fetchingChartData} />
           <h4 className="text-base font-semibold text-gray-700 dark:text-gray-200 mb-1">Metric by Date Diff Cumsum</h4>
           <Plot
             data={addChartColors(metricByDateDiffCumsumChartData.data)}

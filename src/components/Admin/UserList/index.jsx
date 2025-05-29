@@ -84,6 +84,9 @@ function AdminUserList() {
     setTicketPerPage(e.rows)
   };
 
+  const roleLabel = (rowData) => {
+    return roleOptions.find(option => option.value === rowData.role).label
+  }
   const roleEditor = (options) => {
     return (
       <Dropdown
@@ -93,6 +96,9 @@ function AdminUserList() {
         onChange={(e) => options.editorCallback(e.value)}
       />
     )
+  }
+  const lastLoginStatus = (rowData) => {
+    return rowData.last_login ? "Logged in" : "Pending"
   }
 
   const onRoleEditComplete = async (e) => {
@@ -213,7 +219,8 @@ function AdminUserList() {
         <Column field="id" header="ID"></Column>
         <Column field="display_name" header="Display Name"></Column>
         <Column field="email" header="Email"></Column>
-        <Column field="role" header="Role" editor={roleEditor} style={{ width: '300px' }}></Column>
+        <Column field="role" header="Role" body={roleLabel} editor={roleEditor} style={{ width: '300px' }}></Column>
+        <Column field="last_login" body={lastLoginStatus} header="Status"></Column>
         <Column rowEditor bodyStyle={{ textAlign: 'center' }}></Column>
         <Column body={deleteAction}></Column>
       </DataTable>

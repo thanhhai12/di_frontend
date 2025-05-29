@@ -8,11 +8,15 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
 import AbTestOverviewFilterBoard from './AbTestOverviewFilterBoard';
 import { Checkbox } from 'primereact/checkbox';
+import InsetSpinner from '../../InsetSpinner';
 
 function AbTestItemOverview() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { id } = useParams();  // Get ticket ID from URL
+
+  const selectedExperiment = useSelector((state) => state.experiment.selectedExperiment);
+  const selectedGame = useSelector((state) => state.game.selectedGame);
   const activityMetricOptions = [
     { name: 'Ads impression', value: 'ads_impression' },
     { name: 'Revenue', value: 'revenue' },
@@ -44,6 +48,8 @@ function AbTestItemOverview() {
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [openFilterBoard, setOpenFilterBoard] = useState(false);
   const [compareMode, setCompareMode] = useState(false);
+  const [refreshCount, setRefreshCount] = useState(0);
+  const [error, setError] = useState(null);
 
   const calculateByDateChartData = (chart, x_value) => {
     return {
@@ -115,33 +121,70 @@ function AbTestItemOverview() {
   const metricByDateChartData = calculateByDateChartData(chartData?.metrics_by_date || {}, "date")
   const metricByDateDiffChartData = calculateByDateChartData(chartData?.metrics_by_date_diff || {}, "date_diff")
 
+  const getFilterValues = () => {
+    const savedValues = JSON.parse(localStorage.getItem('savedOverviewFilterValues'))
+    const values = {
+      source_data: savedValues?.sourceData,
+
+      ab_test: id,
+      project: selectedGame.id,
+
+      start_date: (new Date(savedValues?.startDate)).toISOString().split('T')[0],
+      end_date: (new Date(savedValues?.endDate)).toISOString().split('T')[0],
+      date_diff_start: savedValues?.diffDateStart,
+      date_diff_end: savedValues?.diffDateEnd,
+
+      variant: (savedValues?.variant || []).join(","),
+      version: (savedValues?.version || []).join(","),
+      country: (savedValues?.country || []).join(","),
+
+      channel: (savedValues?.channel || []).join(","),
+      campaign: (savedValues?.campaign || []).join(","),
+      adgroup: (savedValues?.adgroup || []).join(","),
+      creative: (savedValues?.creative || []).join(","),
+    }
+    return values
+  }
+  const handleOnFilterBoardClose = (e) => {
+    console.log(e);
+    setOpenFilterBoard(false)
+    if (e.status == "CANCEL") return
+    setRefreshCount(refreshCount + 1)
+  }
 
   useEffect(() => {
     const fetchChartData = async () => {
+      if (!selectedGame) return
       setChartData([])
       try {
         setFetchingChartData(true)
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/overview-charts`
-        // url_builder += `?refresh=true`
-
-        const payload = {}
+        const filterId = localStorage.getItem('overviewFilterValuesID');
+        if (filterId) {
+          url_builder += `?filter_id=${filterId}`
+        }
+        if (refreshCount != 0) {
+          url_builder += "&refresh=true"
+        }
+        const payload = getFilterValues()
+        const token = localStorage.getItem('userToken');
         const response = await fetch(url_builder, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            "Authorization": `Token ${token}`,
           },
           body: JSON.stringify(payload),
         });
         const data = await response.json();
-        if (!response.ok) {
-          setError(data);
-          setFetchingChartData(false)
-          return;
-        } else {
+        if (response.ok) {
           setChartData(data);
           console.log("AB test overview sql:");
           console.log(data.sql);
+          setFetchingChartData(false)
+        } else {
+          setError(data);
           setFetchingChartData(false)
         }
       } catch (error) {
@@ -152,7 +195,7 @@ function AbTestItemOverview() {
     fetchChartData();
     setMetrics({ value: "ads_impression" })
     dispatch(selectExperiment(id))
-  }, []);
+  }, [refreshCount, selectedGame]);
 
 
   const setMetrics = e => {
@@ -248,7 +291,7 @@ function AbTestItemOverview() {
             <label htmlFor="compare-mode" className="ml-2">Compare mode</label>
           </div>
           <MultiSelect
-            value={selectedMetricOptions}
+            value={selectedMetricOptions} // A component is changing an uncontrolled input to be controlled
             onChange={e => setSelectedMetricOptions(e.value)}
             options={metricOptions[selectedActivityMetric]}
             optionLabel="name"
@@ -257,8 +300,9 @@ function AbTestItemOverview() {
             className="w-[300px]"
           />
         </div>
-        <div className='flex p-3 gap-5 justify-center flex-wrap'>
-          <div className='flex flex-col bg-white rounded-xl p-4 ring-2'>
+        <div className=' flex p-3 gap-5 justify-center flex-wrap'>
+          <div className='relative flex flex-col bg-white rounded-xl p-4 ring-2'>
+            <InsetSpinner loading={fetchingChartData} />
             Ad impression curve
             <Plot
               data={metricByDateDiffChartData.data}
@@ -267,7 +311,8 @@ function AbTestItemOverview() {
               config={{ displaylogo: false }}
             />
           </div>
-          <div className='flex flex-col bg-white rounded-xl p-4 ring-2'>
+          <div className='relative flex flex-col bg-white rounded-xl p-4 ring-2'>
+            <InsetSpinner loading={fetchingChartData} />
             Ad impression by date
             <Plot
               data={metricByDateChartData.data}
@@ -288,7 +333,7 @@ function AbTestItemOverview() {
 
       {openFilterBoard ?
         (<AbTestOverviewFilterBoard
-          onClose={() => setOpenFilterBoard(false)}
+          onClose={handleOnFilterBoardClose}
         />)
         : null}
 

@@ -5,9 +5,29 @@ import { Button } from 'primereact/button';
 import Plot from 'react-plotly.js';
 import ErrorMessage from '../../../ErrorMessage';
 import ZoomInChart from './ZoomInChart';
+import InsetSpinner from '../../../InsetSpinner'
 
 function AbTestChart({ ticketInfo, refreshCount }) {
-  const [chartData, setChartData] = useState({});
+  const placeholderChartData = [
+    "date_metrics",
+    "avg_action_metrics",
+    "cohort_metrics",
+    "custom_metrics",
+    "conversion_metrics"
+  ].reduce((o, item) => {
+    const metric_ls = ticketInfo[item].split(",")
+    o[item] = metric_ls.reduce((o, metric) => {
+      const a = ticketInfo.variant.split(",")
+      o[metric] = {
+        metric_name: metric,
+        variants: a.slice(0, a.length - 1).map(item => ({}))
+      }
+      return o
+    }, {});
+    return o
+  }, {});
+
+  const [chartData, setChartData] = useState(placeholderChartData);
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [error, setError] = useState(null);
   const [selectedChartZoomIn, setSelectedChartZoomIn] = useState(null);
@@ -25,9 +45,9 @@ function AbTestChart({ ticketInfo, refreshCount }) {
         }
         const diffs = variants.map((item) => item.diff);
         const labels = variants.map(item => item.variant + "‎");
-        const left_values = variants.map(item => item.ci_95_pct[0]);
+        const left_values = variants.map(item => (item.ci_95_pct || [null, null])[0]);
         const center_values = diffs;
-        const right_values = variants.map(item => item.ci_95_pct[1]);
+        const right_values = variants.map(item => (item.ci_95_pct || [null, null])[1]);
         const p_values = variants.map(item => item.is_significant);
 
         const maxValue = Math.max(...[...left_values, ...right_values].map(Math.abs));
@@ -147,11 +167,14 @@ function AbTestChart({ ticketInfo, refreshCount }) {
   useEffect(() => {
     const fetchChartData = async () => {
       if (fetchingChartData) return;
-      setChartData([]);
       try {
         setFetchingChartData(true);
         const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/ab-test/custom-report/metrics-variant-comparision_v2?id=${ticketInfo.id}&refresh=true`;
+        let url_builder = `${base_url}/api/ab-test/custom-report/metrics-variant-comparision_v2`;
+        url_builder += `?id=${ticketInfo.id}`
+        if (refreshCount != 0) {
+          url_builder += "&refresh=true"
+        }
         const response = await fetch(url_builder);
         const data = await response.json();
         if (!response.ok) {
@@ -173,9 +196,6 @@ function AbTestChart({ ticketInfo, refreshCount }) {
 
   return (
     <div className="flex flex-col gap-y-4 animate-fade">
-      <div className="text-base text-gray-500 mb-2">
-        {fetchingChartData ? "Loading Chart Data..." : Object.keys(chartData).length === 0 ? "No Chart Data." : ""}
-      </div>
       <Accordion multiple activeIndex={[0, 1, 2, 3, 4]}>
         {Object.entries(calculatedChartData()).map(([metricType, value]) => (
           <AccordionTab
@@ -190,8 +210,11 @@ function AbTestChart({ ticketInfo, refreshCount }) {
               {Object.entries(value).map(([metricName, value]) => (
                 <div
                   key={metricName}
-                  className="bg-white dark:bg-gray-900 shadow-xl rounded-2xl border border-gray-200 dark:border-gray-700 p-5 transition-transform duration-200 hover:scale-105 hover:shadow-2xl relative flex flex-col items-center"
+                  className="bg-white dark:bg-gray-900 shadow-xl rounded-2xl border border-gray-200 
+                  dark:border-gray-700 p-5 transition-transform duration-200 hover:scale-105 
+                  hover:shadow-2xl relative flex flex-col items-center overflow-hidden"
                 >
+                  <InsetSpinner loading={fetchingChartData}/>
                   <div className="flex justify-between items-center mb-3 w-full">
                     <h3 className="text-sm font-semibold text-gray-800 dark:text-white">{value.metric_name}</h3>
                     <button
