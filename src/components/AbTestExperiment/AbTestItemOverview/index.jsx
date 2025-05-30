@@ -49,14 +49,21 @@ function AbTestItemOverview() {
     const savedValues = JSON.parse(
       localStorage.getItem("savedOverviewFilterValues")
     );
-    const values = {
-      source_data: savedValues?.sourceData,
+    const formatLocalDate = (date) => {
+      const d = new Date(date);
+      return d.getFullYear() + '-' +
+        String(d.getMonth() + 1).padStart(2, '0') + '-' +
+        String(d.getDate()).padStart(2, '0');
+    };
 
+    const values = {
+      source_data: savedValues?.sourceData || "mmp",
       ab_test: id,
       project: selectedGame.id,
 
-      start_date: new Date(savedValues?.startDate).toISOString().split("T")[0],
-      end_date: new Date(savedValues?.endDate).toISOString().split("T")[0],
+      start_date: formatLocalDate(savedValues?.startDate || new Date()),
+      end_date: formatLocalDate(savedValues?.endDate || new Date()),
+
       date_diff_start: savedValues?.diffDateStart,
       date_diff_end: savedValues?.diffDateEnd,
 
@@ -80,8 +87,7 @@ function AbTestItemOverview() {
 
   useEffect(() => {
     const fetchChartData = async () => {
-      if (!selectedGame) return;
-      setChartData([]);
+      if (!selectedGame) return
       try {
         setFetchingChartData(true);
         const base_url = window.env.API_URL;
@@ -141,13 +147,13 @@ function AbTestItemOverview() {
   };
 
   // Enhanced: calculateByDateChartData with p-value based line style
-  const calculateByDateChartDataEnhanced = (chart, x_value) => {
+  const calculateByDateChartDataEnhanced = (chart, x_value, baseline = "0") => {
     return {
-      data: Object.keys(chart).map((key, idx) => {
+      data: Object.keys(chart).map(key => {
         let x = [];
         try {
           x = chart[key][selectedMetricOptions[0]].map((item) => item[x_value]);
-        } catch {}
+        } catch { }
         const y = x.map(() => 0);
         const pValues = [];
         for (let index = 0; index < x.length; index++) {
@@ -172,8 +178,8 @@ function AbTestItemOverview() {
               if (data[x_value] == x[index]) {
                 let value = 0;
                 try {
-                  value = chart["0"][metric][index].metric_value;
-                } catch {}
+                  value = chart[baseline][metric][index].metric_value;
+                } catch { }
                 y_bottom[index] += value;
               }
             });
@@ -189,17 +195,17 @@ function AbTestItemOverview() {
         return {
           x,
           y,
-          name: key === "0" ? "Baseline" : `Variant ${key}`,
+          name: key == baseline ? "Baseline" : `Variant ${key}`,
           type: "scatter",
           mode: "lines+markers",
-          marker: { size: 7, symbol: idx === 0 ? "diamond" : "circle" },
+          marker: { size: 7, symbol: key == baseline ? "diamond" : "circle" },
           line: {
             ...getLineStyle(pValue),
             shape: "spline",
-            color: idx === 0 ? "#6366f1" : undefined,
+            color: key === baseline ? "#6366f1" : undefined,
           },
           hovertemplate: `<b>%{text}</b><br>Date: %{x}<br>Value: %{y:.3f}<extra></extra>`,
-          text: x.map(() => (key === "0" ? "Baseline" : `Variant ${key}`)),
+          text: x.map(() => (key === baseline ? "Baseline" : `Variant ${key}`)),
         };
       }),
       layout: {
@@ -324,13 +330,12 @@ function AbTestItemOverview() {
         {metricSummaries.map((m) => (
           <div
             key={m.metric}
-            className={`rounded-xl shadow bg-white dark:bg-gray-800 border ${
-              m.top_variant === "0"
-                ? "border-indigo-300"
-                : m.top_variant
+            className={`rounded-xl shadow bg-white dark:bg-gray-800 border ${m.top_variant === "0"
+              ? "border-indigo-300"
+              : m.top_variant
                 ? "border-green-300"
                 : "border-gray-200"
-            } p-4 flex flex-col gap-1`}
+              } p-4 flex flex-col gap-1`}
           >
             <div className="flex items-center gap-2">
               <span className="font-semibold text-gray-700 dark:text-gray-200">
@@ -350,23 +355,21 @@ function AbTestItemOverview() {
             </div>
             <div className="flex items-center gap-2">
               <span
-                className={`px-2 py-0.5 rounded text-xs font-semibold ${
-                  m.top_variant === "0"
-                    ? "bg-indigo-100 text-indigo-800"
-                    : "bg-green-100 text-green-800"
-                }`}
+                className={`px-2 py-0.5 rounded text-xs font-semibold ${m.top_variant === "0"
+                  ? "bg-indigo-100 text-indigo-800"
+                  : "bg-green-100 text-green-800"
+                  }`}
               >
                 {m.top_variant === "0" ? "Baseline" : `Variant ${m.top_variant}`}
               </span>
               {m.uplift != null && (
                 <span
-                  className={`text-xs font-semibold ${
-                    m.uplift > 0
-                      ? "text-green-600"
-                      : m.uplift < 0
+                  className={`text-xs font-semibold ${m.uplift > 0
+                    ? "text-green-600"
+                    : m.uplift < 0
                       ? "text-red-600"
                       : "text-gray-500"
-                  }`}
+                    }`}
                 >
                   {m.uplift > 0 && "+"}
                   {(m.uplift * 100).toFixed(2)}% uplift
@@ -414,22 +417,20 @@ function AbTestItemOverview() {
                 <div className="flex items-center gap-2">
                   <Tooltip text="Test is finished when minimum sample size and duration are met.">
                     <span
-                      className={`px-2 py-1 rounded text-sm font-semibold ${
-                        testStatus === "FINISHED"
-                          ? "bg-green-100 text-green-800"
-                          : "bg-yellow-100 text-yellow-800"
-                      }`}
+                      className={`px-2 py-1 rounded text-sm font-semibold ${testStatus === "FINISHED"
+                        ? "bg-green-100 text-green-800"
+                        : "bg-yellow-100 text-yellow-800"
+                        }`}
                     >
                       {testStatus}
                     </span>
                   </Tooltip>
                   <Tooltip text="Significant: p-value < 0.05. Insignificant: not enough evidence to declare a winner.">
                     <span
-                      className={`px-2 py-1 rounded text-sm font-semibold ${
-                        significance === "SIGNIFICANT"
-                          ? "bg-green-100 text-green-800"
-                          : "bg-red-100 text-red-800"
-                      }`}
+                      className={`px-2 py-1 rounded text-sm font-semibold ${significance === "SIGNIFICANT"
+                        ? "bg-green-100 text-green-800"
+                        : "bg-red-100 text-red-800"
+                        }`}
                     >
                       {significance}
                     </span>
@@ -532,11 +533,10 @@ function AbTestItemOverview() {
                   End Date
                 </span>
                 <span
-                  className={`px-2 py-1 rounded text-sm font-semibold ${
-                    endDate === "Ongoing"
-                      ? "bg-blue-100 text-blue-800"
-                      : "bg-green-100 text-green-800"
-                  }`}
+                  className={`px-2 py-1 rounded text-sm font-semibold ${endDate === "Ongoing"
+                    ? "bg-blue-100 text-blue-800"
+                    : "bg-green-100 text-green-800"
+                    }`}
                 >
                   {endDate}
                 </span>
