@@ -1,136 +1,62 @@
-import { Button } from 'primereact/button';
-import { Dropdown } from 'primereact/dropdown';
-import React, { useState, useEffect } from 'react';
-import Plot from 'react-plotly.js';
-import { MultiSelect } from 'primereact/multiselect';
+import { Button } from "primereact/button";
+import { Dropdown } from "primereact/dropdown";
+import { useState, useEffect } from "react";
+import Plot from "react-plotly.js";
+import { MultiSelect } from "primereact/multiselect";
 import { useSelector, useDispatch } from "react-redux";
-import { useNavigate, useParams } from 'react-router-dom';
-import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
-import AbTestOverviewFilterBoard from './AbTestOverviewFilterBoard';
-import { Checkbox } from 'primereact/checkbox';
-import InsetSpinner from '../../InsetSpinner';
+import { useParams } from "react-router-dom";
+import { selectExperiment } from "../../../action/ExperimentSelect";
+import AbTestOverviewFilterBoard from "./AbTestOverviewFilterBoard";
+import { Checkbox } from "primereact/checkbox";
+import InsetSpinner from "../../InsetSpinner";
 
 function AbTestItemOverview() {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const { id } = useParams();  // Get ticket ID from URL
+  const { id } = useParams(); // Get ticket ID from URL
 
-  const selectedExperiment = useSelector((state) => state.experiment.selectedExperiment);
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const activityMetricOptions = [
-    { name: 'Ads impression', value: 'ads_impression' },
-    { name: 'Revenue', value: 'revenue' },
-    { name: 'Retention', value: 'retention' },
-    { name: 'IAP', value: 'iap' },
-  ]
-  const [selectedActivityMetric, setSelectedActivityMetric] = useState(null)
+    { name: "Ads impression", value: "ads_impression" },
+    { name: "Revenue", value: "revenue" },
+    { name: "Retention", value: "retention" },
+    { name: "IAP", value: "iap" },
+  ];
+  const [selectedActivityMetric, setSelectedActivityMetric] = useState(null);
   const metricOptions = {
     ads_impression: [
-      { name: 'banner_ad_imp', value: 'banner_imp' },
-      { name: 'inter_ad_imp', value: 'inter_imp' },
-      { name: 'app_open_ad_imp', value: 'appopen_imp' },
-      { name: 'rw_ad_imp', value: 'reward_imp' },
+      { name: "banner_ad_imp", value: "banner_imp" },
+      { name: "inter_ad_imp", value: "inter_imp" },
+      { name: "app_open_ad_imp", value: "appopen_imp" },
+      { name: "rw_ad_imp", value: "reward_imp" },
     ],
-    retention: [
-      { name: 'retention', value: 'retention' },
-    ],
-    iap: [
-      { name: 'iap_rate', value: 'iap_rate' },
-    ],
+    retention: [{ name: "retention", value: "retention" }],
+    iap: [{ name: "iap_rate", value: "iap_rate" }],
     revenue: [
-      { name: 'iap_revenue_usd', value: 'iap_rev' },
-      { name: 'total_revenue_usd', value: 'total_ad_rev' },
-    ]
-  }
-  const [selectedMetricOptions, setSelectedMetricOptions] = useState([])
+      { name: "iap_revenue_usd", value: "iap_rev" },
+      { name: "total_revenue_usd", value: "total_ad_rev" },
+    ],
+  };
+  const [selectedMetricOptions, setSelectedMetricOptions] = useState([]);
 
   const [chartData, setChartData] = useState({});
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [openFilterBoard, setOpenFilterBoard] = useState(false);
   const [compareMode, setCompareMode] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
-  const [error, setError] = useState(null);
-
-  const calculateByDateChartData = (chart, x_value) => {
-    return {
-      data:
-        Object.keys(chart).map((key) => {
-          let x = []
-          try {
-            x = chart[key][selectedMetricOptions[0]].map(item => item[x_value])
-          } catch { }
-          const y = x.map(() => 0)
-          for (let index = 0; index < x.length; index++) {
-            selectedMetricOptions.forEach(metric => {
-              if (!chart[key][metric]) return
-              const data = chart[key][metric][index]
-              if (data[x_value] == x[index]) {
-                y[index] += data.metric_value || 0
-              }
-            });
-          }
-          if (compareMode) {
-            const y_bottom = y.map(() => 0)
-            for (let index = 0; index < x.length; index++) {
-              selectedMetricOptions.forEach(metric => {
-                if (!chart[key][metric]) return
-                const data = chart[key][metric][index]
-                if (data[x_value] == x[index]) {
-                  let value = 0
-                  try {
-                    value = chart["0"][metric][index].metric_value
-                  } catch { }
-                  y_bottom[index] += value
-                }
-              });
-              if (y_bottom[index] != 0) {
-                y[index] = y[index] / y_bottom[index] - 1
-              } else {
-                y[index] = null
-              }
-            }
-          }
-          return {
-            x: x,
-            y: y,
-            name: key,
-            type: 'scatter',
-            mode: 'lines+markers',
-            marker: { size: 6 },
-            line: {
-              shape: 'spline',
-              width: 3
-            },
-          }
-        }),
-      layout: {
-        yaxis: {
-          tickformat: compareMode ? '.0%' : null,
-        },
-        legend: {
-          x: 0.5,
-          xanchor: 'center',
-          y: 1,
-          orientation: "h"
-        },
-        margin: { l: 45, r: 0, t: 0, b: 35 }
-      }
-    }
-  }
-
-  const metricByDateChartData = calculateByDateChartData(chartData?.metrics_by_date || {}, "date")
-  const metricByDateDiffChartData = calculateByDateChartData(chartData?.metrics_by_date_diff || {}, "date_diff")
+  const [, setError] = useState(null);
 
   const getFilterValues = () => {
-    const savedValues = JSON.parse(localStorage.getItem('savedOverviewFilterValues'))
+    const savedValues = JSON.parse(
+      localStorage.getItem("savedOverviewFilterValues")
+    );
     const values = {
       source_data: savedValues?.sourceData,
 
       ab_test: id,
       project: selectedGame.id,
 
-      start_date: (new Date(savedValues?.startDate)).toISOString().split('T')[0],
-      end_date: (new Date(savedValues?.endDate)).toISOString().split('T')[0],
+      start_date: new Date(savedValues?.startDate).toISOString().split("T")[0],
+      end_date: new Date(savedValues?.endDate).toISOString().split("T")[0],
       date_diff_start: savedValues?.diffDateStart,
       date_diff_end: savedValues?.diffDateEnd,
 
@@ -142,38 +68,38 @@ function AbTestItemOverview() {
       campaign: (savedValues?.campaign || []).join(","),
       adgroup: (savedValues?.adgroup || []).join(","),
       creative: (savedValues?.creative || []).join(","),
-    }
-    return values
-  }
+    };
+    return values;
+  };
   const handleOnFilterBoardClose = (e) => {
     console.log(e);
-    setOpenFilterBoard(false)
-    if (e.status == "CANCEL") return
-    setRefreshCount(refreshCount + 1)
-  }
+    setOpenFilterBoard(false);
+    if (e.status == "CANCEL") return;
+    setRefreshCount(refreshCount + 1);
+  };
 
   useEffect(() => {
     const fetchChartData = async () => {
-      if (!selectedGame) return
-      setChartData([])
+      if (!selectedGame) return;
+      setChartData([]);
       try {
-        setFetchingChartData(true)
+        setFetchingChartData(true);
         const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/ab-test/overview-charts`
-        const filterId = localStorage.getItem('overviewFilterValuesID');
+        let url_builder = `${base_url}/api/ab-test/overview-charts`;
+        const filterId = localStorage.getItem("overviewFilterValuesID");
         if (filterId) {
-          url_builder += `?filter_id=${filterId}`
+          url_builder += `?filter_id=${filterId}`;
         }
         if (refreshCount != 0) {
-          url_builder += "&refresh=true"
+          url_builder += "&refresh=true";
         }
-        const payload = getFilterValues()
-        const token = localStorage.getItem('userToken');
+        const payload = getFilterValues();
+        const token = localStorage.getItem("userToken");
         const response = await fetch(url_builder, {
-          method: 'POST',
+          method: "POST",
           headers: {
-            'Content-Type': 'application/json',
-            "Authorization": `Token ${token}`,
+            "Content-Type": "application/json",
+            Authorization: `Token ${token}`,
           },
           body: JSON.stringify(payload),
         });
@@ -182,163 +108,579 @@ function AbTestItemOverview() {
           setChartData(data);
           console.log("AB test overview sql:");
           console.log(data.sql);
-          setFetchingChartData(false)
+          setFetchingChartData(false);
         } else {
           setError(data);
-          setFetchingChartData(false)
+          setFetchingChartData(false);
         }
       } catch (error) {
-        console.error('Error fetching projects:', error);
+        console.error("Error fetching projects:", error);
       }
     };
 
     fetchChartData();
-    setMetrics({ value: "ads_impression" })
-    dispatch(selectExperiment(id))
+    setMetrics({ value: "ads_impression" });
+    dispatch(selectExperiment(id));
   }, [refreshCount, selectedGame]);
 
-
-  const setMetrics = e => {
+  const setMetrics = (e) => {
     // console.log(e);
-    setSelectedActivityMetric(e.value)
-    const selectedChartMetric = metricOptions[e.value].map(item => item.value)
-    setSelectedMetricOptions(selectedChartMetric)
-  }
+    setSelectedActivityMetric(e.value);
+    const selectedChartMetric = metricOptions[e.value].map(
+      (item) => item.value
+    );
+    setSelectedMetricOptions(selectedChartMetric);
+  };
+
+  // Helper: get line style based on p-value
+  const getLineStyle = (pValue) => {
+    if (pValue == null) return { dash: "dot", width: 3 };
+    return pValue < 0.05
+      ? { dash: "solid", width: 4 }
+      : { dash: "dot", width: 3 };
+  };
+
+  // Enhanced: calculateByDateChartData with p-value based line style
+  const calculateByDateChartDataEnhanced = (chart, x_value) => {
+    return {
+      data: Object.keys(chart).map((key, idx) => {
+        let x = [];
+        try {
+          x = chart[key][selectedMetricOptions[0]].map((item) => item[x_value]);
+        } catch {}
+        const y = x.map(() => 0);
+        const pValues = [];
+        for (let index = 0; index < x.length; index++) {
+          let pValue = null;
+          selectedMetricOptions.forEach((metric) => {
+            if (!chart[key][metric]) return;
+            const data = chart[key][metric][index];
+            if (data[x_value] == x[index]) {
+              y[index] += data.metric_value || 0;
+              if (data.p_value !== undefined) pValue = data.p_value;
+            }
+          });
+          pValues.push(pValue); // Store p-value for line style
+        }
+        // Compare mode logic
+        if (compareMode) {
+          const y_bottom = y.map(() => 0);
+          for (let index = 0; index < x.length; index++) {
+            selectedMetricOptions.forEach((metric) => {
+              if (!chart[key][metric]) return;
+              const data = chart[key][metric][index];
+              if (data[x_value] == x[index]) {
+                let value = 0;
+                try {
+                  value = chart["0"][metric][index].metric_value;
+                } catch {}
+                y_bottom[index] += value;
+              }
+            });
+            if (y_bottom[index] !== 0) {
+              y[index] = y[index] / y_bottom[index] - 1;
+            } else {
+              y[index] = null;
+            }
+          }
+        }
+        // Use p-value for line style
+        const pValue = pValues.find((v) => v != null);
+        return {
+          x,
+          y,
+          name: key === "0" ? "Baseline" : `Variant ${key}`,
+          type: "scatter",
+          mode: "lines+markers",
+          marker: { size: 7, symbol: idx === 0 ? "diamond" : "circle" },
+          line: {
+            ...getLineStyle(pValue),
+            shape: "spline",
+            color: idx === 0 ? "#6366f1" : undefined,
+          },
+          hovertemplate: `<b>%{text}</b><br>Date: %{x}<br>Value: %{y:.3f}<extra></extra>`,
+          text: x.map(() => (key === "0" ? "Baseline" : `Variant ${key}`)),
+        };
+      }),
+      layout: {
+        yaxis: {
+          tickformat: compareMode ? ".0%" : null,
+          title: compareMode ? "Relative Change" : "Metric Value",
+          gridcolor: "#e5e7eb",
+        },
+        legend: {
+          x: 0.5,
+          xanchor: "center",
+          y: -0.25,
+          orientation: "h",
+          font: { size: 14 },
+        },
+        margin: { l: 55, r: 20, t: 20, b: 60 },
+        plot_bgcolor: "#f9fafb",
+        paper_bgcolor: "#f9fafb",
+        hovermode: "x unified",
+      },
+    };
+  };
+
+  // Use enhanced chart data
+  const metricByDateChartData = calculateByDateChartDataEnhanced(
+    chartData?.metrics_by_date || {},
+    "date"
+  );
+  const metricByDateDiffChartData = calculateByDateChartDataEnhanced(
+    chartData?.metrics_by_date_diff || {},
+    "date_diff"
+  );
+
+  // Smart summary
+  const summary = chartData?.summary || {};
+  const winner = summary?.winner || "N/A";
+  const winnerProb = summary?.winner_prob
+    ? (summary.winner_prob * 100).toFixed(2)
+    : null;
+  const testStatus = summary?.finished ? "FINISHED" : "NOT FINISHED";
+  const significance = summary?.significant ? "SIGNIFICANT" : "INSIGNIFICANT";
+  const nVariants = summary?.n_variants || 2;
+  const userCount = summary?.user_count?.toLocaleString() || "N/A";
+  const startDate = summary?.start_date || "N/A";
+  const endDate = summary?.end_date || "Ongoing";
+
+  // Helper: Tooltip component
+  const Tooltip = ({ text, children }) => (
+    <span className="relative group cursor-help">
+      {children}
+      <span className="absolute z-50 left-1/2 -translate-x-1/2 mt-2 w-max min-w-[180px] bg-gray-900 text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity">
+        {text}
+      </span>
+    </span>
+  );
+
+  // Export CSV
+  const handleExportCSV = () => {
+    if (!chartData?.metrics_by_date) return;
+    const rows = [];
+    Object.entries(chartData.metrics_by_date).forEach(([variant, metrics]) => {
+      (metrics[selectedMetricOptions[0]] || []).forEach((row, i) => {
+        rows.push({
+          variant: variant === "0" ? "Baseline" : `Variant ${variant}`,
+          date: row.date,
+          metric: selectedMetricOptions[0],
+          value: row.metric_value,
+          p_value: row.p_value,
+        });
+      });
+    });
+    const csv =
+      "Variant,Date,Metric,Value,P-Value\n" +
+      rows
+        .map(
+          (r) =>
+            `${r.variant},${r.date},${r.metric},${r.value ?? ""},${r.p_value ?? ""}`
+        )
+        .join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "ab_test_metrics.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Topline metric summary cards
+  const metricSummaries = summary?.metric_summaries || [];
+  const topVariant = summary?.top_variant;
+  const topVariantName =
+    topVariant === "0" ? "Baseline" : topVariant ? `Variant ${topVariant}` : "";
+
+  // Confidence interval helper
+  const renderCI = (ci) =>
+    ci
+      ? `(${ci[0]?.toFixed(3)} – ${ci[1]?.toFixed(3)})`
+      : <span className="text-gray-400">N/A</span>;
+
+  // Alert for significance
+  const showSignificanceAlert =
+    summary?.significant && !summary?.finished && summary?.winner;
+
+  // Annotation example (stretch)
+  const annotations = chartData?.annotations || [];
 
   return (
     <div>
-      <div className="p-6 bg-white dark:bg-gray-800 rounded-xl shadow-lg">
-        <div className="flex justify-between lg:flex-row flex-col gap-6">
+      {/* Alerts */}
+      {showSignificanceAlert && (
+        <div className="mb-4 p-3 rounded bg-green-50 border border-green-200 text-green-800 flex items-center gap-2">
+          <i className="pi pi-bell text-lg" />
+          <span>
+            <b>Statistical significance reached!</b> {winner} is likely the best variant.
+          </span>
+        </div>
+      )}
+
+      {/* Topline Metric Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        {metricSummaries.map((m) => (
+          <div
+            key={m.metric}
+            className={`rounded-xl shadow bg-white dark:bg-gray-800 border ${
+              m.top_variant === "0"
+                ? "border-indigo-300"
+                : m.top_variant
+                ? "border-green-300"
+                : "border-gray-200"
+            } p-4 flex flex-col gap-1`}
+          >
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-gray-700 dark:text-gray-200">
+                {m.metric_display || m.metric}
+              </span>
+              <Tooltip text="Metric definition and calculation details.">
+                <i className="pi pi-info-circle text-gray-400" />
+              </Tooltip>
+            </div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-bold text-indigo-700 dark:text-indigo-300">
+                {m.top_value?.toLocaleString(undefined, { maximumFractionDigits: 3 })}
+              </span>
+              <span className="text-xs text-gray-500">
+                {renderCI(m.top_ci)}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span
+                className={`px-2 py-0.5 rounded text-xs font-semibold ${
+                  m.top_variant === "0"
+                    ? "bg-indigo-100 text-indigo-800"
+                    : "bg-green-100 text-green-800"
+                }`}
+              >
+                {m.top_variant === "0" ? "Baseline" : `Variant ${m.top_variant}`}
+              </span>
+              {m.uplift != null && (
+                <span
+                  className={`text-xs font-semibold ${
+                    m.uplift > 0
+                      ? "text-green-600"
+                      : m.uplift < 0
+                      ? "text-red-600"
+                      : "text-gray-500"
+                  }`}
+                >
+                  {m.uplift > 0 && "+"}
+                  {(m.uplift * 100).toFixed(2)}% uplift
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+              <Tooltip text="P-value: probability observed difference is due to chance. <0.05 is typically significant.">
+                <span>
+                  p-value:{" "}
+                  <span
+                    className={
+                      m.p_value < 0.05
+                        ? "text-green-700 font-semibold"
+                        : "text-gray-700"
+                    }
+                  >
+                    {m.p_value?.toExponential(2) ?? "N/A"}
+                  </span>
+                </span>
+              </Tooltip>
+              {m.ci && (
+                <Tooltip text="95% confidence interval for the metric.">
+                  <span>CI: {renderCI(m.ci)}</span>
+                </Tooltip>
+              )}
+              <Tooltip text="Sample size for this metric.">
+                <span>n={m.n?.toLocaleString() ?? "N/A"}</span>
+              </Tooltip>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Main Cards */}
+      <div className="p-6 bg-gradient-to-br from-indigo-50 via-white to-blue-50 dark:from-gray-900 dark:to-gray-800 rounded-xl shadow-xl">
+        <div className="flex flex-col lg:flex-row gap-6">
           {/* Test Status Card */}
           <div className="w-full space-y-4">
-            <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+            <div className="bg-white dark:bg-gray-800 rounded-lg p-5 shadow border border-indigo-100 dark:border-gray-700">
               <div className="flex justify-between items-center mb-3">
-                <span className="text-gray-600 dark:text-gray-300">Test Status</span>
+                <span className="text-gray-600 dark:text-gray-300 font-medium">
+                  Test Status
+                </span>
                 <div className="flex items-center gap-2">
-                  <span className="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-sm">
-                    NOT FINISHED
-                  </span>
-                  <span className="bg-red-100 text-red-800 px-2 py-1 rounded text-sm font-medium">
-                    INSIGNIFICANT
-                  </span>
+                  <Tooltip text="Test is finished when minimum sample size and duration are met.">
+                    <span
+                      className={`px-2 py-1 rounded text-sm font-semibold ${
+                        testStatus === "FINISHED"
+                          ? "bg-green-100 text-green-800"
+                          : "bg-yellow-100 text-yellow-800"
+                      }`}
+                    >
+                      {testStatus}
+                    </span>
+                  </Tooltip>
+                  <Tooltip text="Significant: p-value < 0.05. Insignificant: not enough evidence to declare a winner.">
+                    <span
+                      className={`px-2 py-1 rounded text-sm font-semibold ${
+                        significance === "SIGNIFICANT"
+                          ? "bg-green-100 text-green-800"
+                          : "bg-red-100 text-red-800"
+                      }`}
+                    >
+                      {significance}
+                    </span>
+                  </Tooltip>
                 </div>
               </div>
               <p className="text-gray-700 dark:text-gray-200">
-                Variant A is the winner.
-                <span className="font-semibold text-green-600 ml-1">
-                  50.00% probability to be best
-                </span>
+                {winner !== "N/A" ? (
+                  <>
+                    <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                      {winner}
+                    </span>{" "}
+                    is the winner.
+                    {winnerProb && (
+                      <span className="font-semibold text-green-600 ml-1">
+                        {winnerProb}% probability to be best
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="italic text-gray-400">No winner yet.</span>
+                )}
               </p>
+              {summary?.remaining_samples && (
+                <div className="mt-2 text-xs text-gray-500">
+                  <Tooltip text="Estimated users needed to reach significance.">
+                    <span>
+                      Est. users to finish:{" "}
+                      <span className="font-semibold text-indigo-700">
+                        {summary.remaining_samples.toLocaleString()}
+                      </span>
+                    </span>
+                  </Tooltip>
+                </div>
+              )}
+              {summary?.est_days_left && (
+                <div className="text-xs text-gray-500">
+                  <Tooltip text="Estimated days remaining to finish the test.">
+                    <span>
+                      Est. days left:{" "}
+                      <span className="font-semibold text-indigo-700">
+                        {summary.est_days_left}
+                      </span>
+                    </span>
+                  </Tooltip>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Experiment Stats Card */}
-          <div className="w-full bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+          <div className="w-full bg-white dark:bg-gray-800 rounded-lg p-5 shadow border border-indigo-100 dark:border-gray-700">
             <div className="flex flex-col gap-3">
               <div className="flex justify-between items-center">
-                <span className="text-gray-600 dark:text-gray-300">Number of Variations</span>
-                <span className="font-semibold text-gray-900 dark:text-gray-100">2</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600 dark:text-gray-300">User Count</span>
+                <span className="text-gray-600 dark:text-gray-300">
+                  Number of Variations
+                </span>
                 <span className="font-semibold text-gray-900 dark:text-gray-100">
-                  29,034,809
+                  {nVariants}
                 </span>
               </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-600 dark:text-gray-300">
+                  User Count
+                </span>
+                <Tooltip text="Total unique users included in this test.">
+                  <span className="font-semibold text-gray-900 dark:text-gray-100 underline decoration-dotted cursor-help">
+                    {userCount}
+                  </span>
+                </Tooltip>
+              </div>
+              {summary?.confidence_level && (
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600 dark:text-gray-300">
+                    Confidence Level
+                  </span>
+                  <Tooltip text="Statistical confidence level (e.g., 95%).">
+                    <span className="font-semibold text-gray-900 dark:text-gray-100">
+                      {summary.confidence_level * 100}%
+                    </span>
+                  </Tooltip>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Date Range Card */}
-          <div className="w-full bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+          <div className="w-full bg-white dark:bg-gray-800 rounded-lg p-5 shadow border border-indigo-100 dark:border-gray-700">
             <div className="flex flex-col gap-3">
               <div className="flex justify-between items-center">
-                <span className="text-gray-600 dark:text-gray-300">Start Date</span>
-                <span className="font-semibold text-gray-900 dark:text-gray-100">04/05/2025</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600 dark:text-gray-300">End Date</span>
-                <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm">
-                  Ongoing
+                <span className="text-gray-600 dark:text-gray-300">
+                  Start Date
+                </span>
+                <span className="font-semibold text-gray-900 dark:text-gray-100">
+                  {startDate}
                 </span>
               </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-600 dark:text-gray-300">
+                  End Date
+                </span>
+                <span
+                  className={`px-2 py-1 rounded text-sm font-semibold ${
+                    endDate === "Ongoing"
+                      ? "bg-blue-100 text-blue-800"
+                      : "bg-green-100 text-green-800"
+                  }`}
+                >
+                  {endDate}
+                </span>
+              </div>
+              {summary?.duration_days && (
+                <div className="flex justify-between items-center text-xs text-gray-500">
+                  <span>Duration</span>
+                  <span>{summary.duration_days} days</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
       </div>
 
-      <div className='flex justify-between mt-9'>
-        <div>
-          Activity metrics
+      {/* Controls */}
+      <div className="flex flex-col md:flex-row justify-between items-center mt-9 gap-4">
+        <div className="flex items-center gap-4 flex-wrap">
+          <span className="font-medium text-gray-700 dark:text-gray-200">
+            Activity metrics
+          </span>
           <Dropdown
             value={selectedActivityMetric}
             onChange={setMetrics}
             options={activityMetricOptions}
             optionLabel="name"
             placeholder="Select a metric type"
-            className="w-[300px] ml-4"
+            className="w-[220px]"
+            panelClassName="z-50"
           />
-        </div>
-        <Button onClick={e => setOpenFilterBoard(true)}>Edit Filters</Button>
-      </div>
-
-      <div className='mt-6'>
-        <div className='flex justify-end items-center'>
-          <div className='mr-3 bg-white p-3 rounded-lg ring-1 ring-gray-200'>
-            <Checkbox inputId="compare-mode"
-              onChange={() => setCompareMode(!compareMode)}
-              checked={compareMode}
-            />
-            <label htmlFor="compare-mode" className="ml-2">Compare mode</label>
-          </div>
           <MultiSelect
-            value={selectedMetricOptions} // A component is changing an uncontrolled input to be controlled
-            onChange={e => setSelectedMetricOptions(e.value)}
+            value={selectedMetricOptions}
+            onChange={(e) => setSelectedMetricOptions(e.value)}
             options={metricOptions[selectedActivityMetric]}
             optionLabel="name"
-            placeholder="Select options"
-            maxSelectedLabels={1}
-            className="w-[300px]"
+            placeholder="Select metrics"
+            maxSelectedLabels={2}
+            className="w-[220px]"
+            panelClassName="z-50"
+          />
+          <Button
+            icon="pi pi-filter"
+            label="Edit Filters"
+            className="p-button-outlined p-button-sm"
+            onClick={() => setOpenFilterBoard(true)}
           />
         </div>
-        <div className=' flex p-3 gap-5 justify-center flex-wrap'>
-          <div className='relative flex flex-col bg-white rounded-xl p-4 ring-2'>
+        <div className="flex items-center gap-2">
+          <Checkbox
+            inputId="compare-mode"
+            onChange={() => setCompareMode(!compareMode)}
+            checked={compareMode}
+          />
+          <label
+            htmlFor="compare-mode"
+            className="ml-2 font-medium text-gray-700 dark:text-gray-200"
+          >
+            Compare mode
+          </label>
+          <Button
+            icon="pi pi-download"
+            label="Export CSV"
+            className="p-button-sm p-button-text"
+            onClick={handleExportCSV}
+            tooltip="Export current metrics as CSV"
+            tooltipOptions={{ position: "top" }}
+          />
+        </div>
+      </div>
+
+      {/* Chart Controls */}
+      <div className="mt-6">
+        <div className="flex flex-col lg:flex-row gap-6 justify-center flex-wrap">
+          <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-xl p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow w-full lg:w-[690px]">
             <InsetSpinner loading={fetchingChartData} />
-            Ad impression curve
+            <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center gap-2">
+              Metric by Date Diff
+              <Tooltip text="Shows metric change by days since user entered test.">
+                <i className="pi pi-info-circle text-gray-400" />
+              </Tooltip>
+            </div>
             <Plot
               data={metricByDateDiffChartData.data}
-              layout={metricByDateDiffChartData.layout}
-              className={`w-[690px] h-[300px]`}
-              config={{ displaylogo: false }}
+              layout={{
+                ...metricByDateDiffChartData.layout,
+                annotations: annotations
+                  .filter((a) => a.type === "date_diff")
+                  .map((a) => ({
+                    x: a.x,
+                    y: a.y,
+                    text: a.text,
+                    showarrow: true,
+                    arrowhead: 2,
+                    ax: 0,
+                    ay: -30,
+                    bgcolor: "#fef08a",
+                    bordercolor: "#facc15",
+                  })),
+              }}
+              className="w-full h-[320px]"
+              config={{ displaylogo: false, responsive: true }}
+              style={{ minHeight: 320 }}
             />
           </div>
-          <div className='relative flex flex-col bg-white rounded-xl p-4 ring-2'>
+          <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-xl p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow w-full lg:w-[690px]">
             <InsetSpinner loading={fetchingChartData} />
-            Ad impression by date
+            <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center gap-2">
+              Metric by Date
+              <Tooltip text="Shows metric trend by calendar date.">
+                <i className="pi pi-info-circle text-gray-400" />
+              </Tooltip>
+            </div>
             <Plot
               data={metricByDateChartData.data}
-              layout={metricByDateChartData.layout}
-              className={`w-[690px] h-[300px]`}
-              config={{ displaylogo: false }}
-            />
-          </div>
-          <div className='flex flex-col bg-white rounded-xl p-4 ring-2'>
-            Funnel
-            <Plot
-              className={`w-[690px] h-[300px]`}
-              config={{ displaylogo: false }}
+              layout={{
+                ...metricByDateChartData.layout,
+                annotations: annotations
+                  .filter((a) => a.type === "date")
+                  .map((a) => ({
+                    x: a.x,
+                    y: a.y,
+                    text: a.text,
+                    showarrow: true,
+                    arrowhead: 2,
+                    ax: 0,
+                    ay: -30,
+                    bgcolor: "#fef08a",
+                    bordercolor: "#facc15",
+                  })),
+              }}
+              className="w-full h-[320px]"
+              config={{ displaylogo: false, responsive: true }}
+              style={{ minHeight: 320 }}
             />
           </div>
         </div>
       </div>
 
-      {openFilterBoard ?
-        (<AbTestOverviewFilterBoard
-          onClose={handleOnFilterBoardClose}
-        />)
-        : null}
-
+      {/* Filter Board Modal */}
+      {openFilterBoard && (
+        <AbTestOverviewFilterBoard onClose={handleOnFilterBoardClose} />
+      )}
     </div>
-  )
+  );
 }
 
-export default AbTestItemOverview
+export default AbTestItemOverview;
