@@ -9,6 +9,7 @@ import { Paginator } from 'primereact/paginator';
 import { Dropdown } from 'primereact/dropdown';
 import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
+import InsetSpinner from '../../InsetSpinner';
 
 function AdminUserList() {
   const navigate = useNavigate();
@@ -96,9 +97,6 @@ function AdminUserList() {
         onChange={(e) => options.editorCallback(e.value)}
       />
     )
-  }
-  const lastLoginStatus = (rowData) => {
-    return rowData.last_login ? "Live" : "Pending"
   }
 
   const onRoleEditComplete = async (e) => {
@@ -258,66 +256,70 @@ function AdminUserList() {
         </span>
       </div>
 
-      <DataTable
-        value={filteredTicketList}
-        editMode="row"
-        dataKey="id"
-        loading={fetchingTicketList}
-        onRowEditComplete={onRoleEditComplete}
-        size="small"
-        paginator={false}
-        responsiveLayout="scroll"
-        emptyMessage="No users found."
-        className="shadow rounded"
-      >
-        <Column field="id" header="#" style={{ width: 60 }} />
-        <Column field="display_name" header="Name" sortable />
-        <Column field="email" header="Email" sortable />
-        <Column
-          field="role"
-          header="Role"
-          body={roleBadge}
-          editor={roleEditor}
-          style={{ width: 180 }}
-        />
-        <Column
-          field="last_login"
-          body={rowData => (
-            <span
-              className={
-                rowData.last_login
-                  ? "px-2 py-1 rounded text-green-700 bg-green-100 font-medium"
-                  : "px-2 py-1 rounded text-yellow-800 bg-yellow-100 font-medium"
-              }
-            >
-              {rowData.last_login ? "Live" : "Pending"}
-            </span>
-          )}
-          header="Status"
-          style={{ width: 100 }}
-        />
-        <Column
-          rowEditor
-          bodyStyle={{ textAlign: "center" }}
-          style={{ width: 60 }}
-        />
-        <Column
-          body={deleteAction}
-          style={{ width: 60, textAlign: "center" }}
-        />
-      </DataTable>
+      <div className='relative'>
 
-      <div className="flex justify-end">
-        <Paginator
-          first={first}
-          rows={ticketPerPage}
-          totalRecords={totalTickets}
-          rowsPerPageOptions={[10, 20, 30]}
-          onPageChange={onPageChange}
-          template="RowsPerPageDropdown FirstPageLink PrevPageLink CurrentPageReport NextPageLink LastPageLink"
-          currentPageReportTemplate="Showing {first} to {last} of {totalRecords} users"
-        />
+        <InsetSpinner loading={fetchingTicketList} />
+        <DataTable
+          value={filteredTicketList}
+          editMode="row"
+          dataKey="id"
+          onRowEditComplete={onRoleEditComplete}
+          size="small"
+          paginator={false}
+          responsiveLayout="scroll"
+          emptyMessage="No users found."
+          className="shadow rounded"
+        >
+          <Column field="id" header="#" style={{ width: 60 }} />
+          <Column field="display_name" header="Name" sortable />
+          <Column field="email" header="Email" sortable />
+          <Column
+            field="role"
+            header="Role"
+            body={roleBadge}
+            editor={roleEditor}
+            style={{ width: 180 }}
+          />
+          <Column
+            field="last_login"
+            body={rowData => (
+              <span
+                className={
+                  rowData.last_login
+                    ? "px-2 py-1 rounded text-green-700 bg-green-100 font-medium"
+                    : "px-2 py-1 rounded text-yellow-800 bg-yellow-100 font-medium"
+                }
+              >
+                {rowData.last_login ? "Live" : "Pending"}
+              </span>
+            )}
+            header="Status"
+            style={{ width: 100 }}
+          />
+          <Column
+            rowEditor
+            bodyStyle={{ textAlign: "center" }}
+            style={{ width: 60 }}
+          />
+          <Column
+            body={deleteAction}
+            style={{ width: 60, textAlign: "center" }}
+          />
+        </DataTable>
+
+        <div className="flex justify-end">
+          <Paginator
+            first={first}
+            rows={ticketPerPage}
+            totalRecords={totalTickets}
+            rowsPerPageOptions={[10, 20, 30]}
+            onPageChange={onPageChange}
+            template="RowsPerPageDropdown FirstPageLink PrevPageLink CurrentPageReport NextPageLink LastPageLink"
+            currentPageReportTemplate="Showing {first} to {last} of {totalRecords} users"
+          />
+        </div>
       </div>
+
 
       <Dialog
         visible={!!selectedUserForDelete}

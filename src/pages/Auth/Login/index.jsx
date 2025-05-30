@@ -58,7 +58,7 @@ function LoginPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             code: codeResponse.code,
-            redirect_uri: "http://localhost:5173"
+            redirect_uri: window.location.origin
           })
         });
 

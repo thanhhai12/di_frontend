@@ -7,11 +7,12 @@ import { useNavigate } from 'react-router-dom';
 import ErrorMessage from '../ErrorMessage';
 import { Paginator } from 'primereact/paginator';
 import { selectExperiment, deselectExperiment } from '../../action/ExperimentSelect';
+import InsetSpinner from '../InsetSpinner'
 
 function AbTestExperiment() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const [experimentList, setExperimentList] = useState([]);
+  const [experimentList, setExperimentList] = useState([null, null, null, null, null]);
   const [totalTickets, setTotalTickets] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -60,14 +61,16 @@ function AbTestExperiment() {
 
   return (
     <div >
-      <DataTable
-        value={experimentList}
-        selectionMode="single"
-        onSelectionChange={rowSelected}
-        loading={loading}
-      >
-        <Column field="ab_test" header="Experiment"></Column>
-      </DataTable>
+      <div className='relative'>
+        <InsetSpinner loading={loading} />
+        <DataTable
+          value={experimentList}
+          selectionMode="single"
+          onSelectionChange={rowSelected}
+        >
+          <Column field="ab_test" header="Experiment"></Column>
+        </DataTable>
+      </div>
 
       {error && (
         <ErrorMessage

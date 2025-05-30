@@ -114,10 +114,8 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
 
   const filterData = () => {
     const ticket = {
-      sourceData: sourceData,
+      ...savedFilterValues,
 
-      startDate: startDate,
-      endDate: endDate,
       diffDateStart: diffDateStart,
       diffDateEnd: diffDateEnd,
 
@@ -154,7 +152,6 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
       message: "OK"
     }
   }
-
   const onSave = (e) => {
     const data = filterData()
     if (!data.validate) {
@@ -185,15 +182,6 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
 
             <h3 className='text-xl font-bold mb-2'>General Filters</h3>
 
-            <div className='flex flex-col mb-2'>
-              <h5 className='min-w-[100px]'>Date range</h5>
-              <MyDateRangePicker
-                startDate={startDate}
-                endDate={endDate}
-                onStartDateChange={setStartDate}
-                onEndDateChange={setEndDate}
-              />
-            </div>
 
 
             <div className='mt-2 mb-3 z-[-1]'>
@@ -215,16 +203,6 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
             </div>
 
             <div className='lg:flex flex-wrap justify-between gap-2 items-end'>
-              <div className=''>
-                <h5 className='w-[120px]'>Source data</h5>
-                <Dropdown
-                  options={sourceDataOptions}
-                  value={sourceData}
-                  onChange={e => { setSourceData(e.value) }}
-                  placeholder="Select..."
-                  className="w-[260px]"
-                />
-              </div>
               {
                 [
                   {
@@ -313,25 +291,6 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
             </div>
 
             <br />
-            {/* <h3 className='text-xl font-bold'>Calculation properties</h3>
-
-            <div className='flex flex-wrap gap-y-2 gap-x-3'>
-              <div className=''>
-                <h5>Metric class</h5>
-                <MultiSelect
-                />
-              </div>
-              <div className=''>
-                <h5>Baseline</h5>
-                <MultiSelect
-                />
-              </div>
-              <div className=''>
-                <h5>Significant interval</h5>
-                <InputNumber inputStyle={{ width: '120px', padding: '6px' }} buttonLayout="vertical"
-                  value={significantInterval} onValueChange={setSignificantInterval} />
-              </div>
-            </div> */}
 
             <div className="flex justify-end mt-4">
               <Button label='Cancel'

@@ -9,6 +9,7 @@ import { selectExperiment } from "../../../action/ExperimentSelect";
 import AbTestOverviewFilterBoard from "./AbTestOverviewFilterBoard";
 import { Checkbox } from "primereact/checkbox";
 import InsetSpinner from "../../InsetSpinner";
+import AbTestOverviewFilterPanel from "./AbTestOverviewFilterPanel";
 
 function AbTestItemOverview() {
   const dispatch = useDispatch();
@@ -39,6 +40,7 @@ function AbTestItemOverview() {
   const [selectedMetricOptions, setSelectedMetricOptions] = useState([]);
 
   const [chartData, setChartData] = useState({});
+  const baseline = "0";
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [openFilterBoard, setOpenFilterBoard] = useState(false);
   const [compareMode, setCompareMode] = useState(false);
@@ -147,7 +149,7 @@ function AbTestItemOverview() {
   };
 
   // Enhanced: calculateByDateChartData with p-value based line style
-  const calculateByDateChartDataEnhanced = (chart, x_value, baseline = "0") => {
+  const calculateByDateChartDataEnhanced = (chart, x_value) => {
     return {
       data: Object.keys(chart).map(key => {
         let x = [];
@@ -553,30 +555,9 @@ function AbTestItemOverview() {
       </div>
 
       {/* Controls */}
-      <div className="flex flex-col md:flex-row justify-between items-center mt-9 gap-4">
-        <div className="flex items-center gap-4 flex-wrap">
-          <span className="font-medium text-gray-700 dark:text-gray-200">
-            Activity metrics
-          </span>
-          <Dropdown
-            value={selectedActivityMetric}
-            onChange={setMetrics}
-            options={activityMetricOptions}
-            optionLabel="name"
-            placeholder="Select a metric type"
-            className="w-[220px]"
-            panelClassName="z-50"
-          />
-          <MultiSelect
-            value={selectedMetricOptions}
-            onChange={(e) => setSelectedMetricOptions(e.value)}
-            options={metricOptions[selectedActivityMetric]}
-            optionLabel="name"
-            placeholder="Select metrics"
-            maxSelectedLabels={2}
-            className="w-[220px]"
-            panelClassName="z-50"
-          />
+      <div className="mt-9">
+        <div className="flex mb-3">
+          <AbTestOverviewFilterPanel onClose={handleOnFilterBoardClose} />
           <Button
             icon="pi pi-filter"
             label="Edit Filters"
@@ -584,26 +565,52 @@ function AbTestItemOverview() {
             onClick={() => setOpenFilterBoard(true)}
           />
         </div>
-        <div className="flex items-center gap-2">
-          <Checkbox
-            inputId="compare-mode"
-            onChange={() => setCompareMode(!compareMode)}
-            checked={compareMode}
-          />
-          <label
-            htmlFor="compare-mode"
-            className="ml-2 font-medium text-gray-700 dark:text-gray-200"
-          >
-            Compare mode
-          </label>
-          <Button
-            icon="pi pi-download"
-            label="Export CSV"
-            className="p-button-sm p-button-text"
-            onClick={handleExportCSV}
-            tooltip="Export current metrics as CSV"
-            tooltipOptions={{ position: "top" }}
-          />
+        <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="flex items-center gap-4 flex-wrap">
+            <span className="font-medium text-gray-700 dark:text-gray-200">
+              Activity metrics
+            </span>
+            <Dropdown
+              value={selectedActivityMetric}
+              onChange={setMetrics}
+              options={activityMetricOptions}
+              optionLabel="name"
+              placeholder="Select a metric type"
+              className="w-[220px]"
+              panelClassName="z-50"
+            />
+            <MultiSelect
+              value={selectedMetricOptions}
+              onChange={(e) => setSelectedMetricOptions(e.value)}
+              options={metricOptions[selectedActivityMetric]}
+              optionLabel="name"
+              placeholder="Select metrics"
+              maxSelectedLabels={2}
+              className="w-[220px]"
+              panelClassName="z-50"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              inputId="compare-mode"
+              onChange={() => setCompareMode(!compareMode)}
+              checked={compareMode}
+            />
+            <label
+              htmlFor="compare-mode"
+              className="ml-2 font-medium text-gray-700 dark:text-gray-200"
+            >
+              Compare mode
+            </label>
+            <Button
+              icon="pi pi-download"
+              label="Export CSV"
+              className="p-button-sm p-button-text"
+              onClick={handleExportCSV}
+              tooltip="Export current metrics as CSV"
+              tooltipOptions={{ position: "top" }}
+            />
+          </div>
         </div>
       </div>
 

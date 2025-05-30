@@ -166,7 +166,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
 
   useEffect(() => {
     const fetchChartData = async () => {
-      if (fetchingChartData) return;
+      // if (fetchingChartData) return;
       try {
         setFetchingChartData(true);
         const base_url = window.env.API_URL;

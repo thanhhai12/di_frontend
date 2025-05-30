@@ -8,13 +8,14 @@ import { useNavigate } from 'react-router-dom';
 import ErrorMessage from '../ErrorMessage';
 import { Paginator } from 'primereact/paginator';
 import { selectTicket, clearTicket } from '../../action/TicketSelect';
+import InsetSpinner from '../InsetSpinner'
 
 function AbTestTicket() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const selectedExperiment = useSelector((state) => state.experiment.selectedExperiment);
-  const [ticketList, setTicketList] = useState([]);
+  const [ticketList, setTicketList] = useState([null,null,null,null,null,]);
   const [totalTickets, setTotalTickets] = useState(0);
   const [error, setError] = useState(null);
   const [fetchingTicketList, setFetchingTicketList] = useState(false);
@@ -102,25 +103,27 @@ function AbTestTicket() {
       </div>
       <div className="h-[20px] relative"></div>
 
-      <DataTable
-        value={ticketList}
-        selectionMode="single"
-        loading={fetchingTicketList}
-        onSelectionChange={rowSelected}
-      >
-        <Column field="id" header="ID"></Column>
-        <Column field="name" header="Name"></Column>
-        <Column field="experiment" header="Experiment"></Column>
-        <Column field="created_at" header="Created At"></Column>
-      </DataTable>
+      <div className='relative'>
+        <InsetSpinner loading={fetchingTicketList} />
+        <DataTable
+          value={ticketList}
+          selectionMode="single"
+          onSelectionChange={rowSelected}
+        >
+          <Column field="id" header="ID"></Column>
+          <Column field="name" header="Name"></Column>
+          <Column field="experiment" header="Experiment"></Column>
+          <Column field="created_at" header="Created At"></Column>
+        </DataTable>
 
-      <Paginator
-        first={first}
-        rows={ticketPerPage}
-        totalRecords={totalTickets}
-        rowsPerPageOptions={[10, 20, 30]}
-        onPageChange={onPageChange}
-      />
+        <Paginator
+          first={first}
+          rows={ticketPerPage}
+          totalRecords={totalTickets}
+          rowsPerPageOptions={[10, 20, 30]}
+          onPageChange={onPageChange}
+        />
+      </div>
 
       {error && (
         <ErrorMessage
