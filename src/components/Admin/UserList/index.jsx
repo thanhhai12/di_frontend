@@ -98,7 +98,7 @@ function AdminUserList() {
     )
   }
   const lastLoginStatus = (rowData) => {
-    return rowData.last_login ? "Logged in" : "Pending"
+    return rowData.last_login ? "Live" : "Pending"
   }
 
   const onRoleEditComplete = async (e) => {
@@ -201,91 +201,211 @@ function AdminUserList() {
     }
   }
 
+  // Helper to render colored role badges
+  const roleBadge = (rowData) => {
+    let colorClass = "";
+    switch (rowData.role) {
+      case "admin":
+        colorClass = "bg-blue-100 text-blue-800";
+        break;
+      case "user":
+        colorClass = "bg-purple-100 text-purple-800";
+        break;
+      case "guest":
+        colorClass = "bg-gray-100 text-gray-700";
+        break;
+      default:
+        colorClass = "bg-gray-100 text-gray-700";
+    }
+    return (
+      <span className={`px-2 py-1 rounded font-medium text-xs ${colorClass}`}>
+        {roleLabel(rowData)}
+      </span>
+    );
+  };
+
+  // Local search state
+  const [searchTerm, setSearchTerm] = useState("");
+
+  // Filtered list based on search term (name or email, case-insensitive)
+  const filteredTicketList = ticketList.filter(
+    (user) =>
+      user.display_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.email?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
-    <div >
-      <div className="relative" >
-        <Button label="Invite user" onClick={toggleCreateNew} />
+    <div className="space-y-1">
+      <div className="flex justify-between items-center">
+        <h2 className="text-xl font-semibold">User Management</h2>
+        <Button
+          label="Invite User"
+          icon="pi pi-user-plus"
+          onClick={toggleCreateNew}
+          className="p-button-info"
+        />
       </div>
-      <div className="h-[20px] relative"></div>
+
+      <div className="flex items-center gap-2 mb-2">
+        <span className="p-input-icon-left w-full max-w-xs">
+          <i className="pi pi-search" />
+          <InputText
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search by name or email"
+            className="w-full"
+          />
+        </span>
+      </div>
 
       <DataTable
-        value={ticketList}
+        value={filteredTicketList}
         editMode="row"
         dataKey="id"
         loading={fetchingTicketList}
         onRowEditComplete={onRoleEditComplete}
-        size='small'
+        size="small"
+        paginator={false}
+        responsiveLayout="scroll"
+        emptyMessage="No users found."
+        className="shadow rounded"
       >
-        <Column field="id" header="ID"></Column>
-        <Column field="display_name" header="Display Name"></Column>
-        <Column field="email" header="Email"></Column>
-        <Column field="role" header="Role" body={roleLabel} editor={roleEditor} style={{ width: '300px' }}></Column>
-        <Column field="last_login" body={lastLoginStatus} header="Status"></Column>
-        <Column rowEditor bodyStyle={{ textAlign: 'center' }}></Column>
-        <Column body={deleteAction}></Column>
+        <Column field="id" header="#" style={{ width: 60 }} />
+        <Column field="display_name" header="Name" sortable />
+        <Column field="email" header="Email" sortable />
+        <Column
+          field="role"
+          header="Role"
+          body={roleBadge}
+          editor={roleEditor}
+          style={{ width: 180 }}
+        />
+        <Column
+          field="last_login"
+          body={rowData => (
+            <span
+              className={
+                rowData.last_login
+                  ? "px-2 py-1 rounded text-green-700 bg-green-100 font-medium"
+                  : "px-2 py-1 rounded text-yellow-800 bg-yellow-100 font-medium"
+              }
+            >
+              {rowData.last_login ? "Live" : "Pending"}
+            </span>
+          )}
+          header="Status"
+          style={{ width: 100 }}
+        />
+        <Column
+          rowEditor
+          bodyStyle={{ textAlign: "center" }}
+          style={{ width: 60 }}
+        />
+        <Column
+          body={deleteAction}
+          style={{ width: 60, textAlign: "center" }}
+        />
       </DataTable>
 
-      <Paginator
-        first={first}
-        rows={ticketPerPage}
-        totalRecords={totalTickets}
-        rowsPerPageOptions={[10, 20, 30]}
-        onPageChange={onPageChange}
-      />
+      <div className="flex justify-end">
+        <Paginator
+          first={first}
+          rows={ticketPerPage}
+          totalRecords={totalTickets}
+          rowsPerPageOptions={[10, 20, 30]}
+          onPageChange={onPageChange}
+          template="RowsPerPageDropdown FirstPageLink PrevPageLink CurrentPageReport NextPageLink LastPageLink"
+          currentPageReportTemplate="Showing {first} to {last} of {totalRecords} users"
+        />
+      </div>
 
       <Dialog
-        visible={selectedUserForDelete}
+        visible={!!selectedUserForDelete}
         onHide={() => setSelectedUserForDelete(null)}
         header="Confirm Delete"
-        footer={(
-          <div>
+        footer={
+          <div className="flex gap-2 justify-end">
             <Button
               label="Cancel"
+              icon="pi pi-times"
               onClick={() => setSelectedUserForDelete(null)}
               className="p-button-text"
             />
-            <Button label="Delete"
+            <Button
+              label="Delete"
+              icon="pi pi-trash"
               onClick={handleUserDelete}
               severity="danger"
+              autoFocus
             />
           </div>
-        )}
+        }
       >
-        <p className="m-0">
-          Are you sure you want to delete user{' '}
-          <span className="font-bold">{selectedUserForDelete?.email}</span>?
-        </p>
+        <div className="text-center">
+          <i className="pi pi-exclamation-triangle text-3xl text-red-400 mb-3" />
+          <p>
+            Are you sure you want to delete user{" "}
+            <span className="font-bold">{selectedUserForDelete?.email}</span>?
+          </p>
+        </div>
       </Dialog>
 
       <Dialog
         visible={createNew}
         onHide={() => setCreateNew(false)}
-        header="Invite an user"
-        footer={(
-          <div>
+        header="Invite a User"
+        footer={
+          <div className="flex gap-2 justify-end">
             <Button
               label="Cancel"
-              onClick={() => setCreateNew(null)}
+              icon="pi pi-times"
+              onClick={() => setCreateNew(false)}
               className="p-button-text"
             />
-            <Button label="Invite"
+            <Button
+              label="Invite"
+              icon="pi pi-send"
               onClick={handleUserInvite}
+              disabled={
+                !inviteUserForm.email ||
+                !inviteUserForm.role ||
+                fetchingTicketList
+              }
+              className="p-button-info"
             />
           </div>
-        )}
+        }
+        className="w-full max-w-md"
+        modal
       >
-        <div className='flex flex-col px-10'>
-          Email
-          <InputText value={inviteUserForm.email}
-            onChange={(e) => setInviteUserForm({ ...inviteUserForm, email: e.target.value })}
-          />
-          <div className='mt-6'>Role</div>
-          <Dropdown
-            value={inviteUserForm.role}
-            options={roleOptions}
-            placeholder='Select a role'
-            onChange={(e) => setInviteUserForm({ ...inviteUserForm, role: e.value })}
-          />
+        <div className="flex flex-col gap-4">
+          <span className="p-float-label">
+            <InputText
+              id="invite-email"
+              value={inviteUserForm.email}
+              onChange={(e) =>
+                setInviteUserForm({ ...inviteUserForm, email: e.target.value })
+              }
+              className="w-full"
+              autoFocus
+              type="email"
+              required
+            />
+            <label htmlFor="invite-email">Email</label>
+          </span>
+          <span className="p-float-label">
+            <Dropdown
+              id="invite-role"
+              value={inviteUserForm.role}
+              options={roleOptions}
+              placeholder="Select a role"
+              onChange={(e) =>
+                setInviteUserForm({ ...inviteUserForm, role: e.value })
+              }
+              className="w-full"
+            />
+            <label htmlFor="invite-role">Role</label>
+          </span>
         </div>
       </Dialog>
 
