@@ -114,7 +114,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
           });
           annotations.push({
             x: cv, y: labels[i], text: (cv * 100).toFixed(2) + "%",
-            showarrow: false, font: { color: '#0f172a', size: 13, weight: 'bold' }, xanchor: 'center', yanchor: 'top'
+            showarrow: false, font: { color: '#0f172a', size: 13, weight: 'bold' }, xanchor: 'center', yanchor: 'middle'
           });
           annotations.push({
             x: rv, y: labels[i], text: (rv * 100).toFixed(2) + "%",
@@ -151,9 +151,9 @@ function AbTestChart({ ticketInfo, refreshCount }) {
               line: { color: '#6366f1', width: 2, dash: 'dash' }
             }],
             annotations: annotations,
-            margin: { l: 60, r: 20, t: 20, b: 40 },
+            margin: { l: 20, r: 20, t: 20, b: 40 },
             // width removed for responsive
-            height: labels.length * 70,
+            height: 80 + labels.length * 30,
             paper_bgcolor: '#f8fafc',
             plot_bgcolor: '#f8fafc',
             font: { family: 'Inter, sans-serif' }
@@ -215,10 +215,9 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                   hover:shadow-2xl relative flex flex-col items-center overflow-hidden"
                 >
                   <InsetSpinner loading={fetchingChartData}/>
-                  <div className="flex justify-between items-center mb-3 w-full">
-                    <h3 className="text-sm font-semibold text-gray-800 dark:text-white">{value.metric_name}</h3>
+                  <div className="flex justify-start items-center mb-3 w-full">
                     <button
-                      className="p-2 rounded-full transition-all duration-200 hover:bg-indigo-100 dark:hover:bg-indigo-900 hover:scale-125 active:scale-95 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                      className="mr-2 rounded-full transition-all duration-200 hover:bg-indigo-100 dark:hover:bg-indigo-900 hover:scale-125 active:scale-95 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                       onClick={() => setSelectedChartZoomIn({
                         label: metricType + " > " + metricName,
                         rawData: value.raw_data,
@@ -235,6 +234,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                         <line x1="8" y1="11" x2="14" y2="11" strokeWidth="2" strokeLinecap="round" />
                       </svg>
                     </button>
+                    <h3 className="text-sm font-semibold text-gray-800 dark:text-white">{value.metric_name}</h3>
                   </div>
                   {value.error ? (
                     <div className="text-red-500">{value.error}<br />{value.message}</div>
@@ -260,39 +260,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                                 ? 'Variant: %{y}<br>Left: %{base:.2%} → %{x:.2%}<extra></extra>'
                                 : 'Variant: %{y}<br>Right: %{base:.2%} → %{x:.2%}<extra></extra>',
                           }))}
-                          layout={{
-                            ...value.layout,
-                            autosize: true,
-                            width: undefined,
-                            height: value.layout.height,
-                            // Move bold diff value to center of the bar
-                            annotations: value.layout.annotations.map(a => {
-                              // Only adjust the bold diff value (center value)
-                              if (
-                                a.font &&
-                                a.font.weight === 'bold'
-                              ) {
-                                // Find left and right annotation for this y
-                                const left = value.layout.annotations.find(
-                                  an => an.y === a.y && an.x !== a.x && an.xanchor === 'right'
-                                );
-                                const right = value.layout.annotations.find(
-                                  an => an.y === a.y && an.x !== a.x && an.xanchor === 'left'
-                                );
-                                if (left && right) {
-                                  // Place at the center between left.x and right.x
-                                  return {
-                                    ...a,
-                                    x: (left.x + right.x) / 2,
-                                    y: a.y,
-                                    xanchor: 'center',
-                                    yanchor: 'middle'
-                                  };
-                                }
-                              }
-                              return a;
-                            }),
-                          }}
+                          layout={value.layout}
                           useResizeHandler={true}
                           config={{
                             displaylogo: false,

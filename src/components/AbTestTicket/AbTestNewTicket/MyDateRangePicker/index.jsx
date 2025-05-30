@@ -27,7 +27,7 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
 
   return (
     <div className="max-w-[550px] font-bold select-none flex flex-wrap gap-y-1 gap-x-4 mt-1 mb-1 p-1 bg-gray-200 rounded-xl items-center">
-      <div className='ml-2 font-normal'>
+      {/* <div className='ml-2 font-normal'>
         Select last:
       </div>
       {
@@ -65,7 +65,7 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
             {item.label}
           </div>
         ))
-      }
+      } */}
 
       <div onClick={onDateRangeClick}
         className={`flex py-1 px-3 rounded-lg cursor-pointer ml-1

@@ -249,6 +249,7 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
                   <div key={item.label} className=''>
                     <h5 className=''>{item.label}</h5>
                     <MultiSelect
+                      loading={fetchingFilters}
                       className="w-[260px]"
                       options={item.options}
                       onChange={e => item.onChange(e.value)}
@@ -296,6 +297,7 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
                   <div key={item.label} className=''>
                     <h5 className='w-[120px]'>{item.label}</h5>
                     <MultiSelect
+                      loading={fetchingFilters}
                       className="w-[260px]"
                       options={item.options}
                       onChange={e => item.onChange(e.value)}

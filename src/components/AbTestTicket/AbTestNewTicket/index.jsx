@@ -15,6 +15,7 @@ import { CascadeSelect } from "primereact/cascadeselect";
 import "./custom-select.css";
 import { Slider } from "primereact/slider";
 import { Checkbox } from "primereact/checkbox";
+import MyMetricPicker from "./MyMetricPicker";
 
 function AbTestNewTicket({ currentTicket, onClose }) {
   const navigate = useNavigate();
@@ -141,54 +142,33 @@ function AbTestNewTicket({ currentTicket, onClose }) {
 
   const activityMetricOptions = filters.activity_metric
     ? filters.activity_metric.map((obj) => {
-      return { key: obj.metric_id, label: obj.metric_name };
-    })
-    : [];
-  const currentActivityMetric =
-    currentTicket && currentTicket.activity_metric_id
-      ? currentTicket.activity_metric_id.split(",").reduce((o, v) => {
-        o[v] = { checked: true };
-        return o;
-      }, {})
-      : {};
+      return { id: obj.metric_id, name: obj.metric_name };
+    }) : [];
+  const currentActivityMetric = currentTicket?.activity_metric_id
+    ? currentTicket.activity_metric_id.split(",") : [];
   const [activityMetric, setActivityMetric] = useState(currentActivityMetric);
   const eventMetricOptions = filters.event_metric
     ? filters.event_metric.map((obj) => {
-      return { key: obj.event_id, label: obj.event_name };
-    })
-    : [];
+      return { id: obj.event_id, name: obj.event_name };
+    }) : [];
   const currentConversionMetric =
     currentTicket && currentTicket.conversion_metric_id
-      ? currentTicket.conversion_metric_id.split(",").reduce((o, v) => {
-        o[v] = { checked: true };
-        return o;
-      }, {})
-      : {};
-  const [conversionMetric, setConversionMetric] = useState(
-    currentConversionMetric
-  );
+      ? currentTicket.conversion_metric_id.split(",") : [];
+  const [conversionMetric, setConversionMetric] = useState(currentConversionMetric);
   const currentAvgactionMetric =
     currentTicket && currentTicket.avg_action_metric_id
-      ? currentTicket.avg_action_metric_id.split(",").reduce((o, v) => {
-        o[v] = { checked: true };
-        return o;
-      }, {})
-      : {};
+      ? currentTicket.avg_action_metric_id.split(",") : [];
   const [avgActionMetric, setAvgActionMetric] = useState(
     currentAvgactionMetric
   );
   const customMetricOptions = filters.custom_metric
     ? filters.custom_metric.map((obj) => {
-      return { key: obj.metric_id, label: obj.metric_name };
+      return { id: obj.metric_id, name: obj.metric_name };
     })
     : [];
   const currentCustomMetric =
     currentTicket && currentTicket.custom_metric_id
-      ? currentTicket.custom_metric_id.split(",").reduce((o, v) => {
-        o[v] = { checked: true };
-        return o;
-      }, {})
-      : {};
+      ? currentTicket.custom_metric_id.split(",") : [];
   const [customMetric, setCustomMetric] = useState(currentCustomMetric);
   const currentCohortMetrics =
     currentTicket && currentTicket.cohort_metrics
@@ -212,32 +192,6 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   const [cohortMetrics, setCohortMetrics] = useState(currentCohortMetrics);
 
   const ticketData = () => {
-    const selected_activity = Object.keys(activityMetric).filter(
-      (v) => v != "parent_"
-    );
-    const selected_activity_metric = activityMetricOptions
-      .filter((o) => selected_activity.includes(o.key))
-      .map((o) => o.label);
-    const selected_conversion = Object.keys(conversionMetric).filter(
-      (v) => v != "parent_"
-    );
-    const selected_conversion_metric = eventMetricOptions
-      .filter((o) => selected_conversion.includes(o.key))
-      .map((o) => o.label);
-    const selected_avgaction = Object.keys(avgActionMetric).filter(
-      (v) => v != "parent_"
-    );
-    const selected_avgaction_metric = eventMetricOptions
-      .filter((o) => selected_avgaction.includes(o.key))
-      .map((o) => o.label);
-    const selected_custom = Object.keys(customMetric).filter(
-      (v) => v != "parent_"
-    );
-    const selected_custom_metric = customMetricOptions
-      .filter((o) => selected_custom.includes(o.key))
-      .map((o) => o.label);
-    console.log(selected_activity_metric);
-
     const ticket = {
       project: gameId(),
       name: reportName,
@@ -258,22 +212,19 @@ function AbTestNewTicket({ currentTicket, onClose }) {
       baseline: baseline ? baseline.value : null,
       significant_interval: significantInterval,
 
-      date_metrics: selected_activity_metric.join(","),
-      activity_metric_id: Object.keys(activityMetric)
-        .filter((v) => v != "parent_")
-        .join(","),
-      conversion_metrics: selected_conversion_metric.join(","),
-      conversion_metric_id: Object.keys(conversionMetric)
-        .filter((v) => v != "parent_")
-        .join(","),
-      avg_action_metrics: selected_avgaction_metric.join(","),
-      avg_action_metric_id: Object.keys(avgActionMetric)
-        .filter((v) => v != "parent_")
-        .join(","),
-      custom_metrics: selected_custom_metric.join(","),
-      custom_metric_id: Object.keys(customMetric)
-        .filter((v) => v != "parent_")
-        .join(","),
+      date_metrics: activityMetricOptions.filter(
+        item => activityMetric.includes(item.id)).map(item => item.name).join(","),
+      activity_metric_id: activityMetric.join(","),
+      conversion_metrics: eventMetricOptions.filter(
+        item => conversionMetric.includes(item.id)).map(item => item.name).join(","),
+      conversion_metric_id: conversionMetric.join(","),
+      avg_action_metrics: eventMetricOptions.filter(
+        item => avgActionMetric.includes(item.id)).map(item => item.name).join(","),
+      avg_action_metric_id: avgActionMetric.join(","),
+      custom_metrics: customMetricOptions.filter(
+        item => customMetric.includes(item.id)).map(item => item.name).join(","),
+      custom_metric_id: customMetric.join(","),
+
       cohort_metrics: Object.keys(cohortMetrics)
         .filter((v) => !v.startsWith("parent_"))
         .join(","),
@@ -771,16 +722,11 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                     <label className="block text-sm font-semibold mb-2">
                       Activity metrics
                     </label>
-                    <Tree
-                      selectionMode="checkbox"
-                      value={activityMetricOptions}
-                      filter
-                      expandedKeys={{ parent_: true }}
-                      selectionKeys={activityMetric}
-                      onSelectionChange={onMetricChange}
-                      className="w-full h-60 md:h-96 overflow-auto metric-tree"
-                      togglerTemplate={togglerTemplate}
-                      nodeTemplate={renderTruncatedTreeLabel}
+                    <MyMetricPicker
+                      className="w-full"
+                      items={activityMetricOptions}
+                      selectedItems={activityMetric}
+                      onChange={setActivityMetric}
                     />
                   </div>
                   <div className="flex-1 mt-3 md:mt-0">
@@ -791,7 +737,6 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                       selectionMode="checkbox"
                       value={treeData}
                       filter
-                      expandedKeys={{ parent_: true }}
                       selectionKeys={cohortMetrics}
                       onSelectionChange={(e) => setCohortMetrics(e.value)}
                       className="w-full h-60 md:h-96 overflow-auto metric-tree"
@@ -809,32 +754,22 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                     <label className="block text-sm font-semibold mb-2">
                       Avg Action
                     </label>
-                    <Tree
-                      selectionMode="checkbox"
-                      value={eventMetricOptions}
-                      filter
-                      expandedKeys={{ parent_: true }}
-                      selectionKeys={avgActionMetric}
-                      onSelectionChange={(e) => setAvgActionMetric(e.value)}
-                      className="w-full h-60 md:h-96 overflow-auto metric-tree"
-                      togglerTemplate={togglerTemplate}
-                      nodeTemplate={renderTruncatedTreeLabel}
+                    <MyMetricPicker
+                      className="w-full"
+                      items={eventMetricOptions}
+                      selectedItems={avgActionMetric}
+                      onChange={setAvgActionMetric}
                     />
                   </div>
                   <div className="flex-1 mt-3 md:mt-0">
                     <label className="block text-sm font-semibold mb-2">
                       Conversion rate
                     </label>
-                    <Tree
-                      selectionMode="checkbox"
-                      value={eventMetricOptions}
-                      filter
-                      expandedKeys={{ parent_: true }}
-                      selectionKeys={conversionMetric}
-                      onSelectionChange={(e) => setConversionMetric(e.value)}
-                      className="w-full h-60 md:h-96 overflow-auto metric-tree"
-                      togglerTemplate={togglerTemplate}
-                      nodeTemplate={renderTruncatedTreeLabel}
+                    <MyMetricPicker
+                      className="w-full"
+                      items={eventMetricOptions}
+                      selectedItems={conversionMetric}
+                      onChange={setConversionMetric}
                     />
                   </div>
                 </div>
@@ -846,16 +781,11 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   <label className="block text-sm font-semibold mb-2">
                     Custom metrics
                   </label>
-                  <Tree
-                    selectionMode="checkbox"
-                    value={customMetricOptions}
-                    filter
-                    expandedKeys={{ parent_: true }}
-                    selectionKeys={customMetric}
-                    onSelectionChange={(e) => setCustomMetric(e.value)}
-                    className="w-full h-60 md:h-96 overflow-auto metric-tree"
-                    togglerTemplate={togglerTemplate}
-                    nodeTemplate={renderTruncatedTreeLabel}
+                  <MyMetricPicker
+                    className="w-full"
+                    items={customMetricOptions}
+                    selectedItems={customMetric}
+                    onChange={setCustomMetric}
                   />
                 </div>
               </div>
