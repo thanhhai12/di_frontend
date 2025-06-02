@@ -11,8 +11,8 @@ const PlatformBadge = ({ platform }) => {
   return (
     <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border ${platformStyles[platform]}`}>
       {platform === 'ANDROID' ? (
-        <svg className="w-4 h-4 mr-1.5" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.5789 12 7.5789s-3.5902.665-4.7355 1.8188L5.2422 5.8947a.416.416 0 00-.5676-.1521.416.416 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.343 14.6589 0 18.761h24c-.343-4.1021-2.689-7.5743-6.1185-9.4396" />
+        <svg className="w-4 h-4 mr-1.5" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="100" height="100" viewBox="0 0 48 48">
+          <path fill="#7cb342" d="M12 29c0 1.1-.9 2-2 2s-2-.9-2-2v-9c0-1.1.9-2 2-2s2 .9 2 2V29zM40 29c0 1.1-.9 2-2 2s-2-.9-2-2v-9c0-1.1.9-2 2-2s2 .9 2 2V29zM22 40c0 1.1-.9 2-2 2s-2-.9-2-2v-9c0-1.1.9-2 2-2s2 .9 2 2V40zM30 40c0 1.1-.9 2-2 2s-2-.9-2-2v-9c0-1.1.9-2 2-2s2 .9 2 2V40z"></path><path fill="#7cb342" d="M14 18v15c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V18H14zM24 8c-6 0-9.7 3.6-10 8h20C33.7 11.6 30 8 24 8zM20 13.6c-.6 0-1-.4-1-1 0-.6.4-1 1-1s1 .4 1 1C21 13.1 20.6 13.6 20 13.6zM28 13.6c-.6 0-1-.4-1-1 0-.6.4-1 1-1s1 .4 1 1C29 13.1 28.6 13.6 28 13.6z"></path><path fill="#7cb342" d="M28.3 10.5c-.2 0-.4-.1-.6-.2-.5-.3-.6-.9-.3-1.4l1.7-2.5c.3-.5.9-.6 1.4-.3.5.3.6.9.3 1.4l-1.7 2.5C29 10.3 28.7 10.5 28.3 10.5zM19.3 10.1c-.3 0-.7-.2-.8-.5l-1.3-2.1c-.3-.5-.2-1.1.3-1.4.5-.3 1.1-.2 1.4.3l1.3 2.1c.3.5.2 1.1-.3 1.4C19.7 10 19.5 10.1 19.3 10.1z"></path>
         </svg>
       ) : (
         <svg className="w-4 h-4 mr-1.5" viewBox="0 0 24 24" fill="currentColor">
@@ -31,10 +31,40 @@ const InfoCard = ({ title, children, className = '' }) => (
   </div>
 );
 
+const PlatformConfigTable = ({ platforms }) => (
+  <div className="overflow-x-auto">
+    <table className="min-w-full divide-y divide-gray-200 text-sm">
+      <thead className="bg-gray-50">
+        <tr>
+          <th className="px-4 py-2 text-left font-semibold text-gray-700">Platform</th>
+          <th className="px-4 py-2 text-left font-semibold text-gray-700">App Name</th>
+          <th className="px-4 py-2 text-left font-semibold text-gray-700">App ID</th>
+          <th className="px-4 py-2 text-left font-semibold text-gray-700">Bundle ID</th>
+          <th className="px-4 py-2 text-left font-semibold text-gray-700">Firebase App ID</th>
+          <th className="px-4 py-2 text-left font-semibold text-gray-700">Adjust App Token</th>
+        </tr>
+      </thead>
+      <tbody className="bg-white divide-y divide-gray-100">
+        {platforms.map((p) => (
+          <tr key={`${p.id}-${p.platform}`}>
+            <td className="px-4 py-2"><PlatformBadge platform={p.platform} /></td>
+            <td className="px-4 py-2">{p.app_name}</td>
+            <td className="px-4 py-2">{p.app_id}</td>
+            <td className="px-4 py-2">{p.app_bundle_id || '-'}</td>
+            <td className="px-4 py-2">{p.firebase_app_id || '-'}</td>
+            <td className="px-4 py-2">{p.adjust_app_token || '-'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
+
 const ProjectDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [project, setProject] = useState(null);
+  const [platforms, setPlatforms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const userProfile = useSelector((state) => state.user.userProfile);
@@ -45,6 +75,7 @@ const ProjectDetail = () => {
       return;
     }
     fetchProjectDetails();
+    // eslint-disable-next-line
   }, [id, userProfile, navigate]);
 
   const fetchProjectDetails = async () => {
@@ -56,8 +87,7 @@ const ProjectDetail = () => {
       }
 
       const base_url = window.env.API_URL;
-      console.log('Fetching project details from:', `${base_url}/api/game-list/${id}/`);
-
+      // Fetch project info
       const response = await fetch(`${base_url}/api/game-list/${id}/`, {
         headers: {
           'Authorization': `Token ${token}`,
@@ -67,16 +97,39 @@ const ProjectDetail = () => {
 
       if (!response.ok) {
         const errorData = await response.json();
-        console.error('API Error Response:', errorData);
         throw new Error(errorData.detail || `HTTP error! status: ${response.status}`);
       }
 
       const data = await response.json();
-      console.log('Project details received:', data);
       setProject(data);
+
+      // Fetch platform-specific configs for this project only
+      const platRes = await fetch(`${base_url}/api/game-list/project-platforms/?project=${id}`, {
+        headers: {
+          'Authorization': `Token ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      console.log('Platform Response Status:', platRes.status);
+      if (platRes.ok) {
+        let platData = await platRes.json();
+        console.log('Platform Data:', platData);
+        // Handle paginated response
+        if (platData && platData.results) {
+          setPlatforms(platData.results);
+        } else if (!Array.isArray(platData)) {
+          console.log('Platform data is not in expected format, using empty array');
+          setPlatforms([]);
+        } else {
+          setPlatforms(platData);
+        }
+      } else {
+        console.log('Platform request failed:', await platRes.text());
+        setPlatforms([]);
+      }
+
       setLoading(false);
     } catch (error) {
-      console.error('Error fetching project details:', error);
       setError(error.message || 'Failed to fetch project details. Please try again.');
       setLoading(false);
     }
@@ -191,40 +244,23 @@ const ProjectDetail = () => {
                 )}
                 <div className="flex-1">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-semibold text-gray-900">{project.app_name}</h2>
-                    <PlatformBadge platform={project.platform} />
+                    <h2 className="text-xl font-semibold text-gray-900">{project.app_project_id}</h2>
                   </div>
-                  <p className="mt-1 text-sm text-gray-500">{project.app_project_id}</p>
-                  {project.description && (
-                    <p className="mt-3 text-sm text-gray-600">{project.description}</p>
-                  )}
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-semibold text-gray-500">Property ID: {project.app_property_id}</h2>
+                  </div>
+                  <p className="mt-1 text-sm text-gray-500">{project.description}</p>
                 </div>
               </div>
             </InfoCard>
 
-            <InfoCard title="App Configuration">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider">App ID</h4>
-                  <p className="mt-1 text-sm text-gray-900">{project.app_id}</p>
-                </div>
-                <div>
-                  <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider">Bundle ID</h4>
-                  <p className="mt-1 text-sm text-gray-900">{project.app_bundle_id || '-'}</p>
-                </div>
-                <div>
-                  <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider">App Property ID</h4>
-                  <p className="mt-1 text-sm text-gray-900">{project.app_property_id}</p>
-                </div>
-                <div>
-                  <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider">Firebase App ID</h4>
-                  <p className="mt-1 text-sm text-gray-900">{project.firebase_app_id || '-'}</p>
-                </div>
-                <div>
-                  <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider">Adjust App Token</h4>
-                  <p className="mt-1 text-sm text-gray-900">{project.adjust_app_token || '-'}</p>
-                </div>
-              </div>
+            {/* Platform-specific Configurations */}
+            <InfoCard title="Platform Configurations">
+              {platforms.length === 0 ? (
+                <div className="text-gray-500 text-sm">No platform configurations found for this project.</div>
+              ) : (
+                <PlatformConfigTable platforms={platforms} />
+              )}
             </InfoCard>
 
             {project.dag_config && (
@@ -307,4 +343,4 @@ const ProjectDetail = () => {
   );
 };
 
-export default ProjectDetail; 
+export default ProjectDetail;
