@@ -10,11 +10,11 @@ function GameSelector() {
   const dispatch = useDispatch();
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const [projectList, setProjectList] = useState([]);
-  const projectOptions = projectList.map((project) => ({
-    value: project.id,
-    icon: project.icon_url,
-    name: project.app_name,
-  }));
+  const projectOptions = Array.isArray(projectList) ? projectList.map((projectPlatform) => ({
+    value: projectPlatform.id,
+    icon: projectPlatform.project.icon_url,
+    name: projectPlatform.app_name,
+  })) : [];
   const [loading, setLoading] = useState(false);
 
   const setGame = (e) => {
@@ -32,12 +32,17 @@ function GameSelector() {
         let url_builder = `${base_url}/api/game-list/`
 
         const response = await fetch(url_builder);
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
         const data = await response.json();
-        setProjectList(data);
+        setProjectList(Array.isArray(data) ? data : []);
 
         setLoading(false);
       } catch (error) {
         console.error('Error fetching experiments:', error);
+        setProjectList([]);
+        setLoading(false);
       }
     };
 

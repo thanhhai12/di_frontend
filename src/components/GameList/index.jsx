@@ -34,17 +34,33 @@ function GameList() {
   useEffect(() => {
     const fetchProjects = async () => {
       try {
+        const token = localStorage.getItem("userToken");
+        if (!token) {
+          navigate('/login');
+          return;
+        }
+
         const base_url = window.env.API_URL;
-        const response = await fetch(`${base_url}/api/game-list/`);
+        const response = await fetch(`${base_url}/api/game-list/`, {
+          headers: {
+            'Authorization': `Token ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to fetch projects');
+        }
+        
         const data = await response.json();
-        setProjectList([...projectList, ...data]);
+        setProjectList(data);
       } catch (error) {
         console.error('Error fetching projects:', error);
       }
     };
 
     fetchProjects();
-  }, []);
+  }, [navigate]);
 
 
 
@@ -52,20 +68,20 @@ function GameList() {
     <div className="flex gap-x-[30px] flex-wrap">
 
       {/* Cards */}
-      {projectList.map((project) => (
-        <div key={project.app_id} className={`bg-cover bg-center bg-no-repeat col-span-full sm:col-span-6 xl:col-span-4 px-5 pt-5 pb-5 dark:bg-gray-800 
+      {projectList.map((projectPlatform) => (
+        <div key={projectPlatform.app_id} className={`bg-cover bg-center bg-no-repeat col-span-full sm:col-span-6 xl:col-span-4 px-5 pt-5 pb-5 dark:bg-gray-800 
           shadow-lg rounded-xl border border-gray-200 dark:border-gray-700/60 mb-6 cursor-pointer transition-transform duration-300 
-          hover:scale-105 ${selectedGame && selectedGame.app_name === project.app_name
+          hover:scale-105 ${selectedGame && selectedGame.app_name === projectPlatform.app_name
             ? 'ring-5 ring-blue-800'
             : ''
           }`}
-          onClick={selectAGame.bind(this, project)}
+          onClick={selectAGame.bind(this, projectPlatform)}
           style={{
-            backgroundImage: `url(${project.icon_url})`
+            backgroundImage: `url(${projectPlatform.project.icon_url})`
           }}
         >
           <div>
-            <h2 className='font-bold bg-white p-3 rounded-xl'>{project.app_name}</h2>
+            <h2 className='font-bold bg-white p-3 rounded-xl'>{projectPlatform.app_name}</h2>
             <div className='h-[120px]'></div>
             {/* <div>{project.app_project_id}</div>
             <div>{project.app_property_id}</div>

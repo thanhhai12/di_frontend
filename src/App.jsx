@@ -3,7 +3,8 @@ import {
   Routes,
   Route,
   useLocation,
-  useNavigate
+  useNavigate,
+  Navigate
 } from 'react-router-dom';
 import { useSelector, useDispatch } from "react-redux";
 import { setUserProfile } from './action/UserProfile';
@@ -25,7 +26,9 @@ import Header from './layout/Header';
 import Tabs from './layout/Tabs';
 import AbTestItemOverviewPage from './pages/AbTestOverview/ItemOverview';
 import LoginPage from './pages/Auth/Login';
-import ProjectList from './pages/ProjectList';
+import ProjectList from './pages/ProjectList/index';
+import ProjectManagementList from './pages/ProjectManagement/ProjectList';
+import ProjectDetail from './pages/ProjectManagement/ProjectDetail';
 import InvitationPage  from './pages/Auth/Invitation';
 import AdminPage from './pages/Admin';
  
@@ -91,8 +94,11 @@ function App() {
         <Route exact path="/admin" element={<AdminPage />} />
 
         <Route exact path="/project-list" element={<ProjectList />} />
-        <Route exact path="/project/create" element={<ProjectForm />} />
-        <Route path="/project/:id/edit" element={<ProjectForm />} />
+        <Route exact path="/projects" element={<Navigate to="/projects/list" replace />} />
+        <Route exact path="/projects/list" element={<ProjectManagementList />} />
+        <Route exact path="/projects/create" element={<ProjectForm />} />
+        <Route path="/projects/:id" element={<ProjectDetail />} />
+        <Route path="/projects/:id/edit" element={<ProjectForm />} />
 
         <Route exact path="/ab-test-overview" element={<AbTestOverview />} />
         <Route path="/ab-test-overview/:id" element={<AbTestItemOverviewPage />} />
