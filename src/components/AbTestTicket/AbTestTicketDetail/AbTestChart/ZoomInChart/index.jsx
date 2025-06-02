@@ -6,6 +6,7 @@ import './zoom-in-chart.css';
 import Plot from 'react-plotly.js';
 import { InputNumber } from 'primereact/inputnumber';
 import InsetSpinner from '../../../../InsetSpinner';
+import env from "react-dotenv";
 
 function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   // Early return: If required props are missing, render nothing (prevents blank page on close)
@@ -20,17 +21,17 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   const [distributionInterval, setDistributionInterval] = useState(2)
   const [distributionChartDataRaw, setDistributionChartDataRaw] = useState(null)
 
+  // AI Insights state
+  const [insightDialogVisible, setInsightDialogVisible] = useState(false);
+  const [insightLoading, setInsightLoading] = useState(false);
+  const [insightText, setInsightText] = useState('');
+
   const formattedRawChartData = rawChartData?.variants.map(item => {
     return {
       variant: item.variant,
       treatment_mean: item.treatment_mean.toFixed(4),
       baseline_mean: item.baseline_mean.toFixed(4),
       diff: item.diff.toFixed(4),
-      t_stat: item.t_stat?.toFixed(4),
-      p_value: item.p_value.toFixed(4),
-      ci_95_pct: item.ci_95_pct.map(i => i.toFixed(4)).join(", "),
-      ci_99_pct: item.ci_99_pct.map(i => i.toFixed(4)).join(", "),
-      is_significant: item.is_significant ? "Yes" : "No",
     }
   })
 
@@ -410,8 +411,104 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   // --- Responsive grid classes ---
   const gridCol = "flex-1 min-w-[320px] max-w-[720px]";
 
+  const [analysisResult, setAnalysisResult] = useState('');
+
+  const getInsights = async () => {
+    setInsightLoading(true);
+    setAnalysisResult('');
+    try {
+      const prompt = `Analyze the following A/B test data for metric ${metricType} (ID: ${metricId}) from ticket ${ticketInfo.id}.  Provide a concise summary of key findings, focusing on statistically significant results and practical impact. Data includes:
+      - Raw data: ${JSON.stringify(formattedRawChartData)}
+      - Metric by Date data: ${JSON.stringify(metricByDateChartData)}
+      - Metric Distribution data: ${JSON.stringify(distributionChartData)}
+
+      Focus on:
+      - Which variant(s) performed significantly better or worse than the baseline?
+      - What is the practical impact of the changes (positive or negative)?
+      - Are there any trends or patterns evident in the time series data?
+      - Any caveats or limitations to the analysis?
+
+      Provide the analysis in a paragraph.`;
+
+      // Replace 'YOUR_GEMINI_API_KEY' with your actual Gemini API key
+      const geminiApiKey = env.GEMINI_API_KEY;
+      const geminiApiUrl = `https://generativelanguage.googleapis.com/v1/models/gemini-2.0-flash:generateContent?key=${geminiApiKey}`;
+
+      const response = await fetch(geminiApiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          contents: [{
+            parts: [{ text: prompt }]
+          }],
+          generationConfig: {
+            temperature: 0.4,
+            topK: 32,
+            topP: 1,
+            maxOutputTokens: 2048,
+          },
+          safetySettings: [
+            {
+              "category": "HARM_CATEGORY_HARASSMENT",
+              "threshold": "BLOCK_MEDIUM_AND_ABOVE"
+            },
+            {
+              "category": "HARM_CATEGORY_HATE_SPEECH",
+              "threshold": "BLOCK_MEDIUM_AND_ABOVE"
+            },
+            {
+              "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+              "threshold": "BLOCK_MEDIUM_AND_ABOVE"
+            },
+            {
+              "category": "HARM_CATEGORY_DANGEROUS_CONTENT",
+              "threshold": "BLOCK_MEDIUM_AND_ABOVE"
+            }
+          ]
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.candidates && data.candidates.length > 0) {
+        setAnalysisResult(data.candidates[0].content.parts[0].text);
+      } else {
+        console.error('Gemini API Error:', data);
+        setAnalysisResult(`Error fetching insights.  Check console for details. ${data.error?.message || 'Unknown error'}`);
+      }
+    } catch (err) {
+      console.error('Error fetching Gemini insights:', err);
+      setAnalysisResult(`Error fetching insights: ${err.message}`);
+    } finally {
+      setInsightLoading(false);
+    }
+  };
+
   return (
     <div className="zoom-in-chart bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-4 md:p-6 relative">
+      <div className="flex justify-end">
+        <button
+          className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
+          onClick={getInsights}
+          disabled={insightLoading || fetchingChartData}
+        >
+          {insightLoading ? <i className="pi pi-spin pi-spinner"></i> : 'Get Insights'}
+        </button>
+      </div>
+
+      {insightLoading ? (
+        <div className="mt-4 p-3 rounded-md bg-gray-100 dark:bg-gray-800">
+          <h6 className="font-semibold text-gray-700 dark:text-gray-200">Analysis Result:</h6>
+          <p className="text-sm text-gray-600 dark:text-gray-300">Loading...</p>
+        </div>
+      ) : analysisResult && (
+        <div className="mt-4 p-3 rounded-md bg-gray-100 dark:bg-gray-800">
+          <h6 className="font-semibold text-gray-700 dark:text-gray-200">Analysis Result:</h6>
+          <p className="text-sm text-gray-600 dark:text-gray-300">{analysisResult}</p>
+        </div>
+      )}
 
       {/* Metric Cards */}
       <div className="flex flex-wrap gap-4 mb-6">
