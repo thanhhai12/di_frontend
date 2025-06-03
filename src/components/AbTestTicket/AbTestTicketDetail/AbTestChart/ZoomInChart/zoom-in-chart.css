@@ -1,0 +1,12 @@
+.chart-table .p-datatable-tbody td,
+.chart-table .p-datatable-thead th {
+    padding: 4px;
+}
+.distribution-chart .p-datatable-tbody td,
+.distribution-chart .p-datatable-thead th {
+    padding: 4px;
+}
+
+.distribution-chart .p-inputnumber-input {
+    /* padding: 0; */
+}

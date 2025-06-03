@@ -4,8 +4,10 @@ import React, { useState } from 'react';
 // import Notifications from '../lib/DropdownNotifications';
 // import Help from '../lib/DropdownHelp';
 // import ThemeToggle from '../lib/ThemeToggle';
-import UserMenu from '../../lib/DropdownProfile';
-import GameSelector from '../../components/GameSelector';
+import UserMenu from './DropdownProfile';
+import GameSelector from './GameSelector';
+import logo from '../../images/logo.png'
+import { NavLink } from 'react-router-dom';
 
 function Header({
   sidebarOpen,
@@ -16,15 +18,15 @@ function Header({
   const [searchModalOpen, setSearchModalOpen] = useState(false)
 
   return (
-    <header className={`sticky top-0 before:absolute before:inset-0 before:backdrop-blur-md max-lg:before:bg-white/90 dark:max-lg:before:bg-gray-800/90 before:-z-10 z-30 `}>
+    <header className={`fixed w-full top-0 before:absolute before:inset-0 before:backdrop-blur-md max-lg:before:bg-white/90 dark:max-lg:before:bg-gray-800/90 before:-z-10 z-30 `}>
       <div className="px-4 sm:px-6 lg:px-8">
         <div className={`flex items-center justify-between h-16 ${variant === 'v2' || variant === 'v3' ? '' : 'lg:border-b border-gray-200 dark:border-gray-700/60'}`}>
 
           {/* Header: Left side */}
-          <div className="flex">
+          <div className="flex items-center">
 
             {/* Hamburger button */}
-            <button
+            {/* <button
               className="text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 lg:hidden"
               aria-controls="sidebar"
               aria-expanded={sidebarOpen}
@@ -36,8 +38,12 @@ function Header({
                 <rect x="4" y="11" width="16" height="2" />
                 <rect x="4" y="17" width="16" height="2" />
               </svg>
-            </button>
-
+            </button> */}
+            <div className='w-[80px] h-[50px]'>
+              <NavLink to='/project-list' >
+                <img src={logo} />
+              </NavLink>
+            </div>
             <GameSelector />
 
           </div>

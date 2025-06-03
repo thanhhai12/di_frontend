@@ -4,26 +4,26 @@ import Sidebar from '../../layout/Sidebar';
 import AbTestTicket from '../../components/AbTestTicket';
 import { useSelector, useDispatch } from "react-redux";
 import { useNavigate } from 'react-router-dom';
+import Tabs from '../../layout/Tabs';
 
 function CustomReport() {
     const navigate = useNavigate();
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const selectedGame = useSelector((state) => state.selectedGame);
+    const selectedGame = useSelector((state) => state.game.selectedGame);
 
     useEffect(() => {
-        if (!selectedGame) {
-            navigate('/project-list');
-        }
+        // if (!selectedGame) {
+        //     navigate('/project-list?redirect=/ab-test-custom-report');
+        // }
     }, [selectedGame, navigate]);
 
     return (
-        <div className="flex h-screen overflow-hidden">
+        <div className="flex h-screen">
             {/* Sidebar */}
-            <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+            {/* <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} /> */}
             {/* Content area */}
-            <div className="relative flex flex-col flex-1 overflow-y-auto overflow-x-hidden">
+            <div className="relative flex flex-col flex-1">
                 {/* Header */}
-                <Header sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
                 {/* Main content */}
                 <main className="grow">
@@ -39,9 +39,7 @@ function CustomReport() {
                         </div>
 
                         {/* Content */}
-                        <div className="bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700 p-6">
-                            <AbTestTicket />
-                        </div>
+                        <AbTestTicket />
 
                     </div>
                 </main>
