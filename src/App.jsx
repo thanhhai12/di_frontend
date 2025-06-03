@@ -94,7 +94,7 @@ function App() {
         <Route exact path="/projects" element={<Navigate to="/projects/list" replace />} />
         <Route exact path="/projects/list" element={<ProjectManagementList />} />
         <Route path="/projects/:id" element={<ProjectDetail />} />
-        <Route path="/projects/:id/edit" element={<ProjectForm />} />
+        {/* <Route path="/projects/:id/edit" element={<ProjectForm />} /> */}
 
         <Route exact path="/user-path" element={<UserPathPage />} />
 
