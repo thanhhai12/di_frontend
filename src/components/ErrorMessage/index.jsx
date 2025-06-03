@@ -10,7 +10,7 @@ const ErrorMessage = ({ message, onClose, duration = 5000 }) => {
   } : message;
 
   const errorTitle = messageObj.error || "Error"
-  const errorBody = messageObj.message || messageObj.detail || JSON.stringify(message)
+  const errorBody = JSON.stringify(messageObj.message || messageObj.detail || message)
 
   useEffect(() => {
     if (duration) {

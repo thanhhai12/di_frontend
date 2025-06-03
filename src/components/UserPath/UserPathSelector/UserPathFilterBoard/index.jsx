@@ -10,13 +10,13 @@ import { useSelector, useDispatch } from "react-redux";
 import MyDateRangePicker from '../../../AbTestTicket/AbTestNewTicket/MyDateRangePicker';
 import MyMetricPicker from '../../../AbTestTicket/AbTestNewTicket/MyMetricPicker';
 
-function UserPathFilterBoard({ currentTicket, onClose }) {
+function UserPathFilterBoard({ currentTicket, onClose, localKey }) {
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const [fetchingFilters, setFetchingFilters] = useState(false);
   const [error, setError] = useState(null);
   const [filters, setFilters] = useState({});
 
-  const savedFilterValues = JSON.parse(localStorage.getItem('savedOverviewFilterValues'))
+  const savedFilterValues = JSON.parse(localStorage.getItem(localKey.filterValue))
   const sourceDataOptions = [
     { label: 'MMP source data', value: 'mmp' },
     { label: 'Ingame source data', value: 'ingame' },
@@ -34,6 +34,9 @@ function UserPathFilterBoard({ currentTicket, onClose }) {
   const currentDiffDateEnd = savedFilterValues?.diffDateEnd;
   const [diffDateEnd, setDiffDateEnd] = useState(currentDiffDateEnd);
 
+  const experimentOptions = (filters.experiment || []).map(itemOptionMapper);
+  const currentExperiment = savedFilterValues?.experiment || null;
+  const [experiment, setExperiment] = useState(currentExperiment);
   const countryOptions = (filters.country || []).map(itemOptionMapper);
   const currentCountries = savedFilterValues?.country || [];
   const [countries, setCountries] = useState(currentCountries);
@@ -74,13 +77,15 @@ function UserPathFilterBoard({ currentTicket, onClose }) {
   const [includeSegment, setIncludeSegment] = useState(currentIncludeSegment);
   const currentExcludeSegment = savedFilterValues?.excludeSegment || [];
   const [excludeSegment, setExcludeSegment] = useState(currentExcludeSegment);
+  const currentSegmentDateDiff = savedFilterValues?.segmentDateDiff
+  const [segmentDateDiff, setSegmentDateDiff] = useState(currentSegmentDateDiff);
 
   const eventMetricOptions = filters.event_metric
     ? filters.event_metric.map((obj) => {
       return { id: obj.event_id, name: obj.event_name };
     })
     : [];
-  const currentEventMetric = savedFilterValues?.eventMetric || [];
+  const currentEventMetric = savedFilterValues?.event || [];
   const [eventMetric, setEventMetric] = useState(currentEventMetric);
 
   useEffect(() => {
@@ -132,11 +137,13 @@ function UserPathFilterBoard({ currentTicket, onClose }) {
 
   const filterData = () => {
     const ticket = {
-      ...savedFilterValues,
+      startDate: startDate,
+      endDate: endDate,
 
       diffDateStart: diffDateStart,
       diffDateEnd: diffDateEnd,
 
+      experiment: experiment,
       variant: variants,
       version: versions,
       country: countries,
@@ -145,6 +152,12 @@ function UserPathFilterBoard({ currentTicket, onClose }) {
       campaign: campaigns,
       adgroup: adgroups,
       creative: creatives,
+
+      includeSegment: includeSegment,
+      excludeSegment: excludeSegment,
+      segmentDateDiff: segmentDateDiff,
+
+      event: eventMetric
     }
     console.log(ticket);
 
@@ -180,9 +193,9 @@ function UserPathFilterBoard({ currentTicket, onClose }) {
       return
     }
     // console.log('data:', data);
-    localStorage.setItem('savedOverviewFilterValues', JSON.stringify(data.ticket))
+    localStorage.setItem(localKey.filterValue, JSON.stringify(data.ticket))
     const timestamp = Date.now()
-    localStorage.setItem('overviewFilterValuesID', JSON.stringify(timestamp))
+    localStorage.setItem(localKey.filterId, JSON.stringify(timestamp))
     onClose({ status: "SAVED" })
   }
 
@@ -233,10 +246,9 @@ function UserPathFilterBoard({ currentTicket, onClose }) {
               <Dropdown
                 loading={fetchingFilters}
                 className="w-[260px]"
-                options={variantOptions}
-                onChange={e => setVariants(e.value)}
-                value={variants}
-                maxSelectedLabels={3}
+                options={experimentOptions}
+                onChange={e => setExperiment(e.value)}
+                value={experiment}
                 placeholder="Select..."
               />
             </div>
@@ -362,6 +374,19 @@ function UserPathFilterBoard({ currentTicket, onClose }) {
                 </div>
               ))
             }
+            <div>
+              <label className="block text-sm mb-1">
+                Segment date diff
+              </label>
+              <InputNumber
+                inputStyle={{
+                  // padding: "6px",
+                }}
+                value={segmentDateDiff}
+                onValueChange={e => setSegmentDateDiff(e.value)}
+                placeholder="Input"
+              />
+            </div>
           </div>
 
           <br />
@@ -371,6 +396,7 @@ function UserPathFilterBoard({ currentTicket, onClose }) {
               items={eventMetricOptions}
               selectedItems={eventMetric}
               onChange={setEventMetric}
+              id={localKey.filterId}
             />
           </div>
 

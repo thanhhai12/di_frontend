@@ -11,6 +11,7 @@ import { setUserProfile } from './action/UserProfile';
 
 
 import './css/style.css';
+import './css/global.css';
 
 import './lib/charts/ChartjsConfig';
 

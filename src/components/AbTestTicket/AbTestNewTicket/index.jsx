@@ -17,6 +17,7 @@ import { Slider } from "primereact/slider";
 import { Checkbox } from "primereact/checkbox";
 import MyMetricPicker from "./MyMetricPicker";
 import { MultiSelect } from 'primereact/multiselect';
+import { Dropdown } from 'primereact/dropdown';
 
 function AbTestNewTicket({ currentTicket, onClose }) {
   const navigate = useNavigate();
@@ -56,34 +57,23 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   const currentDiffDateEnd = currentTicket?.date_diff_end;
   const [diffDateEnd, setDiffDateEnd] = useState(currentDiffDateEnd);
   const countryOptions = (filters.country || []).map(itemOptionMapper);
-  const currentCountries = currentTicket?.country
-    ? currentTicket.country.split(",").map(itemOptionMapper)
-    : [];
+  const currentCountries = (currentTicket?.country || "").split(",").filter(x => x != "")
   const [countries, setCountries] = useState(currentCountries);
   const experimentOptions = filters.experiment
     ? filters.experiment.map(itemOptionMapper)
     : [];
-  const currentExperiments =
-    currentTicket && currentTicket.experiment
-      ? currentTicket.experiment.split(",").map(itemOptionMapper)
-      : [];
+  const currentExperiments = currentTicket?.experiment
   const [experiments, setExperiments] = useState(currentExperiments);
   const versionOptions = filters.version
     ? filters.version.map(itemOptionMapper)
     : [];
-  const currentVersions =
-    currentTicket && currentTicket.version
-      ? currentTicket.version.split(",").map(itemOptionMapper)
-      : [];
+  const currentVersions = (currentTicket?.version || "").split(",").filter(x => x != "")
   const [versions, setVersions] = useState(currentVersions);
   const [platforms, setPlatforms] = useState([]);
   const variantOptions = filters.variant
     ? filters.variant.map(itemOptionMapper)
     : [];
-  const currentVariants =
-    currentTicket && currentTicket.variant
-      ? currentTicket.variant.split(",").map(itemOptionMapper)
-      : [];
+  const currentVariants = (currentTicket?.variant || "").split(",").filter(x => x != "")
   const [variants, setVariants] = useState(currentVariants);
   const channelOptions = filters.channel
     ? filters.channel.map(itemOptionMapper)
@@ -123,11 +113,11 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     ? filters.event_metric.map((obj) => {
       return { value: obj.event_id, name: obj.event_name };
     }) : [];
-  const currentIncludeSegment = currentTicket?.creative ? currentTicket.creative.split(",") : [];
+  const currentIncludeSegment = (currentTicket?.include_segment || "").split(",").filter(x => x != "")
   const [includeSegment, setIncludeSegment] = useState(currentIncludeSegment);
-  const currentExcludeSegment = currentTicket?.creative ? currentTicket.creative.split(",") : [];
+  const currentExcludeSegment = (currentTicket?.exclude_segment || "").split(",").filter(x => x != "")
   const [excludeSegment, setExcludeSegment] = useState(currentExcludeSegment);
-  const currentSegmentDateDiff = currentTicket?.segment_date_diff || 0
+  const currentSegmentDateDiff = currentTicket?.segment_date_diff
   const [segmentDateDiff, setSegmentDateDiff] = useState(currentSegmentDateDiff);
 
   const metricClassOptions = [
@@ -140,10 +130,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
       : metricClassOptions[0];
   const [metricClass, setMetricClass] = useState(currentMetricClass);
   const baselineOptions = variants;
-  const currentBaseline =
-    currentTicket && currentTicket.baseline
-      ? itemOptionMapper(currentTicket.baseline)
-      : {};
+  const currentBaseline = currentTicket?.baseline
   const [baseline, setBaseline] = useState(currentBaseline);
   const currentSignificantInterval =
     currentTicket && currentTicket.significant_interval
@@ -208,21 +195,29 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     const ticket = {
       project: gameId(),
       name: reportName,
+
       start_date: startDate.toISOString().split("T")[0],
       end_date: endDate.toISOString().split("T")[0],
       date_diff_start: diffDateStart,
       date_diff_end: diffDateEnd,
-      country: countries.map((item) => item.value).join(","),
-      experiment: experiments.value,
-      version: versions.map((item) => item.value).join(","),
-      variant: variants.map((item) => item.value).join(","),
+
+      experiment: experiments,
+      variant: variants.join(","),
+      country: countries.join(","),
+      version: versions.join(","),
       platform: platforms.map((item) => item.value).join(","),
+
       channel: channels.map((item) => item.value).join(","),
       campaign: campaigns.map((item) => item.value).join(","),
       adgroup: adgroups.map((item) => item.value).join(","),
       creative: creatives.map((item) => item.value).join(","),
+
+      include_segment: includeSegment.join(","),
+      exclude_segment: excludeSegment.join(","),
+      segment_date_diff: segmentDateDiff,
+
       metric_class: metricClass.value,
-      baseline: baseline ? baseline.value : null,
+      baseline: baseline,
       significant_interval: significantInterval,
 
       date_metrics: activityMetricOptions.filter(
@@ -266,10 +261,12 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     try {
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/ab-test/custom-report-ticket`;
+      const token = localStorage.getItem('userToken');
       const response = await fetch(url_builder, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "Authorization": `Token ${token}`,
         },
         body: JSON.stringify(data),
       });
@@ -293,10 +290,12 @@ function AbTestNewTicket({ currentTicket, onClose }) {
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/ab-test/custom-report-ticket`;
       url_builder += `/${id}`;
+      const token = localStorage.getItem('userToken');
       const response = await fetch(url_builder, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
+          "Authorization": `Token ${token}`,
         },
         body: JSON.stringify(data),
       });
@@ -351,6 +350,11 @@ function AbTestNewTicket({ currentTicket, onClose }) {
         }
         const data = await response.json();
         setFilters(data);
+        // default variant
+        if (variants.length == 0) {
+          setVariants(data.variant)
+          setBaseline(data.variant[0])
+        }
         setFetchingFilters(false);
       } catch (error) {
         console.error("Error fetching projects:", error);
@@ -509,22 +513,13 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   <label className="block text-sm font-semibold mb-1">
                     AB Test
                   </label>
-                  <Select
+                  <Dropdown
+                    loading={fetchingFilters}
                     className="w-full"
-                    classNamePrefix="select"
                     options={experimentOptions}
+                    onChange={e => setExperiments(e.value)}
                     value={experiments}
-                    onChange={setExperiments}
-                    placeholder="Select AB Test"
-                    components={{
-                      SingleValue: TruncatedSingleValue,
-                      MultiValue: TruncatedMultiValue,
-                      Option: (props) => (
-                        <components.Option {...props}>
-                          {truncateLabel(props.data.label)}
-                        </components.Option>
-                      ),
-                    }}
+                    placeholder="Select..."
                   />
                 </div>
                 {[
@@ -554,28 +549,15 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                     <label className="block text-sm font-semibold mb-1">
                       {item.label}
                     </label>
-                    <Select
-                      isMulti
-                      isLoading={fetchingFilters}
-                      closeMenuOnSelect={false}
-                      hideSelectedOptions={false}
-                      components={{
-                        Option: (props) => (
-                          <components.Option {...props}>
-                            {truncateLabel(props.data.label)}
-                          </components.Option>
-                        ),
-                        MultiValue: TruncatedMultiValue,
-                        SingleValue: TruncatedSingleValue,
-                      }}
+                    <MultiSelect
                       className="w-full"
-                      classNamePrefix="select"
+                      filter
+                      loading={fetchingFilters}
+                      options={item.options}
+                      onChange={e => item.onChange(e.value)}
                       value={item.value}
-                      options={customSelectOptions(item.options)}
-                      onChange={(e) =>
-                        onCustomSelectChange(e, item.onChange, item.options)
-                      }
-                      placeholder={`Select ${item.label}`}
+                      maxSelectedLabels={3}
+                      placeholder="Select..."
                     />
                   </div>
                 ))}
@@ -695,7 +677,8 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                       padding: "6px",
                     }}
                     value={segmentDateDiff}
-                    onValueChange={setSegmentDateDiff}
+                    onValueChange={e => setSegmentDateDiff(e.value)}
+                    placeholder="Input"
                   />
                 </div>
               </div>
@@ -732,22 +715,13 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   <label className="block text-sm font-semibold mb-1">
                     Baseline
                   </label>
-                  <Select
-                    className="w-full md:w-36"
-                    classNamePrefix="select"
+                  <Dropdown
+                    loading={fetchingFilters}
+                    className="w-full"
                     options={baselineOptions}
+                    onChange={e => setBaseline(e.value)}
                     value={baseline}
-                    onChange={setBaseline}
-                    menuPlacement="top"
-                    components={{
-                      SingleValue: TruncatedSingleValue,
-                      MultiValue: TruncatedMultiValue,
-                      Option: (props) => (
-                        <components.Option {...props}>
-                          {truncateLabel(props.data.label)}
-                        </components.Option>
-                      ),
-                    }}
+                    placeholder="Select..."
                   />
                 </div>
                 <div>
@@ -762,7 +736,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                     }}
                     buttonLayout="vertical"
                     value={significantInterval}
-                    onValueChange={setSignificantInterval}
+                    onValueChange={e => setSignificantInterval(e.value)}
                   />
                 </div>
               </div>
@@ -791,6 +765,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                       Activity metrics
                     </label>
                     <MyMetricPicker
+                      selectAll
                       className="w-full"
                       items={activityMetricOptions}
                       selectedItems={activityMetric}
@@ -849,6 +824,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                     Custom metrics
                   </label>
                   <MyMetricPicker
+                    selectAll
                     className="w-full"
                     items={customMetricOptions}
                     selectedItems={customMetric}

@@ -3,14 +3,20 @@ import ErrorMessage from '../ErrorMessage';
 import { Button } from "primereact/button";
 import './user-path.css'
 import UserPathSelector from './UserPathSelector';
+import InsetSpinner from '../InsetSpinner'
+import { useSelector, useDispatch } from "react-redux";
 
 function UserPath() {
+  const selectedGame = useSelector((state) => state.game.selectedGame);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [chartDataPrimary, setChartDataPrimary] = useState(null);
   const [chartDataComparative, setChartDataComparative] = useState(null);
   const [refreshCount, setRefreshCount] = useState(0);
+
+  const currentAdditionalCohort = JSON.parse(localStorage.getItem("additionalCohort"))
+  const [additionalCohort, setAdditionalCohort] = useState(currentAdditionalCohort);
 
   const chartDataPrimaryByMin = (chartDataPrimary || []).reduce((o, item) => {
     const mins = item.floor_mins;
@@ -36,23 +42,71 @@ function UserPath() {
 
 
   const getFilterValuesPrimary = () => {
-    const data = {
-      ab_test: ".",
-      end_date: ".",
-      project: 1,
-      source_data: ".",
-      start_date: "."
-    }
-    return data
+    const savedValues = JSON.parse(
+      localStorage.getItem("savedPrimaryCohortFilterVal")
+    );
+    const filterId = JSON.parse(
+      localStorage.getItem("savedPrimaryCohortFilterId")
+    );
+    return [getFilterValues(savedValues), filterId, setChartDataPrimary]
   }
+  const getFilterValuesComparative = () => {
+    const savedValues = JSON.parse(
+      localStorage.getItem("savedSecondaryCohortFilterVal")
+    );
+    const filterId = JSON.parse(
+      localStorage.getItem("savedSecondaryCohortFilterId")
+    );
+    return [getFilterValues(savedValues), filterId, setChartDataComparative]
+  }
+  const getFilterValues = (savedValues) => {
+    const formatLocalDate = (date) => {
+      const d = new Date(date);
+      return d.getFullYear() + '-' +
+        String(d.getMonth() + 1).padStart(2, '0') + '-' +
+        String(d.getDate()).padStart(2, '0');
+    };
+
+    const values = {
+      ab_test: savedValues?.experiment,
+      project: selectedGame.id,
+
+      start_date: formatLocalDate(savedValues?.startDate || new Date()),
+      end_date: formatLocalDate(savedValues?.endDate || new Date()),
+
+      date_diff_start: savedValues?.diffDateStart,
+      date_diff_end: savedValues?.diffDateEnd,
+
+      variant: (savedValues?.variant || []).join(","),
+      version: (savedValues?.version || []).join(","),
+      country: (savedValues?.country || []).join(","),
+
+      channel: (savedValues?.channel || []).join(","),
+      campaign: (savedValues?.campaign || []).join(","),
+      adgroup: (savedValues?.adgroup || []).join(","),
+      creative: (savedValues?.creative || []).join(","),
+
+      include_segment: (savedValues?.includeSegment || []).join(","),
+      exclude_segment: (savedValues?.excludeSegment || []).join(","),
+      segment_date_diff: savedValues?.segmentDateDiff,
+
+      event: (savedValues?.event || []).join(",")
+    };
+    return values;
+  };
 
   useEffect(() => {
-    const fetchUserPathChart = async (getFilters, setChart) => {
+    const fetchUserPathChart = async (getFilters, isSetLoading = true) => {
       try {
+        if (!selectedGame) return
         setLoading(true)
+        const [payload, filterId, setChart] = getFilters();
+        setChart(null)
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/user-path/chart`
-        const payload = getFilters();
+        if (filterId) {
+          url_builder += `?filter_id=${filterId}`;
+        }
         const token = localStorage.getItem("userToken");
         const response = await fetch(url_builder, {
           method: "POST",
@@ -65,10 +119,11 @@ function UserPath() {
         if (response.ok) {
           const data = await response.json();
           setChart(data.chart_data);
-          setLoading(false)
         } else {
           const errorData = await response.json();
           setError(errorData);
+        }
+        if (isSetLoading) {
           setLoading(false)
         }
       } catch (error) {
@@ -76,23 +131,47 @@ function UserPath() {
       }
     };
 
-    fetchUserPathChart(getFilterValuesPrimary, setChartDataPrimary);
-    fetchUserPathChart(getFilterValuesPrimary, setChartDataComparative);
-  }, []);
-
-  const test = () => {
-    console.log(chartDataComparativeByMin);
-  }
+    if (additionalCohort) {
+      fetchUserPathChart(getFilterValuesPrimary, false);
+      fetchUserPathChart(getFilterValuesComparative);
+    } else {
+      setChartDataComparative(null)
+      fetchUserPathChart(getFilterValuesPrimary);
+    }
+  }, [refreshCount, selectedGame]);
 
 
   return (
     <div>
-      <Button label='Test' onClick={test} />
-      <div className='flex flex-wrap gap-6 justify-center'>
-        <UserPathSelector />
+      {/* <Button label='Test' onClick={test} /> */}
+      <div className='flex flex-wrap gap-6 justify-center mb-8 items-center'>
+        {additionalCohort ?
+          <UserPathSelector
+            isSecondary
+            onRemove={() => {
+              setAdditionalCohort(false)
+              localStorage.setItem("additionalCohort", JSON.stringify(false))
+            }}
+          />
+          : <div>
+            <Button
+              label='Add Cohort'
+              onClick={() => {
+                setAdditionalCohort(true)
+                localStorage.setItem("additionalCohort", JSON.stringify(true))
+              }}
+              outlined
+            />
+          </div>
+
+        }
         <UserPathSelector />
       </div>
-      <div className='ring-2 bg-white rounded-xl p-6'>
+      <div className='mb-8 flex justify-end'>
+        <Button label='Refresh' onClick={() => setRefreshCount(refreshCount + 1)} />
+      </div>
+      <div className='relative ring-2 bg-white rounded-xl p-6'>
+        <InsetSpinner loading={loading} />
         <div className='flex w-full justify-between mb-5 font-bold'>
           {chartDataComparative ? (
             <>
@@ -170,13 +249,11 @@ function UserPath() {
         </div>
       </div>
 
-      {error && (
-        <ErrorMessage
-          message={error}
-          onClose={() => setError(null)}
-          duration={10000}
-        />
-      )}
+      <ErrorMessage
+        message={error}
+        onClose={() => setError(null)}
+        duration={10000}
+      />
     </div>
   )
 }
