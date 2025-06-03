@@ -17,7 +17,6 @@ import './lib/charts/ChartjsConfig';
 // Import pages
 import Dashboard from './pages/Dashboard';
 import GameList from './components/GameList';
-import ProjectForm from './components/GameList/ProjectForm';
 import CustomReport from './pages/CustomReport';
 import CustomReportItem from './pages/CustomReport/ItemView';
 import AbTestOverview from './pages/AbTestOverview';
@@ -87,22 +86,15 @@ function App() {
       <Tabs />
       <Routes>
         <Route exact path="/" element={<BlankPage />} />
-
         <Route exact path="/login" element={<LoginPage />} />
         <Route exact path="/invitation" element={<InvitationPage />} />
-
         <Route exact path="/admin" element={<AdminPage />} />
-
         <Route exact path="/project-list" element={<ProjectList />} />
         <Route exact path="/projects" element={<Navigate to="/projects/list" replace />} />
         <Route exact path="/projects/list" element={<ProjectManagementList />} />
-        <Route exact path="/projects/create" element={<ProjectForm />} />
         <Route path="/projects/:id" element={<ProjectDetail />} />
-        <Route path="/projects/:id/edit" element={<ProjectForm />} />
-
         <Route exact path="/ab-test-overview" element={<AbTestOverview />} />
         <Route path="/ab-test-overview/:id" element={<AbTestItemOverviewPage />} />
-
         <Route exact path="/ab-test-custom-report" element={<CustomReport />} />
         <Route path="/ab-test-custom-report/:id" element={<CustomReportItem />} />
       </Routes>

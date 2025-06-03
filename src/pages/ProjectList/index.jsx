@@ -1,8 +1,4 @@
 import React, { useState, useEffect } from 'react';
-
-import Sidebar from '../../layout/Sidebar';
-import Header from '../../layout/Header';
-import Tabs from '../../layout/Tabs';
 import GameList from '../../components/GameList'
 
 function ProjectList() {
@@ -30,7 +26,7 @@ function ProjectList() {
 
               {/* Left: Title */}
               <div className="mb-4 sm:mb-0">
-                <h1 className="text-2xl md:text-3xl text-gray-800 dark:text-gray-100 font-bold">Project List</h1>
+                <h1 className="text-xl md:text-2xl text-gray-800 dark:text-gray-100 font-bold">Project List</h1>
               </div>
 
             </div>

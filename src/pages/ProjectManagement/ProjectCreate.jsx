@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
 
-const ProjectCreate = ({ onClose }) => {
+const ProjectCreate = ({ onClose, existingPlatforms = [] }) => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -24,42 +24,54 @@ const ProjectCreate = ({ onClose }) => {
         app_name: '',
         app_id: '',
         app_bundle_id: '',
-    firebase_app_id: '',
+        firebase_app_id: '',
         adjust_app_token: '',
       }
     }
   });
-
+  const [localInputValues, setLocalInputValues] = useState({});
   const [errors, setErrors] = useState({});
 
-  const validateForm = () => {
-    const newErrors = {};
-    if (!formData.app_project_id.trim()) newErrors.app_project_id = 'Project ID is required';
-    if (!formData.app_property_id.trim()) newErrors.app_property_id = 'Property ID is required';
+  // Initialize form with existing platform data if available
+  useEffect(() => {
+    if (existingPlatforms.length > 0) {
+      const updatedPlatforms = { ...formData.platforms };
+      existingPlatforms.forEach(platform => {
+        updatedPlatforms[platform.platform] = {
+          app_name: platform.app_name,
+          app_id: platform.app_id,
+          app_bundle_id: platform.app_bundle_id,
+          firebase_app_id: platform.firebase_app_id,
+          adjust_app_token: platform.adjust_app_token,
+        };
+      });
 
-    // Validate expanded platform
-    const platform = formData.platforms[expandedPlatform];
-    if (!platform.app_name.trim()) newErrors[`platforms.${expandedPlatform}.app_name`] = 'App name is required';
-    if (!platform.app_id.trim()) newErrors[`platforms.${expandedPlatform}.app_id`] = 'App ID is required';
-    if (!platform.app_bundle_id.trim()) newErrors[`platforms.${expandedPlatform}.app_bundle_id`] = 'Bundle ID is required';
-    if (!platform.firebase_app_id.trim()) newErrors[`platforms.${expandedPlatform}.firebase_app_id`] = 'Firebase App ID is required';
+      setFormData(prev => ({
+        ...prev,
+        platforms: updatedPlatforms
+      }));
 
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
+      setLocalInputValues(prev => {
+        // Only set if not already initialized
+        const isInitialized = Object.keys(prev).length > 0;
+        return isInitialized ? prev : updatedPlatforms;
+      });
+    }
+  }, [existingPlatforms]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     if (name.startsWith('platforms.')) {
       const [_, platform, field] = name.split('.');
-      setFormData(prev => ({
+      // Don't allow changes if platform is already configured
+      if (existingPlatforms.some(p => p.platform === platform)) {
+        return;
+      }
+      setLocalInputValues(prev => ({
         ...prev,
-        platforms: {
-          ...prev.platforms,
-          [platform]: {
-            ...prev.platforms[platform],
-            [field]: value
-          }
+        [platform]: {
+          ...prev[platform],
+          [field]: value
         }
       }));
     } else {
@@ -77,6 +89,29 @@ const ProjectCreate = ({ onClose }) => {
     }
   };
 
+  const validateForm = () => {
+    const newErrors = {};
+    if (!formData.app_project_id.trim()) newErrors.app_project_id = 'Project ID is required';
+    if (!formData.app_property_id.trim()) newErrors.app_property_id = 'Property ID is required';
+
+    // Validate only the expanded platform if it's not already configured
+    const platform = formData.platforms[expandedPlatform];
+    const isPlatformConfigured = existingPlatforms.some(p => p.platform === expandedPlatform);
+
+    if (!isPlatformConfigured) {
+      // Only validate fields that are being filled out
+      const platformData = localInputValues[expandedPlatform] || {};
+      if (platformData.app_name?.trim()) {
+        if (!platformData.app_id?.trim()) newErrors[`platforms.${expandedPlatform}.app_id`] = 'App ID is required';
+        if (!platformData.app_bundle_id?.trim()) newErrors[`platforms.${expandedPlatform}.app_bundle_id`] = 'Bundle ID is required';
+        if (!platformData.firebase_app_id?.trim()) newErrors[`platforms.${expandedPlatform}.firebase_app_id`] = 'Firebase App ID is required';
+      }
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validateForm()) return;
@@ -85,6 +120,15 @@ const ProjectCreate = ({ onClose }) => {
     setError(null);
 
     try {
+      // Update formData with localInputValues before submission
+      const updatedFormData = {
+        ...formData,
+        platforms: {
+          ...formData.platforms,
+          ...localInputValues
+        }
+      };
+
       const token = localStorage.getItem("userToken");
       if (!token) {
         navigate('/login');
@@ -92,51 +136,56 @@ const ProjectCreate = ({ onClose }) => {
       }
 
       // Prepare data for submission
-      const platformData = formData.platforms[expandedPlatform];
-      const submitData = {
-        app_project_id: formData.app_project_id,
-        app_property_id: formData.app_property_id,
-        description: formData.description,
-        icon_url: formData.icon_url,
-        platform: expandedPlatform,
-        app_name: platformData.app_name,
-        app_id: platformData.app_id,
-        app_bundle_id: platformData.app_bundle_id,
-        firebase_app_id: platformData.firebase_app_id,
-        adjust_app_token: platformData.adjust_app_token || null
-      };
+      const platformData = updatedFormData.platforms[expandedPlatform];
+      const isPlatformConfigured = existingPlatforms.some(p => p.platform === expandedPlatform);
 
-      console.log('Submitting data:', submitData);
+      // Only submit if the platform is not already configured
+      if (!isPlatformConfigured) {
+        const submitData = {
+          app_project_id: updatedFormData.app_project_id,
+          app_property_id: updatedFormData.app_property_id,
+          description: updatedFormData.description,
+          icon_url: updatedFormData.icon_url,
+          platform: expandedPlatform,
+          app_name: platformData.app_name,
+          app_id: platformData.app_id,
+          app_bundle_id: platformData.app_bundle_id,
+          firebase_app_id: platformData.firebase_app_id,
+          adjust_app_token: platformData.adjust_app_token || null
+        };
 
-      const base_url = window.env.API_URL;
-      const response = await fetch(`${base_url}/api/game-list/create/`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Token ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(submitData),
-      });
+        console.log('Submitting data:', submitData);
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        console.error('Server response:', errorData);
-        
-        // Handle validation errors
-        if (errorData.error === 'ValidationError' && errorData.message) {
-          const validationErrors = {};
-          Object.entries(errorData.message).forEach(([field, messages]) => {
-            validationErrors[field] = Array.isArray(messages) ? messages[0] : messages;
-          });
-          setErrors(validationErrors);
-          throw new Error('Please correct the errors in the form');
+        const base_url = window.env.API_URL;
+        const response = await fetch(`${base_url}/api/game-list/create/`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Token ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(submitData),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          console.error('Server response:', errorData);
+
+          // Handle validation errors
+          if (errorData.error === 'ValidationError' && errorData.message) {
+            const validationErrors = {};
+            Object.entries(errorData.message).forEach(([field, messages]) => {
+              validationErrors[field] = Array.isArray(messages) ? messages[0] : messages;
+            });
+            setErrors(validationErrors);
+            throw new Error('Please correct the errors in the form');
+          }
+
+          throw new Error(errorData.detail || errorData.message || 'Failed to create project');
         }
-        
-        throw new Error(errorData.detail || errorData.message || 'Failed to create project');
-      }
 
-      const data = await response.json();
-      navigate(`/projects/${data.id}`);
+        const data = await response.json();
+        navigate(`/projects/${data.id}`);
+      }
     } catch (error) {
       console.error('Error creating project:', error);
       setError(error.message);
@@ -147,36 +196,42 @@ const ProjectCreate = ({ onClose }) => {
 
   const PlatformRow = ({ platform }) => {
     const isExpanded = expandedPlatform === platform;
-    const platformData = formData.platforms[platform];
+    const platformData = localInputValues[platform] || formData.platforms[platform];
+    const isPlatformConfigured = existingPlatforms.some(p => p.platform === platform);
 
     return (
       <div className={`border rounded-lg overflow-hidden transition-all duration-200 ${isExpanded ? 'border-indigo-200 bg-indigo-50' : 'border-gray-200'}`}>
-    <button
-      type="button"
-      onClick={() => setExpandedPlatform(isExpanded ? null : platform)}
-      className={`w-full px-4 py-3 flex items-center justify-between ${isExpanded ? 'bg-indigo-100' : 'bg-white hover:bg-gray-50'}`}
-    >
-      <div className="flex items-center space-x-3">
-        {platform === 'ANDROID' ? (
-          <svg className="w-5 h-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="100" height="100" viewBox="0 0 48 48">
-            <path fill="#7cb342" d="M12 29c0 1.1-.9 2-2 2s-2-.9-2-2v-9c0-1.1.9-2 2-2s2 .9 2 2V29zM40 29c0 1.1-.9 2-2 2s-2-.9-2-2v-9c0-1.1.9-2 2-2s2 .9 2 2V29zM22 40c0 1.1-.9 2-2 2s-2-.9-2-2v-9c0-1.1.9-2 2-2s2 .9 2 2V40zM30 40c0 1.1-.9 2-2 2s-2-.9-2-2v-9c0-1.1.9-2 2-2s2 .9 2 2V40z"></path><path fill="#7cb342" d="M14 18v15c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V18H14zM24 8c-6 0-9.7 3.6-10 8h20C33.7 11.6 30 8 24 8zM20 13.6c-.6 0-1-.4-1-1 0-.6.4-1 1-1s1 .4 1 1C21 13.1 20.6 13.6 20 13.6zM28 13.6c-.6 0-1-.4-1-1 0-.6.4-1 1-1s1 .4 1 1C29 13.1 28.6 13.6 28 13.6z"></path><path fill="#7cb342" d="M28.3 10.5c-.2 0-.4-.1-.6-.2-.5-.3-.6-.9-.3-1.4l1.7-2.5c.3-.5.9-.6 1.4-.3.5.3.6.9.3 1.4l-1.7 2.5C29 10.3 28.7 10.5 28.3 10.5zM19.3 10.1c-.3 0-.7-.2-.8-.5l-1.3-2.1c-.3-.5-.2-1.1.3-1.4.5-.3 1.1-.2 1.4.3l1.3 2.1c.3.5.2 1.1-.3 1.4C19.7 10 19.5 10.1 19.3 10.1z"></path>
+        <button
+          type="button"
+          onClick={() => setExpandedPlatform(isExpanded ? null : platform)}
+          className={`w-full px-4 py-3 flex items-center justify-between ${isExpanded ? 'bg-indigo-100' : 'bg-white hover:bg-gray-50'}`}
+        >
+          <div className="flex items-center space-x-3">
+            {platform === 'ANDROID' ? (
+              <svg className="w-5 h-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="100" height="100" viewBox="0 0 48 48">
+                <path fill="#7cb342" d="M12 29c0 1.1-.9 2-2 2s-2-.9-2-2v-9c0-1.1.9-2 2-2s2 .9 2 2V29zM40 29c0 1.1-.9 2-2 2s-2-.9-2-2v-9c0-1.1.9-2 2-2s2 .9 2 2V29zM22 40c0 1.1-.9 2-2 2s-2-.9-2-2v-9c0-1.1.9-2 2-2s2 .9 2 2V40zM30 40c0 1.1-.9 2-2 2s-2-.9-2-2v-9c0-1.1.9-2 2-2s2 .9 2 2V40z"></path><path fill="#7cb342" d="M14 18v15c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V18H14zM24 8c-6 0-9.7 3.6-10 8h20C33.7 11.6 30 8 24 8zM20 13.6c-.6 0-1-.4-1-1 0-.6.4-1 1-1s1 .4 1 1C21 13.1 20.6 13.6 20 13.6zM28 13.6c-.6 0-1-.4-1-1 0-.6.4-1 1-1s1 .4 1 1C29 13.1 28.6 13.6 28 13.6z"></path><path fill="#7cb342" d="M28.3 10.5c-.2 0-.4-.1-.6-.2-.5-.3-.6-.9-.3-1.4l1.7-2.5c.3-.5.9-.6 1.4-.3.5.3.6.9.3 1.4l-1.7 2.5C29 10.3 28.7 10.5 28.3 10.5zM19.3 10.1c-.3 0-.7-.2-.8-.5l-1.3-2.1c-.3-.5-.2-1.1.3-1.4.5-.3 1.1-.2 1.4.3l1.3 2.1c.3.5.2 1.1-.3 1.4C19.7 10 19.5 10.1 19.3 10.1z"></path>
+              </svg>
+            ) : (
+              <svg className="w-5 h-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="100" height="100" viewBox="0 0 48 48">
+                <path fill="#42A5F5" d="M40.084,32.613c-0.848,1.835-1.254,2.655-2.342,4.274c-1.521,2.264-3.67,5.089-6.326,5.109c-2.361,0.018-2.971-1.507-6.176-1.482c-3.204,0.016-3.872,1.51-6.237,1.484c-2.654-0.022-4.688-2.568-6.21-4.826c-4.259-6.34-4.707-13.768-2.076-17.721c1.861-2.803,4.807-4.449,7.572-4.449c2.817,0,4.588,1.514,6.916,1.514c2.262,0,3.638-1.517,6.896-1.517c2.464,0,5.07,1.313,6.931,3.575C32.942,21.836,33.931,30.337,40.084,32.613z"></path><path fill="#42A5F5" d="M30.046,12.072c1.269-1.577,2.232-3.804,1.882-6.072c-2.069,0.138-4.491,1.418-5.905,3.075c-1.282,1.51-2.345,3.752-1.931,5.922C26.351,15.066,28.689,13.764,30.046,12.072z"></path><path fill="#1E88E5" d="M36.736,20.421C28,30.001,20,21.001,9.228,27.842c0.375,3.027,1.53,6.303,3.565,9.331c1.521,2.258,3.556,4.804,6.21,4.826c2.365,0.025,3.033-1.469,6.237-1.484c3.205-0.024,3.814,1.5,6.176,1.482c2.656-0.021,4.805-2.846,6.326-5.109c1.088-1.619,1.494-2.439,2.342-4.274C34.878,30.688,33.389,24.314,36.736,20.421z"></path>
+              </svg>
+            )}
+            <span className="font-medium text-gray-900">{platform}</span>
+            {isPlatformConfigured && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                Configured
+              </span>
+            )}
+          </div>
+          <svg
+            className={`w-5 h-5 text-gray-500 transform transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
           </svg>
-        ) : (
-          <svg className="w-5 h-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="100" height="100" viewBox="0 0 48 48">
-            <path fill="#42A5F5" d="M40.084,32.613c-0.848,1.835-1.254,2.655-2.342,4.274c-1.521,2.264-3.67,5.089-6.326,5.109c-2.361,0.018-2.971-1.507-6.176-1.482c-3.204,0.016-3.872,1.51-6.237,1.484c-2.654-0.022-4.688-2.568-6.21-4.826c-4.259-6.34-4.707-13.768-2.076-17.721c1.861-2.803,4.807-4.449,7.572-4.449c2.817,0,4.588,1.514,6.916,1.514c2.262,0,3.638-1.517,6.896-1.517c2.464,0,5.07,1.313,6.931,3.575C32.942,21.836,33.931,30.337,40.084,32.613z"></path><path fill="#42A5F5" d="M30.046,12.072c1.269-1.577,2.232-3.804,1.882-6.072c-2.069,0.138-4.491,1.418-5.905,3.075c-1.282,1.51-2.345,3.752-1.931,5.922C26.351,15.066,28.689,13.764,30.046,12.072z"></path><path fill="#1E88E5" d="M36.736,20.421C28,30.001,20,21.001,9.228,27.842c0.375,3.027,1.53,6.303,3.565,9.331c1.521,2.258,3.556,4.804,6.21,4.826c2.365,0.025,3.033-1.469,6.237-1.484c3.205-0.024,3.814,1.5,6.176,1.482c2.656-0.021,4.805-2.846,6.326-5.109c1.088-1.619,1.494-2.439,2.342-4.274C34.878,30.688,33.389,24.314,36.736,20.421z"></path>
-          </svg>
-        )}
-        <span className="font-medium text-gray-900">{platform}</span>
-      </div>
-      <svg
-        className={`w-5 h-5 text-gray-500 transform transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-      >
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-      </svg>
-    </button>
+        </button>
 
         {isExpanded && (
           <div className="p-4 space-y-4">
@@ -189,11 +244,13 @@ const ProjectCreate = ({ onClose }) => {
                 <input
                   type="text"
                   name={`platforms.${platform}.app_name`}
-                  value={platformData.app_name}
+                  value={platformData.app_name || ''}
                   onChange={handleChange}
                   required
+                  disabled={isPlatformConfigured}
                   placeholder="Enter application display name"
-                  className={`mt-1 block w-full rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm ${errors[`platforms.${platform}.app_name`] ? 'border-red-300' : 'border-gray-300'}`}
+                  className={`mt-1 block w-full rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm ${errors[`platforms.${platform}.app_name`] ? 'border-red-300' : 'border-gray-300'
+                    } ${isPlatformConfigured ? 'bg-gray-50 cursor-not-allowed' : ''}`}
                 />
                 {errors[`platforms.${platform}.app_name`] && (
                   <p className="mt-1 text-sm text-red-600">{errors[`platforms.${platform}.app_name`]}</p>
@@ -208,11 +265,13 @@ const ProjectCreate = ({ onClose }) => {
                 <input
                   type="text"
                   name={`platforms.${platform}.app_id`}
-                  value={platformData.app_id}
+                  value={platformData.app_id || ''}
                   onChange={handleChange}
                   required
+                  disabled={isPlatformConfigured}
                   placeholder="Enter custom application ID"
-                  className={`mt-1 block w-full rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm ${errors[`platforms.${platform}.app_id`] ? 'border-red-300' : 'border-gray-300'}`}
+                  className={`mt-1 block w-full rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm ${errors[`platforms.${platform}.app_id`] ? 'border-red-300' : 'border-gray-300'
+                    } ${isPlatformConfigured ? 'bg-gray-50 cursor-not-allowed' : ''}`}
                 />
                 {errors[`platforms.${platform}.app_id`] && (
                   <p className="mt-1 text-sm text-red-600">{errors[`platforms.${platform}.app_id`]}</p>
@@ -227,11 +286,13 @@ const ProjectCreate = ({ onClose }) => {
                 <input
                   type="text"
                   name={`platforms.${platform}.app_bundle_id`}
-                  value={platformData.app_bundle_id}
+                  value={platformData.app_bundle_id || ''}
                   onChange={handleChange}
                   required
+                  disabled={isPlatformConfigured}
                   placeholder="Enter application bundle ID"
-                  className={`mt-1 block w-full rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm ${errors[`platforms.${platform}.app_bundle_id`] ? 'border-red-300' : 'border-gray-300'}`}
+                  className={`mt-1 block w-full rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm ${errors[`platforms.${platform}.app_bundle_id`] ? 'border-red-300' : 'border-gray-300'
+                    } ${isPlatformConfigured ? 'bg-gray-50 cursor-not-allowed' : ''}`}
                 />
                 {errors[`platforms.${platform}.app_bundle_id`] && (
                   <p className="mt-1 text-sm text-red-600">{errors[`platforms.${platform}.app_bundle_id`]}</p>
@@ -246,11 +307,13 @@ const ProjectCreate = ({ onClose }) => {
                 <input
                   type="text"
                   name={`platforms.${platform}.firebase_app_id`}
-                  value={platformData.firebase_app_id}
+                  value={platformData.firebase_app_id || ''}
                   onChange={handleChange}
                   required
+                  disabled={isPlatformConfigured}
                   placeholder="Enter Firebase application ID"
-                  className={`mt-1 block w-full rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm ${errors[`platforms.${platform}.firebase_app_id`] ? 'border-red-300' : 'border-gray-300'}`}
+                  className={`mt-1 block w-full rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm ${errors[`platforms.${platform}.firebase_app_id`] ? 'border-red-300' : 'border-gray-300'
+                    } ${isPlatformConfigured ? 'bg-gray-50 cursor-not-allowed' : ''}`}
                 />
                 {errors[`platforms.${platform}.firebase_app_id`] && (
                   <p className="mt-1 text-sm text-red-600">{errors[`platforms.${platform}.firebase_app_id`]}</p>
@@ -266,8 +329,10 @@ const ProjectCreate = ({ onClose }) => {
                   name={`platforms.${platform}.adjust_app_token`}
                   value={platformData.adjust_app_token || ''}
                   onChange={handleChange}
+                  disabled={isPlatformConfigured}
                   placeholder="Enter Adjust application token"
-                  className="mt-1 block w-full rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm border-gray-300"
+                  className={`mt-1 block w-full rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm border-gray-300 ${isPlatformConfigured ? 'bg-gray-50 cursor-not-allowed' : ''
+                    }`}
                 />
               </div>
             </div>
@@ -321,56 +386,56 @@ const ProjectCreate = ({ onClose }) => {
 
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Project Information Section */}
-              <div className="space-y-6">
+            <div className="space-y-6">
               <h3 className="text-lg font-medium text-gray-900">Project Information</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">
                     Project ID
-                      <span className="text-red-500 ml-1">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      name="app_project_id"
-                      value={formData.app_project_id}
-                      onChange={handleChange}
-                      required
-                      placeholder="Enter unique project identifier"
+                    <span className="text-red-500 ml-1">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    name="app_project_id"
+                    value={formData.app_project_id}
+                    onChange={handleChange}
+                    required
+                    placeholder="Enter unique project identifier"
                     className={`mt-1 block w-full rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm ${errors.app_project_id ? 'border-red-300' : 'border-gray-300'}`}
-                    />
-                    {errors.app_project_id && (
-                      <p className="mt-1 text-sm text-red-600">{errors.app_project_id}</p>
-                    )}
-                  </div>
+                  />
+                  {errors.app_project_id && (
+                    <p className="mt-1 text-sm text-red-600">{errors.app_project_id}</p>
+                  )}
+                </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">
                     Property ID
-                      <span className="text-red-500 ml-1">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      name="app_property_id"
-                      value={formData.app_property_id}
-                      onChange={handleChange}
-                      required
+                    <span className="text-red-500 ml-1">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    name="app_property_id"
+                    value={formData.app_property_id}
+                    onChange={handleChange}
+                    required
                     placeholder="Enter GA4 property ID"
                     className={`mt-1 block w-full rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm ${errors.app_property_id ? 'border-red-300' : 'border-gray-300'}`}
-                    />
-                    {errors.app_property_id && (
-                      <p className="mt-1 text-sm text-red-600">{errors.app_property_id}</p>
-                    )}
-                  </div>
+                  />
+                  {errors.app_property_id && (
+                    <p className="mt-1 text-sm text-red-600">{errors.app_property_id}</p>
+                  )}
+                </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">
                     Icon URL
-                    </label>
-                    <input
+                  </label>
+                  <input
                     type="url"
                     name="icon_url"
                     value={formData.icon_url}
-                      onChange={handleChange}
+                    onChange={handleChange}
                     placeholder="Enter URL to your application icon"
                     className="mt-1 block w-full rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm border-gray-300"
                   />
@@ -393,7 +458,7 @@ const ProjectCreate = ({ onClose }) => {
             </div>
 
             {/* Platform Configuration Section */}
-              <div className="space-y-6">
+            <div className="space-y-6">
               <h3 className="text-lg font-medium text-gray-900">Platform Configuration</h3>
               <div className="space-y-4">
                 <PlatformRow platform="ANDROID" />
@@ -437,6 +502,16 @@ const ProjectCreate = ({ onClose }) => {
 
 ProjectCreate.propTypes = {
   onClose: PropTypes.func.isRequired,
+  existingPlatforms: PropTypes.arrayOf(
+    PropTypes.shape({
+      platform: PropTypes.string.isRequired,
+      app_name: PropTypes.string.isRequired,
+      app_id: PropTypes.string.isRequired,
+      app_bundle_id: PropTypes.string.isRequired,
+      firebase_app_id: PropTypes.string.isRequired,
+      adjust_app_token: PropTypes.string,
+    })
+  ),
 };
 
 export default ProjectCreate; 
