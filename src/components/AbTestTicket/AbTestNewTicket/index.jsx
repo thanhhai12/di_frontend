@@ -16,6 +16,7 @@ import "./custom-select.css";
 import { Slider } from "primereact/slider";
 import { Checkbox } from "primereact/checkbox";
 import MyMetricPicker from "./MyMetricPicker";
+import { MultiSelect } from 'primereact/multiselect';
 
 function AbTestNewTicket({ currentTicket, onClose }) {
   const navigate = useNavigate();
@@ -116,6 +117,18 @@ function AbTestNewTicket({ currentTicket, onClose }) {
       ? currentTicket.creative.split(",").map(itemOptionMapper)
       : [];
   const [creatives, setCreatives] = useState(currentCreatives);
+
+
+  const segmentOptions = filters.event_metric
+    ? filters.event_metric.map((obj) => {
+      return { value: obj.event_id, name: obj.event_name };
+    }) : [];
+  const currentIncludeSegment = currentTicket?.creative ? currentTicket.creative.split(",") : [];
+  const [includeSegment, setIncludeSegment] = useState(currentIncludeSegment);
+  const currentExcludeSegment = currentTicket?.creative ? currentTicket.creative.split(",") : [];
+  const [excludeSegment, setExcludeSegment] = useState(currentExcludeSegment);
+  const currentSegmentDateDiff = currentTicket?.segment_date_diff || 0
+  const [segmentDateDiff, setSegmentDateDiff] = useState(currentSegmentDateDiff);
 
   const metricClassOptions = [
     { value: "mean", label: "Mean" },
@@ -410,12 +423,12 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   const renderTruncatedTreeLabel = (node) => truncateLabel(node.label);
 
   return (
-    <div className="fixed inset-0 z-[99] flex items-center justify-center bg-black/40 backdrop-blur-sm">
+    <div className="filter-board fixed inset-0 z-[99] flex items-center justify-center bg-black/40 backdrop-blur-sm">
       <div
         className="relative mx-auto rounded-2xl shadow-2xl overflow-hidden bg-white border border-gray-200"
         style={{
           width: "95vw",
-          maxWidth: "1400px",
+          maxWidth: "1550px",
           height: "98vh",
           maxHeight: "900px",
           minHeight: "600px",
@@ -438,7 +451,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
         {/* Content */}
         <div className="flex flex-col gap-4 md:gap-6 px-2 md:px-6 py-4 md:py-6 overflow-y-auto flex-1 text-black bg-white">
           {/* Filters Row: Responsive grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-6">
             {/* Col 1: Report Name, Date Range, Date Diff */}
             <div className="flex flex-col gap-4">
               <div>
@@ -632,6 +645,61 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                 ))}
               </div>
             </div>
+            {/* Col 4: Segment filters */}
+            <div className="flex flex-col gap-4">
+              <h3 className="text-base md:text-lg font-bold mb-2">
+                Segment Filters
+              </h3>
+              <div className="flex flex-col gap-3">
+                {[
+                  {
+                    label: "Include event",
+                    options: segmentOptions,
+                    value: includeSegment,
+                    onChange: setIncludeSegment,
+                  },
+                  {
+                    label: "Exclude event",
+                    options: segmentOptions,
+                    value: excludeSegment,
+                    onChange: setExcludeSegment,
+                  },
+                ].map((item) => (
+                  <div key={item.label}>
+                    <label className="block text-sm font-semibold mb-1">
+                      {item.label}
+                    </label>
+                    <MultiSelect
+                      className="w-full"
+                      optionLabel="name"
+                      loading={fetchingFilters}
+                      options={item.options}
+                      onChange={e => item.onChange(e.value)}
+                      value={item.value}
+                      maxSelectedLabels={1}
+                      virtualScrollerOptions={{ itemSize: 43 }}
+                      showSelectAll={false}
+                      filter
+                      placeholder={`Select ${item.label}`}
+                    />
+                  </div>
+                ))}
+                <div>
+                  <label className="block text-sm font-semibold mb-1">
+                    Segment date diff
+                  </label>
+                  <InputNumber
+                    inputStyle={{
+                      width: "100%",
+                      minWidth: "80px",
+                      padding: "6px",
+                    }}
+                    value={segmentDateDiff}
+                    onValueChange={setSegmentDateDiff}
+                  />
+                </div>
+              </div>
+            </div>
             {/* Col 4: Calculation */}
             <div className="flex flex-col gap-4">
               <h3 className="text-base md:text-lg font-bold mb-2">
@@ -736,7 +804,6 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                     <Tree
                       selectionMode="checkbox"
                       value={treeData}
-                      filter
                       selectionKeys={cohortMetrics}
                       onSelectionChange={(e) => setCohortMetrics(e.value)}
                       className="w-full h-60 md:h-96 overflow-auto metric-tree"

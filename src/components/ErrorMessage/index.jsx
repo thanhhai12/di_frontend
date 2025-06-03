@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Button } from 'primereact/button';
 
 const ErrorMessage = ({ message, onClose, duration = 5000 }) => {
-  const [isVisible, setIsVisible] = useState(true);
+  if (!message) return null;
+
   const messageObj = typeof message === 'string' ? {
     error: 'Error',
     message: message
@@ -12,16 +13,13 @@ const ErrorMessage = ({ message, onClose, duration = 5000 }) => {
   const errorBody = messageObj.message || messageObj.detail || JSON.stringify(message)
 
   useEffect(() => {
-    if (duration && isVisible) {
+    if (duration) {
       const timer = setTimeout(() => {
-        setIsVisible(false);
         onClose();
       }, duration);
       return () => clearTimeout(timer);
     }
-  }, [duration, onClose, isVisible]);
-
-  if (!isVisible) return null;
+  }, [duration, onClose]);
 
   return (
     <div className="fixed bottom-0 left-0 right-0 flex justify-center items-center p-4 z-99999 animate-slide-up">
@@ -35,7 +33,6 @@ const ErrorMessage = ({ message, onClose, duration = 5000 }) => {
           severity="secondary"
           className=""
           onClick={() => {
-            setIsVisible(false);
             onClose();
           }}
           label="╳"

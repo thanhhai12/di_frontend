@@ -13,7 +13,7 @@ function AbTestOverview() {
 
     useEffect(() => {
         if (!selectedGame) {
-            navigate('/project-list?redirect=/ab-test-overview');
+            // navigate('/project-list?redirect=/ab-test-overview');
         }
     }, [selectedGame, navigate]);
 

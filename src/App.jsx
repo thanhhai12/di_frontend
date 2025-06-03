@@ -30,6 +30,7 @@ import ProjectManagementList from './pages/ProjectManagement/ProjectList';
 import ProjectDetail from './pages/ProjectManagement/ProjectDetail';
 import InvitationPage  from './pages/Auth/Invitation';
 import AdminPage from './pages/Admin';
+import UserPathPage from './pages/UserPath';
  
 function App() {
   const location = useLocation();
@@ -93,6 +94,10 @@ function App() {
         <Route exact path="/projects" element={<Navigate to="/projects/list" replace />} />
         <Route exact path="/projects/list" element={<ProjectManagementList />} />
         <Route path="/projects/:id" element={<ProjectDetail />} />
+        <Route path="/projects/:id/edit" element={<ProjectForm />} />
+
+        <Route exact path="/user-path" element={<UserPathPage />} />
+
         <Route exact path="/ab-test-overview" element={<AbTestOverview />} />
         <Route path="/ab-test-overview/:id" element={<AbTestItemOverviewPage />} />
         <Route exact path="/ab-test-custom-report" element={<CustomReport />} />

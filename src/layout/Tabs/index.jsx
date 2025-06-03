@@ -17,20 +17,8 @@ const Tabs = () => {
       label: "Performance"
     },
     {
-      to: "/",
-      label: "Ads activity"
-    },
-    {
-      to: "/",
-      label: "IAP"
-    },
-    {
-      to: "/",
-      label: "Retention"
-    },
-    {
-      to: "/",
-      label: "Sessions"
+      to: "/user-path",
+      label: "User Path"
     },
     {
       to: "/ab-test-overview",
