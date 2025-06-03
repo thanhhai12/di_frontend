@@ -61,3 +61,7 @@
     margin-top: 3px;
     margin-left: 6px;
 }
+
+.filter-board .p-multiselect-label {
+    padding: 6px;
+}
