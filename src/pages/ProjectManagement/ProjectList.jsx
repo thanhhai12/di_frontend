@@ -19,6 +19,7 @@ const groupByProject = (platforms) => {
           updated_at: item.updated_at,
           description: item.description,
           icon_url: item.icon_url,
+          firebase_link: item.firebase_link,
         },
         platforms: [],
       };
@@ -421,10 +422,23 @@ const ProjectList = () => {
                       </button>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end space-x-3">
+                      <div className="flex items-center justify-end space-x-2">
+                        {project.firebase_link && (
+                          <a
+                            href={project.firebase_link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-gray-400 hover:text-gray-500"
+                            title="Open Firebase Console"
+                          >
+                            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                              <path d="M3.89 15.672L6.255.461A.542.542 0 017.27.288l2.543 4.771zm16.794 3.692l-2.25-14a.54.54 0 00-.919-.295L3.316 19.365l7.856 4.427a1.621 1.621 0 001.588 0zM14.3 7.147l-1.82-3.482a.542.542 0 00-.96 0L3.53 17.984z"/>
+                            </svg>
+                          </a>
+                        )}
                         <button
                           onClick={() => handleUpdateProject(project)}
-                          className="text-indigo-600 hover:text-indigo-900 transition-colors"
+                          className="text-indigo-600 hover:text-indigo-900"
                           title="Edit Project"
                         >
                           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -437,7 +451,7 @@ const ProjectList = () => {
                               // Add delete functionality here
                             }
                           }}
-                          className="text-red-600 hover:text-red-900 transition-colors"
+                          className="text-red-600 hover:text-red-900"
                           title="Delete Project"
                         >
                           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

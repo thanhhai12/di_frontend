@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import PlatformBadge from '../../components/GameList/PlatformBadge';
+import JsonInput from '../../components/GameList/JsonInput';
 
 const InfoCard = ({ title, children, className = '' }) => (
   <div className={`bg-white rounded-lg shadow-sm border border-gray-200 p-4 ${className}`}>
@@ -230,12 +231,19 @@ const DagConfigForm = ({ dagType, config, onSubmit, onCancel }) => {
   const [formData, setFormData] = useState(config || {});
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [notification, setNotification] = useState(null);
 
   useEffect(() => {
     if (config) {
       setFormData(config);
     }
   }, [config]);
+
+  // Show notification and auto-hide after 3 seconds
+  const showNotification = (message, type = 'success') => {
+    setNotification({ message, type });
+    setTimeout(() => setNotification(null), 3000);
+  };
 
   const handleChange = (field, value) => {
     try {
@@ -248,13 +256,11 @@ const DagConfigForm = ({ dagType, config, onSubmit, onCancel }) => {
           console.warn('Invalid JSON input, keeping as string:', e);
         }
       }
-
       setFormData(prev => ({
         ...prev,
         [field]: value
       }));
-
-      // Clear error when field is modified
+      // Clear error when user starts typing
       if (errors[field]) {
         setErrors(prev => ({
           ...prev,
@@ -262,115 +268,140 @@ const DagConfigForm = ({ dagType, config, onSubmit, onCancel }) => {
         }));
       }
     } catch (error) {
-      console.error('Error handling field change:', error);
-      setErrors(prev => ({
-        ...prev,
-        [field]: 'Invalid input format'
-      }));
+      console.error('Error handling change:', error);
+    }
+  };
+
+  const formatJson = (jsonString) => {
+    try {
+      if (!jsonString) return '{}';
+      // First parse to ensure it's valid JSON
+      const parsed = JSON.parse(jsonString);
+      // Then stringify with proper formatting
+      return JSON.stringify(parsed, null, 2);
+    } catch (error) {
+      console.error('JSON parsing error:', error);
+      return null; // Return null to indicate invalid JSON
     }
   };
 
   const validateForm = () => {
     const newErrors = {};
-    let isValid = true;
-
-    dagType.fields.forEach(field => {
-      if (field.required && !formData[field.code]) {
-        newErrors[field.code] = 'This field is required';
-        isValid = false;
-      }
-    });
-
+    // Add your validation logic here
     setErrors(newErrors);
-    return isValid;
+    return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!validateForm()) {
-      return;
-    }
+    if (!validateForm()) return;
 
     setIsSubmitting(true);
     try {
       await onSubmit(formData);
+      showNotification('Configuration saved successfully');
     } catch (error) {
       console.error('Error submitting form:', error);
       setErrors(prev => ({
         ...prev,
-        _form: error.message || 'Failed to save configuration'
+        submit: error.message || 'Failed to submit form'
       }));
+      showNotification(error.message || 'Failed to submit form', 'error');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-        <h3 className="text-lg font-medium text-gray-900 mb-4">{dagType.name} Configuration</h3>
-        {errors._form && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
-            <p className="text-sm text-red-600">{errors._form}</p>
-          </div>
-        )}
-        {dagType.fields.map(field => (
-          <div key={field.code} className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              {field.name}
-              {field.required && <span className="text-red-500 ml-1">*</span>}
-            </label>
-            {field.field_type.field_type === 'object' ? (
-              <div className="space-y-2">
-                {Object.entries(field.validation_rules.properties || {}).map(([key, rules]) => (
-                  <div key={key} className="flex items-center space-x-2">
-                    <span className="text-sm text-gray-500 w-24">{key}:</span>
-                    <input
-                      type="text"
-                      value={formData[field.code]?.[key] || ''}
-                      onChange={(e) => handleChange(field.code, {
-                        ...formData[field.code],
-                        [key]: e.target.value
-                      })}
-                      className="flex-1 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                    />
-                  </div>
-                ))}
-              </div>
+    <div className="space-y-4">
+      {/* Notification */}
+      {notification && (
+        <div className={`fixed top-4 right-4 z-50 p-4 rounded-md shadow-lg ${
+          notification.type === 'success' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'
+        }`}>
+          <div className="flex items-center">
+            {notification.type === 'success' ? (
+              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+              </svg>
             ) : (
-              <input
-                type={field.field_type.field_type === 'date' ? 'date' : 'text'}
-                value={formData[field.code] || ''}
-                onChange={(e) => handleChange(field.code, e.target.value)}
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                required={field.required}
-              />
+              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
             )}
+            <p className="text-sm font-medium">{notification.message}</p>
+          </div>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {dagType?.fields?.map((field) => (
+          <div key={field.code}>
+            <label className="block text-sm font-medium text-gray-700">
+              {field.label}
+              {field.is_required && <span className="text-red-500 ml-1">*</span>}
+            </label>
+            <div className="mt-1 relative">
+              <textarea
+                name={field.code}
+                value={typeof formData[field.code] === 'object' 
+                  ? JSON.stringify(formData[field.code], null, 2)
+                  : formData[field.code] || ''}
+                onChange={(e) => handleChange(field.code, e.target.value)}
+                className={`block w-full rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm ${
+                  errors[field.code] ? 'border-red-300' : 'border-gray-300'
+                }`}
+                rows={4}
+                placeholder={`Enter ${field.label.toLowerCase()}`}
+              />
+              <button
+                type="button"
+                onClick={() => formatJson(field.code)}
+                className="absolute right-2 top-2 p-1.5 bg-white rounded-md border border-gray-300 text-gray-500 hover:text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                title="Format JSON"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16m-7 6h7" />
+                </svg>
+              </button>
+            </div>
             {errors[field.code] && (
               <p className="mt-1 text-sm text-red-600">{errors[field.code]}</p>
             )}
+            {field.description && (
+              <p className="mt-1 text-sm text-gray-500">{field.description}</p>
+            )}
           </div>
         ))}
-      </div>
-      <div className="flex justify-end space-x-3">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-          disabled={isSubmitting}
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? 'Saving...' : 'Save'}
-        </button>
-      </div>
-    </form>
+
+        <div className="flex justify-end space-x-3 pt-4">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isSubmitting ? (
+              <>
+                <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                </svg>
+                Saving...
+              </>
+            ) : (
+              'Save Configuration'
+            )}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 };
 
@@ -383,6 +414,15 @@ const DagConfigSection = ({ projectId }) => {
   const [newConfig, setNewConfig] = useState(null);
   const [configError, setConfigError] = useState(null);
   const [expandedConfigs, setExpandedConfigs] = useState({});
+  const [notification, setNotification] = useState(null);
+  const [isFormatted, setIsFormatted] = useState(false);
+  const navigate = useNavigate();
+
+  // Show notification and auto-hide after 3 seconds
+  const showNotification = (message, type = 'success') => {
+    setNotification({ message, type });
+    setTimeout(() => setNotification(null), 3000);
+  };
 
   useEffect(() => {
     fetchDagConfigs();
@@ -393,20 +433,18 @@ const DagConfigSection = ({ projectId }) => {
     try {
       const token = localStorage.getItem("userToken");
       const base_url = window.env.API_URL;
-      const response = await fetch(
-        `${base_url}/api/dag-configs/?project=${projectId}`,
-        {
-          headers: {
-            'Authorization': `Token ${token}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-      if (!response.ok) throw new Error('Failed to fetch DAG configurations');
-      const data = await response.json();
-      setDagConfigs(data.results || []);
+      const response = await fetch(`${base_url}/api/dag-configs/?project=${projectId}`, {
+        headers: {
+          'Authorization': `Token ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setDagConfigs(data.results || []);
+      }
     } catch (error) {
-      setError(error.message);
+      console.error('Error fetching DAG configs:', error);
     } finally {
       setLoading(false);
     }
@@ -416,38 +454,32 @@ const DagConfigSection = ({ projectId }) => {
     try {
       const token = localStorage.getItem("userToken");
       const base_url = window.env.API_URL;
-      const response = await fetch(
-        `${base_url}/api/dag-configs/types/`,
-        {
-          headers: {
-            'Authorization': `Token ${token}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-      if (!response.ok) throw new Error('Failed to fetch DAG types');
-      const data = await response.json();
-      setDagTypes(data);
+      const response = await fetch(`${base_url}/api/dag-configs/types/`, {
+        headers: {
+          'Authorization': `Token ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setDagTypes(data);
+      } else {
+        console.error('Failed to fetch DAG types:', response.status);
+        showNotification('Failed to fetch DAG types', 'error');
+      }
     } catch (error) {
-      setError(error.message);
-    }
-  };
-
-  const validateJson = (jsonString) => {
-    try {
-      const parsed = JSON.parse(jsonString);
-      return { isValid: true, data: parsed };
-    } catch (error) {
-      return { isValid: false, error: error.message };
+      console.error('Error fetching DAG types:', error);
+      showNotification('Error fetching DAG types', 'error');
     }
   };
 
   const handleEditConfig = (config) => {
     setEditingConfig({
       ...config,
-      config: JSON.stringify(config.config, null, 2)
+      config: typeof config.config === 'string' ? config.config : JSON.stringify(config.config, null, 2)
     });
-    setConfigError(null);
+    setSelectedDagType(config.dag_type);
+    setShowDagForm(true);
   };
 
   const handleToggleConfig = (configId) => {
@@ -464,45 +496,153 @@ const DagConfigSection = ({ projectId }) => {
       config: '{}'
     });
     setConfigError(null);
+    setIsFormatted(false); // Reset format state when adding new config
   };
 
-  const handleSaveConfig = async (config, isNew = false) => {
-    const { isValid, data, error } = validateJson(config.config);
-    if (!isValid) {
-      setConfigError(error);
+  const handleDeleteConfig = async (config) => {
+    if (!window.confirm('Are you sure you want to delete this DAG configuration?')) {
       return;
     }
 
     try {
       const token = localStorage.getItem("userToken");
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
       const base_url = window.env.API_URL;
-      const url = isNew 
-        ? `${base_url}/api/dag-configs/`
-        : `${base_url}/api/dag-configs/${config.id}/`;
-      
-      const response = await fetch(url, {
-        method: isNew ? 'POST' : 'PATCH',
+      const response = await fetch(`${base_url}/api/dag-configs/${config.id}/`, {
+        method: 'DELETE',
         headers: {
           'Authorization': `Token ${token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          ...config,
-          config: data
-        }),
+      });
+
+      if (!response.ok) {
+        let errorMessage = 'Failed to delete DAG configuration';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorData.detail || errorMessage;
+        } catch (e) {
+          if (response.status === 404) {
+            errorMessage = 'DAG configuration not found';
+          } else if (response.status === 500) {
+            errorMessage = 'Server error occurred while deleting DAG configuration';
+          }
+        }
+        throw new Error(errorMessage);
+      }
+
+      // Refresh the list regardless of the response
+      await fetchDagConfigs();
+      
+      // Only show success if we got a 204 response
+      if (response.status === 204) {
+        showNotification('DAG configuration deleted successfully');
+      }
+    } catch (error) {
+      console.error('Error deleting DAG configuration:', error);
+      showNotification(error.message || 'Failed to delete DAG configuration', 'error');
+      // Refresh the list even if there was an error
+      await fetchDagConfigs();
+    }
+  };
+
+  const handleSaveConfig = async (config, isNew = false) => {
+    try {
+      const token = localStorage.getItem("userToken");
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      const base_url = window.env.API_URL;
+      const url = isNew 
+        ? `${base_url}/api/dag-configs/`
+        : `${base_url}/api/dag-configs/${config.id}/`;
+
+      // Format the request payload
+      const payload = {
+        project_id: parseInt(config.project),
+        dag_type_id: parseInt(config.dag_type),
+        config: config.config
+      };
+
+      const response = await fetch(url, {
+        method: isNew ? 'POST' : 'PUT',
+        headers: {
+          'Authorization': `Token ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to save configuration');
+        throw new Error(errorData.detail || errorData.error || 'Failed to save DAG configuration');
       }
 
-      await fetchDagConfigs();
-      setEditingConfig(null);
-      setNewConfig(null);
-      setConfigError(null);
+      const data = await response.json();
+      await fetchDagConfigs(); // Refresh the list
+      showNotification(isNew ? 'DAG configuration created successfully' : 'DAG configuration updated successfully');
+      return data;
     } catch (error) {
-      setConfigError(error.message);
+      console.error('Error saving DAG configuration:', error);
+      showNotification(error.message, 'error');
+      throw error;
+    }
+  };
+
+  const handleToggleFormat = () => {
+    if (newConfig) {
+      try {
+        let newValue;
+        const currentConfig = newConfig.config.trim() || '{}';
+        
+        if (isFormatted) {
+          // If currently formatted, compact it
+          const parsed = JSON.parse(currentConfig);
+          newValue = JSON.stringify(parsed);
+        } else {
+          // If not formatted, format it
+          newValue = formatJson(currentConfig);
+        }
+
+        if (newValue === null) {
+          setConfigError('Invalid JSON format');
+          return; // Don't update the state if JSON is invalid
+        }
+
+        setNewConfig(prev => ({
+          ...prev,
+          config: newValue
+        }));
+        setIsFormatted(!isFormatted);
+        setConfigError(null); // Clear any previous errors
+      } catch (error) {
+        console.error('Toggle format error:', error);
+        setConfigError('Invalid JSON format');
+      }
+    }
+  };
+
+  // Add this new function to validate JSON on input change
+  const handleConfigChange = (e) => {
+    const value = e.target.value;
+    setNewConfig(prev => ({ ...prev, config: value }));
+    
+    // Only validate if there's content
+    if (value.trim()) {
+      try {
+        JSON.parse(value);
+        setConfigError(null);
+      } catch (error) {
+        setConfigError('Invalid JSON format');
+      }
+    } else {
+      setConfigError(null);
     }
   };
 
@@ -511,29 +651,98 @@ const DagConfigSection = ({ projectId }) => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h3 className="text-lg font-medium text-gray-900">DAG Configurations</h3>
+      {/* Notification */}
+      {notification && (
+        <div className={`rounded-md p-4 ${notification.type === 'success' ? 'bg-green-50' : 'bg-red-50'}`}>
+          <div className="flex">
+            <div className="flex-shrink-0">
+              {notification.type === 'success' ? (
+                <svg className="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                </svg>
+              ) : (
+                <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                </svg>
+              )}
+            </div>
+            <div className="ml-3">
+              <h3 className={`text-sm font-medium ${notification.type === 'success' ? 'text-green-800' : 'text-red-800'}`}>
+                {notification.message}
+              </h3>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="flex justify-end">
         <button
           onClick={handleAddConfig}
-          className="inline-flex items-center px-3 py-1.5 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
+          className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200"
+          title="Add DAG Configuration"
         >
-          <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
           </svg>
-          Add DAG Configuration
+          Add DAG Config
         </button>
       </div>
 
       {/* New Configuration Form */}
       {newConfig && (
-        <div className="bg-white shadow sm:rounded-lg p-4">
-          <div className="flex justify-between items-center mb-4">
-            <div className="flex-1">
-              <h4 className="text-md font-medium text-gray-900">New DAG Configuration</h4>
+        <div className="bg-white shadow-lg rounded-lg overflow-hidden">
+          {/* Header */}
+          <div className="px-6 py-4 bg-gray-50 border-b border-gray-200">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-3">
+                <h4 className="text-sm font-medium text-gray-900">New DAG Configuration</h4>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
+                  {dagTypes.find(t => t.id === newConfig.dag_type)?.name || 'Select Type'}
+                </span>
+              </div>
+              <div className="flex items-center space-x-4">
+                <div className="flex items-center">
+                  <span className="text-xs text-gray-500 mr-2">Format JSON</span>
+                  <button
+                    type="button"
+                    onClick={handleToggleFormat}
+                    className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 ${
+                      isFormatted ? 'bg-indigo-600' : 'bg-gray-200'
+                    }`}
+                    role="switch"
+                    aria-checked={isFormatted}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                        isFormatted ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+                <button
+                  onClick={() => setNewConfig(null)}
+                  className="text-gray-400 hover:text-gray-500 focus:outline-none"
+                >
+                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Content */}
+          <div className="p-6">
+            <div className="mb-4">
+              <label htmlFor="dag-type" className="block text-sm font-medium text-gray-700 mb-1">
+                DAG Type
+              </label>
               <select
+                id="dag-type"
                 value={newConfig.dag_type}
                 onChange={(e) => setNewConfig({ ...newConfig, dag_type: e.target.value })}
-                className="mt-2 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+                className="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
               >
                 {dagTypes.map(type => (
                   <option key={type.id} value={type.id}>
@@ -542,37 +751,65 @@ const DagConfigSection = ({ projectId }) => {
                 ))}
               </select>
             </div>
-            <button
-              onClick={() => setNewConfig(null)}
-              className="text-gray-400 hover:text-gray-500"
-            >
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label htmlFor="dag-config" className="block text-sm font-medium text-gray-700">
+                  Configuration
+                </label>
+                <div className="flex items-center space-x-2">
+                  {configError && (
+                    <span className="text-xs text-red-600 font-medium flex items-center">
+                      <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                      </svg>
+                      {configError}
+                    </span>
+                  )}
+                  {isFormatted && !configError && (
+                    <span className="text-xs text-indigo-600 font-medium flex items-center">
+                      <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                      </svg>
+                      Formatted
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="relative">
+                <textarea
+                  id="dag-config"
+                  value={newConfig.config}
+                  onChange={handleConfigChange}
+                  className={`w-full h-64 font-mono text-sm p-3 border rounded-md focus:ring-indigo-500 focus:border-indigo-500 ${
+                    isFormatted ? 'whitespace-pre' : ''
+                  } ${configError ? 'border-red-300' : 'border-gray-300'}`}
+                  placeholder="Enter JSON configuration"
+                  style={{ tabSize: 2 }}
+                />
+              </div>
+            </div>
           </div>
-          <textarea
-            value={newConfig.config}
-            onChange={(e) => setNewConfig({ ...newConfig, config: e.target.value })}
-            className="w-full h-64 font-mono text-sm p-2 border rounded-md"
-            placeholder="Enter JSON configuration"
-          />
-          {configError && (
-            <p className="mt-2 text-sm text-red-600">{configError}</p>
-          )}
-          <div className="mt-4 flex justify-end space-x-3">
-            <button
-              onClick={() => setNewConfig(null)}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={() => handleSaveConfig(newConfig, true)}
-              className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700"
-            >
-              Save Configuration
-            </button>
+
+          {/* Footer */}
+          <div className="px-6 py-4 bg-gray-50 border-t border-gray-200">
+            <div className="flex justify-end space-x-3">
+              <button
+                onClick={() => setNewConfig(null)}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => handleSaveConfig(newConfig, true)}
+                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+              >
+                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                </svg>
+                Save Configuration
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -582,7 +819,7 @@ const DagConfigSection = ({ projectId }) => {
         <div className="bg-white shadow sm:rounded-lg p-4">
           <div className="flex justify-between items-center mb-4">
             <h4 className="text-md font-medium text-gray-900">
-              Edit {editingConfig.dag_type.name} Configuration
+              Edit {dagTypes.find(t => t.id === editingConfig.dag_type)?.name || 'DAG'} Configuration
             </h4>
             <button
               onClick={() => setEditingConfig(null)}
@@ -593,14 +830,13 @@ const DagConfigSection = ({ projectId }) => {
               </svg>
             </button>
           </div>
-          <textarea
+          <JsonInput
             value={editingConfig.config}
-            onChange={(e) => setEditingConfig({ ...editingConfig, config: e.target.value })}
-            className="w-full h-64 font-mono text-sm p-2 border rounded-md"
+            onChange={(value) => setEditingConfig({ ...editingConfig, config: value })}
+            error={configError}
+            label="Configuration"
+            placeholder="Enter DAG configuration in JSON format"
           />
-          {configError && (
-            <p className="mt-2 text-sm text-red-600">{configError}</p>
-          )}
           <div className="mt-4 flex justify-end space-x-3">
             <button
               onClick={() => setEditingConfig(null)}
@@ -627,40 +863,57 @@ const DagConfigSection = ({ projectId }) => {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center">
                     <p className="text-sm font-medium text-indigo-600 truncate">
-                      {config.dag_type.name}
-                    </p>
-                    <p className="ml-2 text-sm text-gray-500">
-                      ({config.dag_type.code})
+                      {config.dag_type?.name || dagTypes.find(t => t.id === config.dag_type)?.name || 'Unknown Type'}
                     </p>
                   </div>
                   <div className="flex space-x-2">
                     <button
                       onClick={() => handleToggleConfig(config.id)}
-                      className="text-gray-400 hover:text-gray-500"
+                      className={`text-gray-400 hover:text-gray-500 focus:outline-none transition-transform duration-200 ${
+                        expandedConfigs[config.id] ? 'transform rotate-180' : ''
+                      }`}
                       title={expandedConfigs[config.id] ? "Collapse" : "Expand"}
                     >
-                      <svg 
-                        className={`w-5 h-5 transform transition-transform duration-200 ${expandedConfigs[config.id] ? 'rotate-180' : ''}`}
-                        fill="none" 
-                        viewBox="0 0 24 24" 
-                        stroke="currentColor"
-                      >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
                       </svg>
                     </button>
                     <button
                       onClick={() => handleEditConfig(config)}
                       className="text-indigo-600 hover:text-indigo-900"
+                      title="Edit Configuration"
                     >
-                      Edit
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                    </button>
+                    <button
+                      onClick={() => handleDeleteConfig(config)}
+                      className="text-red-600 hover:text-red-900"
+                      title="Delete Configuration"
+                    >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
                     </button>
                   </div>
                 </div>
+                <div className="mt-2 sm:flex sm:justify-between">
+                  <div className="sm:flex">
+                    <p className="flex items-center text-sm text-gray-500">
+                      Last updated: {new Date(config.updated_at).toLocaleString()}
+                    </p>
+                  </div>
+                </div>
                 {expandedConfigs[config.id] && (
-                  <div className="mt-2">
-                    <pre className="text-sm text-gray-500 bg-gray-50 p-2 rounded-md overflow-x-auto">
-                      {JSON.stringify(config.config, null, 2)}
-                    </pre>
+                  <div className="mt-4">
+                    <JsonInput
+                      value={typeof config.config === 'string' ? config.config : JSON.stringify(config.config, null, 2)}
+                      onChange={() => {}} // Read-only in view mode
+                      label="Configuration"
+                      readOnly={true}
+                      rows={6}
+                    />
                   </div>
                 )}
               </div>
@@ -672,63 +925,265 @@ const DagConfigSection = ({ projectId }) => {
   );
 };
 
-const PlatformConfigSection = ({ platforms, onEdit, onDelete }) => {
+const PlatformConfigSection = ({ platforms, onEdit, onDelete, projectId }) => {
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newPlatform, setNewPlatform] = useState({
+    platform: '',
+    app_name: '',
+    app_id: '',
+    app_bundle_id: '',
+    firebase_app_id: '',
+    adjust_app_token: '',
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
+
+  const handleAddPlatform = async (e) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const token = localStorage.getItem("userToken");
+      const base_url = window.env.API_URL;
+      const response = await fetch(`${base_url}/api/game-list/project-platforms/create/`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Token ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...newPlatform,
+          project: projectId
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (data.detail) {
+          throw new Error(data.detail);
+        } else if (data.error) {
+          throw new Error(data.error);
+        } else {
+          throw new Error('Failed to add platform');
+        }
+      }
+
+      await onEdit(data);
+      setSuccess('Platform added successfully');
+      setShowAddForm(false);
+      setNewPlatform({
+        platform: '',
+        app_name: '',
+        app_id: '',
+        app_bundle_id: '',
+        firebase_app_id: '',
+        adjust_app_token: '',
+      });
+    } catch (error) {
+      console.error('Error adding platform:', error);
+      setError(error.message || 'Failed to add platform');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
-    <div className="bg-white rounded-lg shadow">
-      <div className="px-6 py-4 border-b border-gray-200">
-        <h3 className="text-lg font-medium text-gray-900">Platform Configuration</h3>
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <button
+          id="add-platform-btn"
+          onClick={() => setShowAddForm(true)}
+          className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200"
+          title="Add new platform"
+        >
+          <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+          </svg>
+          Add Platform
+        </button>
       </div>
-      <div className="p-6">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left text-gray-500">
-            <thead className="text-xs text-gray-700 uppercase bg-gray-50">
-              <tr>
-                <th className="px-4 py-3">Platform</th>
-                <th className="px-4 py-3">App Name</th>
-                <th className="px-4 py-3">App ID</th>
-                <th className="px-4 py-3">Bundle ID</th>
-                <th className="px-4 py-3">Firebase App ID</th>
-                <th className="px-4 py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {platforms.map((platform) => (
-                <tr key={platform.id} className="bg-white border-b hover:bg-gray-50">
-                  <td className="px-4 py-3">
-                    <PlatformBadge platform={platform.platform} size="small" />
-                  </td>
-                  <td className="px-4 py-3 font-medium text-gray-900">{platform.app_name}</td>
-                  <td className="px-4 py-3 text-gray-600">{platform.app_id}</td>
-                  <td className="px-4 py-3 text-gray-600">{platform.app_bundle_id || '-'}</td>
-                  <td className="px-4 py-3 text-gray-600">{platform.firebase_app_id || '-'}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex space-x-2">
-                      <button
-                        onClick={() => onEdit(platform)}
-                        className="text-blue-600 hover:text-blue-800"
-                        title="Edit"
-                      >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                        </svg>
-                      </button>
-                      <button
-                        onClick={() => onDelete(platform.id)}
-                        className="text-red-600 hover:text-red-800"
-                        title="Delete"
-                      >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+
+      {success && (
+        <div className="mb-4 p-4 rounded-md bg-green-50 border border-green-200" role="alert">
+          <div className="flex">
+            <div className="flex-shrink-0">
+              <svg className="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <div className="ml-3">
+              <h3 className="text-sm font-medium text-green-800">Success</h3>
+              <div className="mt-2 text-sm text-green-700">
+                <p>{success}</p>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
+
+      {showAddForm && (
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+          <h3 className="text-lg font-medium text-gray-900 mb-4">Add New Platform</h3>
+          {error && (
+            <div className="mb-4 p-4 rounded-md bg-red-50 border border-red-200" role="alert">
+              <div className="flex">
+                <div className="flex-shrink-0">
+                  <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                  </svg>
+                </div>
+                <div className="ml-3">
+                  <h3 className="text-sm font-medium text-red-800">Error</h3>
+                  <div className="mt-2 text-sm text-red-700">
+                    <p>{error}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+          <form onSubmit={handleAddPlatform} className="space-y-4" id="add-platform-form">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="platform-select" className="block text-sm font-medium text-gray-700">
+                  Platform
+                  <span className="text-red-500 ml-1" aria-hidden="true">*</span>
+                </label>
+                <select
+                  id="platform-select"
+                  name="platform"
+                  value={newPlatform.platform}
+                  onChange={(e) => setNewPlatform(prev => ({ ...prev, platform: e.target.value }))}
+                  required
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                  aria-required="true"
+                >
+                  <option value="">Select Platform</option>
+                  <option value="ANDROID">Android</option>
+                  <option value="IOS">iOS</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="app-name" className="block text-sm font-medium text-gray-700">
+                  App Name
+                  <span className="text-red-500 ml-1" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="app-name"
+                  type="text"
+                  name="app_name"
+                  value={newPlatform.app_name}
+                  onChange={(e) => setNewPlatform(prev => ({ ...prev, app_name: e.target.value }))}
+                  required
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                  aria-required="true"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="app-id" className="block text-sm font-medium text-gray-700">
+                  App ID
+                  <span className="text-red-500 ml-1" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="app-id"
+                  type="text"
+                  name="app_id"
+                  value={newPlatform.app_id}
+                  onChange={(e) => setNewPlatform(prev => ({ ...prev, app_id: e.target.value }))}
+                  required
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                  aria-required="true"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="app-bundle-id" className="block text-sm font-medium text-gray-700">
+                  Bundle ID
+                  <span className="text-red-500 ml-1" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="app-bundle-id"
+                  type="text"
+                  name="app_bundle_id"
+                  value={newPlatform.app_bundle_id}
+                  onChange={(e) => setNewPlatform(prev => ({ ...prev, app_bundle_id: e.target.value }))}
+                  required
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                  aria-required="true"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="firebase-app-id" className="block text-sm font-medium text-gray-700">
+                  Firebase App ID
+                </label>
+                <input
+                  id="firebase-app-id"
+                  type="text"
+                  name="firebase_app_id"
+                  value={newPlatform.firebase_app_id}
+                  onChange={(e) => setNewPlatform(prev => ({ ...prev, firebase_app_id: e.target.value }))}
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="adjust-app-token" className="block text-sm font-medium text-gray-700">
+                  Adjust App Token
+                </label>
+                <input
+                  id="adjust-app-token"
+                  type="text"
+                  name="adjust_app_token"
+                  value={newPlatform.adjust_app_token}
+                  onChange={(e) => setNewPlatform(prev => ({ ...prev, adjust_app_token: e.target.value }))}
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end space-x-3 pt-4">
+              <button
+                type="button"
+                id="cancel-platform-btn"
+                onClick={() => {
+                  setShowAddForm(false);
+                  setError(null);
+                  setSuccess(null);
+                }}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                id="submit-platform-btn"
+                disabled={isSubmitting}
+                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50"
+                aria-busy={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <>
+                    <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Adding...
+                  </>
+                ) : (
+                  'Add'
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      <PlatformConfigTable platforms={platforms} onUpdate={onEdit} onDelete={onDelete} />
     </div>
   );
 };
@@ -794,7 +1249,6 @@ const ProjectDetail = () => {
       });
       if (platRes.ok) {
         let platData = await platRes.json();
-        console.log('Project platforms:', platData);
         // Handle paginated response
         if (platData && platData.results) {
           setPlatforms(platData.results);
@@ -829,9 +1283,13 @@ const ProjectDetail = () => {
       if (response.ok) {
         const data = await response.json();
         setDagTypes(data);
+      } else {
+        console.error('Failed to fetch DAG types:', response.status);
+        showNotification('Failed to fetch DAG types', 'error');
       }
     } catch (error) {
       console.error('Error fetching DAG types:', error);
+      showNotification('Error fetching DAG types', 'error');
     }
   };
 
@@ -847,7 +1305,6 @@ const ProjectDetail = () => {
       });
       if (response.ok) {
         const data = await response.json();
-        console.log('Fetched DAG configs:', data);
         setDagConfigs(data.results || []);
       }
     } catch (error) {
@@ -954,8 +1411,17 @@ const ProjectDetail = () => {
   };
 
   const handleDeleteDagConfig = async (config) => {
+    if (!window.confirm('Are you sure you want to delete this DAG configuration?')) {
+      return;
+    }
+
     try {
       const token = localStorage.getItem("userToken");
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
       const base_url = window.env.API_URL;
       const response = await fetch(`${base_url}/api/dag-configs/${config.id}/`, {
         method: 'DELETE',
@@ -966,20 +1432,40 @@ const ProjectDetail = () => {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to delete DAG configuration');
+        let errorMessage = 'Failed to delete DAG configuration';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorData.detail || errorMessage;
+        } catch (e) {
+          if (response.status === 404) {
+            errorMessage = 'DAG configuration not found';
+          } else if (response.status === 500) {
+            errorMessage = 'Server error occurred while deleting DAG configuration';
+          }
+        }
+        throw new Error(errorMessage);
       }
 
+      // Refresh the list regardless of the response
       await fetchDagConfigs();
+      
+      // Only show success if we got a 204 response
+      if (response.status === 204) {
+        showNotification('DAG configuration deleted successfully');
+      }
     } catch (error) {
-      console.error('Error deleting DAG config:', error);
-      // Show error message to user
-      alert('Failed to delete DAG configuration: ' + error.message);
+      console.error('Error deleting DAG configuration:', error);
+      showNotification(error.message || 'Failed to delete DAG configuration', 'error');
+      // Refresh the list even if there was an error
+      await fetchDagConfigs();
     }
   };
 
   const handleEditDagConfig = (config) => {
-    setEditingDagConfig(config);
+    setEditingDagConfig({
+      ...config,
+      config: typeof config.config === 'string' ? config.config : JSON.stringify(config.config, null, 2)
+    });
     setSelectedDagType(config.dag_type);
     setShowDagForm(true);
   };
@@ -1141,6 +1627,7 @@ const ProjectDetail = () => {
                 platforms={platforms}
                 onEdit={handleUpdatePlatform}
                 onDelete={handleDeletePlatform}
+                projectId={id}
               />
             )}
           </InfoCard>
