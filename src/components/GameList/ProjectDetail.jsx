@@ -1060,7 +1060,7 @@ const PlatformConfigSection = ({ platforms, onEdit, onDelete, projectId }) => {
     try {
       const token = localStorage.getItem("userToken");
       const base_url = window.env.API_URL;
-      const response = await fetch(`${base_url}/api/game-list/project-platforms/create/`, {
+      const response = await fetch(`${base_url}/api/game-list/project-platforms/`, {
         method: 'POST',
         headers: {
           'Authorization': `Token ${token}`,
@@ -1338,7 +1338,7 @@ const ProjectDetail = () => {
 
       const base_url = window.env.API_URL;
       // Fetch project info
-      const response = await fetch(`${base_url}/api/game-list/${id}/`, {
+      const response = await fetch(`${base_url}/api/game-list/projects/${id}/`, {
         headers: {
           'Authorization': `Token ${token}`,
           'Content-Type': 'application/json',
@@ -1444,11 +1444,12 @@ const ProjectDetail = () => {
 
       const base_url = window.env.API_URL;
       const response = await fetch(`${base_url}/api/game-list/project-platforms/${platform.id}/`, {
-        method: 'DELETE',
+        method: 'PUT',
         headers: {
           'Authorization': `Token ${token}`,
           'Content-Type': 'application/json',
         },
+        body: JSON.stringify(formData),
       });
 
       if (!response.ok) {
@@ -1665,7 +1666,7 @@ const ProjectDetail = () => {
             </div>
             {userProfile?.role === 'admin' && (
               <button
-                onClick={() => navigate(`/projects/${id}/edit`)}
+                onClick={() => navigate(`/project-platforms/${id}/edit`)}
                 className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200"
               >
                 <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -13,7 +13,7 @@ function GameSelector() {
   const projectOptions = Array.isArray(projectList) ? projectList.map((projectPlatform) => ({
     value: projectPlatform.id,
     icon: projectPlatform.project.icon_url,
-    name: projectPlatform.app_name,
+    name: projectPlatform.app_full_name,
   })) : [];
   const [loading, setLoading] = useState(false);
 
@@ -29,7 +29,7 @@ function GameSelector() {
       try {
         setLoading(true);
         const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/game-list/`
+        let url_builder = `${base_url}/api/game-list/project-platforms/`
 
         const response = await fetch(url_builder);
         if (!response.ok) {

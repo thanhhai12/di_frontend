@@ -6,21 +6,18 @@ import ProjectUpdate from './ProjectUpdate';
 import PlatformBadge from './PlatformBadge';
 
 const groupByProject = (platforms) => {
+  if (!Array.isArray(platforms)) {
+    return [];
+  }
+  
   const grouped = {};
   platforms.forEach((item) => {
-    const projectId = item.project?.id || item.app_project_id || item.id;
+    if (!item.project) return;
+    
+    const projectId = item.project.id;
     if (!grouped[projectId]) {
       grouped[projectId] = {
-        project: item.project || {
-          id: item.app_project_id || item.id,
-          app_project_id: item.app_project_id,
-          app_property_id: item.app_property_id,
-          created_at: item.created_at,
-          updated_at: item.updated_at,
-          description: item.description,
-          icon_url: item.icon_url,
-          firebase_link: item.firebase_link,
-        },
+        project: item.project,
         platforms: [],
       };
     }
@@ -57,7 +54,7 @@ const PlatformDetails = ({ platforms }) => {
         <thead className="text-xs text-gray-700 uppercase bg-gray-50">
           <tr>
             <th className="px-4 py-3">Platform</th>
-            <th className="px-4 py-3">App Name</th>
+            <th className="px-4 py-3">App Full Name</th>
             <th className="px-4 py-3">App ID</th>
             <th className="px-4 py-3">Bundle ID</th>
             <th className="px-4 py-3">Firebase App ID</th>
@@ -70,7 +67,7 @@ const PlatformDetails = ({ platforms }) => {
                 <td className="px-4 py-3">
                   <PlatformBadge platform={platform.platform} size="small" />
                 </td>
-                <td className="px-4 py-3 font-medium text-gray-900">{platform.app_name}</td>
+                <td className="px-4 py-3 font-medium text-gray-900">{platform.app_full_name}</td>
                 <td className="px-4 py-3 text-gray-600">{platform.app_id}</td>
                 <td className="px-4 py-3 text-gray-600">{platform.app_bundle_id || '-'}</td>
                 <td className="px-4 py-3 text-gray-600">{platform.firebase_app_id || '-'}</td>
@@ -116,7 +113,7 @@ const ProjectList = () => {
         return;
       }
       const base_url = window.env.API_URL;
-      const response = await fetch(`${base_url}/api/game-list/projects/`, {
+      const response = await fetch(`${base_url}/api/game-list/project-platforms/`, {
         headers: {
           'Authorization': `Token ${token}`,
           'Content-Type': 'application/json',
