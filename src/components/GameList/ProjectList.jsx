@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import ProjectCreate from './ProjectCreate';
 import ProjectUpdate from './ProjectUpdate';
-import PlatformBadge from '../../components/GameList/PlatformBadge';
+import PlatformBadge from './PlatformBadge';
 
 const groupByProject = (platforms) => {
   const grouped = {};

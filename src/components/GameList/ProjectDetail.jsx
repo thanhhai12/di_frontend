@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import PlatformBadge from '../../components/GameList/PlatformBadge';
-import JsonInput from '../../components/GameList/JsonInput';
+import PlatformBadge from './PlatformBadge';
+import JsonInput from './JsonInput';
 
 const InfoCard = ({ title, children, className = '' }) => (
   <div className={`bg-white rounded-lg shadow-sm border border-gray-200 p-4 ${className}`}>
@@ -416,6 +416,8 @@ const DagConfigSection = ({ projectId }) => {
   const [expandedConfigs, setExpandedConfigs] = useState({});
   const [notification, setNotification] = useState(null);
   const [isFormatted, setIsFormatted] = useState(false);
+  const [selectedDagType, setSelectedDagType] = useState(null);
+  const [showDagForm, setShowDagForm] = useState(false);
   const navigate = useNavigate();
 
   // Show notification and auto-hide after 3 seconds
@@ -474,11 +476,17 @@ const DagConfigSection = ({ projectId }) => {
   };
 
   const handleEditConfig = (config) => {
-    setEditingConfig({
-      ...config,
+    // Create a new object with all required fields, extracting IDs from nested objects
+    const configToEdit = {
+      id: config.id,
+      project: config.project.id, // Extract project ID from nested object
+      dag_type: config.dag_type.id, // Extract dag_type ID from nested object
       config: typeof config.config === 'string' ? config.config : JSON.stringify(config.config, null, 2)
-    });
-    setSelectedDagType(config.dag_type);
+    };
+    
+    console.log('Editing config:', configToEdit); // Debug log
+    setEditingConfig(configToEdit);
+    setSelectedDagType(dagTypes.find(t => t.id === config.dag_type.id));
     setShowDagForm(true);
   };
 
@@ -565,13 +573,16 @@ const DagConfigSection = ({ projectId }) => {
 
       // Format the request payload
       const payload = {
-        project_id: parseInt(config.project),
-        dag_type_id: parseInt(config.dag_type),
+        project: parseInt(config.project),
+        dag_type: parseInt(config.dag_type),
         config: config.config
       };
 
+      // Use PUT for updates as per backend implementation
+      const method = isNew ? 'POST' : 'PUT';
+
       const response = await fetch(url, {
-        method: isNew ? 'POST' : 'PUT',
+        method: method,
         headers: {
           'Authorization': `Token ${token}`,
           'Content-Type': 'application/json',
@@ -587,6 +598,15 @@ const DagConfigSection = ({ projectId }) => {
       const data = await response.json();
       await fetchDagConfigs(); // Refresh the list
       showNotification(isNew ? 'DAG configuration created successfully' : 'DAG configuration updated successfully');
+      
+      // Reset states after successful save
+      if (isNew) {
+        setNewConfig(null);
+      } else {
+        setEditingConfig(null);
+        setShowDagForm(false);
+      }
+      
       return data;
     } catch (error) {
       console.error('Error saving DAG configuration:', error);
@@ -601,6 +621,14 @@ const DagConfigSection = ({ projectId }) => {
         let newValue;
         const currentConfig = newConfig.config.trim() || '{}';
         
+        // First validate the JSON
+        try {
+          JSON.parse(currentConfig);
+        } catch (error) {
+          setConfigError('Invalid JSON format');
+          return;
+        }
+
         if (isFormatted) {
           // If currently formatted, compact it
           const parsed = JSON.parse(currentConfig);
@@ -608,11 +636,6 @@ const DagConfigSection = ({ projectId }) => {
         } else {
           // If not formatted, format it
           newValue = formatJson(currentConfig);
-        }
-
-        if (newValue === null) {
-          setConfigError('Invalid JSON format');
-          return; // Don't update the state if JSON is invalid
         }
 
         setNewConfig(prev => ({
@@ -628,7 +651,6 @@ const DagConfigSection = ({ projectId }) => {
     }
   };
 
-  // Add this new function to validate JSON on input change
   const handleConfigChange = (e) => {
     const value = e.target.value;
     setNewConfig(prev => ({ ...prev, config: value }));
@@ -644,6 +666,97 @@ const DagConfigSection = ({ projectId }) => {
     } else {
       setConfigError(null);
     }
+  };
+
+  const handleUpdateDagConfig = async (formData) => {
+    try {
+      const token = localStorage.getItem("userToken");
+      const base_url = window.env.API_URL;
+      const response = await fetch(`${base_url}/api/dag-configs/${editingDagConfig.id}/`, {
+        method: 'PUT', // Changed from PATCH to PUT
+        headers: {
+          'Authorization': `Token ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          project: parseInt(editingDagConfig.project),
+          dag_type: parseInt(editingDagConfig.dag_type),
+          config: formData
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to update DAG configuration');
+      }
+
+      setShowDagForm(false);
+      setEditingDagConfig(null);
+      await fetchDagConfigs();
+    } catch (error) {
+      console.error('Error updating DAG config:', error);
+      throw error;
+    }
+  };
+
+  const handleDeleteDagConfig = async (config) => {
+    if (!window.confirm('Are you sure you want to delete this DAG configuration?')) {
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem("userToken");
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      const base_url = window.env.API_URL;
+      const response = await fetch(`${base_url}/api/dag-configs/${config.id}/`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Token ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        let errorMessage = 'Failed to delete DAG configuration';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorData.detail || errorMessage;
+        } catch (e) {
+          if (response.status === 404) {
+            errorMessage = 'DAG configuration not found';
+          } else if (response.status === 500) {
+            errorMessage = 'Server error occurred while deleting DAG configuration';
+          }
+        }
+        throw new Error(errorMessage);
+      }
+
+      // Refresh the list regardless of the response
+      await fetchDagConfigs();
+      
+      // Only show success if we got a 204 response
+      if (response.status === 204) {
+        showNotification('DAG configuration deleted successfully');
+      }
+    } catch (error) {
+      console.error('Error deleting DAG configuration:', error);
+      showNotification(error.message || 'Failed to delete DAG configuration', 'error');
+      // Refresh the list even if there was an error
+      await fetchDagConfigs();
+    }
+  };
+
+  const handleEditDagConfig = (config) => {
+    setEditingDagConfig({
+      ...config,
+      config: typeof config.config === 'string' ? config.config : JSON.stringify(config.config, null, 2)
+    });
+    setSelectedDagType(dagTypes.find(t => t.id === config.dag_type.id));
+    setShowDagForm(true);
   };
 
   if (loading) return <div className="p-4 text-center">Loading DAG configurations...</div>;
@@ -767,7 +880,7 @@ const DagConfigSection = ({ projectId }) => {
                     </span>
                   )}
                   {isFormatted && !configError && (
-                    <span className="text-xs text-indigo-600 font-medium flex items-center">
+                    <span className="text-xs text-green-600 font-medium flex items-center">
                       <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                       </svg>
@@ -796,13 +909,13 @@ const DagConfigSection = ({ projectId }) => {
             <div className="flex justify-end space-x-3">
               <button
                 onClick={() => setNewConfig(null)}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                className="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleSaveConfig(newConfig, true)}
-                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                className="inline-flex items-center px-3 py-1.5 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
               >
                 <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
@@ -1406,7 +1519,7 @@ const ProjectDetail = () => {
       await fetchDagConfigs();
     } catch (error) {
       console.error('Error updating DAG config:', error);
-      throw error; // Propagate error to form component
+      throw error;
     }
   };
 
@@ -1466,7 +1579,7 @@ const ProjectDetail = () => {
       ...config,
       config: typeof config.config === 'string' ? config.config : JSON.stringify(config.config, null, 2)
     });
-    setSelectedDagType(config.dag_type);
+    setSelectedDagType(dagTypes.find(t => t.id === config.dag_type.id));
     setShowDagForm(true);
   };
 

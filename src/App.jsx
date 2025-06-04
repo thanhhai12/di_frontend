@@ -9,10 +9,8 @@ import {
 import { useSelector, useDispatch } from "react-redux";
 import { setUserProfile } from './action/UserProfile';
 
-
 import './css/style.css';
 import './css/global.css';
-
 import './lib/charts/ChartjsConfig';
 
 // Import pages
@@ -27,12 +25,11 @@ import Tabs from './layout/Tabs';
 import AbTestItemOverviewPage from './pages/AbTestOverview/ItemOverview';
 import LoginPage from './pages/Auth/Login';
 import ProjectList from './pages/ProjectList/index';
-import ProjectManagementList from './pages/ProjectManagement/ProjectList';
-import ProjectDetail from './pages/ProjectManagement/ProjectDetail';
-import InvitationPage  from './pages/Auth/Invitation';
+import ProjectManagement from './pages/ProjectManagement';
+import InvitationPage from './pages/Auth/Invitation';
 import AdminPage from './pages/Admin';
 import UserPathPage from './pages/UserPath';
- 
+
 function App() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -92,10 +89,9 @@ function App() {
         <Route exact path="/invitation" element={<InvitationPage />} />
         <Route exact path="/admin" element={<AdminPage />} />
         <Route exact path="/project-list" element={<ProjectList />} />
-        <Route exact path="/projects" element={<Navigate to="/projects/list" replace />} />
-        <Route exact path="/projects/list" element={<ProjectManagementList />} />
-        <Route path="/projects/:id" element={<ProjectDetail />} />
-        {/* <Route path="/projects/:id/edit" element={<ProjectForm />} /> */}
+        
+        {/* Project Management Routes */}
+        <Route path="/projects/*" element={<ProjectManagement />} />
 
         <Route exact path="/user-path" element={<UserPathPage />} />
 

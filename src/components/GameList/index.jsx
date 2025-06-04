@@ -4,7 +4,10 @@ import { increment, decrement } from '../../action/counter';
 import { selectGame, deselectGame } from '../../action/GameSelect';
 import { Button } from 'primereact/button';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-
+import ProjectList from './ProjectList';
+import ProjectCreate from './ProjectCreate';
+import ProjectUpdate from './ProjectUpdate';
+import ProjectDetail from './ProjectDetail';
 
 function GameList() {
   const navigate = useNavigate();
@@ -95,3 +98,10 @@ function GameList() {
 }
 
 export default GameList;
+
+export {
+  ProjectList,
+  ProjectCreate,
+  ProjectUpdate,
+  ProjectDetail
+};
