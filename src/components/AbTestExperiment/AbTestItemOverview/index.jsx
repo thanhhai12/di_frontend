@@ -77,6 +77,10 @@ function AbTestItemOverview() {
       campaign: (savedValues?.campaign || []).join(","),
       adgroup: (savedValues?.adgroup || []).join(","),
       creative: (savedValues?.creative || []).join(","),
+
+      include_segment: (savedValues?.includeSegment || []).join(","),
+      exclude_segment: (savedValues?.excludeSegment || []).join(","),
+      segment_date_diff: savedValues?.segmentDateDiff,
     };
     return values;
   };

@@ -244,6 +244,7 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey }) {
             <div className=''>
               <h5 className=''>Experiment</h5>
               <Dropdown
+                showClear
                 loading={fetchingFilters}
                 className="w-[260px]"
                 options={experimentOptions}

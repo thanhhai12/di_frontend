@@ -18,7 +18,13 @@ const Tabs = () => {
     },
     {
       to: "/user-path",
-      label: "User Path"
+      glow: "/user-path",
+      label: "User Path",
+    },
+    {
+      to: "/user-persona",
+      glow: "/user-persona",
+      label: "Users & Segments"
     },
     {
       to: "/ab-test-overview",
