@@ -29,7 +29,9 @@ import ProjectManagement from './pages/ProjectManagement';
 import InvitationPage from './pages/Auth/Invitation';
 import AdminPage from './pages/Admin';
 import UserPathPage from './pages/UserPath';
-
+import UserPersona from './pages/UserPersona';
+import UserPersonaDetailPage from './pages/UserPersona/UserDetail';
+ 
 function App() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -85,15 +87,21 @@ function App() {
       <Tabs />
       <Routes>
         <Route exact path="/" element={<BlankPage />} />
+
         <Route exact path="/login" element={<LoginPage />} />
         <Route exact path="/invitation" element={<InvitationPage />} />
+
         <Route exact path="/admin" element={<AdminPage />} />
+
         <Route exact path="/project-list" element={<ProjectList />} />
         
         {/* Project Management Routes */}
         <Route path="/projects/*" element={<ProjectManagement />} />
 
         <Route exact path="/user-path" element={<UserPathPage />} />
+
+        <Route exact path="/user-persona" element={<UserPersona />} />
+        <Route path="/user-persona/detail" element={<UserPersonaDetailPage />} />
 
         <Route exact path="/ab-test-overview" element={<AbTestOverview />} />
         <Route path="/ab-test-overview/:id" element={<AbTestItemOverviewPage />} />

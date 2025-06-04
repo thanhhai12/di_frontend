@@ -5,20 +5,35 @@ import './user-path.css'
 import UserPathSelector from './UserPathSelector';
 import InsetSpinner from '../InsetSpinner'
 import { useSelector, useDispatch } from "react-redux";
+import Plot from "react-plotly.js";
 
 function UserPath() {
   const selectedGame = useSelector((state) => state.game.selectedGame);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [chartDataWithTimePrimary, setChartDataWithTimePrimary] = useState(null);
+  const [chartDataWithTimeComparative, setChartDataWithTimeComparative] = useState(null);
+
   const [chartDataPrimary, setChartDataPrimary] = useState(null);
   const [chartDataComparative, setChartDataComparative] = useState(null);
+
   const [refreshCount, setRefreshCount] = useState(0);
 
   const currentAdditionalCohort = JSON.parse(localStorage.getItem("additionalCohort"))
   const [additionalCohort, setAdditionalCohort] = useState(currentAdditionalCohort);
 
-  const chartDataPrimaryByMin = (chartDataPrimary || []).reduce((o, item) => {
+  const chartDataPrimaryByMin = (chartDataWithTimePrimary || []).reduce((o, item) => {
+    const mins = item.floor_mins;
+    if (!o[mins]) {
+      o[mins] = [item];
+    } else {
+      o[mins] = o[mins].concat(item);
+      o[mins] = o[mins].sort((a, b) => b.user_rate - a.user_rate)
+    }
+    return o;
+  }, {});
+  const chartDataComparativeByMin = (chartDataWithTimePrimary || []).reduce((o, item) => {
     const mins = item.floor_mins;
     if (!o[mins]) {
       o[mins] = [item];
@@ -29,16 +44,31 @@ function UserPath() {
     return o;
   }, {});
 
-  const chartDataComparativeByMin = (chartDataPrimary || []).reduce((o, item) => {
-    const mins = item.floor_mins;
-    if (!o[mins]) {
-      o[mins] = [item];
-    } else {
-      o[mins] = o[mins].concat(item);
-      o[mins] = o[mins].sort((a, b) => b.user_rate - a.user_rate)
-    }
-    return o;
-  }, {});
+  const trace1 = {
+    x: (chartDataPrimary || []).map(item => item.event_name),
+    y: (chartDataPrimary || []).map(item => item.user_rate),
+    name: "Primary",
+    type: 'scatter',
+    line: {
+      width: 3,
+      // color: "#6366f1",
+    },
+    fill: 'tozeroy',
+  };
+  const trace2 = {
+    x: (chartDataComparative || []).map(item => item.event_name),
+    y: (chartDataComparative || []).map(item => item.user_rate),
+    name: "Comparative",
+    type: 'scatter',
+    line: {
+      width: 3
+    },
+    fill: 'tozeroy',
+  };
+  const plotLayout = {
+    margin: { l: 55, r: 60, t: 60, b: 60 },
+    hovermode: "x unified",
+  }
 
 
   const getFilterValuesPrimary = () => {
@@ -48,7 +78,7 @@ function UserPath() {
     const filterId = JSON.parse(
       localStorage.getItem("savedPrimaryCohortFilterId")
     );
-    return [getFilterValues(savedValues), filterId, setChartDataPrimary]
+    return [getFilterValues(savedValues), filterId, setChartDataWithTimePrimary, setChartDataPrimary]
   }
   const getFilterValuesComparative = () => {
     const savedValues = JSON.parse(
@@ -57,7 +87,7 @@ function UserPath() {
     const filterId = JSON.parse(
       localStorage.getItem("savedSecondaryCohortFilterId")
     );
-    return [getFilterValues(savedValues), filterId, setChartDataComparative]
+    return [getFilterValues(savedValues), filterId, setChartDataWithTimeComparative, setChartDataComparative]
   }
   const getFilterValues = (savedValues) => {
     const formatLocalDate = (date) => {
@@ -100,12 +130,16 @@ function UserPath() {
       try {
         if (!selectedGame) return
         setLoading(true)
-        const [payload, filterId, setChart] = getFilters();
-        setChart(null)
+        const [payload, filterId, setTimeChart, setClassicChart] = getFilters();
+        setTimeChart(null)
+        setClassicChart(null)
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/user-path/chart`
         if (filterId) {
           url_builder += `?filter_id=${filterId}`;
+        }
+        if (refreshCount > 0) {
+          url_builder += `&refresh=true`;
         }
         const token = localStorage.getItem("userToken");
         const response = await fetch(url_builder, {
@@ -118,7 +152,8 @@ function UserPath() {
         });
         if (response.ok) {
           const data = await response.json();
-          setChart(data.chart_data);
+          setTimeChart(data.chart_data.funnel_with_time);
+          setClassicChart(data.chart_data.classic_funnel)
         } else {
           const errorData = await response.json();
           setError(errorData);
@@ -135,6 +170,7 @@ function UserPath() {
       fetchUserPathChart(getFilterValuesPrimary, false);
       fetchUserPathChart(getFilterValuesComparative);
     } else {
+      setChartDataWithTimeComparative(null)
       setChartDataComparative(null)
       fetchUserPathChart(getFilterValuesPrimary);
     }
@@ -167,13 +203,23 @@ function UserPath() {
         }
         <UserPathSelector />
       </div>
-      <div className='mb-8 flex justify-end'>
+      <div className='mb-6 flex justify-end'>
         <Button label='Refresh' onClick={() => setRefreshCount(refreshCount + 1)} />
+      </div>
+      <div className='relative rounded-xl ring-2 overflow-hidden mb-6'>
+        <InsetSpinner loading={loading} />
+        <Plot
+          data={[trace1, trace2]}
+          layout={plotLayout}
+          className="w-full"
+          config={{ displaylogo: false, responsive: true }}
+          style={{ minHeight: 320 }}
+        />
       </div>
       <div className='relative ring-2 bg-white rounded-xl p-6'>
         <InsetSpinner loading={loading} />
         <div className='flex w-full justify-between mb-5 font-bold'>
-          {chartDataComparative ? (
+          {chartDataWithTimeComparative ? (
             <>
               <div className='min-w-[0px]'>
               </div>
@@ -195,8 +241,8 @@ function UserPath() {
         <div className='text-sm'>
           {Object.keys(chartDataPrimaryByMin).map((mins) => (
             <div key={mins}>
-              <div className={`flex ${chartDataComparative ? "justify-center" : null}  items-center my-2`}>
-                {chartDataComparative ? (<>
+              <div className={`flex ${chartDataWithTimeComparative ? "justify-center" : null}  items-center my-2`}>
+                {chartDataWithTimeComparative ? (<>
                   <div className='flex bg-white rounded px-3 ring-1'>
                     Active:
                     <div className='ml-1'>{chartDataPrimaryByMin[mins][0].active_users}</div>
@@ -219,7 +265,7 @@ function UserPath() {
               </div>
               {chartDataPrimaryByMin[mins].map((event, idx) => (
                 <div key={idx} className='relative flex items-center hover:bg-gray-200 rounded'>
-                  {chartDataComparative ? (
+                  {chartDataWithTimeComparative ? (
                     <>
                       <div className='w-full flex justify-end items-center primary-bar pl-12'>
                         <div className='relative h-[15px] bg-red-400 rounded' style={{ width: `${(chartDataComparativeByMin[mins][idx].user_rate * 100).toFixed(2)}%` }}>
