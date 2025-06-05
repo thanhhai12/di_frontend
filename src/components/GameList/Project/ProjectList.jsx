@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import ProjectCreate from './ProjectCreate';
-import ProjectUpdate from './ProjectUpdate';
-import PlatformBadge from './PlatformBadge';
+import ProjectCreate from '../Project/ProjectCreate';
+import ProjectUpdate from '../Project/ProjectUpdate';
+import PlatformBadge from '../Platform/PlatformBadge';
+import InfoCard from '../../Common/InfoCard';
+import ConfirmDeletion from '../../ConfirmDeletion';
 
 const groupByProject = (platforms) => {
   if (!Array.isArray(platforms)) {
@@ -30,52 +32,52 @@ const PlatformDetails = ({ platforms }) => {
   // If there are no platforms or all platforms are null, show a message
   if (!platforms || platforms.length === 0 || platforms.every(p => p.platform === null)) {
     return (
-      <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-md">
-        <div className="flex">
-          <div className="flex-shrink-0">
-            <svg className="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-            </svg>
-          </div>
-          <div className="ml-3">
-            <h3 className="text-sm font-medium text-yellow-800">No platforms configured</h3>
-            <div className="mt-2 text-sm text-yellow-700">
-              <p>This project has no platforms configured. Click the "Add Platform" button to configure a platform.</p>
-            </div>
-          </div>
-        </div>
-      </div>
+      <InfoCard
+        title="No platforms configured"
+        icon={
+          <svg className="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
+            <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+          </svg>
+        }
+        className="bg-yellow-50 border-yellow-200"
+      >
+        <p className="text-sm text-yellow-700">
+          This project has no platforms configured. Click the "Add Platform" button to configure a platform.
+        </p>
+      </InfoCard>
     );
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm text-left text-gray-500">
-        <thead className="text-xs text-gray-700 uppercase bg-gray-50">
-          <tr>
-            <th className="px-4 py-3">Platform</th>
-            <th className="px-4 py-3">App Full Name</th>
-            <th className="px-4 py-3">App ID</th>
-            <th className="px-4 py-3">Bundle ID</th>
-            <th className="px-4 py-3">Firebase App ID</th>
-          </tr>
-        </thead>
-        <tbody>
-          {platforms.map((platform) => (
-            platform.platform && (
-              <tr key={platform.id} className="bg-white border-b hover:bg-gray-50">
-                <td className="px-4 py-3">
-                  <PlatformBadge platform={platform.platform} size="small" />
-                </td>
-                <td className="px-4 py-3 font-medium text-gray-900">{platform.app_full_name}</td>
-                <td className="px-4 py-3 text-gray-600">{platform.app_id}</td>
-                <td className="px-4 py-3 text-gray-600">{platform.app_bundle_id || '-'}</td>
-                <td className="px-4 py-3 text-gray-600">{platform.firebase_app_id || '-'}</td>
-              </tr>
-            )
-          ))}
-        </tbody>
-      </table>
+    <div className="space-y-4">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm text-left text-gray-500">
+          <thead className="text-xs text-gray-700 uppercase bg-gray-50">
+            <tr>
+              <th className="px-4 py-3">Platform</th>
+              <th className="px-4 py-3">App Full Name</th>
+              <th className="px-4 py-3">App ID</th>
+              <th className="px-4 py-3">Bundle ID</th>
+              <th className="px-4 py-3">Firebase App ID</th>
+            </tr>
+          </thead>
+          <tbody>
+            {platforms.map((platform) => (
+              platform.platform && (
+                <tr key={platform.id} className="bg-white border-b hover:bg-gray-50">
+                  <td className="px-4 py-3">
+                    <PlatformBadge platform={platform.platform} size="small" />
+                  </td>
+                  <td className="px-4 py-3 font-medium text-gray-900">{platform.app_full_name}</td>
+                  <td className="px-4 py-3 text-gray-600">{platform.app_id}</td>
+                  <td className="px-4 py-3 text-gray-600">{platform.app_bundle_id || '-'}</td>
+                  <td className="px-4 py-3 text-gray-600">{platform.firebase_app_id || '-'}</td>
+                </tr>
+              )
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 };
@@ -89,6 +91,8 @@ const ProjectList = () => {
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showUpdateForm, setShowUpdateForm] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [projectToDelete, setProjectToDelete] = useState(null);
   const [sortConfig, setSortConfig] = useState({
     key: 'app_project_id',
     direction: 'asc'
@@ -143,7 +147,14 @@ const ProjectList = () => {
     setSelectedProject(null);
   };
 
-  const handleExportYaml = async () => {
+  const handleDeleteClick = (project) => {
+    setProjectToDelete(project);
+    setShowDeleteConfirm(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!projectToDelete) return;
+
     try {
       const token = localStorage.getItem("userToken");
       if (!token) {
@@ -152,7 +163,8 @@ const ProjectList = () => {
       }
 
       const base_url = window.env.API_URL;
-      const response = await fetch(`${base_url}/api/dag-configs/export-yaml/`, {
+      const response = await fetch(`${base_url}/api/game-list/projects/${projectToDelete.id}/`, {
+        method: 'DELETE',
         headers: {
           'Authorization': `Token ${token}`,
           'Content-Type': 'application/json',
@@ -160,21 +172,17 @@ const ProjectList = () => {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to export YAML');
+        throw new Error('Failed to delete project');
       }
 
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'dag_configurations.yaml';
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
+      // Refresh the projects list
+      fetchProjects();
     } catch (error) {
-      console.error('Error exporting YAML:', error);
-      alert('Failed to export YAML: ' + error.message);
+      console.error('Error deleting project:', error);
+      // You might want to show an error message to the user here
+    } finally {
+      setShowDeleteConfirm(false);
+      setProjectToDelete(null);
     }
   };
 
@@ -272,17 +280,6 @@ const ProjectList = () => {
               </svg>
               {allExpanded ? 'Collapse All' : 'Expand All'}
             </button>
-            {/* Export YAML Button */}
-            <button
-              onClick={handleExportYaml}
-              className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-100"
-              type="button"
-            >
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              Export YAML
-            </button>
             {/* New Project Button */}
             <button
               onClick={handleCreateProject}
@@ -310,6 +307,18 @@ const ProjectList = () => {
             }}
           />
         )}
+
+        {/* Delete Confirmation Dialog */}
+        <ConfirmDeletion
+          visible={showDeleteConfirm}
+          onHide={() => {
+            setShowDeleteConfirm(false);
+            setProjectToDelete(null);
+          }}
+          onConfirm={handleDeleteConfirm}
+          title="Delete Project"
+          message={`Are you sure you want to delete the project "${projectToDelete?.app_project_id}"? This action cannot be undone.`}
+        />
 
         {/* Organized Table */}
         <div className="relative overflow-x-auto shadow-md sm:rounded-lg">
@@ -443,11 +452,7 @@ const ProjectList = () => {
                           </svg>
                         </button>
                         <button
-                          onClick={() => {
-                            if (window.confirm('Are you sure you want to delete this project?')) {
-                              // Add delete functionality here
-                            }
-                          }}
+                          onClick={() => handleDeleteClick(project)}
                           className="text-red-600 hover:text-red-900"
                           title="Delete Project"
                         >
@@ -470,7 +475,19 @@ const ProjectList = () => {
             </tbody>
           </table>
           {groupedProjects.length === 0 && (
-            <div className="p-8 text-center text-gray-500">No projects found.</div>
+            <InfoCard
+              title="No Projects Found"
+              icon={
+                <svg className="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                </svg>
+              }
+              className="bg-gray-50 border-gray-200"
+            >
+              <p className="text-sm text-gray-500">
+                There are no projects available. Click the "New Project" button to create one.
+              </p>
+            </InfoCard>
           )}
         </div>
       </div>
