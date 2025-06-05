@@ -35,7 +35,7 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey }) {
   const [diffDateEnd, setDiffDateEnd] = useState(currentDiffDateEnd);
 
   const experimentOptions = (filters.experiment || []).map(itemOptionMapper);
-  const currentExperiment = savedFilterValues?.experiment || null;
+  const currentExperiment = savedFilterValues?.experiment;
   const [experiment, setExperiment] = useState(currentExperiment);
   const countryOptions = (filters.country || []).map(itemOptionMapper);
   const currentCountries = savedFilterValues?.country || [];
@@ -259,7 +259,7 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey }) {
                   label: "Variant",
                   options: variantOptions,
                   value: variants,
-                  onChange: (e) => { setVariants(e); setBaseline(null) }
+                  onChange: (e) => { setVariants(e) }
                 },
                 {
                   label: "Version",

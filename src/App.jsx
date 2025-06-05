@@ -12,6 +12,7 @@ import { setUserProfile } from './action/UserProfile';
 import './css/style.css';
 import './css/global.css';
 import './lib/charts/ChartjsConfig';
+import 'primeicons/primeicons.css';
 
 // Import pages
 import Dashboard from './pages/Dashboard';

@@ -225,7 +225,7 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
                     label: "Variant",
                     options: variantOptions,
                     value: variants,
-                    onChange: (e) => { setVariants(e); setBaseline(null) }
+                    onChange: (e) => { setVariants(e); }
                   },
                   {
                     label: "Version",

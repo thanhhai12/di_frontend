@@ -1,0 +1,8 @@
+.user-timeline-separator::before {
+    content: "";
+    width: 2px;
+    height: 40px;
+    background: #696969;
+    position: absolute;
+    left: -41px;
+}

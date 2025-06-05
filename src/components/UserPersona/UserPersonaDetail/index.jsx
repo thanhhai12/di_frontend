@@ -1,20 +1,71 @@
 import { useSelector, useDispatch } from "react-redux";
 import { Accordion, AccordionTab } from 'primereact/accordion';
-import { useState, useEffect } from 'react';
-
+import React, { useState, useEffect } from 'react';
+import './user-timeline.css'
+import { MultiSelect } from "primereact/multiselect";
+import { Dropdown } from "primereact/dropdown";
+import { Button } from 'primereact/button';
+import { useNavigate } from 'react-router-dom';
+import InsetSpinner from "../../InsetSpinner";
 
 function UserPersonaDetail() {
+  const navigate = useNavigate();
   const user = useSelector((state) => state.userPersonaPage.userPersonaUser);
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const [loading, setLoading] = useState(false);
   const [userTimelineData, setUserTimelineData] = useState(null);
   const [error, setError] = useState(null);
+  const [expandedEvents, setExpandedEvents] = useState([]);
+  const [sort, setSort] = useState("Ascending");
+  const [includedEvents, setIncludedEvents] = useState([]);
+  const [highlightedEvents, setHighlightedEvents] = useState([]);
+
+  const toggleEventExpand = (timestamp) => {
+    setExpandedEvents(prev => {
+      const exists = prev.includes(timestamp);
+      if (exists) {
+        return prev.filter(t => t !== timestamp);
+      } else {
+        return [...prev, timestamp];
+      }
+    });
+  }
+
+  const eventList = React.useMemo(() => {
+    if (!userTimelineData) return [];
+
+    // Get unique event names using Set
+    const uniqueEvents = [...new Set(
+      userTimelineData.map(item => item.event_name)
+    )];
+
+    // Sort alphabetically
+    return uniqueEvents.sort();
+  }, [userTimelineData]);
+
+
+  const userTimelineDataByEventDate = (userTimelineData || []).reduce((o, item) => {
+    const date = item.event_date_local_tz;
+    item.event_timestamp = new Date(item.event_timestamp)
+    if (!o[date]) {
+      o[date] = [item];
+    } else {
+      o[date] = o[date].concat(item);
+      o[date] = o[date].sort((a, b) => {
+        if (sort === "Ascending") {
+          return a.event_timestamp - b.event_timestamp;
+        }
+        return b.event_timestamp - a.event_timestamp;
+      });
+    }
+    return o;
+  }, {});
 
   const getFilters = () => {
     const data = {
       project: selectedGame.id,
       user_pseudo_id: user.user_pseudo_id,
-      install_date: "2025-06-01" || user.install_date_utc_0,
+      install_date: user.install_date_utc_0,
       event_name: null
     }
     return data
@@ -60,15 +111,15 @@ function UserPersonaDetail() {
   const displayUserValues = {
     "Overview": [
       {
-        label: "Install date UTC-0",
+        label: "Install date UTC0",
         value: user?.install_date_utc_0
       },
       {
-        label: "Last active date UTC-0",
+        label: "Last active date UTC0",
         value: user?.latest_active_date_utc_0
       },
       {
-        label: "Date diff UTC-0",
+        label: "Date diff UTC0",
         value: user?.max_date_diff_utc_0
       },
       {
@@ -198,7 +249,7 @@ function UserPersonaDetail() {
     ]
   }
   return (
-    <div className="flex justify-center w-full">
+    <div className="flex justify-center items-start w-full gap-x-6">
       <div className="rounded-xl bg-white p-1 w-[300px] overflow-hidden shadow">
         <div className="flex items-center gap-x-3 mb-6 mt-5">
           <div className="min-w-[50px] min-h-[50px] bg-gray-200 rounded-full ml-3"></div>
@@ -228,6 +279,79 @@ function UserPersonaDetail() {
             ))
           }
         </Accordion>
+      </div>
+      <div>
+        <div className="flex justify-end mb-2">
+          <Button label="Back" onClick={() => navigate("/user-persona")} />
+        </div>
+        <div className="relative p-3 bg-white rounded-xl shadow w-[800px]">
+          <InsetSpinner loading={loading} />
+          <div className="flex gap-x-4 mb-2 p-2 bg-gray-100 rounded-xl">
+            <MultiSelect
+              placeholder="Filter"
+              options={eventList}
+              value={includedEvents}
+              onChange={e => setIncludedEvents(e.value)}
+              maxSelectedLabels={1}
+              className="w-[200px]"
+            />
+            <MultiSelect
+              placeholder="Highlight"
+              options={eventList}
+              value={highlightedEvents}
+              onChange={e => setHighlightedEvents(e.value)}
+              maxSelectedLabels={1}
+              className="w-[200px]"
+            />
+          </div>
+          <div className="mb-4 flex justify-end items-center">
+            Sort:
+            <Dropdown
+              className="ml-3"
+              options={["Ascending", "Descending"]}
+              onChange={e => setSort(e.value)}
+              value={sort}
+            />
+          </div>
+          <div className="flex justify-center">
+            {(!loading && Object.keys(userTimelineDataByEventDate).length == 0) ? "No data" : null}
+          </div>
+          {Object.entries(userTimelineDataByEventDate).map(([key, values]) => (
+            <>
+              <div className="font-bold w-[150px] flex justify-end">{key}</div>
+              {values.map(item => (
+                (includedEvents.includes(item.event_name) || includedEvents.length == 0) && (
+                  <div>
+                    <div
+                      className={`flex my-3 hover:bg-blue-100 rounded-xl ${highlightedEvents.includes(item.event_name) ? "bg-blue-100" : null}`}
+                      onClick={() => toggleEventExpand(item.local_time)}
+                    >
+                      <div className="w-[150px] flex justify-end">{item.event_timestamp.toLocaleTimeString()}</div>
+                      <div className="w-[80px] flex justify-center">
+                        <div className="w-[12px] h-[12px] rounded-full bg-blue-400 z-2 mt-2"></div>
+                      </div>
+                      <div className="relative cursor-pointer">
+                        <div className="font-medium flex items-center gap-x-3 user-timeline-separator">
+                          {item.event_name}
+                          <i className={`pi ${expandedEvents.includes(item.local_time) ? 'pi-chevron-up' : 'pi-chevron-down'} text-gray-400`}></i>
+                        </div>
+                        <div className="text-gray-500">
+                          {expandedEvents.includes(item.local_time) && item.event_params.map(eventParam => (
+                            <div className="user-timeline-separator">
+                              {eventParam.key}: {eventParam.value}
+                            </div>
+                          ))
+                          }
+                        </div>
+                      </div>
+                    </div>
+
+                  </div>
+                )
+              ))}
+            </>
+          ))}
+        </div>
       </div>
     </div>
   )

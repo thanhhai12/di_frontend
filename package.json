@@ -19,6 +19,7 @@
     "date-fns": "^4.1.0",
     "moment": "^2.29.4",
     "plotly.js": "^3.0.1",
+    "primeicons": "^7.0.0",
     "primereact": "^10.9.4",
     "react": "^19.0.0",
     "react-date-range": "^2.0.1",

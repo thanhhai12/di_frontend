@@ -24,6 +24,7 @@ function UserPrsonaUserList() {
   const [ticketPerPage, setTicketPerPage] = useState(50);
 
   const [createNew, setCreateNew] = useState(false);
+  const [refreshCount, setRefreshCount] = useState(0);
 
   const rowSelected = (e) => {
     console.log(e);
@@ -115,7 +116,7 @@ function UserPrsonaUserList() {
 
     fetchTickets(page, ticketPerPage);
     dispatch(selectUserPersona(null))
-  }, [page, ticketPerPage, selectedGame]);
+  }, [page, ticketPerPage, selectedGame, refreshCount]);
 
 
   const onPageChange = (e) => {
@@ -124,12 +125,20 @@ function UserPrsonaUserList() {
     setTicketPerPage(e.rows)
   };
 
+  const closeFilterBoard = e => {
+    console.log(e);
+    setCreateNew(false)
+    if (e.status == "SAVED") {
+      setRefreshCount(refreshCount + 1)
+    }
+  }
+
   return (
     <div >
       {createNew &&
         <UserPersonaFilterBoard
           localKey={saveFilterKey}
-          onClose={() => setCreateNew(!createNew)}
+          onClose={closeFilterBoard}
         />}
 
       <div className="flex justify-end" >

@@ -33,7 +33,7 @@ function UserPath() {
     }
     return o;
   }, {});
-  const chartDataComparativeByMin = (chartDataWithTimePrimary || []).reduce((o, item) => {
+  const chartDataComparativeByMin = (chartDataWithTimeComparative || []).reduce((o, item) => {
     const mins = item.floor_mins;
     if (!o[mins]) {
       o[mins] = [item];
@@ -176,6 +176,18 @@ function UserPath() {
     }
   }, [refreshCount, selectedGame]);
 
+  const test = () => {
+    const min = "0"
+    console.log(chartDataComparativeByMin[min]);
+    console.log(chartDataPrimaryByMin[min]);
+
+  }
+
+  const addComparativeCohort= () => { 
+    setAdditionalCohort(true)
+    localStorage.setItem("additionalCohort", JSON.stringify(true))
+    localStorage.setItem("savedSecondaryCohortFilterVal", localStorage.getItem("savedPrimaryCohortFilterVal"))
+  }
 
   return (
     <div>
@@ -192,10 +204,7 @@ function UserPath() {
           : <div>
             <Button
               label='Add Cohort'
-              onClick={() => {
-                setAdditionalCohort(true)
-                localStorage.setItem("additionalCohort", JSON.stringify(true))
-              }}
+              onClick={addComparativeCohort}
               outlined
             />
           </div>
@@ -243,10 +252,12 @@ function UserPath() {
             <div key={mins}>
               <div className={`flex ${chartDataWithTimeComparative ? "justify-center" : null}  items-center my-2`}>
                 {chartDataWithTimeComparative ? (<>
-                  <div className='flex bg-white rounded px-3 ring-1'>
-                    Active:
-                    <div className='ml-1'>{chartDataPrimaryByMin[mins][0].active_users}</div>
-                    <div className='ml-1'>({(chartDataPrimaryByMin[mins][0].pct_active_users * 100).toFixed(2)}%)</div>
+                  <div className='w-[300px] flex justify-end'>
+                    <div className='flex bg-white rounded px-3 ring-1'>
+                      Active:
+                      <div className='ml-1'>{(chartDataComparativeByMin[mins][0] || {}).active_users}</div>
+                      <div className='ml-1'>({((chartDataComparativeByMin[mins][0] || {}).pct_active_users * 100).toFixed(2)}%)</div>
+                    </div>
                   </div>
                   <div className='w-[40px] h-[2px] bg-red-200 mx-2'></div>
                 </>) : null}
@@ -254,10 +265,12 @@ function UserPath() {
                   {chartDataPrimaryByMin[mins][0].floor_mins}min
                 </div>
                 <div className='w-[40px] h-[2px] bg-blue-200 mx-2'></div>
-                <div className='flex bg-white rounded px-3 ring-1'>
-                  Active:
-                  <div className='ml-1'>{chartDataPrimaryByMin[mins][0].active_users}</div>
-                  <div className='ml-1'>({(chartDataPrimaryByMin[mins][0].pct_active_users * 100).toFixed(2)}%)</div>
+                <div className='w-[300px] flex '>
+                  <div className='flex bg-white rounded px-3 ring-1'>
+                    Active:
+                    <div className='ml-1'>{chartDataPrimaryByMin[mins][0].active_users}</div>
+                    <div className='ml-1'>({(chartDataPrimaryByMin[mins][0].pct_active_users * 100).toFixed(2)}%)</div>
+                  </div>
                 </div>
 
                 <div className='min-w-[150px] ml-6'>
@@ -265,17 +278,19 @@ function UserPath() {
               </div>
               {chartDataPrimaryByMin[mins].map((event, idx) => (
                 <div key={idx} className='relative flex items-center hover:bg-gray-200 rounded'>
-                  {chartDataWithTimeComparative ? (
+                  {chartDataWithTimeComparative && (
                     <>
                       <div className='w-full flex justify-end items-center primary-bar pl-12'>
-                        <div className='relative h-[15px] bg-red-400 rounded' style={{ width: `${(chartDataComparativeByMin[mins][idx].user_rate * 100).toFixed(2)}%` }}>
-                          <div className='absolute right-[100%] mr-1'>
-                            {(chartDataComparativeByMin[mins][idx].user_rate * 100).toFixed(2)}%
+                        {chartDataComparativeByMin[mins][idx].event_name == event.event_name &&
+                          <div className='relative h-[15px] bg-red-400 rounded' style={{ width: `${(chartDataComparativeByMin[mins][idx].user_rate * 100).toFixed(2)}%` }}>
+                            <div className='absolute right-[100%] mr-1'>
+                              {(chartDataComparativeByMin[mins][idx].user_rate * 100).toFixed(2)}%
+                            </div>
                           </div>
-                        </div>
+                        }
                       </div>
                     </>
-                  ) : null}
+                  )}
                   <div className='w-[80px]'>
                   </div>
                   <div className='w-full flex items-center primary-bar pr-12'>
