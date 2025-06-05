@@ -66,7 +66,7 @@ function UserPath() {
     fill: 'tozeroy',
   };
   const plotLayout = {
-    margin: { l: 55, r: 60, t: 60, b: 60 },
+    margin: { l: 55, r: 60, t: 60, b: 100 },
     hovermode: "x unified",
   }
 
@@ -162,7 +162,7 @@ function UserPath() {
           setLoading(false)
         }
       } catch (error) {
-        console.error('Error fetching projects:', error);
+        console.error('Error:', error);
       }
     };
 

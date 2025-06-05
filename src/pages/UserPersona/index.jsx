@@ -1,12 +1,16 @@
 
 import UserUserPrsonaUserListPath from '../../components/UserPersona';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
 
 function UserPersonaPage() {
+    const { pathname } = useLocation();
+    const isDetailView = pathname.includes('/user-persona/');
 
     return (
         <div className="flex h-screen">
             {/* Content area */}
-            <div className="relative flex flex-col flex-1 p-6">
+            <div className={`relative flex flex-col flex-1 p-6 ${isDetailView ? 'hidden' : ''}`}>
                 {/* Main content */}
                 {/* Page header */}
                 <div className="sm:flex sm:justify-between sm:items-center mb-2">
@@ -21,6 +25,7 @@ function UserPersonaPage() {
                 <UserUserPrsonaUserListPath />
 
             </div>
+            <Outlet />
         </div>
     );
 }

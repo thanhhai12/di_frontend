@@ -114,7 +114,7 @@ function AbTestTicketDetail() {
                       className="p-button-text hover:scale-105 transition-transform"
                       tooltip="Back to List"
                       tooltipOptions={{ position: 'bottom' }}
-                      onClick={() => navigate('/ab-test-custom-report/')} />
+                      onClick={() => navigate('/ab-test-custom-report')} />
               <Button icon="pi pi-pencil" label="Edit"
                       className="p-button-outlined hover:scale-105 transition-transform"
                       tooltip="Edit Ticket"

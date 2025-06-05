@@ -14,10 +14,10 @@ function UserPrsonaUserList() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const selectedGame = useSelector((state) => state.game.selectedGame);
-  const [ticketList, setTicketList] = useState([null, null, null, null, null,]);
-  const [totalTickets, setTotalTickets] = useState(0);
+  const [itemList, setItemList] = useState([null, null, null, null, null,]);
+  const [totalItems, setTotalItems] = useState(0);
   const [error, setError] = useState(null);
-  const [fetchingTicketList, setFetchingTicketList] = useState(false);
+  const [fetchingList, setFetchingList] = useState(false);
 
   const [first, setFirst] = useState(0);
   const [page, setPage] = useState(1);
@@ -27,6 +27,7 @@ function UserPrsonaUserList() {
 
   const rowSelected = (e) => {
     console.log(e);
+    dispatch(selectUserPersona(e.value))
     navigate(`/user-persona/detail`);
   }
 
@@ -79,7 +80,7 @@ function UserPrsonaUserList() {
     const fetchTickets = async (page, ticketPerPage) => {
       try {
         if (!selectedGame) return
-        setFetchingTicketList(true);
+        setFetchingList(true);
         const base_url = window.env.API_URL;
         const [body, filterId] = getFilterValues()
         let url_builder = `${base_url}/api/user-persona/user-list`
@@ -100,13 +101,13 @@ function UserPrsonaUserList() {
         });
         if (response.ok) {
           const data = await response.json();
-          setTicketList(data.results);
-          setTotalTickets(data.total)
+          setItemList(data.results);
+          setTotalItems(data.total)
         } else {
           const errorData = await response.json();
           setError(errorData);
         }
-        setFetchingTicketList(false);
+        setFetchingList(false);
       } catch (error) {
         console.error('Error fetching projects:', error);
       }
@@ -136,12 +137,12 @@ function UserPrsonaUserList() {
       </div>
 
       <div className='relative ring-2 rounded-xl mb-6'>
-        <InsetSpinner loading={fetchingTicketList} />
+        <InsetSpinner loading={fetchingList} />
         <div className='flex bg-white rounded-xl p-3 mt-4'>
-          User found: {totalTickets}
+          User found: {totalItems}
         </div>
         <DataTable
-          value={ticketList}
+          value={itemList}
           selectionMode="single"
           onSelectionChange={rowSelected}
           size='small'
@@ -159,7 +160,7 @@ function UserPrsonaUserList() {
         <Paginator
           first={first}
           rows={ticketPerPage}
-          totalRecords={totalTickets}
+          totalRecords={totalItems}
           rowsPerPageOptions={[20, 50, 100]}
           onPageChange={onPageChange}
         />

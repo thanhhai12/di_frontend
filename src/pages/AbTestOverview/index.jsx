@@ -2,14 +2,18 @@ import React, { useState, useEffect } from 'react';
 import Header from '../../layout/Header';
 import Sidebar from '../../layout/Sidebar';
 import { useSelector, useDispatch } from "react-redux";
-import { useNavigate } from 'react-router-dom';
 import Tabs from '../../layout/Tabs';
 import AbTestExperiment from '../../components/AbTestExperiment';
+import { Outlet } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 function AbTestOverview() {
     const navigate = useNavigate();
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const selectedGame = useSelector((state) => state.game.selectedGame);
+    const { pathname } = useLocation();
+    const isDetailView = pathname.includes('/ab-test-overview/');
+
 
     useEffect(() => {
         if (!selectedGame) {
@@ -18,11 +22,9 @@ function AbTestOverview() {
     }, [selectedGame, navigate]);
 
     return (
-        <div className="flex h-screen">
-            {/* Sidebar */}
-            {/* <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} /> */}
+        <div className="flex">
             {/* Content area */}
-            <div className="relative flex flex-col flex-1 p-6">
+            <div className={`relative flex flex-col flex-1 p-6 ${isDetailView ? 'hidden' : ''}`}>
                 {/* Main content */}
                 {/* Page header */}
                 <div className="sm:flex sm:justify-between sm:items-center mb-8">
@@ -37,6 +39,7 @@ function AbTestOverview() {
                 <AbTestExperiment />
 
             </div>
+            <Outlet />
         </div>
     );
 }

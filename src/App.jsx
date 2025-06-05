@@ -31,7 +31,7 @@ import AdminPage from './pages/Admin';
 import UserPathPage from './pages/UserPath';
 import UserPersona from './pages/UserPersona';
 import UserPersonaDetailPage from './pages/UserPersona/UserDetail';
- 
+
 function App() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -94,19 +94,26 @@ function App() {
         <Route exact path="/admin" element={<AdminPage />} />
 
         <Route exact path="/project-list" element={<ProjectList />} />
-        
+
         {/* Project Management Routes */}
         <Route path="/projects/*" element={<ProjectManagement />} />
 
         <Route exact path="/user-path" element={<UserPathPage />} />
 
-        <Route exact path="/user-persona" element={<UserPersona />} />
-        <Route path="/user-persona/detail" element={<UserPersonaDetailPage />} />
+        <Route path="/user-persona" element={<UserPersona />}>
+          <Route index element={<></>} />
+          <Route path="detail" element={<UserPersonaDetailPage />} />
+        </Route>
 
-        <Route exact path="/ab-test-overview" element={<AbTestOverview />} />
-        <Route path="/ab-test-overview/:id" element={<AbTestItemOverviewPage />} />
-        <Route exact path="/ab-test-custom-report" element={<CustomReport />} />
-        <Route path="/ab-test-custom-report/:id" element={<CustomReportItem />} />
+        <Route path="/ab-test-overview" element={<AbTestOverview />}>
+          <Route index element={<></>} />
+          <Route path=":id" element={<AbTestItemOverviewPage />} />
+        </Route>
+
+        <Route path="/ab-test-custom-report" element={<CustomReport />}>
+          <Route index element={<></>} />
+          <Route path=":id" element={<CustomReportItem />} />
+        </Route>
       </Routes>
     </>
   );

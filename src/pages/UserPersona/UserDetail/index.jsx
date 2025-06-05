@@ -4,7 +4,7 @@ import UserPersonaDetail from "../../../components/UserPersona/UserPersonaDetail
 function UserPersonaDetailPage() {
 
     return (
-        <div className="flex h-screen">
+        <div className="flex w-full">
             {/* Content area */}
             <div className="relative flex flex-col flex-1 p-6">
                 {/* Main content */}
