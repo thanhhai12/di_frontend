@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Accordion, AccordionTab } from 'primereact/accordion';
 import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
@@ -33,7 +33,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
   const [selectedChartZoomIn, setSelectedChartZoomIn] = useState(null);
 
   // Calculate chart data for Plotly
-  const calculatedChartData = () => {
+  const calculatedChartData = useMemo(() => {
     const calculatedData = {};
     for (const metricType in chartData) {
       calculatedData[metricType] = {};
@@ -162,7 +162,8 @@ function AbTestChart({ ticketInfo, refreshCount }) {
       }
     }
     return calculatedData;
-  };
+
+  }, [chartData]);
 
   useEffect(() => {
     const fetchChartData = async () => {
@@ -196,7 +197,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
   return (
     <div className="flex flex-col gap-y-4 animate-fade">
       <Accordion multiple activeIndex={[0, 1, 2, 3, 4]}>
-        {Object.entries(calculatedChartData()).map(([metricType, value]) => (
+        {Object.entries(calculatedChartData).map(([metricType, value]) => (
           <AccordionTab
             key={metricType}
             header={
@@ -213,10 +214,11 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                   dark:border-gray-700 p-5 transition-transform duration-200 hover:scale-105 
                   hover:shadow-2xl relative flex flex-col items-center overflow-hidden"
                 >
-                  <InsetSpinner loading={fetchingChartData}/>
-                  <div className="flex justify-start items-center mb-3 w-full">
+                  <InsetSpinner loading={fetchingChartData} />
+                  <div className="w-full flex mb-3 items-center justify-between">
+                    <h3 className="text-sm font-semibold text-gray-800 dark:text-white overflow-hidden">{value.metric_name}</h3>
                     <button
-                      className="mr-2 rounded-full transition-all duration-200 hover:bg-indigo-100 dark:hover:bg-indigo-900 hover:scale-125 active:scale-95 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                      className="pi pi-search-plus mr-2 rounded-full transition-all duration-200 hover:bg-indigo-100 dark:hover:bg-indigo-900 hover:scale-125 active:scale-95 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                       onClick={() => setSelectedChartZoomIn({
                         label: metricType + " > " + metricName,
                         rawData: value.raw_data,
@@ -226,14 +228,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                       title="Zoom In"
                       style={{ display: 'flex', alignItems: 'center', border: 'none', background: 'none', cursor: 'pointer' }}
                     >
-                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <circle cx="11" cy="11" r="7" strokeWidth="2" />
-                        <line x1="16.5" y1="16.5" x2="21" y2="21" strokeWidth="2" strokeLinecap="round" />
-                        <line x1="11" y1="8" x2="11" y2="14" strokeWidth="2" strokeLinecap="round" />
-                        <line x1="8" y1="11" x2="14" y2="11" strokeWidth="2" strokeLinecap="round" />
-                      </svg>
                     </button>
-                    <h3 className="text-sm font-semibold text-gray-800 dark:text-white">{value.metric_name}</h3>
                   </div>
                   {value.error ? (
                     <div className="text-red-500">{value.error}<br />{value.message}</div>

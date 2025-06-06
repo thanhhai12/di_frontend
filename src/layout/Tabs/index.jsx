@@ -43,7 +43,7 @@ const Tabs = () => {
 
   return (
     <div className='relative'>
-      <div className="flex items-center gap-x-3 bg-sky-700 ml-5 mr-5 pl-5 rounded-xl p-2">
+      <div className="flex items-center gap-x-2 bg-sky-600 ml-5 mr-5 pl-5 rounded-xl p-2">
         {navItems.map((item) => (
           <div
             key={item.label}

@@ -6,9 +6,12 @@ import UserPathSelector from './UserPathSelector';
 import InsetSpinner from '../InsetSpinner'
 import { useSelector, useDispatch } from "react-redux";
 import Plot from "react-plotly.js";
+import UserPathEventSelector from './EventSelector';
 
 function UserPath() {
   const selectedGame = useSelector((state) => state.game.selectedGame);
+  const [filters, setFilters] = useState({});
+  const [fetchingFilters, setFetchingFilters] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -71,21 +74,30 @@ function UserPath() {
   }
 
 
+  const saveFilterKeyPrimary = {
+    filterValue: "savedPrimaryCohortFilterVal",
+    filterId: "savedPrimaryCohortFilterId"
+  }
+  const saveFilterKeyComparative = {
+    filterValue: "savedSecondaryCohortFilterVal",
+    filterId: "savedSecondaryCohortFilterId"
+  }
+  const saveEventsKey = "savedEventFilterVal"
   const getFilterValuesPrimary = () => {
     const savedValues = JSON.parse(
-      localStorage.getItem("savedPrimaryCohortFilterVal")
+      localStorage.getItem(saveFilterKeyPrimary.filterValue)
     );
     const filterId = JSON.parse(
-      localStorage.getItem("savedPrimaryCohortFilterId")
+      localStorage.getItem(saveFilterKeyPrimary.filterId)
     );
     return [getFilterValues(savedValues), filterId, setChartDataWithTimePrimary, setChartDataPrimary]
   }
   const getFilterValuesComparative = () => {
     const savedValues = JSON.parse(
-      localStorage.getItem("savedSecondaryCohortFilterVal")
+      localStorage.getItem(saveFilterKeyComparative.filterValue)
     );
     const filterId = JSON.parse(
-      localStorage.getItem("savedSecondaryCohortFilterId")
+      localStorage.getItem(saveFilterKeyComparative.filterId)
     );
     return [getFilterValues(savedValues), filterId, setChartDataWithTimeComparative, setChartDataComparative]
   }
@@ -97,6 +109,7 @@ function UserPath() {
         String(d.getDate()).padStart(2, '0');
     };
 
+    const savedEvents = JSON.parse(localStorage.getItem(saveEventsKey));
     const values = {
       ab_test: savedValues?.experiment,
       project: selectedGame.id,
@@ -120,7 +133,7 @@ function UserPath() {
       exclude_segment: (savedValues?.excludeSegment || []).join(","),
       segment_date_diff: savedValues?.segmentDateDiff,
 
-      event: (savedValues?.event || []).join(",")
+      event: (savedEvents || []).join(",")
     };
     return values;
   };
@@ -162,7 +175,29 @@ function UserPath() {
           setLoading(false)
         }
       } catch (error) {
-        console.error('Error:', error);
+        setError(error);
+        console.error(error);
+      }
+    };
+    const fetchFilterValues = async () => {
+      try {
+        if (!selectedGame) return
+        setFetchingFilters(true);
+        const base_url = window.env.API_URL;
+        let url_builder = `${base_url}/api/ab-test/filter-values`
+        url_builder += `?project_id=${selectedGame?.id}`;
+        const response = await fetch(url_builder);
+        if (response.ok) {
+          const data = await response.json();
+          setFilters(data);
+          setFetchingFilters(false);
+        } else {
+          const errorData = await response.json();
+          setError(errorData);
+        }
+      } catch (error) {
+        setError(error);
+        console.error(error);
       }
     };
 
@@ -174,32 +209,41 @@ function UserPath() {
       setChartDataComparative(null)
       fetchUserPathChart(getFilterValuesPrimary);
     }
+    if (refreshCount == 0) {
+      fetchFilterValues()
+    }
   }, [refreshCount, selectedGame]);
 
   const test = () => {
-    const min = "0"
-    console.log(chartDataComparativeByMin[min]);
-    console.log(chartDataPrimaryByMin[min]);
+    console.log("heree");
 
   }
 
-  const addComparativeCohort= () => { 
+  const addComparativeCohort = () => {
     setAdditionalCohort(true)
     localStorage.setItem("additionalCohort", JSON.stringify(true))
-    localStorage.setItem("savedSecondaryCohortFilterVal", localStorage.getItem("savedPrimaryCohortFilterVal"))
+    localStorage.setItem(saveFilterKeyComparative.filterValue, localStorage.getItem(saveFilterKeyPrimary.filterValue))
   }
 
   return (
     <div>
       {/* <Button label='Test' onClick={test} /> */}
       <div className='flex flex-wrap gap-6 justify-center mb-8 items-center'>
+        <UserPathSelector
+          saveFilterKey={saveFilterKeyPrimary}
+          filters={filters}
+          fetchingFilters={fetchingFilters}
+        />
         {additionalCohort ?
           <UserPathSelector
             isSecondary
+            saveFilterKey={saveFilterKeyComparative}
             onRemove={() => {
               setAdditionalCohort(false)
               localStorage.setItem("additionalCohort", JSON.stringify(false))
             }}
+            filters={filters}
+            fetchingFilters={fetchingFilters}
           />
           : <div>
             <Button
@@ -210,9 +254,15 @@ function UserPath() {
           </div>
 
         }
-        <UserPathSelector />
       </div>
-      <div className='mb-6 flex justify-end'>
+      <div className='mb-8 flex justify-between'>
+        <UserPathEventSelector
+          filters={filters}
+          fetchingFilters={fetchingFilters}
+          saveEventsKey={saveEventsKey}
+          saveFilterKeyPrimary={saveFilterKeyPrimary}
+          saveFilterKeyComparative={saveFilterKeyComparative}
+        />
         <Button label='Refresh' onClick={() => setRefreshCount(refreshCount + 1)} />
       </div>
       <div className='relative rounded-xl ring-2 overflow-hidden mb-6'>
@@ -243,7 +293,7 @@ function UserPath() {
           <div className=''>
             Primary Cohort
           </div>
-          <div className='min-w-[150px] ml-6'>
+          <div className='min-w-[200px] ml-6'>
             Event
           </div>
         </div>
@@ -255,8 +305,8 @@ function UserPath() {
                   <div className='w-[300px] flex justify-end'>
                     <div className='flex bg-white rounded px-3 ring-1'>
                       Active:
-                      <div className='ml-1'>{(chartDataComparativeByMin[mins][0] || {}).active_users}</div>
-                      <div className='ml-1'>({((chartDataComparativeByMin[mins][0] || {}).pct_active_users * 100).toFixed(2)}%)</div>
+                      <div className='ml-1'>{((chartDataComparativeByMin[mins] || [])[0] || {}).active_users}</div>
+                      <div className='ml-1'>({(((chartDataComparativeByMin[mins] || [])[0] || {}).pct_active_users * 100).toFixed(2)}%)</div>
                     </div>
                   </div>
                   <div className='w-[40px] h-[2px] bg-red-200 mx-2'></div>
@@ -273,7 +323,7 @@ function UserPath() {
                   </div>
                 </div>
 
-                <div className='min-w-[150px] ml-6'>
+                <div className='min-w-[200px] ml-6'>
                 </div>
               </div>
               {chartDataPrimaryByMin[mins].map((event, idx) => (
@@ -281,10 +331,10 @@ function UserPath() {
                   {chartDataWithTimeComparative && (
                     <>
                       <div className='w-full flex justify-end items-center primary-bar pl-12'>
-                        {chartDataComparativeByMin[mins][idx].event_name == event.event_name &&
-                          <div className='relative h-[15px] bg-red-400 rounded' style={{ width: `${(chartDataComparativeByMin[mins][idx].user_rate * 100).toFixed(2)}%` }}>
+                        {(chartDataComparativeByMin[mins] || [])[idx]?.event_name == event.event_name &&
+                          <div className='relative h-[15px] bg-red-400 rounded' style={{ width: `${((chartDataComparativeByMin[mins] || [])[idx]?.user_rate * 100).toFixed(2)}%` }}>
                             <div className='absolute right-[100%] mr-1'>
-                              {(chartDataComparativeByMin[mins][idx].user_rate * 100).toFixed(2)}%
+                              {((chartDataComparativeByMin[mins] || [])[idx]?.user_rate * 100).toFixed(2)}%
                             </div>
                           </div>
                         }
@@ -300,7 +350,7 @@ function UserPath() {
                       </div>
                     </div>
                   </div>
-                  <div className='min-w-[150px] ml-6'>
+                  <div className='min-w-[200px] ml-6 overflow-hidden'>
                     {event.event_name}
                   </div>
                 </div>

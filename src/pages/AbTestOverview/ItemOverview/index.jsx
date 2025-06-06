@@ -10,7 +10,7 @@ function AbTestItemOverviewPage() {
     }, []);
 
     return (
-        <div className="flex">
+        <div className="flex w-full">
             {/* Sidebar */}
             {/* <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} /> */}
             {/* Content area */}

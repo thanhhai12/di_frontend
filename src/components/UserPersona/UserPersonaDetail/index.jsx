@@ -1,6 +1,6 @@
 import { useSelector, useDispatch } from "react-redux";
 import { Accordion, AccordionTab } from 'primereact/accordion';
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import './user-timeline.css'
 import { MultiSelect } from "primereact/multiselect";
 import { Dropdown } from "primereact/dropdown";
@@ -19,6 +19,9 @@ function UserPersonaDetail() {
   const [sort, setSort] = useState("Ascending");
   const [includedEvents, setIncludedEvents] = useState([]);
   const [highlightedEvents, setHighlightedEvents] = useState([]);
+  const [collapsedSession, setCollapsedSession] = useState([])
+  const [collapsedDateDiff, setCollapsedDateDiff] = useState([])
+  const [collapsedDate, setCollapsedDate] = useState([])
 
   const toggleEventExpand = (timestamp) => {
     setExpandedEvents(prev => {
@@ -30,8 +33,38 @@ function UserPersonaDetail() {
       }
     });
   }
+  const toggleSessionExpand = (id) => {
+    setCollapsedSession(prev => {
+      const exists = prev.includes(id);
+      if (exists) {
+        return prev.filter(t => t !== id);
+      } else {
+        return [...prev, id];
+      }
+    });
+  }
+  const toggleDateDiffExpand = (id) => {
+    setCollapsedDateDiff(prev => {
+      const exists = prev.includes(id);
+      if (exists) {
+        return prev.filter(t => t !== id);
+      } else {
+        return [...prev, id];
+      }
+    });
+  }
+  const toggleDateExpand = (id) => {
+    setCollapsedDate(prev => {
+      const exists = prev.includes(id);
+      if (exists) {
+        return prev.filter(t => t !== id);
+      } else {
+        return [...prev, id];
+      }
+    });
+  }
 
-  const eventList = React.useMemo(() => {
+  const eventList = useMemo(() => {
     if (!userTimelineData) return [];
 
     // Get unique event names using Set
@@ -43,23 +76,43 @@ function UserPersonaDetail() {
     return uniqueEvents.sort();
   }, [userTimelineData]);
 
-
-  const userTimelineDataByEventDate = (userTimelineData || []).reduce((o, item) => {
-    const date = item.event_date_local_tz;
-    item.event_timestamp = new Date(item.event_timestamp)
-    if (!o[date]) {
-      o[date] = [item];
-    } else {
-      o[date] = o[date].concat(item);
-      o[date] = o[date].sort((a, b) => {
-        if (sort === "Ascending") {
-          return a.event_timestamp - b.event_timestamp;
-        }
-        return b.event_timestamp - a.event_timestamp;
-      });
-    }
-    return o;
-  }, {});
+  const userTimelineDataByEventDate = useMemo(() => {
+    const userTimelineDataByEventDateUnsorted = (userTimelineData || []).reduce((o, item) => {
+      const date = item.event_date_local_tz;
+      const dateDiff = item.date_diff;
+      const sessionNumber = item.session_number;
+      item.event_timestamp = new Date(item.event_timestamp)
+      if (!o[date]) {
+        o[date] = {}
+      }
+      if (!o[date][dateDiff]) {
+        o[date][dateDiff] = {}
+      }
+      if (!o[date][dateDiff][sessionNumber]) {
+        o[date][dateDiff][sessionNumber] = [item]
+      } else {
+        o[date][dateDiff][sessionNumber] = o[date][dateDiff][sessionNumber].concat(item);
+        o[date][dateDiff][sessionNumber] = o[date][dateDiff][sessionNumber].sort((a, b) => {
+          if (sort === "Ascending") {
+            return a.event_timestamp - b.event_timestamp;
+          }
+          return b.event_timestamp - a.event_timestamp;
+        });
+      }
+      return o;
+    }, {});
+    const sortedKeys = Object.keys(userTimelineDataByEventDateUnsorted).sort((a, b) => {
+      if (sort === "Ascending") {
+        return new Date(a) - new Date(b);
+      }
+      return new Date(b) - new Date(a);
+    })
+    const userTimelineDataByEventDate = sortedKeys.reduce((o, k) => {
+      o[k] = userTimelineDataByEventDateUnsorted[k];
+      return o;
+    }, {});
+    return userTimelineDataByEventDate
+  }, [userTimelineData, sort]);
 
   const getFilters = () => {
     const data = {
@@ -316,41 +369,76 @@ function UserPersonaDetail() {
           <div className="flex justify-center">
             {(!loading && Object.keys(userTimelineDataByEventDate).length == 0) ? "No data" : null}
           </div>
-          {Object.entries(userTimelineDataByEventDate).map(([key, values]) => (
+          {Object.entries(userTimelineDataByEventDate).map(([date, userTimelineDataByDateDiff]) => (
             <>
-              <div className="font-bold w-[150px] flex justify-end">{key}</div>
-              {values.map(item => (
-                (includedEvents.includes(item.event_name) || includedEvents.length == 0) && (
-                  <div>
-                    <div
-                      className={`flex my-3 hover:bg-blue-100 rounded-xl ${highlightedEvents.includes(item.event_name) ? "bg-blue-100" : null}`}
-                      onClick={() => toggleEventExpand(item.local_time)}
-                    >
-                      <div className="w-[150px] flex justify-end">{item.event_timestamp.toLocaleTimeString()}</div>
-                      <div className="w-[80px] flex justify-center">
-                        <div className="w-[12px] h-[12px] rounded-full bg-blue-400 z-2 mt-2"></div>
-                      </div>
-                      <div className="relative cursor-pointer">
-                        <div className="font-medium flex items-center gap-x-3 user-timeline-separator">
-                          {item.event_name}
-                          <i className={`pi ${expandedEvents.includes(item.local_time) ? 'pi-chevron-up' : 'pi-chevron-down'} text-gray-400`}></i>
-                        </div>
-                        <div className="text-gray-500">
-                          {expandedEvents.includes(item.local_time) && item.event_params.map(eventParam => (
-                            <div className="user-timeline-separator">
-                              {eventParam.key}: {eventParam.value}
-                            </div>
-                          ))
-                          }
-                        </div>
-                      </div>
+              <div className="flex mb-1">
+                <div className="font-bold w-[150px] flex justify-end">{date}</div>
+                <div className={`pi ${collapsedDate.includes(`${date}`) ? "pi-plus" : "pi-minus"}
+                  ring-2 rounded-full p-1 ml-7 hover:bg-blue-200`}
+                  onClick={() => toggleDateExpand(`${date}`)}
+                ></div>
+              </div>
+              {!collapsedDate.includes(`${date}`) && Object.entries(userTimelineDataByDateDiff).map(([dateDiff, userTimelineDataBySessionNum]) => (
+                <>
+                  <div className="flex mb-1">
+                    <div className="w-[150px] flex justify-end">
+                      Date diff:
+                      <div className="font-bold ml-2">{dateDiff}</div>
                     </div>
-
+                    <div className={`pi ${collapsedDateDiff.includes(`${date}${dateDiff}`) ? "pi-plus" : "pi-minus"}
+                      ring-2 rounded-full p-1 ml-7 hover:bg-blue-200`}
+                      onClick={() => toggleDateDiffExpand(`${date}${dateDiff}`)}
+                    ></div>
                   </div>
-                )
+                  {!collapsedDateDiff.includes(`${date}${dateDiff}`) && Object.entries(userTimelineDataBySessionNum).map(([session, values]) => (
+                    <>
+                      <div className="flex mb-1">
+                        <div className="w-[150px] flex justify-end">
+                          Session:
+                          <div className="font-bold ml-2">{session}</div>
+                        </div>
+                        <div
+                          className={`pi ${collapsedSession.includes(`${date}${dateDiff}${session}`) ? "pi-plus" : "pi-minus"}
+                          ring-2 rounded-full p-1 ml-7 hover:bg-blue-200`}
+                          onClick={() => toggleSessionExpand(`${date}${dateDiff}${session}`)}
+                        ></div>
+                        <div className="ml-7 text-sm">{values.length} events</div>
+                      </div>
+                      {!collapsedSession.includes(`${date}${dateDiff}${session}`) && values.map(item => (
+                        (includedEvents.includes(item.event_name) || includedEvents.length == 0) && (
+                          <div>
+                            <div
+                              className={`flex my-3 hover:bg-blue-100 rounded-xl ${highlightedEvents.includes(item.event_name) ? "bg-blue-100" : null}`}
+                              onClick={() => toggleEventExpand(item.local_time)}
+                            >
+                              <div className="w-[150px] flex justify-end">{item.event_timestamp.toLocaleTimeString()}</div>
+                              <div className="w-[80px] flex justify-center">
+                                <div className="w-[12px] h-[12px] rounded-full bg-blue-400 z-2 mt-2"></div>
+                              </div>
+                              <div className="relative cursor-pointer">
+                                <div className="font-medium flex items-center gap-x-3 user-timeline-separator">
+                                  {item.event_name}
+                                  <i className={`pi ${expandedEvents.includes(item.local_time) ? 'pi-chevron-up' : 'pi-chevron-down'} text-gray-400`}></i>
+                                </div>
+                                <div className="text-gray-500">
+                                  {expandedEvents.includes(item.local_time) && item.event_params.map(eventParam => (
+                                    <div className="user-timeline-separator">
+                                      {eventParam.key}: {eventParam.value}
+                                    </div>
+                                  ))
+                                  }
+                                </div>
+                              </div>
+                            </div>
+
+                          </div>
+                        )
+                      ))}
+                    </>
+                  ))}
+                </>
               ))}
-            </>
-          ))}
+            </>))}
         </div>
       </div>
     </div>

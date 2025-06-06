@@ -2,17 +2,8 @@ import UserPathFilterBoard from "./UserPathFilterBoard"
 import { useState, useEffect } from 'react';
 import { Button } from 'primereact/button';
 
-function UserPathSelector({ isSecondary, onRemove }) {
+function UserPathSelector({ isSecondary, saveFilterKey, onRemove, filters, fetchingFilters }) {
   const [openFilterBoard, setOpenFilterBoard] = useState(false)
-  const saveFilterKeyPrimary = {
-    filterValue: "savedPrimaryCohortFilterVal",
-    filterId: "savedPrimaryCohortFilterId"
-  }
-  const saveFilterKeyComparative = {
-    filterValue: "savedSecondaryCohortFilterVal",
-    filterId: "savedSecondaryCohortFilterId"
-  }
-  const saveFilterKey = isSecondary ? saveFilterKeyComparative : saveFilterKeyPrimary
   const savedFilterValues = JSON.parse(localStorage.getItem(saveFilterKey.filterValue))
 
   return (
@@ -52,6 +43,8 @@ function UserPathSelector({ isSecondary, onRemove }) {
           <UserPathFilterBoard
             onClose={() => setOpenFilterBoard(false)}
             localKey={saveFilterKey}
+            filters={filters}
+            fetchingFilters={fetchingFilters}
           /> : (
             <>
               <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-sm">
@@ -73,6 +66,7 @@ function UserPathSelector({ isSecondary, onRemove }) {
               <Button
                 label="Edit Filters"
                 onClick={() => setOpenFilterBoard(true)}
+                outlined
               />
             </>
           )
