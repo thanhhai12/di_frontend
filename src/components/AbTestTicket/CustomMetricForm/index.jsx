@@ -1,30 +1,30 @@
 import React, { useEffect, useRef } from "react";
 import Form from "../../../components/Common/Form";
 import FormField from "../../../components/Common/FormField";
+import ProgressBar from "../../../components/Common/ProgressBar";
 import { useCustomMetricForm } from "./useCustomMetricForm";
-import { Toast } from "primereact/toast";
-import { Portal } from "primereact/portal";
 
 const CustomMetricForm = ({ onClose }) => {
-  const toast = useRef(null);
   const {
     formData,
     loading,
     error,
     isMetricCreated,
     isReportRunning,
+    createdMetricName,
+    progress,
+    currentStep,
     handleInputChange,
     handleDropdownChange,
     handleDateChange,
     handleSubmit,
-  } = useCustomMetricForm(onClose, toast);
+  } = useCustomMetricForm(onClose);
 
-  // const aggregationOptions = [
-  //   { label: "Count", value: "COUNT" },
-  //   { label: "Distinct Count", value: "COUNT_DISTINCT" },
-  //   { label: "Sum", value: "SUM" },
-  //   { label: "Average", value: "AVG" },
-  // ];
+  // Progress steps configuration
+  const progressSteps = [
+    { label: "Create Metric", value: 0 },
+    { label: "Requested Report", value: 1 },
+  ];
 
   // Get selected game from localStorage
   const selectedGame = JSON.parse(localStorage.getItem("selectedGame") || "{}");
@@ -54,20 +54,18 @@ const CustomMetricForm = ({ onClose }) => {
         className="gap-4"
         submitLabel="Save Metric"
         childrenClassName="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4"
-        style={{ position: 'relative', zIndex: 1 }}
+        style={{ position: "relative", zIndex: 1 }}
       >
-        <Toast ref={toast} style={{ zIndex: 99999, opacity: 0.8 }} position="top-right" />
-        
-        {/* Status Message */}
-        {isMetricCreated && (
-          <div className="col-span-2 bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-            <p className="text-blue-700 text-sm font-medium">
-              {isReportRunning ? (
-                <>Report generation started successfully for metric: <span className="font-semibold">{formData.metric_name || 'New Metric'}</span></>
-              ) : (
-                <>Running new metric report: <span className="font-semibold">{formData.metric_name || 'New Metric'}</span></>
-              )}
-            </p>
+        {/* Progress Bar */}
+        {(isMetricCreated || isReportRunning) && (
+          <div className="col-span-2">
+            <ProgressBar
+              value={progress}
+              steps={progressSteps}
+              currentStep={currentStep}
+              showValue={true}
+              height="h-2"
+            />
           </div>
         )}
 
@@ -112,7 +110,7 @@ const CustomMetricForm = ({ onClose }) => {
             dateFormat="yy-mm-dd"
             placeholder="Select start date"
             appendTo="self"
-            style={{ zIndex: 1000 }}
+            style={{ zIndex: 3000 }}
           />
         </div>
 

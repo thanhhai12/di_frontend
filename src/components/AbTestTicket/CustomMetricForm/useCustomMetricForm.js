@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { createCustomMetric, fetchAirflowToken, triggerCustomMetricDag } from "./apis";
 
-export const useCustomMetricForm = (onClose, toast) => {
+export const useCustomMetricForm = (onClose) => {
   const [formData, setFormData] = useState({
     metric_name: "",
     metric_category: "custom",
@@ -19,6 +19,9 @@ export const useCustomMetricForm = (onClose, toast) => {
   const [error, setError] = useState(null);
   const [isMetricCreated, setIsMetricCreated] = useState(false);
   const [isReportRunning, setIsReportRunning] = useState(false);
+  const [createdMetricName, setCreatedMetricName] = useState("");
+  const [progress, setProgress] = useState(0);
+  const [currentStep, setCurrentStep] = useState(0);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -81,16 +84,11 @@ export const useCustomMetricForm = (onClose, toast) => {
         throw new Error(response.detail || "Failed to create custom metric");
       }
 
-      // Show success message for metric creation
-      toast.current.show({
-        severity: "success",
-        summary: "Success",
-        detail: "Custom metric created successfully. Starting report generation...",
-        life: 5000,
-      });
-
-      // Set metric as created
+      // Store the created metric name
+      setCreatedMetricName(response.metric_name);
       setIsMetricCreated(true);
+      setProgress(50); // First step completed
+      setCurrentStep(0); // Set to first step
 
       // Get Airflow token and trigger DAG
       try {
@@ -116,23 +114,12 @@ export const useCustomMetricForm = (onClose, toast) => {
           throw new Error(dagResponse.detail || "Failed to start report generation");
         }
 
-        // Show success message for report generation
-        toast.current.show({
-          severity: "success",
-          summary: "Success",
-          detail: "Report generation started successfully",
-          life: 5000,
-        });
-
         setIsReportRunning(true);
+        setProgress(100); // Second step completed
+        setCurrentStep(1); // Set to second step
       } catch (dagError) {
         console.error("DAG Error:", dagError);
-        toast.current.show({
-          severity: "warn",
-          summary: "Warning",
-          detail: "Metric created but report generation failed. You can try running the report later.",
-          life: 5000,
-        });
+        setError("Metric created but report generation failed. You can try running the report later.");
       }
 
       // Reset form data for next entry
@@ -147,13 +134,6 @@ export const useCustomMetricForm = (onClose, toast) => {
       });
     } catch (err) {
       setError(err.message || "An error occurred while creating the custom metric");
-      // Show error message
-      toast.current.show({
-        severity: "error",
-        summary: "Error",
-        detail: err.message || "An error occurred while creating the custom metric",
-        life: 3000,
-      });
     } finally {
       setLoading(false);
     }
@@ -165,6 +145,9 @@ export const useCustomMetricForm = (onClose, toast) => {
     error,
     isMetricCreated,
     isReportRunning,
+    createdMetricName,
+    progress,
+    currentStep,
     handleInputChange,
     handleDropdownChange,
     handleDateChange,

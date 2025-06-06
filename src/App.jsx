@@ -19,6 +19,7 @@ import Dashboard from './pages/Dashboard';
 import GameList from './components/GameList';
 import CustomReport from './pages/CustomReport';
 import CustomReportItem from './pages/CustomReport/ItemView';
+import CustomMetricStatus from './pages/CustomMetricStatus';
 import AbTestOverview from './pages/AbTestOverview';
 import BlankPage from './pages/Blank';
 import Header from './layout/Header';

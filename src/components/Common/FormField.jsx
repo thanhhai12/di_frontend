@@ -96,29 +96,19 @@ const FormField = ({
       case "dropdown":
         return (
           <div className={inputWrapperClasses}>
-            <Dropdown
-              {...commonProps}
-              options={options}
-              onChange={handleDropdownChange}
-            />
+            <Dropdown {...commonProps} options={options} onChange={handleDropdownChange} />
           </div>
         );
       case "date":
         return (
           <div className={inputWrapperClasses}>
-            <Calendar
-              {...commonProps}
-              onChange={handleDateChange}
-            />
+            <Calendar {...commonProps} onChange={handleDateChange} />
           </div>
         );
       default:
         return (
           <div className={inputWrapperClasses}>
-            <InputText
-              {...commonProps}
-              onChange={handleTextChange}
-            />
+            <InputText {...commonProps} onChange={handleTextChange} />
           </div>
         );
     }

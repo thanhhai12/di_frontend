@@ -20,13 +20,13 @@ const Form = ({
   const header = (
     <div className="text-xl text-bold flex items-center justify-between py-4 border-b border-gray-100">
       <div className="flex items-center space-x-2">
-        <div className="w-1 h-6 bg-indigo-500 rounded-full"></div>
+        <div className="w-1 h-8 bg-indigo-500 rounded-full"></div>
         <h2 className={titleClassName}>{title}</h2>
       </div>
       {onClose && (
         <button
           onClick={onClose}
-          className="p-1 rounded-full hover:bg-gray-100 transition-all duration-200 hover:rotate-90"
+          className="p-1 mr-4 rounded-full hover:bg-red-500 transition-all duration-200 hover:rotate-90"
         >
           <i className="pi pi-times text-sm text-gray-500"></i>
         </button>
@@ -63,7 +63,7 @@ const Form = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center px-3 py-1.5 border border-gray-200 text-sm font-medium rounded-lg text-gray-600 bg-white hover:bg-gray-50 hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 shadow-sm"
+                className="inline-flex items-center px-3 py-2 border border-gray-200 text-sm font-medium rounded-lg text-gray-600 bg-white hover:bg-gray-50 hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 shadow-sm"
               >
                 <i className="pi pi-times mr-1.5 text-sm"></i>
                 {cancelLabel}
@@ -72,7 +72,7 @@ const Form = ({
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center px-3 py-1.5 border border-transparent text-sm font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-indigo-600"
+              className="inline-flex items-center px-3 py-2 border border-transparent text-sm font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-indigo-600"
             >
               {loading ? (
                 <>
