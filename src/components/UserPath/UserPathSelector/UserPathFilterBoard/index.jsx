@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Checkbox } from 'primereact/checkbox';
 import { Slider } from 'primereact/slider';
 import { MultiSelect } from 'primereact/multiselect';
@@ -10,33 +10,33 @@ import { useSelector, useDispatch } from "react-redux";
 import MyDateRangePicker from '../../../AbTestTicket/AbTestNewTicket/MyDateRangePicker';
 import MyMetricPicker from '../../../AbTestTicket/AbTestNewTicket/MyMetricPicker';
 
-function UserPathFilterBoard({ currentTicket, onClose, localKey }) {
+function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchingFilters }) {
   const selectedGame = useSelector((state) => state.game.selectedGame);
-  const [fetchingFilters, setFetchingFilters] = useState(false);
   const [error, setError] = useState(null);
-  const [filters, setFilters] = useState({});
 
   const savedFilterValues = JSON.parse(localStorage.getItem(localKey.filterValue))
-  const sourceDataOptions = [
-    { label: 'MMP source data', value: 'mmp' },
-    { label: 'Ingame source data', value: 'ingame' },
-  ]
-  const currentSourceData = savedFilterValues?.sourceData
-  const [sourceData, setSourceData] = useState(currentSourceData)
-
+  const current = useMemo(() => {
+    return {
+      startDate: savedFilterValues?.startDate ? new Date(savedFilterValues.startDate) : new Date(),
+      endDate: savedFilterValues?.endDate ? new Date(savedFilterValues.endDate) : new Date(),
+      experiment: savedFilterValues?.experiment,
+    }
+  }, [savedFilterValues])
   const itemOptionMapper = (item) => { return { value: item, label: item } }
-  const currentStartDate = savedFilterValues?.startDate ? new Date(savedFilterValues.startDate) : new Date();
-  const [startDate, setStartDate] = useState(currentStartDate);
-  const currentEndDate = savedFilterValues?.endDate ? new Date(savedFilterValues.endDate) : new Date();
-  const [endDate, setEndDate] = useState(currentEndDate);
+  const options = useMemo(() => {
+    return {
+      experiment: (filters.experiment || []).map(itemOptionMapper),
+    }
+  }, [filters])
+
+  const [startDate, setStartDate] = useState(current.startDate);
+  const [endDate, setEndDate] = useState(current.endDate);
   const currentDiffDateStart = savedFilterValues?.diffDateStart;
   const [diffDateStart, setDiffDateStart] = useState(currentDiffDateStart);
   const currentDiffDateEnd = savedFilterValues?.diffDateEnd;
   const [diffDateEnd, setDiffDateEnd] = useState(currentDiffDateEnd);
 
-  const experimentOptions = (filters.experiment || []).map(itemOptionMapper);
-  const currentExperiment = savedFilterValues?.experiment || null;
-  const [experiment, setExperiment] = useState(currentExperiment);
+  const [experiment, setExperiment] = useState(current.experiment);
   const countryOptions = (filters.country || []).map(itemOptionMapper);
   const currentCountries = savedFilterValues?.country || [];
   const [countries, setCountries] = useState(currentCountries);
@@ -89,28 +89,6 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey }) {
   const [eventMetric, setEventMetric] = useState(currentEventMetric);
 
   useEffect(() => {
-    const fetchFilterValues = async () => {
-      try {
-        if (!selectedGame) return
-        setFetchingFilters(true);
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/ab-test/filter-values`
-        url_builder += `?project_id=${selectedGame?.id}`;
-        const response = await fetch(url_builder);
-        if (response.ok) {
-          const data = await response.json();
-          setFilters(data);
-          setFetchingFilters(false);
-        } else {
-          const errorData = await response.json();
-          setError(errorData);
-        }
-      } catch (error) {
-        console.error("Error fetching projects:", error);
-      }
-    };
-
-    fetchFilterValues();
   }, [selectedGame]);
 
   const dateDiffRangeOnChange = (e) => {
@@ -157,7 +135,7 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey }) {
       excludeSegment: excludeSegment,
       segmentDateDiff: segmentDateDiff,
 
-      event: eventMetric
+      // event: eventMetric
     }
     console.log(ticket);
 
@@ -244,9 +222,10 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey }) {
             <div className=''>
               <h5 className=''>Experiment</h5>
               <Dropdown
+                showClear
                 loading={fetchingFilters}
                 className="w-[260px]"
-                options={experimentOptions}
+                options={options.experiment}
                 onChange={e => setExperiment(e.value)}
                 value={experiment}
                 placeholder="Select..."
@@ -258,7 +237,7 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey }) {
                   label: "Variant",
                   options: variantOptions,
                   value: variants,
-                  onChange: (e) => { setVariants(e); setBaseline(null) }
+                  onChange: (e) => { setVariants(e) }
                 },
                 {
                   label: "Version",
@@ -389,7 +368,7 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey }) {
             </div>
           </div>
 
-          <br />
+          {/* <br />
           <h3 className='text-xl font-bold mb-2'>Events</h3>
           <div>
             <MyMetricPicker
@@ -398,7 +377,7 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey }) {
               onChange={setEventMetric}
               id={localKey.filterId}
             />
-          </div>
+          </div> */}
 
           <div className="flex justify-end mt-4">
             <Button label='Cancel'

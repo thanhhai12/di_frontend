@@ -17,6 +17,7 @@ function ExperimentSelector() {
     name: experiment.ab_test,
   }));
   const [loading, setLoading] = useState(false);
+  const selectedGame = useSelector((state) => state.game.selectedGame);
 
   const setExperiment = (e) => {
     dispatch(selectExperiment(e.value))
@@ -35,6 +36,7 @@ function ExperimentSelector() {
         setLoading(true);
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/experiments`
+        url_builder += `?project_id=${selectedGame.id}`
 
         const response = await fetch(url_builder);
         if (!response.ok) {

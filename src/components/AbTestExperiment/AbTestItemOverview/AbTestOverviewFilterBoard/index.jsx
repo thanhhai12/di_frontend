@@ -7,8 +7,11 @@ import { InputNumber } from 'primereact/inputnumber';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import './custom-select.css'
+import ErrorMessage from "../../../ErrorMessage";
+import { useSelector, useDispatch } from "react-redux";
 
 function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
+  const selectedGame = useSelector((state) => state.game.selectedGame);
   const [fetchingFilters, setFetchingFilters] = useState(false);
   const [error, setError] = useState(null);
   const [filters, setFilters] = useState({});
@@ -66,13 +69,22 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
   const currentSignificantInterval = currentTicket && currentTicket.significant_interval ? currentTicket.significant_interval : 0.05;
   const [significantInterval, setSignificantInterval] = useState(currentSignificantInterval);
 
+  const segmentOptions = filters.event_metric ? filters.event_metric.map(item => { return { value: item.event_id, label: item.event_name } }) : [];
+  const currentIncludeSegment = savedFilterValues?.includeSegment || [];
+  const [includeSegment, setIncludeSegment] = useState(currentIncludeSegment);
+  const currentExcludeSegment = savedFilterValues?.excludeSegment || [];
+  const [excludeSegment, setExcludeSegment] = useState(currentExcludeSegment);
+  const currentSegmentDateDiff = savedFilterValues?.segmentDateDiff
+  const [segmentDateDiff, setSegmentDateDiff] = useState(currentSegmentDateDiff);
 
   useEffect(() => {
     const fetchFilterValues = async () => {
       try {
+        if (!selectedGame) return
         setFetchingFilters(true);
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/filter-values`
+        url_builder += `?project_id=${selectedGame.id}`;
         const response = await fetch(url_builder);
         if (response.ok) {
           const data = await response.json();
@@ -127,6 +139,10 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
       campaign: campaigns,
       adgroup: adgroups,
       creative: creatives,
+      
+      includeSegment: includeSegment,
+      excludeSegment: excludeSegment,
+      segmentDateDiff: segmentDateDiff,
     }
     console.log(ticket);
 
@@ -209,7 +225,7 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
                     label: "Variant",
                     options: variantOptions,
                     value: variants,
-                    onChange: (e) => { setVariants(e); setBaseline(null) }
+                    onChange: (e) => { setVariants(e); }
                   },
                   {
                     label: "Version",
@@ -291,6 +307,55 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
             </div>
 
             <br />
+            <h3 className='text-xl font-bold mb-2'>User segment</h3>
+
+            <div className='lg:flex flex-wrap justify-between gap-2 items-end'>
+              {
+                [
+                  {
+                    label: "Include event",
+                    options: segmentOptions,
+                    value: includeSegment,
+                    onChange: setIncludeSegment
+                  },
+                  {
+                    label: "Exclude event",
+                    options: segmentOptions,
+                    value: excludeSegment,
+                    onChange: setExcludeSegment
+                  },
+                ].map(item => (
+                  <div key={item.label} className=''>
+                    <h5 className='w-[120px]'>{item.label}</h5>
+                    <MultiSelect
+                      loading={fetchingFilters}
+                      className="w-[260px]"
+                      options={item.options}
+                      onChange={e => item.onChange(e.value)}
+                      value={item.value}
+                      showSelectAll={false}
+                      maxSelectedLabels={1}
+                      virtualScrollerOptions={{ itemSize: 43 }}
+                      placeholder="Select..."
+                    />
+                  </div>
+                ))
+              }
+              <div>
+                <label className="block text-sm mb-1">
+                  Segment date diff
+                </label>
+                <InputNumber
+                  inputStyle={{
+                    // padding: "6px",
+                  }}
+                  value={segmentDateDiff}
+                  onValueChange={e => setSegmentDateDiff(e.value)}
+                  placeholder="Input"
+                />
+              </div>
+            </div>
+
 
             <div className="flex justify-end mt-4">
               <Button label='Cancel'
@@ -305,13 +370,11 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose }) {
 
           </div>
 
-          {error && (
-            <ErrorMessage
-              message={error}
-              onClose={() => setError(null)}
-              duration={10000}
-            />
-          )}
+          <ErrorMessage
+            message={error}
+            onClose={() => setError(null)}
+            duration={10000}
+          />
         </div>
       </div>
     </div >

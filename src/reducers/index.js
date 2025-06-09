@@ -5,6 +5,7 @@ import gameSelectReducer from "./GameSelect";
 import experimentReducer from './ExperimentSelect';
 import { ticketSelectReducer } from './TicketSelect';
 import userProfileReducer from './UserProfileReduce'
+import userPersonaReducer from "./UserPersonaReduce";
 
 const allReducers = combineReducers({
   counter,
@@ -12,6 +13,7 @@ const allReducers = combineReducers({
   experiment: experimentReducer,
   ticket: ticketSelectReducer,
   user: userProfileReducer,
+  userPersonaPage: userPersonaReducer,
 });
 
 

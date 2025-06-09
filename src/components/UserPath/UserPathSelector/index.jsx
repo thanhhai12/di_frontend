@@ -2,18 +2,18 @@ import UserPathFilterBoard from "./UserPathFilterBoard"
 import { useState, useEffect } from 'react';
 import { Button } from 'primereact/button';
 
-function UserPathSelector({ isSecondary, onRemove }) {
-
+function UserPathSelector({ isSecondary, saveFilterKey, onRemove, filters, fetchingFilters }) {
   const [openFilterBoard, setOpenFilterBoard] = useState(false)
+  const savedFilterValues = JSON.parse(localStorage.getItem(saveFilterKey.filterValue))
 
   return (
     <div className=''>
       <div className='bg-white hover:bg-gray-50 transition-colors duration-200 
         shadow-sm hover:shadow-md rounded-xl p-6 
         border border-gray-200 dark:border-gray-700 dark:bg-gray-800
-        flex flex-col gap-4 min-w-[300px]'
+        flex flex-col gap-4 w-[680px]'
       >
-        <div className='flex items-center justify-between min-w-[300px] h-[80px]'>
+        <div className='flex items-center justify-between h-[60px]'>
           <h3 className='text-lg font-semibold text-gray-800 dark:text-gray-200'>
             {isSecondary ? (
               <span className='flex items-center gap-2'>
@@ -42,21 +42,33 @@ function UserPathSelector({ isSecondary, onRemove }) {
         {openFilterBoard ?
           <UserPathFilterBoard
             onClose={() => setOpenFilterBoard(false)}
-            localKey={isSecondary ?
-              {
-                filterValue: "savedSecondaryCohortFilterVal",
-                filterId: "savedSecondaryCohortFilterId"
-              } :
-              {
-                filterValue: "savedPrimaryCohortFilterVal",
-                filterId: "savedPrimaryCohortFilterId"
-              }
-            }
+            localKey={saveFilterKey}
+            filters={filters}
+            fetchingFilters={fetchingFilters}
           /> : (
-            <Button
-              label="Edit Filters"
-              onClick={() => setOpenFilterBoard(true)}
-            />
+            <>
+              <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-sm">
+                {savedFilterValues && Object.entries(savedFilterValues).map(([key, value]) => (
+                  <div key={key} className="col-span-1">
+                    <div className="flex flex-col space-y-1">
+                      <span className="text-gray-500 dark:text-gray-400 font-medium capitalize">
+                        {key.replace(/_/g, ' ')}
+                      </span>
+                      <span className="font-medium">
+                        {Array.isArray(value)
+                          ? value.join(', ') || 'None'
+                          : value?.toString() || 'None'}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <Button
+                label="Edit Filters"
+                onClick={() => setOpenFilterBoard(true)}
+                outlined
+              />
+            </>
           )
 
         }

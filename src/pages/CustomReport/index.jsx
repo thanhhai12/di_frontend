@@ -3,13 +3,16 @@ import Header from '../../layout/Header';
 import Sidebar from '../../layout/Sidebar';
 import AbTestTicket from '../../components/AbTestTicket';
 import { useSelector, useDispatch } from "react-redux";
-import { useNavigate } from 'react-router-dom';
+import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import Tabs from '../../layout/Tabs';
 
 function CustomReport() {
     const navigate = useNavigate();
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const selectedGame = useSelector((state) => state.game.selectedGame);
+    const { pathname } = useLocation();
+    const isDetailView = pathname.includes('/ab-test-custom-report/');
+
 
     useEffect(() => {
         // if (!selectedGame) {
@@ -19,14 +22,12 @@ function CustomReport() {
 
     return (
         <div className="flex h-screen">
-            {/* Sidebar */}
-            {/* <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} /> */}
             {/* Content area */}
             <div className="relative flex flex-col flex-1">
                 {/* Header */}
 
                 {/* Main content */}
-                <main className="grow">
+                <main className={`grow ${isDetailView ? 'hidden' : ''}`}>
                     <div className="px-4 sm:px-6 lg:px-8 py-8 w-full max-w-9xl mx-auto">
 
                         {/* Page header */}
@@ -43,6 +44,7 @@ function CustomReport() {
 
                     </div>
                 </main>
+                <Outlet />
             </div>
         </div>
     );

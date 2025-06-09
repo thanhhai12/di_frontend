@@ -47,12 +47,11 @@ const MyMetricPicker = ({ items, selectedItems, onChange, selectAll, id = "check
 
   return (
     <div className="border-1 rounded-xl metric-select">
-      <span className="p-input-icon-left w-full">
-        <i className="pi pi-search" />
+      <span className="p-input-icon-left w-full relative">
+        <i className="pi pi-search absolute right-3 text-gray-300" />
         <InputText
           value={filterValue}
           onChange={(e) => setFilterValue(e.target.value)}
-          placeholder="Filter..."
           style={{ padding: "0", fontSize: "13px", width: "100%" }}
         />
       </span>

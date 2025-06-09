@@ -9,17 +9,17 @@ import {
 import { useSelector, useDispatch } from "react-redux";
 import { setUserProfile } from './action/UserProfile';
 
-
 import './css/style.css';
 import './css/global.css';
-
 import './lib/charts/ChartjsConfig';
+import 'primeicons/primeicons.css';
 
 // Import pages
 import Dashboard from './pages/Dashboard';
 import GameList from './components/GameList';
 import CustomReport from './pages/CustomReport';
 import CustomReportItem from './pages/CustomReport/ItemView';
+import CustomMetricStatus from './pages/CustomMetricStatus';
 import AbTestOverview from './pages/AbTestOverview';
 import BlankPage from './pages/Blank';
 import Header from './layout/Header';
@@ -27,12 +27,13 @@ import Tabs from './layout/Tabs';
 import AbTestItemOverviewPage from './pages/AbTestOverview/ItemOverview';
 import LoginPage from './pages/Auth/Login';
 import ProjectList from './pages/ProjectList/index';
-import ProjectManagementList from './pages/ProjectManagement/ProjectList';
-import ProjectDetail from './pages/ProjectManagement/ProjectDetail';
-import InvitationPage  from './pages/Auth/Invitation';
+import ProjectManagement from './pages/ProjectManagement';
+import InvitationPage from './pages/Auth/Invitation';
 import AdminPage from './pages/Admin';
 import UserPathPage from './pages/UserPath';
- 
+import UserPersona from './pages/UserPersona';
+import UserPersonaDetailPage from './pages/UserPersona/UserDetail';
+
 function App() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -88,21 +89,33 @@ function App() {
       <Tabs />
       <Routes>
         <Route exact path="/" element={<BlankPage />} />
+
         <Route exact path="/login" element={<LoginPage />} />
         <Route exact path="/invitation" element={<InvitationPage />} />
+
         <Route exact path="/admin" element={<AdminPage />} />
+
         <Route exact path="/project-list" element={<ProjectList />} />
-        <Route exact path="/projects" element={<Navigate to="/projects/list" replace />} />
-        <Route exact path="/projects/list" element={<ProjectManagementList />} />
-        <Route path="/projects/:id" element={<ProjectDetail />} />
-        {/* <Route path="/projects/:id/edit" element={<ProjectForm />} /> */}
+
+        {/* Project Management Routes */}
+        <Route path="/projects/*" element={<ProjectManagement />} />
 
         <Route exact path="/user-path" element={<UserPathPage />} />
 
-        <Route exact path="/ab-test-overview" element={<AbTestOverview />} />
-        <Route path="/ab-test-overview/:id" element={<AbTestItemOverviewPage />} />
-        <Route exact path="/ab-test-custom-report" element={<CustomReport />} />
-        <Route path="/ab-test-custom-report/:id" element={<CustomReportItem />} />
+        <Route path="/user-persona" element={<UserPersona />}>
+          <Route index element={<></>} />
+          <Route path="detail" element={<UserPersonaDetailPage />} />
+        </Route>
+
+        <Route path="/ab-test-overview" element={<AbTestOverview />}>
+          <Route index element={<></>} />
+          <Route path=":id" element={<AbTestItemOverviewPage />} />
+        </Route>
+
+        <Route path="/ab-test-custom-report" element={<CustomReport />}>
+          <Route index element={<></>} />
+          <Route path=":id" element={<CustomReportItem />} />
+        </Route>
       </Routes>
     </>
   );

@@ -12,6 +12,7 @@ import InsetSpinner from '../InsetSpinner'
 function AbTestExperiment() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const selectedGame = useSelector((state) => state.game.selectedGame);
   const [experimentList, setExperimentList] = useState([null, null, null, null, null]);
   const [totalTickets, setTotalTickets] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -31,9 +32,11 @@ function AbTestExperiment() {
   useEffect(() => {
     const fetchExperiments = async (page, ticketPerPage) => {
       try {
+        if (!selectedGame) return
         setLoading(true)
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/experiments`
+        url_builder += `?project_id=${selectedGame.id}`
 
         const response = await fetch(url_builder);
         if (response.ok) {
@@ -52,7 +55,7 @@ function AbTestExperiment() {
     };
 
     fetchExperiments(page, ticketPerPage);
-  }, [page, ticketPerPage]);
+  }, [page, ticketPerPage, selectedGame]);
 
   const test = () => {
     console.log(experimentList);
