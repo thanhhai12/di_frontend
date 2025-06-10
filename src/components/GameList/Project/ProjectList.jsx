@@ -4,29 +4,11 @@ import { useSelector } from 'react-redux';
 import ProjectCreate from '../Project/ProjectCreate';
 import ProjectUpdate from '../Project/ProjectUpdate';
 import PlatformBadge from '../Platform/PlatformBadge';
+import PlatformDetail from '../Platform/PlatformDetail';
 import InfoCard from '../../Common/InfoCard';
-import ConfirmDeletion from '../../ConfirmDeletion';
-
-const groupByProject = (platforms) => {
-  if (!Array.isArray(platforms)) {
-    return [];
-  }
-  
-  const grouped = {};
-  platforms.forEach((item) => {
-    if (!item.project) return;
-    
-    const projectId = item.project.id;
-    if (!grouped[projectId]) {
-      grouped[projectId] = {
-        project: item.project,
-        platforms: [],
-      };
-    }
-    grouped[projectId].platforms.push(item);
-  });
-  return Object.values(grouped);
-};
+import ConfirmDialog from '../../Common/ConfirmDialog';
+import { projectListApi } from '../Shared/api';
+import PlatformCreate from '../Platform/PlatformCreate';
 
 const PlatformDetails = ({ platforms }) => {
   // If there are no platforms or all platforms are null, show a message
@@ -84,6 +66,7 @@ const PlatformDetails = ({ platforms }) => {
 
 const ProjectList = () => {
   const [projects, setProjects] = useState([]);
+  const [platforms, setPlatforms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [expandedProject, setExpandedProject] = useState(null);
@@ -93,10 +76,13 @@ const ProjectList = () => {
   const [selectedProject, setSelectedProject] = useState(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState(null);
+  const [showPlatformCreate, setShowPlatformCreate] = useState(false);
+  const [selectedProjectForPlatform, setSelectedProjectForPlatform] = useState(null);
   const [sortConfig, setSortConfig] = useState({
     key: 'app_project_id',
     direction: 'asc'
   });
+  const [successMessage, setSuccessMessage] = useState(null);
   const userProfile = useSelector((state) => state.user.userProfile);
   const navigate = useNavigate();
 
@@ -105,35 +91,39 @@ const ProjectList = () => {
       navigate('/login');
       return;
     }
-    fetchProjects();
+    fetchData();
     // eslint-disable-next-line
   }, [userProfile, navigate]);
 
-  const fetchProjects = async () => {
+  // Clear success message after 5 seconds
+  useEffect(() => {
+    if (successMessage) {
+      const timer = setTimeout(() => {
+        setSuccessMessage(null);
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [successMessage]);
+
+  const fetchData = async () => {
     try {
-      const token = localStorage.getItem("userToken");
-      if (!token) {
-        navigate('/login');
-        return;
-      }
-      const base_url = window.env.API_URL;
-      const response = await fetch(`${base_url}/api/game-list/project-platforms/`, {
-        headers: {
-          'Authorization': `Token ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.detail || 'Failed to fetch projects');
-      }
-      const data = await response.json();
-      setProjects(data);
-      setLoading(false);
+      setLoading(true);
+      const [projectsData, platformsData] = await Promise.all([
+        projectListApi.projects.getAll(),
+        projectListApi.platforms.getAll(),
+      ]);
+      setProjects(projectsData);
+      setPlatforms(platformsData);
     } catch (error) {
       setError(error.message);
+    } finally {
       setLoading(false);
     }
+  };
+
+  // Helper function to get platforms for a project
+  const getProjectPlatforms = (projectId) => {
+    return platforms.filter(platform => platform.project.id === projectId);
   };
 
   const handleCreateProject = () => setShowCreateForm(true);
@@ -156,37 +146,17 @@ const ProjectList = () => {
     if (!projectToDelete) return;
 
     try {
-      const token = localStorage.getItem("userToken");
-      if (!token) {
-        navigate('/login');
-        return;
-      }
-
-      const base_url = window.env.API_URL;
-      const response = await fetch(`${base_url}/api/game-list/projects/${projectToDelete.id}/`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Token ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to delete project');
-      }
-
-      // Refresh the projects list
-      fetchProjects();
+      await projectListApi.projects.delete(projectToDelete.id);
+      setSuccessMessage(`Project "${projectToDelete.app_project_id}" has been successfully deleted.`);
+      fetchData(); // Refresh the data
     } catch (error) {
       console.error('Error deleting project:', error);
-      // You might want to show an error message to the user here
+      setError(error.message);
     } finally {
       setShowDeleteConfirm(false);
       setProjectToDelete(null);
     }
   };
-
-  const groupedProjects = groupByProject(projects);
 
   const handleSort = (key) => {
     let direction = 'asc';
@@ -197,9 +167,9 @@ const ProjectList = () => {
   };
 
   const getSortedProjects = () => {
-    const sortedProjects = [...groupedProjects].sort((a, b) => {
-      const aValue = a.project[sortConfig.key];
-      const bValue = b.project[sortConfig.key];
+    const sortedProjects = [...projects].sort((a, b) => {
+      const aValue = a[sortConfig.key];
+      const bValue = b[sortConfig.key];
 
       if (sortConfig.key === 'created_at' || sortConfig.key === 'updated_at') {
         return sortConfig.direction === 'asc' 
@@ -248,6 +218,22 @@ const ProjectList = () => {
     setExpandedProject(null); // Reset single expand if toggling all
   };
 
+  const handleAddPlatform = (project) => {
+    setSelectedProjectForPlatform(project);
+    setShowPlatformCreate(true);
+  };
+
+  const handleClosePlatformCreate = () => {
+    setShowPlatformCreate(false);
+    setSelectedProjectForPlatform(null);
+  };
+
+  const handlePlatformCreateSuccess = () => {
+    handleClosePlatformCreate();
+    fetchData();
+    setSuccessMessage(`Platform for project "${selectedProjectForPlatform?.app_project_id}" has been successfully created.`);
+  };
+
   if (loading) {
     return <div className="p-8 text-center text-gray-500">Loading projects...</div>;
   }
@@ -262,6 +248,14 @@ const ProjectList = () => {
           <div className="mb-4 sm:mb-0">
             <h1 className="text-xl md:text-2xl font-bold text-gray-900">Projects</h1>
             <p className="mt-1 text-sm text-gray-500">Manage our projects and configurations</p>
+            {successMessage && (
+              <div className="mt-2 flex items-center px-3 py-1 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-md animate-fade-in">
+                <svg className="w-4 h-4 text-green-500 dark:text-green-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                </svg>
+                <span className="text-sm text-green-700 dark:text-green-300">{successMessage}</span>
+              </div>
+            )}
           </div>
           <div className="flex gap-2">
             {/* Expand/Collapse All Button */}
@@ -303,13 +297,26 @@ const ProjectList = () => {
             onClose={handleCloseUpdateForm} 
             onSuccess={() => {
               handleCloseUpdateForm();
-              fetchProjects();
+              fetchData();
+            }}
+          />
+        )}
+
+        {/* Platform Create Form */}
+        {showPlatformCreate && selectedProjectForPlatform && (
+          <PlatformCreate
+            projectId={selectedProjectForPlatform.id}
+            onClose={handleClosePlatformCreate}
+            onSuccess={() => {
+              handleClosePlatformCreate();
+              fetchData();
+              setSuccessMessage(`Platform for project "${selectedProjectForPlatform.app_project_id}" has been successfully created.`);
             }}
           />
         )}
 
         {/* Delete Confirmation Dialog */}
-        <ConfirmDeletion
+        <ConfirmDialog
           visible={showDeleteConfirm}
           onHide={() => {
             setShowDeleteConfirm(false);
@@ -318,6 +325,8 @@ const ProjectList = () => {
           onConfirm={handleDeleteConfirm}
           title="Delete Project"
           message={`Are you sure you want to delete the project "${projectToDelete?.app_project_id}"? This action cannot be undone.`}
+          type="danger"
+          confirmLabel="Delete"
         />
 
         {/* Organized Table */}
@@ -367,7 +376,7 @@ const ProjectList = () => {
               </tr>
             </thead>
             <tbody>
-              {getSortedProjects().map(({ project, platforms }) => (
+              {getSortedProjects().map((project) => (
                 <React.Fragment key={project.id}>
                   <tr className="bg-white border-b hover:bg-gray-50">
                     <td className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">
@@ -417,13 +426,17 @@ const ProjectList = () => {
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
                         </svg>
                         <div className="flex items-center space-x-2">
-                          {platforms.map((platform) => (
-                            <PlatformBadge 
-                              key={platform.id} 
-                              platform={platform.platform} 
-                              size="small" 
-                            />
-                          ))}
+                          {getProjectPlatforms(project.id).length > 0 ? (
+                            getProjectPlatforms(project.id).map((platform) => (
+                              <PlatformBadge 
+                                key={platform.id} 
+                                platform={platform.platform} 
+                                size="small" 
+                              />
+                            ))
+                          ) : (
+                            <span className="text-gray-500 text-sm">No platforms</span>
+                          )}
                         </div>
                       </button>
                     </td>
@@ -466,7 +479,16 @@ const ProjectList = () => {
                   {isProjectExpanded(project.id) && (
                     <tr>
                       <td colSpan="7" className="px-6 py-4 bg-gray-50">
-                        <PlatformDetails platforms={platforms} />
+                        <PlatformDetail 
+                          platforms={getProjectPlatforms(project.id)} 
+                          editable={true}
+                          onAdd={() => handleAddPlatform(project)}
+                          onUpdate={() => fetchData()}
+                          onDelete={(platform) => {
+                            setProjectToDelete(platform);
+                            setShowDeleteConfirm(true);
+                          }}
+                        />
                       </td>
                     </tr>
                   )}
@@ -474,7 +496,7 @@ const ProjectList = () => {
               ))}
             </tbody>
           </table>
-          {groupedProjects.length === 0 && (
+          {projects.length === 0 && (
             <InfoCard
               title="No Projects Found"
               icon={

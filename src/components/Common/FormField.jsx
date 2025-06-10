@@ -13,11 +13,13 @@ import { classNames } from "primereact/utils";
  * @param {string|number|Date} props.value - Field value
  * @param {Function} props.onChange - Change handler
  * @param {string} [props.error] - Error message
- * @param {('text'|'dropdown'|'date')} [props.type='text'] - Input type
+ * @param {('text'|'dropdown'|'date'|'textarea')} [props.type='text'] - Input type
  * @param {Array} [props.options] - Options for dropdown
  * @param {string} [props.className] - Additional CSS classes
  * @param {boolean} [props.disabled] - Whether the field is disabled
  * @param {boolean} [props.required] - Whether the field is required
+ * @param {string} [props.icon] - PrimeIcons class for an icon to display next to the label
+ * @param {string} [props.autocomplete] - Autocomplete attribute for input
  */
 const FormField = ({
   label,
@@ -30,6 +32,8 @@ const FormField = ({
   className = "",
   disabled,
   required,
+  icon,
+  autocomplete,
   ...rest
 }) => {
   // Memoize class names to prevent unnecessary recalculations
@@ -105,6 +109,17 @@ const FormField = ({
             <Calendar {...commonProps} onChange={handleDateChange} />
           </div>
         );
+      case "textarea":
+        return (
+          <div className={inputWrapperClasses}>
+            <textarea
+              {...commonProps}
+              onChange={handleTextChange}
+              rows={rest.rows || 3}
+              className={`${inputClasses} resize-y rounded-md`}
+            />
+          </div>
+        );
       default:
         return (
           <div className={inputWrapperClasses}>
@@ -117,7 +132,7 @@ const FormField = ({
   return (
     <div className="field mb-4">
       <label htmlFor={name} className={labelClasses}>
-        {label}
+        {icon && <i className={`${icon} mr-2`} />} {label}
         {required && (
           <span className="text-red-500 ml-0.5" aria-hidden="true">
             *
@@ -140,7 +155,7 @@ FormField.propTypes = {
   value: PropTypes.oneOfType([PropTypes.string, PropTypes.number, PropTypes.instanceOf(Date)]),
   onChange: PropTypes.func.isRequired,
   error: PropTypes.string,
-  type: PropTypes.oneOf(["text", "dropdown", "date"]),
+  type: PropTypes.oneOf(["text", "dropdown", "date", "textarea"]),
   options: PropTypes.arrayOf(
     PropTypes.shape({
       label: PropTypes.string.isRequired,
@@ -150,6 +165,8 @@ FormField.propTypes = {
   className: PropTypes.string,
   disabled: PropTypes.bool,
   required: PropTypes.bool,
+  icon: PropTypes.string,
+  autocomplete: PropTypes.string,
 };
 
 FormField.defaultProps = {

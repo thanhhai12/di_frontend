@@ -73,7 +73,7 @@ const ConfirmDeletion = ({
                   />
                 </svg>
               </div>
-              <div className="ml-3">
+              <div className="ml-4">
                 <p className="text-sm text-yellow-700 dark:text-yellow-200">
                   This action cannot be undone. All associated data will be permanently deleted.
                 </p>

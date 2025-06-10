@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import FormField from '../../Common/FormField';
+import Form from '../../Common/Form';
 
 const ProjectUpdate = ({ project, onClose, onSuccess }) => {
   const navigate = useNavigate();
@@ -61,7 +62,9 @@ const ProjectUpdate = ({ project, onClose, onSuccess }) => {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (e && typeof e.preventDefault === 'function') {
+      e.preventDefault();
+    }
     if (!validateForm()) return;
 
     setLoading(true);
@@ -113,174 +116,118 @@ const ProjectUpdate = ({ project, onClose, onSuccess }) => {
     }
   };
 
-  const renderSuccessMessage = () => (
-    <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-md">
-      <div className="flex">
-        <div className="flex-shrink-0">
-          <svg className="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
-            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-          </svg>
-        </div>
-        <div className="ml-3">
-          <h3 className="text-sm font-medium text-green-800">Project updated successfully!</h3>
+  const renderFormContent = () => (
+    <div className="space-y-4">
+      {/* Project Information Section */}
+      <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4">
+        <h3 className="text-base font-medium mb-3 text-gray-700 dark:text-gray-200 flex items-center">
+          <i className="pi pi-info-circle mr-2 text-indigo-500"></i>
+          Project Information
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <FormField
+            label="Project ID"
+            name="app_project_id"
+            value={formData.app_project_id}
+            onChange={handleChange}
+            error={errors.app_project_id}
+            required
+            placeholder="Enter unique project identifier"
+            className="bg-white dark:bg-gray-700"
+          />
+          <FormField
+            label="Property ID"
+            name="app_property_id"
+            value={formData.app_property_id}
+            onChange={handleChange}
+            error={errors.app_property_id}
+            required
+            placeholder="Enter GA4 property ID"
+            className="bg-white dark:bg-gray-700"
+          />
+          <FormField
+            label="Icon URL"
+            name="icon_url"
+            value={formData.icon_url}
+            onChange={handleChange}
+            type="url"
+            placeholder="Enter URL to your application icon"
+            className="bg-white dark:bg-gray-700"
+          />
+          <FormField
+            label="Description"
+            name="description"
+            value={formData.description}
+            onChange={handleChange}
+            type="textarea"
+            rows={2}
+            placeholder="Enter project description"
+            className="md:col-span-2 bg-white dark:bg-gray-700"
+          />
         </div>
       </div>
-    </div>
-  );
 
-  const renderErrorMessage = () => (
-    <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-md">
-      <div className="flex">
-        <div className="flex-shrink-0">
-          <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
-            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-          </svg>
-        </div>
-        <div className="ml-3">
-          <h3 className="text-sm font-medium text-red-800">There were errors with your submission</h3>
-          <div className="mt-2 text-sm text-red-700">
-            <ul className="list-disc pl-5 space-y-1">
-              {Object.entries(errors).map(([field, message]) => (
-                <li key={field}>
-                  <span className="font-medium">{field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}:</span> {message}
-                </li>
-              ))}
-            </ul>
-          </div>
+      {/* Table Configuration Section */}
+      <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4">
+        <h3 className="text-base font-medium mb-3 text-gray-700 dark:text-gray-200 flex items-center">
+          <i className="pi pi-table mr-2 text-indigo-500"></i>
+          Table Configuration
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <FormField
+            label="All Table Event TID"
+            name="all_table_event_tid"
+            value={formData.all_table_event_tid}
+            onChange={handleChange}
+            placeholder="Enter all table event TID"
+            className="bg-white dark:bg-gray-700"
+          />
+          <FormField
+            label="AB Event TID"
+            name="ab_event_tid"
+            value={formData.ab_event_tid}
+            onChange={handleChange}
+            placeholder="Enter AB event TID"
+            className="bg-white dark:bg-gray-700"
+          />
+          <FormField
+            label="AB Date Metric TID"
+            name="ab_date_metric_tid"
+            value={formData.ab_date_metric_tid}
+            onChange={handleChange}
+            placeholder="Enter AB date metric TID"
+            className="bg-white dark:bg-gray-700"
+          />
+          <FormField
+            label="AB Cohort Metric TID"
+            name="ab_cohort_metric_tid"
+            value={formData.ab_cohort_metric_tid}
+            onChange={handleChange}
+            placeholder="Enter AB cohort metric TID"
+            className="bg-white dark:bg-gray-700"
+          />
         </div>
       </div>
     </div>
   );
 
   return (
-    <div className="fixed inset-0 bg-gray-500/50 backdrop-blur-sm flex items-center justify-center p-4 z-40">
-      <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
-        {/* Header */}
-        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between z-10">
-          <h2 className="text-xl font-bold text-gray-900">Update Project</h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-500 focus:outline-none"
-          >
-            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6">
-          {success && renderSuccessMessage()}
-          {error && renderErrorMessage()}
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="mb-6">
-              <h3 className="text-lg font-semibold mb-4 text-gray-700">Project Information</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <FormField
-                  label="Project ID"
-                  name="app_project_id"
-                  value={formData.app_project_id}
-                  onChange={handleChange}
-                  error={errors.app_project_id}
-                  required
-                  placeholder="Enter unique project identifier"
-                />
-                <FormField
-                  label="Property ID"
-                  name="app_property_id"
-                  value={formData.app_property_id}
-                  onChange={handleChange}
-                  error={errors.app_property_id}
-                  required
-                  placeholder="Enter GA4 property ID"
-                />
-                <FormField
-                  label="Icon URL"
-                  name="icon_url"
-                  value={formData.icon_url}
-                  onChange={handleChange}
-                  type="url"
-                  placeholder="Enter URL to your application icon"
-                />
-                <FormField
-                  label="Description"
-                  name="description"
-                  value={formData.description}
-                  onChange={handleChange}
-                  type="textarea"
-                  rows={3}
-                  placeholder="Enter project description"
-                  className="md:col-span-2"
-                />
-              </div>
-            </div>
-
-            <div className="mb-6">
-              <h3 className="text-lg font-semibold mb-4 text-gray-700">Table Configuration</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <FormField
-                  label="All Table Event TID"
-                  name="all_table_event_tid"
-                  value={formData.all_table_event_tid}
-                  onChange={handleChange}
-                  placeholder="Enter all table event TID"
-                />
-                <FormField
-                  label="AB Event TID"
-                  name="ab_event_tid"
-                  value={formData.ab_event_tid}
-                  onChange={handleChange}
-                  placeholder="Enter AB event TID"
-                />
-                <FormField
-                  label="AB Date Metric TID"
-                  name="ab_date_metric_tid"
-                  value={formData.ab_date_metric_tid}
-                  onChange={handleChange}
-                  placeholder="Enter AB date metric TID"
-                />
-                <FormField
-                  label="AB Cohort Metric TID"
-                  name="ab_cohort_metric_tid"
-                  value={formData.ab_cohort_metric_tid}
-                  onChange={handleChange}
-                  placeholder="Enter AB cohort metric TID"
-                />
-              </div>
-            </div>
-
-            {/* Form Actions */}
-            <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={loading}
-                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {loading ? (
-                  <>
-                    <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                    </svg>
-                    Updating...
-                  </>
-                ) : (
-                  'Update Project'
-                )}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
+    <Form
+      title="Update Project"
+      onSubmit={handleSubmit}
+      onClose={onClose}
+      loading={loading}
+      error={error}
+      submitLabel="Update Project"
+      size="lg"
+      submitIcon="pi pi-save"
+      cancelIcon="pi pi-times"
+      loadingText="Updating..."
+      childrenClassName="py-3"
+      className="max-h-[90vh] overflow-y-auto"
+    >
+      {renderFormContent()}
+    </Form>
   );
 };
 
