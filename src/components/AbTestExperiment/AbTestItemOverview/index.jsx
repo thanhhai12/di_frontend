@@ -34,7 +34,7 @@ function AbTestItemOverview() {
     iap: [{ name: "iap_rate", value: "iap_rate" }],
     revenue: [
       { name: "iap_revenue_usd", value: "iap_rev" },
-      { name: "total_revenue_usd", value: "total_ad_rev" },
+      { name: "total_revenue_usd", value: "total_rev" },
     ],
   };
   const [selectedMetricOptions, setSelectedMetricOptions] = useState([]);

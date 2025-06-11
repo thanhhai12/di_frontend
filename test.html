@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sankey Diagram with Step Positioning</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
+  <style>
+    .node rect {
+      cursor: move;
+      fill-opacity: .9;
+      shape-rendering: crispEdges;
+    }
+
+    .node text {
+      pointer-events: none;
+      font: 10px sans-serif;
+    }
+
+    .link {
+      fill: none;
+      stroke: #000;
+      stroke-opacity: .2;
+    }
+
+    .link:hover {
+      stroke-opacity: .5;
+    }
+  </style>
+</head>
+<body>
+  <svg width="1200" height="400"></svg>
+
+  <script>
+    const svg = d3.select("svg");
+    const width = 900;
+    const height = 400;
+
+    const sankey = d3.sankey()
+      .nodeWidth(20)
+      .nodePadding(10)
+      .extent([[1, 1], [width - 1, height - 6]]);
+
+    const graph = {
+      nodes: [
+        { id: "0", name: "A", step: 0 },
+        { id: '1', name: "B", step: 1 },
+        { id: '2', name: "C", step: 1 },
+        { id: '3', name: "DDDDD", step: 2 }
+      ],
+      links: [
+        { source: '0', target: '1', value: 2 },
+        { source: '0', target: '2', value: 5 },
+        { source: '2', target: '3', value: 9 }
+      ]
+    };
+
+    // Map id to node object
+    const nodeMap = new Map(graph.nodes.map(d => [d.id, d]));
+
+    // Assign node object references to links
+    graph.links.forEach(link => {
+      link.source = nodeMap.get(link.source);
+      link.target = nodeMap.get(link.target);
+    });
+
+    // Sankey layout
+    sankey(graph);
+
+    // Manually override x-position based on `step`
+    const maxStep = d3.max(graph.nodes, d => d.step);
+    const stepWidth = (width - 40) / maxStep;
+
+    graph.nodes.forEach(d => {
+      d.x0 = d.step * stepWidth;
+      d.x1 = d.x0 + sankey.nodeWidth();
+    });
+
+    // Recompute y positions using sankey
+    sankey.update(graph);
+
+    // Draw links
+    svg.append("g")
+      .attr("fill", "none")
+      .attr("stroke", "#000")
+      .attr("stroke-opacity", 0.2)
+      .selectAll("path")
+      .data(graph.links)
+      .join("path")
+      .attr("d", d3.sankeyLinkHorizontal())
+      .attr("stroke-width", d => Math.max(1, d.width));
+
+    // Draw nodes
+    const node = svg.append("g")
+      .selectAll("g")
+      .data(graph.nodes)
+      .join("g")
+      .attr("transform", d => `translate(${d.x0},${d.y0})`);
+
+    node.append("rect")
+      .attr("height", d => d.y1 - d.y0)
+      .attr("width", d => d.x1 - d.x0)
+      .attr("fill", "steelblue");
+
+    node.append("text")
+      .attr("x", 6 + sankey.nodeWidth())
+      .attr("text-anchor", "start")
+      .attr("y", d => (d.y1 - d.y0) / 2)
+      .attr("dy", "0.35em")
+      .text(d => d.name)
+  </script>
+</body>
+</html>

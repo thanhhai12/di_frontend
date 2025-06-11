@@ -30,9 +30,7 @@ function ExperimentSelector() {
   useEffect(() => {
     const fetchExperiments = async () => {
       try {
-        if (experimentList.length > 0) {
-          return;
-        }
+        if (!selectedGame) return
         setLoading(true);
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/experiments`
