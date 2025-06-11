@@ -9,8 +9,10 @@ import ErrorMessage from '../../ErrorMessage';
 import { useSelector, useDispatch } from "react-redux";
 import MyDateRangePicker from '../../AbTestTicket/AbTestNewTicket/MyDateRangePicker';
 import { InputText } from "primereact/inputtext";
+import { useNavigate, useParams } from "react-router-dom";
 
 function UserFlowFilterBoard({ currentTicket, onClose, localKey }) {
+  const navigate = useNavigate();
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const [fetchingFilters, setFetchingFilters] = useState(false);
   const [error, setError] = useState(null);
@@ -18,8 +20,8 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey }) {
 
   const current = useMemo(() => {
     return {
-      startDate: currentTicket?.start_date ? new Date(currentTicket.startDate) : new Date(),
-      endDate: currentTicket?.end_date ? new Date(currentTicket.endDate) : new Date(),
+      startDate: currentTicket?.start_date ? new Date(currentTicket.start_date) : new Date(),
+      endDate: currentTicket?.end_date ? new Date(currentTicket.end_date) : new Date(),
       diffDateStart: currentTicket?.date_diff_start,
       diffDateEnd: currentTicket?.date_diff_end,
 
@@ -136,39 +138,48 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey }) {
   }
 
   const filterData = () => {
-    const ticket = {
-      startDate: startDate,
-      endDate: endDate,
+    console.log(reportName);
 
-      diffDateStart: diffDateStart,
-      diffDateEnd: diffDateEnd,
+    const ticket = {
+      name: reportName,
+      project: selectedGame.id,
+
+      start_date: startDate.toISOString().split("T")[0],
+      end_date: endDate.toISOString().split("T")[0],
+
+      date_diff_start: diffDateStart,
+      date_diff_end: diffDateEnd,
 
       experiment: experiment,
-      variant: variants,
-      version: versions,
-      country: countries,
+      variant: variants.join(","),
+      country: countries.join(","),
+      version: versions.join(","),
 
-      channel: channels,
-      campaign: campaigns,
-      adgroup: adgroups,
-      creative: creatives,
+      channel: channels.join(","),
+      campaign: campaigns.join(","),
+      adgroup: adgroups.join(","),
+      creative: creatives.join(","),
 
-      includeSegment: includeSegment,
-      excludeSegment: excludeSegment,
-      segmentDateDiff: segmentDateDiff,
+      include_segment: includeSegment.join(","),
+      exclude_segment: excludeSegment.join(","),
+      segment_date_diff: segmentDateDiff,
+
+      step_limit: stepLimit,
+      first_event: firstEvent,
+      last_event: lastEvent,
+      event_id: event.join(","),
     }
-    console.log(ticket);
 
     let change = false
     Object.entries(ticket).forEach(([key, value]) => {
-      if (savedFilterValues &&
-        JSON.stringify(savedFilterValues[key]) != JSON.stringify(value)
+      if (currentTicket &&
+        currentTicket[key] != value
       ) {
         change = true
       }
     })
 
-    if (!change && savedFilterValues) {
+    if (!change && currentTicket) {
       return {
         ticket: ticket,
         validate: true,
@@ -190,12 +201,63 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey }) {
       onClose({ status: "CANCEL" })
       return
     }
-    // console.log('data:', data);
-    localStorage.setItem(localKey.filterValue, JSON.stringify(data.ticket))
-    const timestamp = Date.now()
-    localStorage.setItem(localKey.filterId, JSON.stringify(timestamp))
-    onClose({ status: "SAVED" })
+    if (currentTicket) {
+      editTicket(data.ticket);
+      onClose({ status: "SAVED" })
+    } else {
+      createTicket(data.ticket);
+      onClose({ status: "SAVED" })
+    }
   }
+  const createTicket = async (data) => {
+    try {
+      const base_url = window.env.API_URL;
+      let url_builder = `${base_url}/api/user-flow/`;
+      const token = localStorage.getItem('userToken');
+      const response = await fetch(url_builder, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Token ${token}`,
+        },
+        body: JSON.stringify(data),
+      });
+      if (response.ok) {
+        const result = await response.json();
+        navigate(`/user-flow/${result.id}`);
+      } else {
+        const errorData = await response.json();
+        setError(errorData);
+      }
+    } catch (error) {
+      setError(error);
+      console.error("Error creating ticket:", error);
+    }
+  };
+  const editTicket = async (data) => {
+    try {
+      const base_url = window.env.API_URL;
+      let url_builder = `${base_url}/api/user-flow/${currentTicket.id}`;
+      const token = localStorage.getItem('userToken');
+      const response = await fetch(url_builder, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Token ${token}`,
+        },
+        body: JSON.stringify(data),
+      });
+      if (response.ok) {
+        const result = await response.json();
+      } else {
+        const errorData = await response.json();
+        setError(errorData);
+      }
+    } catch (error) {
+      setError(error);
+      console.error("Error editing ticket:", error);
+    }
+  };
 
 
   return (
@@ -216,7 +278,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey }) {
                 <InputText
                   className="w-[260px]"
                   value={reportName}
-                  onChange={e => setReportName(e.value)}
+                  onChange={(e) => setReportName(e.target.value)}
                 />
               </div>
               <div className=''>
@@ -258,6 +320,19 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey }) {
                   </div>
                 ))
               }
+              <div className=''>
+                <h5 className=''>Events</h5>
+                <MultiSelect
+                  loading={fetchingFilters}
+                  className="w-[260px]"
+                  options={options.events}
+                  onChange={e => setEvent(e.value)}
+                  value={event}
+                  maxSelectedLabels={1}
+                  placeholder="Select..."
+                  virtualScrollerOptions={{ itemSize: 43 }}
+                />
+              </div>
             </div>
 
 
@@ -452,7 +527,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey }) {
                 onClick={() => onClose({ status: "CANCEL" })}
               />
               <Button onClick={onSave}
-                label={fetchingFilters ? "Loading..." : "Save filters"}
+                label={fetchingFilters ? "Loading..." : currentTicket ? "Save filters" : "Create report"}
                 className="bg-blue-500 text-white hover:bg-blue-600"
               />
             </div>

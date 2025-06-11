@@ -15,9 +15,9 @@ function AbTestChart({ ticketInfo, refreshCount }) {
     "custom_metrics",
     "conversion_metrics"
   ].reduce((o, item) => {
-    const metric_ls = ticketInfo[item].split(",")
+    const metric_ls = (ticketInfo[item] || "").split(",")
     o[item] = metric_ls.reduce((o, metric) => {
-      const a = ticketInfo.variant.split(",")
+      const a = (ticketInfo.variant || "").split(",")
       o[metric] = {
         metric_name: metric,
         variants: a.slice(0, a.length - 1).map(item => ({}))

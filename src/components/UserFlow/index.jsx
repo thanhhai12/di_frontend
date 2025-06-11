@@ -3,7 +3,7 @@ import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
 import { useSelector, useDispatch } from "react-redux";
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import ErrorMessage from '../ErrorMessage';
 import { Paginator } from 'primereact/paginator';
 import InsetSpinner from '../InsetSpinner'
@@ -11,6 +11,7 @@ import { selectUserPersona, clearUserPersona } from '../../action/UserPersonaSel
 import UserFlowFilterBoard from './UserFlowFilterBoard';
 
 function UserFlowTicketList() {
+  const { id } = useParams();  // Get ticket ID from URL
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { pathname } = useLocation();
@@ -31,7 +32,7 @@ function UserFlowTicketList() {
   const rowSelected = (e) => {
     console.log(e);
     dispatch(selectUserPersona(e.value))
-    navigate(`/user-flow/${"oh"}`);
+    navigate(`/user-flow/${e.value.id}`);
   }
 
   useEffect(() => {
@@ -87,10 +88,32 @@ function UserFlowTicketList() {
   }
 
   if (isDetailView) return (
-    <div>
-      list reports
+    <div className="relative w-[300px] bg-white rounded-xl p-3">
+      <InsetSpinner loading={fetchingList} />
+      <div className="text-lg font-semibold mb-4">Reports</div>
+      <div className="max-h-[400px] overflow-y-auto">
+        {itemList.map(item => (
+          <div
+            key={item?.id}
+            className={`
+            p-2 mb-2 rounded-lg cursor-pointer transition-colors
+            hover:bg-gray-50
+            ${String(item?.id) == id ? 'bg-blue-200' : 'bg-gray-100'}
+          `}
+            onClick={() => navigate(`/user-flow/${item?.id}`)}
+          >
+            <div className="font-medium">{item?.name}</div>
+          </div>
+        ))}
+      </div>
     </div>
-  )
+  );
+
+  const deleteAction = rowData => {
+    return (
+      <Button label='╳' rounded text severity="danger" onClick={() => confirmDelete(rowData)} />
+    )
+  }
 
   return (
     <div className='w-full'>
@@ -100,28 +123,36 @@ function UserFlowTicketList() {
         />}
 
       <div className="flex justify-end" >
-        <Button label="Edit Filters" onClick={() => setCreateNew(!createNew)} />
+        <Button label="Create report" onClick={() => setCreateNew(!createNew)} />
       </div>
 
       <div className='relative ring-2 rounded-xl mb-6'>
         <InsetSpinner loading={fetchingList} />
         <div className='flex bg-white rounded-xl p-3 mt-4'>
-          User found: {totalItems}
+          Total: {totalItems}
         </div>
         <DataTable
           value={itemList}
           selectionMode="single"
           onSelectionChange={rowSelected}
-          size='normal'
-          showGridlines
+          size='medium'
         >
-          <Column field="user_pseudo_id" header="User Id"></Column>
-          <Column field="install_date_utc_0" header="Install date" sortable></Column>
-          <Column field="latest_active_date_utc_0" header="Last online" sortable></Column>
-          <Column field="iap_count" header="IAP count" sortable></Column>
-          <Column field="total_ad_revenue" header="Total revenue" sortable></Column>
-          <Column field="total_active_days_since_install" header="Total active days" sortable></Column>
-          <Column field="country" header="Country" sortable></Column>
+          <Column field="id" header="ID"></Column>
+          <Column field="name" header="Report name"></Column>
+          <Column
+            field="created_by"
+            body={rowData => (
+              <span>
+                {rowData?.created_by?.display_name}
+              </span>
+            )}
+            header="Created by"
+          />
+          <Column field="created_at" header="Created at"></Column>
+          {/* <Column
+            body={deleteAction}
+            style={{ width: 60, textAlign: "center" }}
+          /> */}
         </DataTable>
 
         <Paginator

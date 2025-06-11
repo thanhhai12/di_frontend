@@ -5,7 +5,7 @@ import { Outlet } from 'react-router-dom';
 
 function UserFlowDetailPage() {
   return (
-    <div className='w-full'>
+    <div className='w-full overflow-auto'>
       <UserFlowDetail />
     </div>
   );

@@ -207,6 +207,8 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
           return;
         } else {
           setChartData(data);
+          console.log(data.sql[0]);
+          
         }
 
         setFetchingChartData(false)
