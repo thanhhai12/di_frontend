@@ -3,7 +3,6 @@ import { Button } from "primereact/button";
 import { useSelector, useDispatch } from "react-redux";
 import Select, { components, createFilter } from "react-select";
 import { InputText } from "primereact/inputtext";
-import { Calendar } from "primereact/calendar";
 import { InputNumber } from "primereact/inputnumber";
 import { useNavigate, useParams } from "react-router-dom";
 import ErrorMessage from "../../ErrorMessage";
@@ -11,7 +10,6 @@ import { Tree } from "primereact/tree";
 import { treeData } from "./CohortMetric";
 import MyDateRangePicker from "./MyDateRangePicker";
 import { Option, MultiValue, togglerTemplate } from "./CustomSelect";
-import { CascadeSelect } from "primereact/cascadeselect";
 import "./custom-select.css";
 import { Slider } from "primereact/slider";
 import { Checkbox } from "primereact/checkbox";
@@ -21,7 +19,6 @@ import { Dropdown } from 'primereact/dropdown';
 
 function AbTestNewTicket({ currentTicket, onClose }) {
   const navigate = useNavigate();
-  const { id } = useParams(); // Get ticket ID from URL
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const gameId = () => {
     if (currentTicket) {
@@ -298,7 +295,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     try {
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/ab-test/custom-report-ticket`;
-      url_builder += `/${id}`;
+      url_builder += `/${currentTicket.id}`;
       const token = localStorage.getItem('userToken');
       const response = await fetch(url_builder, {
         method: "PUT",
@@ -351,6 +348,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/custom-report-ticket/filter-list`;
         url_builder += `?project_id=${gameId()}`;
+        url_builder += `&refresh=true`;
         const response = await fetch(url_builder);
         if (!response.ok) {
           const errorData = await response.json();

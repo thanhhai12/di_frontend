@@ -121,7 +121,7 @@ const SankeyDiagram = ({ data, steps }) => {
       .data(graph.links)
       .join("path")
       .attr("d", sankeyLinkHorizontal())
-      .attr("stroke-width", d => Math.max(1, d.width));
+      .attr("stroke-width", d => d.width);
 
     const tooltip = d3.select("body")
       .append("div")
@@ -179,6 +179,9 @@ const SankeyDiagram = ({ data, steps }) => {
       .attr("font-weight", "bold")
       .text(d => d.value)
 
+    return () => {
+      d3.selectAll(".sankey-tooltip").remove();
+    };
   }, [data]);
 
   return (

@@ -9,7 +9,7 @@ import AbTestChart from './AbTestChart';
 import { Dropdown } from 'primereact/dropdown';
 import { selectTicket, clearTicket } from '../../../action/TicketSelect';
 import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
-import { selectGame, deselectGame } from '../../../action/GameSelect';
+import InsetSpinner from '../../InsetSpinner';
 
 
 function AbTestTicketDetail() {
@@ -94,7 +94,8 @@ function AbTestTicketDetail() {
     <div className="min-h-screen w-full bg-slate-50 dark:bg-slate-900 p-4">
       <div className="w-full space-y-6">
         {/* Header Card */}
-        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6 transition-all hover:shadow-md">
+        <div className="relative bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6 transition-all hover:shadow-md">
+          <InsetSpinner loading={fetchingTicketInfo} />
           <div className="flex justify-between items-center mb-6">
             <div className="flex items-center gap-3">
               <i className="pi pi-ticket text-2xl text-blue-500 animate-pulse" />
@@ -111,20 +112,20 @@ function AbTestTicketDetail() {
             </div>
             <div className="flex gap-3">
               <Button icon="pi pi-arrow-left" label="Back"
-                      className="p-button-text hover:scale-105 transition-transform"
-                      tooltip="Back to List"
-                      tooltipOptions={{ position: 'bottom' }}
-                      onClick={() => navigate('/ab-test-custom-report')} />
+                className="p-button-text hover:scale-105 transition-transform"
+                tooltip="Back to List"
+                tooltipOptions={{ position: 'bottom' }}
+                onClick={() => navigate('/ab-test-custom-report')} />
               <Button icon="pi pi-pencil" label="Edit"
-                      className="p-button-outlined hover:scale-105 transition-transform"
-                      tooltip="Edit Ticket"
-                      tooltipOptions={{ position: 'bottom' }}
-                      onClick={() => setEditingTicket(true)} />
+                className="p-button-outlined hover:scale-105 transition-transform"
+                tooltip="Edit Ticket"
+                tooltipOptions={{ position: 'bottom' }}
+                onClick={() => setEditingTicket(true)} />
               <Button icon="pi pi-trash" label="Delete"
-                      className="p-button-danger hover:scale-105 transition-transform"
-                      tooltip="Delete Ticket"
-                      tooltipOptions={{ position: 'bottom' }}
-                      onClick={() => setShowConfirmDelete(true)} />
+                className="p-button-danger hover:scale-105 transition-transform"
+                tooltip="Delete Ticket"
+                tooltipOptions={{ position: 'bottom' }}
+                onClick={() => setShowConfirmDelete(true)} />
             </div>
           </div>
 
@@ -230,10 +231,10 @@ function AbTestTicketDetail() {
               <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Results Analysis</h2>
             </div>
             <Button icon="pi pi-refresh" label="Refresh"
-                    className="p-button-outlined"
-                    tooltip="Refresh Chart"
-                    tooltipOptions={{ position: 'bottom' }}
-                    onClick={() => setChartRefreshCount(chartRefreshCount + 1)} />
+              className="p-button-outlined"
+              tooltip="Refresh Chart"
+              tooltipOptions={{ position: 'bottom' }}
+              onClick={() => setChartRefreshCount(chartRefreshCount + 1)} />
           </div>
 
           <div className="flex flex-wrap gap-4 mb-6">

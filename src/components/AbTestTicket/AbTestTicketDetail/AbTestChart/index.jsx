@@ -181,6 +181,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
         if (response.ok) {
           setChartData(data.charts);
           console.log(data.sql);
+          console.log(data.sql.activity_metric);
         } else {
           setError(data);
         }
@@ -215,7 +216,8 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                   hover:shadow-2xl relative flex flex-col items-center overflow-hidden"
                 >
                   <InsetSpinner loading={fetchingChartData} />
-                  <div className="w-full flex mb-3 items-center justify-between">
+                  <div className="w-full flex mb-3 items-center justify-between"
+                  >
                     <h3 className="text-sm font-semibold text-gray-800 dark:text-white overflow-hidden">{value.metric_name}</h3>
                     <button
                       className="pi pi-search-plus mr-2 rounded-full transition-all duration-200 hover:bg-indigo-100 dark:hover:bg-indigo-900 hover:scale-125 active:scale-95 focus:outline-none focus:ring-2 focus:ring-indigo-400"
@@ -233,7 +235,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                   {value.error ? (
                     <div className="text-red-500">{value.error}<br />{value.message}</div>
                   ) : (
-                    <div className="flex justify-center items-center w-full" style={{ minHeight: value.layout.height }}>
+                    <div className="flex justify-center items-center w-full">
                       <div
                         style={{
                           width: '100%',
@@ -263,7 +265,11 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                               'sendDataToCloud', 'autoScale2d', 'resetScale2d', 'select2d', 'lasso2d'
                             ]
                           }}
-                          style={{ width: '100%', height: value.layout.height, minWidth: 0 }}
+                          style={{
+                            width: '100%', height: value.layout.height, minWidth: 0,
+                            minHeight: value.layout.height,
+                            maxHeight: value.layout.height
+                          }}
                         />
                       </div>
                     </div>
