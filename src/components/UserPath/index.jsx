@@ -7,6 +7,11 @@ import InsetSpinner from '../InsetSpinner'
 import { useSelector, useDispatch } from "react-redux";
 import Plot from "react-plotly.js";
 import UserPathEventSelector from './EventSelector';
+import { Card } from 'primereact/card';
+import { Divider } from 'primereact/divider';
+import { Tooltip } from 'primereact/tooltip';
+import { Badge } from 'primereact/badge';
+import { ProgressBar } from 'primereact/progressbar';
 
 function UserPath() {
   const selectedGame = useSelector((state) => state.game.selectedGame);
@@ -47,32 +52,196 @@ function UserPath() {
     return o;
   }, {});
 
+  const MAX_VISIBLE_VALUES = 30;
+
+  const processChartData = (data) => {
+    if (!data || data.length === 0) return { x: [], y: [] };
+    
+    if (data.length <= MAX_VISIBLE_VALUES) {
+      return {
+        x: data.map(item => item.event_name),
+        y: data.map(item => item.user_rate)
+      };
+    }
+
+    // Split data into visible and hidden parts
+    const visibleData = data.slice(0, MAX_VISIBLE_VALUES - 1);
+    const hiddenData = data.slice(MAX_VISIBLE_VALUES - 1);
+    
+    // Calculate average for hidden data
+    const hiddenAverage = hiddenData.reduce((sum, item) => sum + item.user_rate, 0) / hiddenData.length;
+    
+    return {
+      x: [...visibleData.map(item => item.event_name), '...'],
+      y: [...visibleData.map(item => item.user_rate), hiddenAverage]
+    };
+  };
+
+  const primaryData = processChartData(chartDataPrimary);
+  const comparativeData = processChartData(chartDataComparative);
+
   const trace1 = {
-    x: (chartDataPrimary || []).map(item => item.event_name),
-    y: (chartDataPrimary || []).map(item => item.user_rate),
-    name: "Primary",
+    x: primaryData.x,
+    y: primaryData.y,
+    name: "Primary Cohort",
     type: 'scatter',
+    mode: 'lines+markers',
     line: {
       width: 3,
-      // color: "#6366f1",
+      color: '#3B82F6',
+      shape: 'spline',
     },
-    fill: 'tozeroy',
-  };
-  const trace2 = {
-    x: (chartDataComparative || []).map(item => item.event_name),
-    y: (chartDataComparative || []).map(item => item.user_rate),
-    name: "Comparative",
-    type: 'scatter',
-    line: {
-      width: 3
+    marker: {
+      size: 8,
+      color: '#3B82F6',
+      line: {
+        width: 2,
+        color: '#FFFFFF'
+      }
     },
-    fill: 'tozeroy',
+    fill: 'tonexty',
+    fillcolor: 'rgba(59, 130, 246, 0.1)',
+    hovertemplate: 
+      '<b>%{x}</b><br>' +
+      'Rate: <b>%{y:.2%}</b><br>' +
+      'Cohort: Primary<br>' +
+      '<extra></extra>'
   };
-  const plotLayout = {
-    margin: { l: 55, r: 60, t: 60, b: 100 },
-    hovermode: "x unified",
-  }
 
+  const trace2 = {
+    x: comparativeData.x,
+    y: comparativeData.y,
+    name: "Comparative Cohort",
+    type: 'scatter',
+    mode: 'lines+markers',
+    line: {
+      width: 3,
+      color: '#EF4444',
+      shape: 'spline',
+    },
+    marker: {
+      size: 8,
+      color: '#EF4444',
+      line: {
+        width: 2,
+        color: '#FFFFFF'
+      }
+    },
+    fill: 'tonexty',
+    fillcolor: 'rgba(239, 68, 68, 0.1)',
+    hovertemplate: 
+      '<b>%{x}</b><br>' +
+      'Rate: <b>%{y:.2%}</b><br>' +
+      'Cohort: Comparative<br>' +
+      '<extra></extra>'
+  };
+
+  const plotLayout = {
+    title: {
+      text: 'FTUE Analysis',
+      font: {
+        size: 24,
+        family: 'Inter, sans-serif',
+        color: '#1F2937'
+      },
+      y: 0.95
+    },
+    margin: { l: 60, r: 60, t: 80, b: 100 },
+    hovermode: "x unified",
+    hoverlabel: {
+      bgcolor: '#FFFFFF',
+      font: {
+        family: 'Inter, sans-serif',
+        size: 13
+      },
+      bordercolor: '#E5E7EB'
+    },
+    xaxis: {
+      // title: {
+      //   text: 'Events',
+      //   font: {
+      //     size: 14,
+      //     family: 'Inter, sans-serif',
+      //     color: '#4B5563'
+      //   }
+      // },
+      tickangle: -45,
+      tickfont: {
+        family: 'Inter, sans-serif',
+        size: 12,
+        color: '#6B7280'
+      },
+      gridcolor: '#E5E7EB',
+      zerolinecolor: '#E5E7EB'
+    },
+    yaxis: {
+      title: {
+        text: 'User Rate',
+        font: {
+          size: 14,
+          family: 'Inter, sans-serif',
+          color: '#4B5563'
+        }
+      },
+      tickformat: '.0%',
+      tickfont: {
+        family: 'Inter, sans-serif',
+        size: 12,
+        color: '#6B7280'
+      },
+      gridcolor: '#E5E7EB',
+      zerolinecolor: '#E5E7EB'
+    },
+    legend: {
+      orientation: 'h',
+      yanchor: 'bottom',
+      y: 1.02,
+      xanchor: 'right',
+      x: 1,
+      font: {
+        family: 'Inter, sans-serif',
+        size: 12,
+        color: '#4B5563'
+      }
+    },
+    plot_bgcolor: '#FFFFFF',
+    paper_bgcolor: '#FFFFFF',
+    showlegend: true,
+    annotations: [{
+      text: 'Hover over points to see detailed information',
+      showarrow: false,
+      xref: 'paper',
+      yref: 'paper',
+      x: 0,
+      y: 1.05,
+      font: {
+        family: 'Inter, sans-serif',
+        size: 12,
+        color: '#6B7280'
+      }
+    }]
+  };
+
+  const plotConfig = {
+    displaylogo: false,
+    responsive: true,
+    modeBarButtonsToRemove: ['lasso2d', 'select2d'],
+    displayModeBar: true,
+    modeBarButtonsToAdd: [
+      {
+        name: 'Download Plot',
+        click: function(gd) {
+          Plotly.downloadImage(gd, {
+            format: 'png',
+            filename: 'ftue-analysis',
+            height: 800,
+            width: 1200,
+            scale: 2
+          });
+        }
+      }
+    ]
+  };
 
   const saveFilterKeyPrimary = {
     filterValue: "savedPrimaryCohortFilterVal",
@@ -225,148 +394,245 @@ function UserPath() {
     localStorage.setItem(saveFilterKeyComparative.filterValue, localStorage.getItem(saveFilterKeyPrimary.filterValue))
   }
 
-  return (
-    <div>
-      {/* <Button label='Test' onClick={test} /> */}
-      <div className='flex flex-wrap gap-6 justify-center mb-8 items-center'>
-        <UserPathSelector
-          saveFilterKey={saveFilterKeyPrimary}
-          filters={filters}
-          fetchingFilters={fetchingFilters}
+  const renderHeader = () => (
+    <div className="flex justify-between items-center mb-6">
+      <div>
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">User Path Analysis</h1>
+        <p className="text-gray-600">Analyze user behavior and conversion paths across different cohorts</p>
+      </div>
+      <div className="flex gap-3">
+        <Button 
+          icon="pi pi-refresh" 
+          label="Refresh Data" 
+          onClick={() => setRefreshCount(refreshCount + 1)}
+          className="p-button-outlined"
         />
-        {additionalCohort ?
+        <Button 
+          icon="pi pi-download" 
+          label="Export Report" 
+          className="p-button-primary"
+          onClick={() => {
+            // Add export functionality here
+          }}
+        />
+      </div>
+    </div>
+  );
+
+  const renderCohortSection = () => (
+    <Card className="mb-6 shadow-2">
+      <div className="flex w-full gap-4">
+        <div className="w-1/2">
+          <div className="flex items-center gap-2 mb-3">
+            <i className="pi pi-users text-blue-500"></i>
+            <h2 className="text-xl font-semibold text-gray-800">Primary path</h2>
+          </div>
           <UserPathSelector
-            isSecondary
-            saveFilterKey={saveFilterKeyComparative}
-            onRemove={() => {
-              setAdditionalCohort(false)
-              localStorage.setItem("additionalCohort", JSON.stringify(false))
-            }}
+            saveFilterKey={saveFilterKeyPrimary}
             filters={filters}
             fetchingFilters={fetchingFilters}
           />
-          : <div>
-            <Button
-              label='Add Cohort'
-              onClick={addComparativeCohort}
-              outlined
-            />
-          </div>
+        </div>
 
-        }
+        <Divider layout="vertical" />
+
+        <div className="w-1/2">
+          <div className="flex items-center gap-2 mb-3 relative">
+            <i className="pi pi-chart-line text-red-500"></i>
+            <h2 className="text-xl font-semibold text-gray-800">Comparative path</h2>
+            {additionalCohort && (
+              <div style={{ position: 'relative', width: 0, height: 0 }}>
+                <Button
+                  icon="pi pi-times"
+                  className="p-button-rounded p-button-text p-button-danger"
+                  style={{
+                    position: 'absolute',
+                    right: '-40px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    zIndex: 2,
+                  }}
+                  onClick={() => {
+                    setAdditionalCohort(false);
+                    localStorage.setItem("additionalCohort", JSON.stringify(false));
+                  }}
+                  tooltip="Remove Comparative path"
+                  tooltipOptions={{ position: 'top' }}
+                />
+              </div>
+            )}
+          </div>
+          {additionalCohort ? (
+            <UserPathSelector
+              isSecondary
+              saveFilterKey={saveFilterKeyComparative}
+              filters={filters}
+              fetchingFilters={fetchingFilters}
+            />
+          ) : (
+            <div className="flex flex-col items-center justify-center h-full">
+              <i className="pi pi-plus-circle text-4xl text-gray-400 mb-3"></i>
+              <Button
+                label="Add Comparative Cohort"
+                icon="pi pi-plus"
+                onClick={addComparativeCohort}
+                className="p-button-outlined"
+              />
+              <p className="text-gray-500 mt-2 text-sm">Compare with another cohort to analyze differences</p>
+            </div>
+          )}
+        </div>
       </div>
-      <div className='mb-8 flex justify-between'>
-        <UserPathEventSelector
-          filters={filters}
-          fetchingFilters={fetchingFilters}
-          saveEventsKey={saveEventsKey}
-          saveFilterKeyPrimary={saveFilterKeyPrimary}
-          saveFilterKeyComparative={saveFilterKeyComparative}
-        />
-        <Button label='Refresh' onClick={() => setRefreshCount(refreshCount + 1)} />
+    </Card>
+  );
+
+  const renderEventSelector = () => (
+    <Card className="mb-6 shadow-2">
+      <div className="flex items-center gap-2 mb-4">
+        <i className="pi pi-list text-purple-500"></i>
+        <h2 className="text-xl font-semibold text-gray-800">Event Selection</h2>
+        <Tooltip target=".event-info" content="Select events to analyze in the user path" />
+        <i className="pi pi-info-circle event-info text-gray-400 cursor-help"></i>
       </div>
-      <div className='relative rounded-xl ring-2 overflow-hidden mb-6'>
-        <InsetSpinner loading={loading} />
+      <UserPathEventSelector
+        filters={filters}
+        fetchingFilters={fetchingFilters}
+        saveEventsKey={saveEventsKey}
+        saveFilterKeyPrimary={saveFilterKeyPrimary}
+        saveFilterKeyComparative={saveFilterKeyComparative}
+      />
+    </Card>
+  );
+
+  const renderFTUEAnalysis = () => (
+    <Card className="mb-6 shadow-2">
+      <div className="flex items-center gap-2 mb-4">
+        <i className="pi pi-chart-bar text-green-500"></i>
+        <h2 className="text-xl font-semibold text-gray-800">FTUE Analysis</h2>
+        <Badge value="Interactive" severity="success" className="ml-2" />
+      </div>
+      <div className="p-4">
         <Plot
           data={[trace1, trace2]}
           layout={plotLayout}
+          config={plotConfig}
           className="w-full"
-          config={{ displaylogo: false, responsive: true }}
-          style={{ minHeight: 320 }}
+          style={{ minHeight: 400 }}
         />
       </div>
-      <div className='relative ring-2 bg-white rounded-xl p-6'>
-        <InsetSpinner loading={loading} />
-        <div className='flex w-full justify-between mb-5 font-bold'>
-          {chartDataWithTimeComparative ? (
-            <>
-              <div className='min-w-[0px]'>
-              </div>
-              <div>
-                Comparative Cohort
-              </div>
-            </>
-          ) : null}
-          <div>
-            Time since the first launch
-          </div>
-          <div className=''>
-            Primary Cohort
-          </div>
-          <div className='min-w-[200px] ml-6'>
-            Event
-          </div>
-        </div>
-        <div className='text-sm'>
-          {Object.keys(chartDataPrimaryByMin).map((mins) => (
-            <div key={mins}>
-              <div className={`flex ${chartDataWithTimeComparative ? "justify-center" : null}  items-center my-2`}>
-                {chartDataWithTimeComparative ? (<>
-                  <div className='w-[300px] flex justify-end'>
-                    <div className='flex bg-white rounded px-3 ring-1'>
-                      Active:
-                      <div className='ml-1'>{((chartDataComparativeByMin[mins] || [])[0] || {}).active_users}</div>
-                      <div className='ml-1'>({(((chartDataComparativeByMin[mins] || [])[0] || {}).pct_active_users * 100).toFixed(2)}%)</div>
-                    </div>
-                  </div>
-                  <div className='w-[40px] h-[2px] bg-red-200 mx-2'></div>
-                </>) : null}
-                <div>
-                  {chartDataPrimaryByMin[mins][0].floor_mins}min
-                </div>
-                <div className='w-[40px] h-[2px] bg-blue-200 mx-2'></div>
-                <div className='w-[300px] flex '>
-                  <div className='flex bg-white rounded px-3 ring-1'>
-                    Active:
-                    <div className='ml-1'>{chartDataPrimaryByMin[mins][0].active_users}</div>
-                    <div className='ml-1'>({(chartDataPrimaryByMin[mins][0].pct_active_users * 100).toFixed(2)}%)</div>
-                  </div>
-                </div>
+    </Card>
+  );
 
-                <div className='min-w-[200px] ml-6'>
-                </div>
-              </div>
-              {chartDataPrimaryByMin[mins].map((event, idx) => (
-                <div key={idx} className='relative flex items-center hover:bg-gray-200 rounded'>
-                  {chartDataWithTimeComparative && (
-                    <>
-                      <div className='w-full flex justify-end items-center primary-bar pl-12'>
-                        {(chartDataComparativeByMin[mins] || [])[idx]?.event_name == event.event_name &&
-                          <div className='relative h-[15px] bg-red-400 rounded' style={{ width: `${((chartDataComparativeByMin[mins] || [])[idx]?.user_rate * 100).toFixed(2)}%` }}>
-                            <div className='absolute right-[100%] mr-1'>
-                              {((chartDataComparativeByMin[mins] || [])[idx]?.user_rate * 100).toFixed(2)}%
-                            </div>
-                          </div>
-                        }
-                      </div>
-                    </>
-                  )}
-                  <div className='w-[80px]'>
-                  </div>
-                  <div className='w-full flex items-center primary-bar pr-12'>
-                    <div className='relative h-[15px] bg-blue-400 rounded' style={{ width: `${(event.user_rate * 100).toFixed(2)}%` }}>
-                      <div className='absolute left-[100%] ml-1'>
-                        {(event.user_rate * 100).toFixed(2)}%
-                      </div>
+  const renderTimelineAnalysis = () => (
+    <Card className="mb-6 shadow-2">
+      <div className="flex items-center gap-2 mb-4">
+        <i className="pi pi-clock text-orange-500"></i>
+        <h2 className="text-xl font-semibold text-gray-800">Timeline Analysis</h2>
+        <Badge value="Detailed" severity="warning" className="ml-2" />
+      </div>
+      <div className="p-4">
+        <InsetSpinner loading={loading} />
+        <div className="text-sm w-full flex flex-col items-center gap-2">
+          {Object.keys(chartDataPrimaryByMin).map((mins, i) => (
+            <div key={mins} className="w-full flex flex-col items-center mb-2">
+              <div className="flex justify-center items-center my-2 w-full relative">
+                <div className="flex justify-center items-center w-full gap-0 absolute left-0 right-0 mx-auto pointer-events-none" style={{ zIndex: 1 }}>
+                  <div className="w-[300px] flex justify-end pointer-events-auto">
+                    <div className="flex items-center bg-white rounded-lg px-4 py-1 ring-1 ring-blue-200 shadow-sm text-blue-700 font-medium gap-2">
+                      <span className="font-semibold text-blue-600">Active:</span>
+                      <span className="">{chartDataPrimaryByMin[mins][0].active_users}</span>
+                      <span className="text-xs text-blue-400">
+                        ({(chartDataPrimaryByMin[mins][0].pct_active_users * 100).toFixed(2)}%)
+                      </span>
                     </div>
                   </div>
-                  <div className='min-w-[200px] ml-6 overflow-hidden'>
-                    {event.event_name}
+                  <div className="w-[80px] flex justify-center pointer-events-auto">
+                    <span className="block text-center px-2 py-1 rounded bg-gray-100 text-gray-700 border border-gray-200 shadow-sm" style={{ minWidth: 80 }}>
+                      {chartDataPrimaryByMin[mins][0].floor_mins}min
+                    </span>
                   </div>
+                  {chartDataWithTimeComparative ? (
+                    <div className="w-[300px] flex justify-start pointer-events-auto">
+                      <div className="flex items-center bg-white rounded-lg px-4 py-1 ring-1 ring-red-200 shadow-sm text-red-700 font-medium gap-2">
+                        <span className="font-semibold text-red-600">Active:</span>
+                        <span>
+                          {((chartDataComparativeByMin[mins] || [])[0] || {}).active_users}
+                        </span>
+                        <span className="text-xs text-red-400">
+                          ({(((chartDataComparativeByMin[mins] || [])[0] || {}).pct_active_users * 100).toFixed(2)}%)
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="w-[300px]"></div>
+                  )}
                 </div>
-              ))}
+                <div className="min-w-[200px] ml-6 flex-0 relative" style={{ marginLeft: 'auto', zIndex: 2 }}></div>
+              </div>
+              {chartDataPrimaryByMin[mins].map((event, idx) => {
+                const comparative = (chartDataComparativeByMin[mins] || [])[idx];
+                const isMatch = comparative && comparative.event_name === event.event_name;
+                return (
+                  <div
+                    key={idx}
+                    className="relative flex justify-center items-center hover:bg-gray-50 rounded-lg w-full py-1 transition"
+                  >
+                    <div className="flex justify-center items-center w-full gap-0 absolute left-0 right-0 mx-auto pointer-events-none" style={{ zIndex: 1 }}>
+                      <div className="w-[300px] flex justify-end items-center pr-4 pointer-events-auto">
+                        <div className="relative h-[18px] bg-gradient-to-r from-blue-400 to-blue-600 rounded-lg shadow-inner" style={{ width: `${(event.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
+                          <div className="absolute right-[100%] mr-2 text-xs font-semibold text-blue-700 drop-shadow">
+                            {(event.user_rate * 100).toFixed(2)}%
+                          </div>
+                        </div>
+                      </div>
+                      <div className="w-[80px] pointer-events-auto"></div>
+                      {chartDataWithTimeComparative ? (
+                        <div className="w-[300px] flex items-center pl-4 pointer-events-auto">
+                          {isMatch && (
+                            <div className="relative h-[18px] bg-gradient-to-l from-red-400 to-red-600 rounded-lg shadow-inner" style={{ width: `${(comparative.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
+                              <div className="absolute left-[100%] ml-2 text-xs font-semibold text-red-700 drop-shadow">
+                                {(comparative.user_rate * 100).toFixed(2)}%
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="w-[300px]"></div>
+                      )}
+                    </div>
+                    <div
+                      className="min-w-[200px] ml-6 flex-0 relative overflow-hidden flex items-center"
+                      style={{ marginLeft: 'auto', zIndex: 2, fontFamily: 'monospace', fontWeight: 500, color: '#374151', fontSize: 15 }}
+                    >
+                      <span className="truncate">{event.event_name}</span>
+                      <span className="ml-2 px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-xs font-semibold shadow-sm">
+                        {event.user_triggered} users
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           ))}
         </div>
       </div>
+    </Card>
+  );
 
+  return (
+    <div className="p-6">
+      {renderHeader()}
+      {renderCohortSection()}
+      {renderEventSelector()}
+      {renderFTUEAnalysis()}
+      {renderTimelineAnalysis()}
       <ErrorMessage
         message={error}
         onClose={() => setError(null)}
         duration={10000}
       />
     </div>
-  )
+  );
 }
 
-export default UserPath
+export default UserPath;
