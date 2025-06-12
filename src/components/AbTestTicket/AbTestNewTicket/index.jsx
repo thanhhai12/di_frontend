@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Button } from "primereact/button";
 import { useSelector, useDispatch } from "react-redux";
 import Select, { components, createFilter } from "react-select";
 import { InputText } from "primereact/inputtext";
-import { Calendar } from "primereact/calendar";
 import { InputNumber } from "primereact/inputnumber";
 import { useNavigate, useParams } from "react-router-dom";
 import ErrorMessage from "../../ErrorMessage";
@@ -11,7 +10,6 @@ import { Tree } from "primereact/tree";
 import { treeData } from "./CohortMetric";
 import MyDateRangePicker from "./MyDateRangePicker";
 import { Option, MultiValue, togglerTemplate } from "./CustomSelect";
-import { CascadeSelect } from "primereact/cascadeselect";
 import "./custom-select.css";
 import { Slider } from "primereact/slider";
 import { Checkbox } from "primereact/checkbox";
@@ -21,7 +19,6 @@ import { Dropdown } from 'primereact/dropdown';
 
 function AbTestNewTicket({ currentTicket, onClose }) {
   const navigate = useNavigate();
-  const { id } = useParams(); // Get ticket ID from URL
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const gameId = () => {
     if (currentTicket) {
@@ -38,87 +35,137 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   const [error, setError] = useState(null);
   const [filters, setFilters] = useState({});
 
+  const current = useMemo(() => {
+    return {
+      startDate: currentTicket?.start_date ? new Date(currentTicket.start_date) : new Date(),
+      endDate: currentTicket?.end_date ? new Date(currentTicket.end_date) : new Date(),
+      diffDateStart: currentTicket?.date_diff_start,
+      diffDateEnd: currentTicket?.date_diff_end,
+
+      experiment: currentTicket?.experiment || null,
+      variant: (currentTicket?.variant || "").split(",").filter(x => x != ""),
+      version: (currentTicket?.version || "").split(",").filter(x => x != ""),
+      country: (currentTicket?.country || "").split(",").filter(x => x != ""),
+
+      channel: (currentTicket?.channel || "").split(",").filter(x => x != ""),
+      campaign: (currentTicket?.campaign || "").split(",").filter(x => x != ""),
+      adgroup: (currentTicket?.adgroup || "").split(",").filter(x => x != ""),
+      creative: (currentTicket?.creative || "").split(",").filter(x => x != ""),
+
+      includeSegment: (currentTicket?.include_segment || "").split(",").filter(x => x != ""),
+      excludeSegment: (currentTicket?.exclude_segment || "").split(",").filter(x => x != ""),
+      segmentDateDiff: currentTicket?.segment_date_diff,
+
+      reportName: currentTicket?.name,
+      stepLimit: currentTicket?.step_limit || null,
+      firstEvent: currentTicket?.first_event || null,
+      lastEvent: currentTicket?.last_event || null,
+      event: (currentTicket?.event_id || "").split(",").filter(x => x != ""),
+
+      dataSource: currentTicket?.data_source || "ingame",
+
+      activityMetric: currentTicket?.activity_metric_id ? currentTicket.activity_metric_id.split(",") : [],
+      cohortMetric: currentTicket && currentTicket.cohort_metrics
+        ? currentTicket.cohort_metrics.split(",").reduce((o, v) => {
+          o[v] = { checked: true };
+          const names = v.split(".");
+          const parents = [];
+          for (let i = 0; i < names.length - 1; i++) {
+            if (i == 0) {
+              parents.push(names[i]);
+            } else {
+              parents.push(parents[i - 1] + "." + names[i]);
+            }
+          }
+          parents.map((v) => {
+            o["parent_" + v] = { partialChecked: true };
+          });
+          return o;
+        }, {})
+        : {},
+      avgActionMetric: currentTicket && currentTicket.avg_action_metric_id
+        ? currentTicket.avg_action_metric_id.split(",") : [],
+      conversionMetric: currentTicket && currentTicket.conversion_metric_id
+        ? currentTicket.conversion_metric_id.split(",") : [],
+      customMetric: currentTicket && currentTicket.custom_metric_id
+        ? currentTicket.custom_metric_id.split(",") : [],
+    }
+  }, [currentTicket])
+
   const itemOptionMapper = (item) => {
     return { value: item, label: item };
   };
+  const options = useMemo(() => {
+    const itemOptionMapper = (item) => { return { value: item, label: item } }
+    return {
+      experiment: (filters?.experiment || []).map(itemOptionMapper),
+      country: (filters?.country || []).map(itemOptionMapper),
+      version: (filters?.version || []).map(itemOptionMapper),
+      variant: (filters?.variant || []).map(itemOptionMapper),
 
-  const currentReportName = currentTicket?.name || "";
-  const [reportName, setReportName] = useState(currentReportName);
-  const currentStartDate = currentTicket?.start_date
-    ? new Date(currentTicket.start_date)
-    : new Date();
-  const [startDate, setStartDate] = useState(currentStartDate);
-  const currentEndDate = currentTicket?.end_date
-    ? new Date(currentTicket.end_date)
-    : new Date();
-  const [endDate, setEndDate] = useState(currentEndDate);
-  const currentDiffDateStart = currentTicket?.date_diff_start;
-  const [diffDateStart, setDiffDateStart] = useState(currentDiffDateStart);
-  const currentDiffDateEnd = currentTicket?.date_diff_end;
-  const [diffDateEnd, setDiffDateEnd] = useState(currentDiffDateEnd);
-  const countryOptions = (filters.country || []).map(itemOptionMapper);
-  const currentCountries = (currentTicket?.country || "").split(",").filter(x => x != "")
-  const [countries, setCountries] = useState(currentCountries);
-  const experimentOptions = filters.experiment
-    ? filters.experiment.map(itemOptionMapper)
-    : [];
-  const currentExperiments = currentTicket?.experiment
-  const [experiments, setExperiments] = useState(currentExperiments);
-  const versionOptions = filters.version
-    ? filters.version.map(itemOptionMapper)
-    : [];
-  const currentVersions = (currentTicket?.version || "").split(",").filter(x => x != "")
-  const [versions, setVersions] = useState(currentVersions);
+      channel: (filters?.channel || []).map(itemOptionMapper),
+      campaign: (filters?.campaign || []).map(itemOptionMapper),
+      adgroup: (filters?.adgroup || []).map(itemOptionMapper),
+      creative: (filters?.creative || []).map(itemOptionMapper),
+
+      events: (filters?.event_metric || []).map(item => { return { value: item.event_id, label: item.event_name } }),
+      dataSource: ["ingame", "mmp"],
+
+
+      activityMetric: filters.activity_metric
+        ? filters.activity_metric.map((obj) => {
+          return { id: obj.metric_id, name: obj.metric_name };
+        }) : [],
+      eventMetric: filters.event_metric
+        ? filters.event_metric.map((obj) => {
+          return { id: obj.event_id, name: obj.event_name };
+        }) : [],
+      customMetric: filters.custom_metric
+        ? filters.custom_metric.map((obj) => {
+          return { id: obj.metric_id, name: obj.metric_name };
+        })
+        : [],
+    }
+  }, [filters])
+
+  const [reportName, setReportName] = useState(current.reportName);
+  const [startDate, setStartDate] = useState(current.startDate);
+  const [endDate, setEndDate] = useState(current.endDate);
+  const [diffDateStart, setDiffDateStart] = useState(current.diffDateStart);
+  const [diffDateEnd, setDiffDateEnd] = useState(current.diffDateEnd);
+
+  const [countries, setCountries] = useState(current.country);
+  const [experiments, setExperiments] = useState(current.experiment);
+  const [versions, setVersions] = useState(current.version);
   const [platforms, setPlatforms] = useState([]);
-  const variantOptions = filters.variant
-    ? filters.variant.map(itemOptionMapper)
-    : [];
-  const currentVariants = (currentTicket?.variant || "").split(",").filter(x => x != "")
-  const [variants, setVariants] = useState(currentVariants);
-  const channelOptions = filters.channel
-    ? filters.channel.map(itemOptionMapper)
-    : [];
+  const [variants, setVariants] = useState(current.variant);
+
   const currentChannels =
     currentTicket && currentTicket.channel
       ? currentTicket.channel.split(",").map(itemOptionMapper)
       : [];
   const [channels, setChannels] = useState(currentChannels);
-  const campaignOptions = filters.campaign
-    ? filters.campaign.map(itemOptionMapper)
-    : [];
   const currentCampaigns =
     currentTicket && currentTicket.campaign
       ? currentTicket.campaign.split(",").map(itemOptionMapper)
       : [];
   const [campaigns, setCampaigns] = useState(currentCampaigns);
-  const adgroupOptions = filters.adgroup
-    ? filters.adgroup.map(itemOptionMapper)
-    : [];
   const currentAdgroups =
     currentTicket && currentTicket.adgroup
       ? currentTicket.adgroup.split(",").map(itemOptionMapper)
       : [];
   const [adgroups, setAdgroups] = useState(currentAdgroups);
-  const creativeOptions = filters.creative
-    ? filters.creative.map(itemOptionMapper)
-    : [];
   const currentCreatives =
     currentTicket && currentTicket.creative
       ? currentTicket.creative.split(",").map(itemOptionMapper)
       : [];
   const [creatives, setCreatives] = useState(currentCreatives);
 
+  const [includeSegment, setIncludeSegment] = useState(current.includeSegment);
+  const [excludeSegment, setExcludeSegment] = useState(current.excludeSegment);
+  const [segmentDateDiff, setSegmentDateDiff] = useState(current.segmentDateDiff);
 
-  const segmentOptions = filters.event_metric
-    ? filters.event_metric.map((obj) => {
-      return { value: obj.event_id, name: obj.event_name };
-    }) : [];
-  const currentIncludeSegment = (currentTicket?.include_segment || "").split(",").filter(x => x != "")
-  const [includeSegment, setIncludeSegment] = useState(currentIncludeSegment);
-  const currentExcludeSegment = (currentTicket?.exclude_segment || "").split(",").filter(x => x != "")
-  const [excludeSegment, setExcludeSegment] = useState(currentExcludeSegment);
-  const currentSegmentDateDiff = currentTicket?.segment_date_diff
-  const [segmentDateDiff, setSegmentDateDiff] = useState(currentSegmentDateDiff);
+  const [dataSource, setDataSource] = useState(current.dataSource)
 
   const metricClassOptions = [
     { value: "mean", label: "Mean" },
@@ -140,56 +187,11 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     currentSignificantInterval
   );
 
-  const activityMetricOptions = filters.activity_metric
-    ? filters.activity_metric.map((obj) => {
-      return { id: obj.metric_id, name: obj.metric_name };
-    }) : [];
-  const currentActivityMetric = currentTicket?.activity_metric_id
-    ? currentTicket.activity_metric_id.split(",") : [];
-  const [activityMetric, setActivityMetric] = useState(currentActivityMetric);
-  const eventMetricOptions = filters.event_metric
-    ? filters.event_metric.map((obj) => {
-      return { id: obj.event_id, name: obj.event_name };
-    }) : [];
-  const currentConversionMetric =
-    currentTicket && currentTicket.conversion_metric_id
-      ? currentTicket.conversion_metric_id.split(",") : [];
-  const [conversionMetric, setConversionMetric] = useState(currentConversionMetric);
-  const currentAvgactionMetric =
-    currentTicket && currentTicket.avg_action_metric_id
-      ? currentTicket.avg_action_metric_id.split(",") : [];
-  const [avgActionMetric, setAvgActionMetric] = useState(
-    currentAvgactionMetric
-  );
-  const customMetricOptions = filters.custom_metric
-    ? filters.custom_metric.map((obj) => {
-      return { id: obj.metric_id, name: obj.metric_name };
-    })
-    : [];
-  const currentCustomMetric =
-    currentTicket && currentTicket.custom_metric_id
-      ? currentTicket.custom_metric_id.split(",") : [];
-  const [customMetric, setCustomMetric] = useState(currentCustomMetric);
-  const currentCohortMetrics =
-    currentTicket && currentTicket.cohort_metrics
-      ? currentTicket.cohort_metrics.split(",").reduce((o, v) => {
-        o[v] = { checked: true };
-        const names = v.split(".");
-        const parents = [];
-        for (let i = 0; i < names.length - 1; i++) {
-          if (i == 0) {
-            parents.push(names[i]);
-          } else {
-            parents.push(parents[i - 1] + "." + names[i]);
-          }
-        }
-        parents.map((v) => {
-          o["parent_" + v] = { partialChecked: true };
-        });
-        return o;
-      }, {})
-      : {};
-  const [cohortMetrics, setCohortMetrics] = useState(currentCohortMetrics);
+  const [activityMetric, setActivityMetric] = useState(current.activityMetric);
+  const [conversionMetric, setConversionMetric] = useState(current.conversionMetric);
+  const [avgActionMetric, setAvgActionMetric] = useState(current.avgActionMetric);
+  const [customMetric, setCustomMetric] = useState(current.customMetric);
+  const [cohortMetrics, setCohortMetrics] = useState(current.cohortMetric);
 
   const ticketData = () => {
     const ticket = {
@@ -205,7 +207,6 @@ function AbTestNewTicket({ currentTicket, onClose }) {
       variant: variants.join(","),
       country: countries.join(","),
       version: versions.join(","),
-      platform: platforms.map((item) => item.value).join(","),
 
       channel: channels.map((item) => item.value).join(","),
       campaign: campaigns.map((item) => item.value).join(","),
@@ -216,20 +217,22 @@ function AbTestNewTicket({ currentTicket, onClose }) {
       exclude_segment: excludeSegment.join(","),
       segment_date_diff: segmentDateDiff,
 
+      data_source: dataSource,
+
       metric_class: metricClass.value,
       baseline: baseline,
       significant_interval: significantInterval,
 
-      date_metrics: activityMetricOptions.filter(
+      date_metrics: options.activityMetric.filter(
         item => activityMetric.includes(item.id)).map(item => item.name).join(","),
       activity_metric_id: activityMetric.join(","),
-      conversion_metrics: eventMetricOptions.filter(
+      conversion_metrics: options.eventMetric.filter(
         item => conversionMetric.includes(item.id)).map(item => item.name).join(","),
       conversion_metric_id: conversionMetric.join(","),
-      avg_action_metrics: eventMetricOptions.filter(
+      avg_action_metrics: options.eventMetric.filter(
         item => avgActionMetric.includes(item.id)).map(item => item.name).join(","),
       avg_action_metric_id: avgActionMetric.join(","),
-      custom_metrics: customMetricOptions.filter(
+      custom_metrics: options.customMetric.filter(
         item => customMetric.includes(item.id)).map(item => item.name).join(","),
       custom_metric_id: customMetric.join(","),
 
@@ -240,6 +243,9 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     let change = false;
     Object.entries(ticket).forEach(([key, value]) => {
       if (currentTicket && currentTicket[key] != value) {
+        // console.log(key);
+        // console.log(currentTicket[key]);
+        // console.log(value);
         change = true;
       }
     });
@@ -289,7 +295,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     try {
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/ab-test/custom-report-ticket`;
-      url_builder += `/${id}`;
+      url_builder += `/${currentTicket.id}`;
       const token = localStorage.getItem('userToken');
       const response = await fetch(url_builder, {
         method: "PUT",
@@ -342,6 +348,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/custom-report-ticket/filter-list`;
         url_builder += `?project_id=${gameId()}`;
+        url_builder += `&refresh=true`;
         const response = await fetch(url_builder);
         if (!response.ok) {
           const errorData = await response.json();
@@ -516,7 +523,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   <Dropdown
                     loading={fetchingFilters}
                     className="w-full"
-                    options={experimentOptions}
+                    options={options.experiment}
                     onChange={e => setExperiments(e.value)}
                     value={experiments}
                     placeholder="Select..."
@@ -525,7 +532,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                 {[
                   {
                     label: "Variant",
-                    options: variantOptions,
+                    options: options.variant,
                     value: variants,
                     onChange: (e) => {
                       setVariants(e);
@@ -534,13 +541,13 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   },
                   {
                     label: "Country",
-                    options: countryOptions,
+                    options: options.country,
                     value: countries,
                     onChange: setCountries,
                   },
                   {
                     label: "Version",
-                    options: versionOptions,
+                    options: options.version,
                     value: versions,
                     onChange: setVersions,
                   },
@@ -572,25 +579,25 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                 {[
                   {
                     label: "Channel",
-                    options: channelOptions,
+                    options: options.channel,
                     value: channels,
                     onChange: setChannels,
                   },
                   {
                     label: "Campaign",
-                    options: campaignOptions,
+                    options: options.campaign,
                     value: campaigns,
                     onChange: setCampaigns,
                   },
                   {
                     label: "Adgroup",
-                    options: adgroupOptions,
+                    options: options.adgroup,
                     value: adgroups,
                     onChange: setAdgroups,
                   },
                   {
                     label: "Creative",
-                    options: creativeOptions,
+                    options: options.creative,
                     value: creatives,
                     onChange: setCreatives,
                   },
@@ -636,13 +643,13 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                 {[
                   {
                     label: "Include event",
-                    options: segmentOptions,
+                    options: options.events,
                     value: includeSegment,
                     onChange: setIncludeSegment,
                   },
                   {
                     label: "Exclude event",
-                    options: segmentOptions,
+                    options: options.events,
                     value: excludeSegment,
                     onChange: setExcludeSegment,
                   },
@@ -653,7 +660,6 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                     </label>
                     <MultiSelect
                       className="w-full"
-                      optionLabel="name"
                       loading={fetchingFilters}
                       options={item.options}
                       onChange={e => item.onChange(e.value)}
@@ -758,7 +764,15 @@ function AbTestNewTicket({ currentTicket, onClose }) {
             >
               {/* Default Group: Activity metrics & Cohort metrics */}
               <div className="bg-white rounded-lg p-2 md:p-3 shadow-sm border border-gray-200 flex flex-col gap-3 col-span-1 md:col-span-2">
-                <h4 className="font-semibold text-base mb-2">Default</h4>
+                <div className="flex justify-between">
+                  <h4 className="font-semibold text-base mb-2">Default</h4>
+                  <Dropdown
+                    value={dataSource}
+                    onChange={e => setDataSource(e.value)}
+                    options={options.dataSource}
+                    placeholder="Source..."
+                  />
+                </div>
                 <div className="flex flex-col md:flex-row gap-3">
                   <div className="flex-1">
                     <label className="block text-sm font-semibold mb-2">
@@ -767,7 +781,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                     <MyMetricPicker
                       selectAll
                       className="w-full"
-                      items={activityMetricOptions}
+                      items={options.activityMetric}
                       selectedItems={activityMetric}
                       onChange={setActivityMetric}
                     />
@@ -798,7 +812,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                     </label>
                     <MyMetricPicker
                       className="w-full"
-                      items={eventMetricOptions}
+                      items={options.eventMetric}
                       selectedItems={avgActionMetric}
                       onChange={setAvgActionMetric}
                     />
@@ -809,7 +823,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                     </label>
                     <MyMetricPicker
                       className="w-full"
-                      items={eventMetricOptions}
+                      items={options.eventMetric}
                       selectedItems={conversionMetric}
                       onChange={setConversionMetric}
                     />
@@ -826,7 +840,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                   <MyMetricPicker
                     selectAll
                     className="w-full"
-                    items={customMetricOptions}
+                    items={options.customMetric}
                     selectedItems={customMetric}
                     onChange={setCustomMetric}
                   />

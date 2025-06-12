@@ -1,3 +1,9 @@
 .p-multiselect-filter {
     padding: 3px;
 }
+
+.filter-board .p-multiselect-label,
+.filter-board .p-dropdown-label,
+.filter-board .p-inputtext {
+    padding: 6px;
+}

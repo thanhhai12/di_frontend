@@ -1,72 +1,46 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import PlatformBadge from "../Platform/PlatformBadge";
-import JsonInput from "../Shared/JsonInput";
+import PlatformDetail from '../Platform/PlatformDetail';
+import PlatformDelete from '../Platform/PlatformDelete';
+import PlatformUpdate from '../Platform/PlatformUpdate';
+import PlatformCreate from '../Platform/PlatformCreate';
+import JsonInput from "../../Common/JsonInput";
 import InfoCard from "../../Common/InfoCard";
 import Form from "../../Common/Form";
 import FormField from "../../Common/FormField";
-import FormSection from "../../Common/FormSection";
-import ConfirmDeletion from "../../ConfirmDeletion";
+import ConfirmDialog from "../../Common/ConfirmDialog";
 
 const PlatformConfigTable = ({ platforms, onUpdate, onDelete }) => {
   const [editingPlatform, setEditingPlatform] = useState(null);
   const [formData, setFormData] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [localInputValues, setLocalInputValues] = useState({});
+  const [error, setError] = useState(null);
 
   const handleEdit = (platform) => {
     setEditingPlatform(platform);
-    const initialValues = {
-      app_name: platform.app_name || "",
-      app_id: platform.app_id || "",
-      app_bundle_id: platform.app_bundle_id || "",
-      firebase_app_id: platform.firebase_app_id || "",
-      adjust_app_token: platform.adjust_app_token || "",
-    };
-    setFormData(initialValues);
-    setLocalInputValues(initialValues);
+    setFormData(platform);
+    setError(null);
   };
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setLocalInputValues((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsSubmitting(true);
-    try {
-      await onUpdate({ ...editingPlatform, ...localInputValues });
-      setEditingPlatform(null);
-      setFormData({});
-      setLocalInputValues({});
-    } catch (error) {
-      console.error("Error updating platform:", error);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleCancel = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleCancel = () => {
     setEditingPlatform(null);
     setFormData({});
-    setLocalInputValues({});
+    setError(null);
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      handleSubmit(e);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      handleCancel(e);
+  const handleSave = async (updatedData) => {
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      await onUpdate(updatedData);
+      setEditingPlatform(null);
+      setFormData({});
+    } catch (error) {
+      setError(error.message || "Failed to update platform");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -81,120 +55,36 @@ const PlatformConfigTable = ({ platforms, onUpdate, onDelete }) => {
             <th className="px-6 py-3 text-left font-semibold text-gray-700 whitespace-nowrap">Bundle ID</th>
             <th className="px-6 py-3 text-left font-semibold text-gray-700 whitespace-nowrap">Firebase App ID</th>
             <th className="px-6 py-3 text-left font-semibold text-gray-700 whitespace-nowrap">Adjust App Token</th>
+            <th className="px-6 py-3 text-left font-semibold text-gray-700 whitespace-nowrap">App Bundle ID V2</th>
             <th className="px-6 py-3 text-left font-semibold text-gray-700 whitespace-nowrap">Actions</th>
           </tr>
         </thead>
         <tbody className="bg-white divide-y divide-gray-100">
           {platforms.map((p) => (
             <tr key={`${p.id}-${p.platform}`} className="hover:bg-gray-50">
-              <td className="px-6 py-4">
-                <PlatformBadge platform={p.platform} />
-              </td>
-              <td className="px-6 py-4">
-                {editingPlatform?.id === p.id ? (
-                  <input
-                    type="text"
-                    name="app_name"
-                    value={localInputValues.app_name || ""}
-                    onChange={handleInputChange}
-                    onKeyDown={handleKeyDown}
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                    disabled={isSubmitting}
-                    autoFocus
+              {editingPlatform?.id === p.id ? (
+                <td colSpan="8" className="px-6 py-4">
+                  <PlatformUpdate
+                    platformData={formData}
+                    onSave={handleSave}
+                    onCancel={handleCancel}
+                    error={error}
+                    loading={isSubmitting}
                   />
-                ) : (
-                  p.app_name
-                )}
-              </td>
-              <td className="px-6 py-4">
-                {editingPlatform?.id === p.id ? (
-                  <input
-                    type="text"
-                    name="app_id"
-                    value={localInputValues.app_id || ""}
-                    onChange={handleInputChange}
-                    onKeyDown={handleKeyDown}
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                    disabled={isSubmitting}
-                  />
-                ) : (
-                  p.app_id
-                )}
-              </td>
-              <td className="px-6 py-4">
-                {editingPlatform?.id === p.id ? (
-                  <input
-                    type="text"
-                    name="app_bundle_id"
-                    value={localInputValues.app_bundle_id || ""}
-                    onChange={handleInputChange}
-                    onKeyDown={handleKeyDown}
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                    disabled={isSubmitting}
-                  />
-                ) : (
-                  p.app_bundle_id || "-"
-                )}
-              </td>
-              <td className="px-6 py-4">
-                {editingPlatform?.id === p.id ? (
-                  <input
-                    type="text"
-                    name="firebase_app_id"
-                    value={localInputValues.firebase_app_id || ""}
-                    onChange={handleInputChange}
-                    onKeyDown={handleKeyDown}
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                    disabled={isSubmitting}
-                  />
-                ) : (
-                  p.firebase_app_id || "-"
-                )}
-              </td>
-              <td className="px-6 py-4">
-                {editingPlatform?.id === p.id ? (
-                  <input
-                    type="text"
-                    name="adjust_app_token"
-                    value={localInputValues.adjust_app_token || ""}
-                    onChange={handleInputChange}
-                    onKeyDown={handleKeyDown}
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                    disabled={isSubmitting}
-                  />
-                ) : (
-                  p.adjust_app_token || "-"
-                )}
-              </td>
-              <td className="px-6 py-4">
-                <div className="flex space-x-3">
-                  {editingPlatform?.id === p.id ? (
-                    <>
-                      <button
-                        onClick={handleSubmit}
-                        disabled={isSubmitting}
-                        className="text-green-600 hover:text-green-900 disabled:opacity-50"
-                        title="Save Changes"
-                        type="button"
-                      >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                        </svg>
-                      </button>
-                      <button
-                        onClick={handleCancel}
-                        disabled={isSubmitting}
-                        className="text-gray-600 hover:text-gray-900 disabled:opacity-50"
-                        title="Cancel"
-                        type="button"
-                      >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                      </button>
-                    </>
-                  ) : (
-                    <>
+                </td>
+              ) : (
+                <>
+                  <td className="px-6 py-4">
+                    <PlatformBadge platform={p.platform} />
+                  </td>
+                  <td className="px-6 py-4">{p.app_name}</td>
+                  <td className="px-6 py-4">{p.app_id}</td>
+                  <td className="px-6 py-4">{p.app_bundle_id || "-"}</td>
+                  <td className="px-6 py-4">{p.firebase_app_id || "-"}</td>
+                  <td className="px-6 py-4">{p.adjust_app_token || "-"}</td>
+                  <td className="px-6 py-4">{p.app_bundle_id_v2 || "-"}</td>
+                  <td className="px-6 py-4">
+                    <div className="flex space-x-3">
                       <button
                         onClick={() => handleEdit(p)}
                         className="text-indigo-600 hover:text-indigo-900"
@@ -225,10 +115,10 @@ const PlatformConfigTable = ({ platforms, onUpdate, onDelete }) => {
                           />
                         </svg>
                       </button>
-                    </>
-                  )}
-                </div>
-              </td>
+                    </div>
+                  </td>
+                </>
+              )}
             </tr>
           ))}
         </tbody>
@@ -478,11 +368,11 @@ const DagConfigSection = ({ projectId }) => {
         setDagTypes(data);
       } else {
         console.error("Failed to fetch DAG types:", response.status);
-        showNotification("Failed to fetch DAG types", "error");
+        // showNotification("Failed to fetch DAG types", "error"); // Removed as per instructions
       }
     } catch (error) {
       console.error("Error fetching DAG types:", error);
-      showNotification("Error fetching DAG types", "error");
+      // showNotification("Error fetching DAG types", "error"); // Removed as per instructions
     }
   };
 
@@ -682,11 +572,11 @@ const DagConfigSection = ({ projectId }) => {
       <div className="flex justify-end">
         <button
           onClick={handleAddConfig}
-          className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200"
+          className="inline-flex items-center px-2 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200"
           title="Add DAG Configuration"
         >
-          <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+          <svg className="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
           </svg>
           Add DAG Config
         </button>
@@ -859,7 +749,7 @@ const DagConfigSection = ({ projectId }) => {
       )}
 
       {/* Delete Confirmation Dialog */}
-      <ConfirmDeletion
+      <ConfirmDialog
         visible={showDeleteConfirm}
         onHide={() => {
           setShowDeleteConfirm(false);
@@ -868,6 +758,7 @@ const DagConfigSection = ({ projectId }) => {
         onConfirm={confirmDeleteDagConfig}
         title="Delete DAG Configuration"
         message={`Are you sure you want to delete the DAG configuration for ${configToDelete?.dag_type?.name || 'this type'}?`}
+        type="danger"
       />
 
       {/* Existing Configurations */}
@@ -951,291 +842,6 @@ const DagConfigSection = ({ projectId }) => {
   );
 };
 
-const PlatformConfigSection = ({ platforms, onEdit, onDelete, projectId }) => {
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [newPlatform, setNewPlatform] = useState({
-    platform: "",
-    app_name: "",
-    app_id: "",
-    app_bundle_id: "",
-    firebase_app_id: "",
-    app_bundle_id_v2: "",
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState(null);
-  const [success, setSuccess] = useState(null);
-  const navigate = useNavigate();
-
-  const handleAddPlatform = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setError(null);
-    setSuccess(null);
-    try {
-      const token = localStorage.getItem("userToken");
-      const base_url = window.env.API_URL;
-      const response = await fetch(`${base_url}/api/game-list/project-platforms/`, {
-        method: "POST",
-        headers: {
-          Authorization: `Token ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ...newPlatform,
-          project: projectId,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        if (data.detail) {
-          throw new Error(data.detail);
-        } else if (data.error) {
-          throw new Error(data.error);
-        } else if (data.app_bundle_id || data.app_bundle_id_v2) {
-          // Handle validation errors
-          const errorMessages = [];
-          if (data.app_bundle_id) errorMessages.push(data.app_bundle_id.join(", "));
-          if (data.app_bundle_id_v2) errorMessages.push(data.app_bundle_id_v2.join(", "));
-          throw new Error(errorMessages.join(" "));
-        } else {
-          throw new Error("Failed to add platform");
-        }
-      }
-
-      // First update the platform list
-      await onEdit(data);
-      
-      // Show success message
-      setSuccess("Platform added successfully");
-      
-      // Wait a moment to show the success message
-      setTimeout(() => {
-        // Then navigate to refresh the page
-        window.location.href = `/projects/${projectId}`;
-      }, 1000);
-      
-    } catch (error) {
-      console.error("Error adding platform:", error);
-      setError(error.message || "Failed to add platform");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="flex justify-end">
-        <button
-          id="add-platform-btn"
-          onClick={() => setShowAddForm(true)}
-          className="inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200"
-          title="Add new platform"
-        >
-          <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-          </svg>
-          Add Platform
-        </button>
-      </div>
-
-      {showAddForm && (
-        <div className="bg-white shadow-lg rounded-lg overflow-hidden">
-          <div className="px-6 py-4 bg-gray-50 border-b border-gray-200">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-medium text-gray-900">Add New Platform</h3>
-              <button
-                onClick={() => {
-                  setShowAddForm(false);
-                  setError(null);
-                  setSuccess(null);
-                }}
-                className="text-gray-400 hover:text-gray-500 focus:outline-none"
-              >
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <form onSubmit={handleAddPlatform} className="p-6">
-            {error && (
-              <div className="mb-4 p-4 rounded-md bg-red-50 border border-red-200">
-                <div className="flex">
-                  <div className="flex-shrink-0">
-                    <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
-                      <path
-                        fillRule="evenodd"
-                        d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-sm text-red-700">{error}</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {success && (
-              <div className="mb-4 p-4 rounded-md bg-green-50 border border-green-200">
-                <div className="flex">
-                  <div className="flex-shrink-0">
-                    <svg className="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
-                      <path
-                        fillRule="evenodd"
-                        d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-sm text-green-700">{success}</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label htmlFor="platform" className="block text-sm font-medium text-gray-700 mb-1">
-                  Platform <span className="text-red-500">*</span>
-                </label>
-                <select
-                  id="platform"
-                  name="platform"
-                  value={newPlatform.platform}
-                  onChange={(e) => setNewPlatform((prev) => ({ ...prev, platform: e.target.value }))}
-                  required
-                  className="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                >
-                  <option value="">Select Platform</option>
-                  <option value="ANDROID">Android</option>
-                  <option value="IOS">iOS</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="app_name" className="block text-sm font-medium text-gray-700 mb-1">
-                  App Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="app_name"
-                  name="app_name"
-                  value={newPlatform.app_name}
-                  onChange={(e) => setNewPlatform((prev) => ({ ...prev, app_name: e.target.value }))}
-                  required
-                  className="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="app_id" className="block text-sm font-medium text-gray-700 mb-1">
-                  App ID <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="app_id"
-                  name="app_id"
-                  value={newPlatform.app_id}
-                  onChange={(e) => setNewPlatform((prev) => ({ ...prev, app_id: e.target.value }))}
-                  required
-                  className="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="app_bundle_id" className="block text-sm font-medium text-gray-700 mb-1">
-                  Bundle ID <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="app_bundle_id"
-                  name="app_bundle_id"
-                  value={newPlatform.app_bundle_id}
-                  onChange={(e) => setNewPlatform((prev) => ({ ...prev, app_bundle_id: e.target.value }))}
-                  required
-                  className="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="firebase_app_id" className="block text-sm font-medium text-gray-700 mb-1">
-                  Firebase App ID
-                </label>
-                <input
-                  type="text"
-                  id="firebase_app_id"
-                  name="firebase_app_id"
-                  value={newPlatform.firebase_app_id}
-                  onChange={(e) => setNewPlatform((prev) => ({ ...prev, firebase_app_id: e.target.value }))}
-                  className="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="app_bundle_id_v2" className="block text-sm font-medium text-gray-700 mb-1">
-                  App Bundle ID V2 <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="app_bundle_id_v2"
-                  name="app_bundle_id_v2"
-                  value={newPlatform.app_bundle_id_v2}
-                  onChange={(e) => setNewPlatform((prev) => ({ ...prev, app_bundle_id_v2: e.target.value }))}
-                  required
-                  className="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                />
-              </div>
-            </div>
-
-            <div className="mt-6 flex justify-end space-x-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAddForm(false);
-                  setError(null);
-                  setSuccess(null);
-                }}
-                className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isSubmitting ? (
-                  <>
-                    <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      />
-                    </svg>
-                    Saving...
-                  </>
-                ) : (
-                  "Save Platform"
-                )}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      <PlatformConfigTable platforms={platforms} onUpdate={onEdit} onDelete={onDelete} />
-    </div>
-  );
-};
-
 const ProjectDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -1243,14 +849,16 @@ const ProjectDetail = () => {
   const [platforms, setPlatforms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [showUpdatePlatform, setShowUpdatePlatform] = useState(false);
-  const [selectedPlatform, setSelectedPlatform] = useState(null);
   const userProfile = useSelector((state) => state.user.userProfile);
   const [dagTypes, setDagTypes] = useState([]);
   const [selectedDagType, setSelectedDagType] = useState(null);
   const [showDagForm, setShowDagForm] = useState(false);
   const [editingDagConfig, setEditingDagConfig] = useState(null);
   const [dagConfigs, setDagConfigs] = useState([]);
+  const [showConfirmDeletePlatform, setShowConfirmDeletePlatform] = useState(false);
+  const [platformToDelete, setPlatformToDelete] = useState(null);
+  const [showAddPlatformForm, setShowAddPlatformForm] = useState(false);
+  const [newPlatformData, setNewPlatformData] = useState(null);
 
   useEffect(() => {
     if (!userProfile) {
@@ -1333,11 +941,11 @@ const ProjectDetail = () => {
         setDagTypes(data);
       } else {
         console.error("Failed to fetch DAG types:", response.status);
-        showNotification("Failed to fetch DAG types", "error");
+        // showNotification("Failed to fetch DAG types", "error"); // Removed as per instructions
       }
     } catch (error) {
       console.error("Error fetching DAG types:", error);
-      showNotification("Error fetching DAG types", "error");
+      // showNotification("Error fetching DAG types", "error"); // Removed as per instructions
     }
   };
 
@@ -1360,13 +968,11 @@ const ProjectDetail = () => {
     }
   };
 
-  const handleUpdatePlatform = (platform) => {
-    setSelectedPlatform(platform);
-    setShowUpdatePlatform(true);
-  };
-
-  const handleDeletePlatform = async (platform) => {
-    if (!window.confirm("Are you sure you want to delete this platform configuration?")) {
+  const handleUpdatePlatformConfiguration = async (formData) => {
+    // If formData is not a valid object or does not have an 'id', treat it as a refresh request.
+    // This handles cases where onUpdate is called without arguments, or with an object missing 'id'.
+    if (!formData || typeof formData !== 'object' || !formData.id) {
+      await fetchProjectDetails();
       return;
     }
 
@@ -1378,8 +984,8 @@ const ProjectDetail = () => {
       }
 
       const base_url = window.env.API_URL;
-      const response = await fetch(`${base_url}/api/game-list/project-platforms/${platform.id}/`, {
-        method: "PUT",
+      const response = await fetch(`${base_url}/api/game-list/project-platforms/${formData.id}/`, {
+        method: "PATCH",
         headers: {
           Authorization: `Token ${token}`,
           "Content-Type": "application/json",
@@ -1388,52 +994,122 @@ const ProjectDetail = () => {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to delete platform configuration");
+        const errorData = await response.json();
+        let errorMessage = errorData.detail || "Failed to update platform";
+        if (errorData.app_bundle_id || errorData.app_bundle_id_v2) {
+          const errorMessages = [];
+          if (errorData.app_bundle_id) errorMessages.push(`Bundle ID: ${errorData.app_bundle_id.join(", ")}`);
+          if (errorData.app_bundle_id_v2) errorMessages.push(`Bundle ID V2: ${errorData.app_bundle_id_v2.join(", ")}`);
+          errorMessage = errorMessages.join("\n");
+        }
+        throw new Error(errorMessage);
       }
 
-      // Refresh project details
-      fetchProjectDetails();
+      await fetchProjectDetails();
     } catch (error) {
-      setError(error.message);
+      console.error("Error saving edited platform:", error);
+      throw error;
     }
   };
 
-  const handleUpdateDagConfig = async (formData) => {
+  const handleDeletePlatform = (platform) => {
+    setPlatformToDelete(platform);
+    setShowConfirmDeletePlatform(true);
+  };
+
+  const confirmDeletePlatform = async () => {
+    if (!platformToDelete) return;
+
     try {
       const token = localStorage.getItem("userToken");
+      if (!token) {
+        navigate("/login");
+        return;
+      }
+
       const base_url = window.env.API_URL;
-      const response = await fetch(`${base_url}/api/dag-configs/${editingDagConfig.id}/`, {
-        method: "PATCH",
+      const response = await fetch(`${base_url}/api/game-list/project-platforms/${platformToDelete.id}/`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Token ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to delete platform configuration");
+      }
+
+      fetchProjectDetails();
+      setShowConfirmDeletePlatform(false);
+      setPlatformToDelete(null);
+    } catch (error) {
+      setError(error.message);
+      setShowConfirmDeletePlatform(false);
+      setPlatformToDelete(null);
+    }
+  };
+
+  const handleAddPlatform = () => {
+    setNewPlatformData({
+      project: id,
+      platform: "ANDROID", // Set a default value that exists in the options
+      app_full_name: "",
+      app_id: "",
+      app_bundle_id: "",
+      firebase_app_id: "",
+      adjust_app_token: "",
+      app_bundle_id_v2: "",
+    });
+    setShowAddPlatformForm(true);
+  };
+
+  const handleCloseAddPlatformForm = () => {
+    setShowAddPlatformForm(false);
+    setNewPlatformData(null);
+  };
+
+  const handleSaveNewPlatform = async (formData) => {
+    try {
+      const token = localStorage.getItem("userToken");
+      if (!token) {
+        navigate("/login");
+        return;
+      }
+
+      const base_url = window.env.API_URL;
+      const response = await fetch(`${base_url}/api/game-list/project-platforms/`, {
+        method: "POST",
         headers: {
           Authorization: `Token ${token}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          config: formData,
+          ...formData,
+          project: id, // Ensure project ID is included for new platforms
         }),
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to update DAG configuration");
+        let errorMessage = errorData.detail || "Failed to create platform";
+        if (errorData.app_bundle_id || errorData.app_bundle_id_v2) {
+          const errorMessages = [];
+          if (errorData.app_bundle_id) errorMessages.push(`Bundle ID: ${errorData.app_bundle_id.join(", ")}`);
+          if (errorData.app_bundle_id_v2) errorMessages.push(`Bundle ID V2: ${errorData.app_bundle_id_v2.join(", ")}`);
+          errorMessage = errorMessages.join("\n");
+        }
+        throw new Error(errorMessage);
       }
 
-      setShowDagForm(false);
-      setEditingDagConfig(null);
-      await fetchDagConfigs();
+      await fetchProjectDetails();
+      setShowAddPlatformForm(false);
+      setNewPlatformData(null);
     } catch (error) {
-      console.error("Error updating DAG config:", error);
+      console.error("Error saving new platform:", error);
+      setError(error.message);
       throw error;
     }
-  };
-
-  const handleEditDagConfig = (config) => {
-    setEditingDagConfig({
-      ...config,
-      config: typeof config.config === "string" ? config.config : JSON.stringify(config.config, null, 2),
-    });
-    setSelectedDagType(dagTypes.find((t) => t.id === config.dag_type.id));
-    setShowDagForm(true);
   };
 
   if (loading) {
@@ -1601,20 +1277,16 @@ const ProjectDetail = () => {
             </div>
           </InfoCard>
 
-          {/* Platform Configurations */}
-          <InfoCard title="Platform Configurations" className="w-full">
-            {platforms.length === 0 ? (
-              <div className="text-gray-500 text-sm">No platform configurations found for this project.</div>
-            ) : (
-              <div className="w-full">
-                <PlatformConfigSection
-                  platforms={platforms}
-                  onEdit={handleUpdatePlatform}
-                  onDelete={handleDeletePlatform}
-                  projectId={id}
-                />
-              </div>
-            )}
+          {/* Platforms Configuration */}
+          <InfoCard title="Platforms Configuration" className="w-full">
+            <PlatformDetail 
+              platforms={platforms} 
+              editable={true}
+              onUpdate={handleUpdatePlatformConfiguration}
+              onDelete={handleDeletePlatform}
+              onAdd={handleAddPlatform}
+              projectId={id}
+            />
           </InfoCard>
 
           {/* Bottom Row - Table IDs and DAG Config */}
@@ -1651,6 +1323,19 @@ const ProjectDetail = () => {
             </div>
           </div>
         </div>
+
+        {/* Delete Platform Confirmation Dialog */}
+        <PlatformDelete
+          visible={showConfirmDeletePlatform}
+          platform={platformToDelete}
+          onConfirm={confirmDeletePlatform}
+          onHide={() => {
+            setShowConfirmDeletePlatform(false);
+            setPlatformToDelete(null);
+          }}
+          loading={false}
+          type="warning"
+        />
       </div>
     </div>
   );

@@ -197,7 +197,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         url_builder += `?id=${ticketInfo.id}`
         url_builder += `&metric_type=${metricType}`
         url_builder += `&metric_id=${metricId}`
-        // url_builder += `&refresh=true`
+        url_builder += `&refresh=true`
 
         const response = await fetch(url_builder);
         const data = await response.json();
@@ -207,8 +207,8 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
           return;
         } else {
           setChartData(data);
+          console.log(data.sql[0]);
         }
-
         setFetchingChartData(false)
       } catch (error) {
         console.error('Error fetching projects:', error);

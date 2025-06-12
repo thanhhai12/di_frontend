@@ -7,75 +7,127 @@ function UserPathSelector({ isSecondary, saveFilterKey, onRemove, filters, fetch
   const savedFilterValues = JSON.parse(localStorage.getItem(saveFilterKey.filterValue))
 
   return (
-    <div className=''>
-      <div className='bg-white hover:bg-gray-50 transition-colors duration-200 
-        shadow-sm hover:shadow-md rounded-xl p-6 
+    <div className="w-full h-full flex items-start">
+      <div
+        className="bg-white hover:bg-gray-50 transition-colors duration-200
+        shadow-sm hover:shadow-md rounded-xl p-4
         border border-gray-200 dark:border-gray-700 dark:bg-gray-800
-        flex flex-col gap-4 w-[680px]'
+        flex flex-col gap-2 w-full min-h-[120px]"
+        style={{ minWidth: 0 }}
       >
-        <div className='flex items-center justify-between h-[60px]'>
-          <h3 className='text-lg font-semibold text-gray-800 dark:text-gray-200'>
+        <div className="flex items-center justify-between h-[40px]">
+          <h3 className="text-base font-semibold text-gray-800 dark:text-gray-200">
             {isSecondary ? (
-              <span className='flex items-center gap-2'>
-                <i className='pi pi-chart-line text-purple-500'></i>
-                Comparative Cohort
+              <span className="flex items-center gap-2">
+                <i className="pi pi-chart-line text-purple-500"></i>
+                Comparative's filters
               </span>
             ) : (
-              <span className='flex items-center gap-2'>
-                <i className='pi pi-chart-bar text-blue-500'></i>
-                Primary Cohort
+              <span className="flex items-center gap-2">
+                <i className="pi pi-chart-bar text-blue-500"></i>
+                Primary's filters
               </span>
             )}
           </h3>
-          {isSecondary && (
+          <div className="flex items-center gap-2">
             <Button
-              onClick={onRemove}
-              tooltip="Remove cohort"
-              tooltipOptions={{ position: 'left' }}
-              label="╳"
-              outlined
-              severity="danger"
+              icon="pi pi-pencil"
+              className="p-button-rounded p-button-text p-2"
+              tooltip="Edit Filters"
+              tooltipOptions={{ position: "left" }}
+              onClick={() => setOpenFilterBoard(true)}
+              aria-label="Edit Filters"
             />
-          )}
+            {/* Close button removed as per instructions */}
+          </div>
         </div>
 
-        {openFilterBoard ?
+        {openFilterBoard ? (
           <UserPathFilterBoard
             onClose={() => setOpenFilterBoard(false)}
             localKey={saveFilterKey}
             filters={filters}
             fetchingFilters={fetchingFilters}
-          /> : (
-            <>
-              <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-sm">
-                {savedFilterValues && Object.entries(savedFilterValues).map(([key, value]) => (
-                  <div key={key} className="col-span-1">
-                    <div className="flex flex-col space-y-1">
-                      <span className="text-gray-500 dark:text-gray-400 font-medium capitalize">
-                        {key.replace(/_/g, ' ')}
-                      </span>
-                      <span className="font-medium">
-                        {Array.isArray(value)
-                          ? value.join(', ') || 'None'
-                          : value?.toString() || 'None'}
+          />
+        ) : (
+          <div className="flex flex-wrap gap-2 p-2 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-xs min-h-[44px]">
+            {(() => {
+              if (!savedFilterValues) {
+                return (
+                  <span className="text-gray-400 italic">No filters applied</span>
+                );
+              }
+
+              // Prepare entries, group start_date and end_date
+              const entries = Object.entries(savedFilterValues)
+                .filter(([key, value]) => {
+                  if (key === "end_date") return false; // handled with start_date
+                  if (Array.isArray(value)) return value.length > 0;
+                  return value !== undefined && value !== null && value !== "";
+                });
+
+              // If both start_date and end_date exist, group them
+              const hasDateRange = savedFilterValues.start_date && savedFilterValues.end_date;
+              const filteredEntries = entries.filter(([key]) => key !== "start_date");
+
+              return (
+                <>
+                  {hasDateRange && (
+                    <div
+                      key="date_range"
+                      className="group flex items-center gap-2 bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900 dark:to-blue-800 px-3 py-1 rounded-full border border-blue-200 dark:border-blue-700 shadow-sm hover:shadow-md transition-all"
+                    >
+                      <i className="pi pi-calendar text-blue-500"></i>
+                      <span className="font-semibold text-blue-700 dark:text-blue-200">Date</span>
+                      <span className="text-gray-700 dark:text-gray-200 font-medium">
+                        {savedFilterValues.start_date} <span className="mx-1 text-gray-400">→</span> {savedFilterValues.end_date}
                       </span>
                     </div>
-                  </div>
-                ))}
-              </div>
-              <Button
-                label="Edit Filters"
-                onClick={() => setOpenFilterBoard(true)}
-                outlined
-              />
-            </>
-          )
+                  )}
+                  {entries.map(([key, value]) => {
+                    if (key === "start_date" && hasDateRange) return null;
+                    // Icon mapping for some common filters
+                    const iconMap = {
+                      country: "pi pi-globe",
+                      platform: "pi pi-desktop",
+                      os: "pi pi-tablet",
+                      version: "pi pi-cog",
+                      gender: "pi pi-user",
+                      age: "pi pi-calendar",
+                    };
+                    const icon = iconMap[key] || "pi pi-filter";
 
-        }
+                    return (
+                      <div
+                        key={key}
+                        className="group flex items-center gap-2 bg-white dark:bg-gray-800 px-3 py-1 rounded-full border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-all cursor-pointer"
+                        tabIndex={0}
+                        title={`${key.replace(/_/g, " ")}: ${Array.isArray(value) ? value.join(", ") : value}`}
+                      >
+                        <i className={`${icon} text-gray-400 group-hover:text-blue-500`}></i>
+                        <span className="capitalize text-gray-600 dark:text-gray-300 font-medium">
+                          {key.replace(/_/g, " ")}
+                        </span>
+                        <span className="font-semibold text-gray-900 dark:text-gray-100 truncate max-w-[120px] group-hover:text-blue-700">
+                          {Array.isArray(value)
+                            ? value.length > 2
+                              ? value.slice(0, 2).join(", ") + ` +${value.length - 2}`
+                              : value.join(", ")
+                            : value}
+                        </span>
+                      </div>
+                    );
+                  })}
+                  {entries.length === 0 && !hasDateRange && (
+                    <span className="text-gray-400 italic">No filters applied</span>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+        )}
       </div>
     </div>
-  )
+  );
 }
-
-
 export default UserPathSelector

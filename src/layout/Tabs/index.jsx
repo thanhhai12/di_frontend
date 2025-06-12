@@ -27,6 +27,11 @@ const Tabs = () => {
       label: "Users & Segments"
     },
     {
+      to: "/user-flow",
+      glow: "/user-flow",
+      label: "User Flow"
+    },
+    {
       to: "/ab-test-overview",
       glow: "/ab-test",
       label: "A/B tests",
