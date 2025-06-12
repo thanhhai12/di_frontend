@@ -348,7 +348,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/custom-report-ticket/filter-list`;
         url_builder += `?project_id=${gameId()}`;
-        url_builder += `&refresh=true`;
+        // url_builder += `&refresh=true`;
         const response = await fetch(url_builder);
         if (!response.ok) {
           const errorData = await response.json();
