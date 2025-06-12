@@ -34,83 +34,6 @@ const customScrollbarStyles = `
   }
 `;
 
-const StepIndicator = ({ currentStep, steps, completedSteps, onStepClick }) => {
-  return (
-    <div className="mb-8">
-      <div className="flex items-center justify-between">
-        {steps.map((step, index) => {
-          const stepNumber = index + 1;
-          const isCompleted = completedSteps.includes(stepNumber);
-          const isCurrentStep = currentStep === stepNumber;
-          const isNextStep = stepNumber === currentStep + 1;
-          const isCurrentStepCompleted = completedSteps.includes(currentStep);
-
-          // Step is clickable if:
-          // 1. It's the first step
-          // 2. It's the current step
-          // 3. It's a completed step
-          // 4. It's the next step and current step is completed
-          const isClickable =
-            stepNumber === 1 || isCurrentStep || isCompleted || (isNextStep && isCurrentStepCompleted);
-
-          return (
-            <React.Fragment key={step.id}>
-              <div
-                className={`flex flex-col items-center ${isClickable ? "cursor-pointer" : "cursor-not-allowed"}`}
-                onClick={() => isClickable && onStepClick(stepNumber)}
-              >
-                <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-200 ${
-                    isCompleted
-                      ? "bg-green-600 text-white"
-                      : isCurrentStep
-                      ? "bg-indigo-600 text-white"
-                      : "bg-gray-200 text-gray-600"
-                  } ${isClickable ? "hover:bg-opacity-80" : ""}`}
-                >
-                  {isCompleted ? (
-                    <i className="pi pi-check text-sm"></i>
-                  ) : (
-                    <span className="text-sm font-medium">{stepNumber}</span>
-                  )}
-                </div>
-                <span
-                  className={`mt-2 text-sm font-medium ${
-                    isClickable ? "text-gray-600 hover:text-gray-900" : "text-gray-400"
-                  }`}
-                >
-                  {step.title}
-                </span>
-              </div>
-              {index < steps.length - 1 && (
-                <div className="flex-1 h-1 mx-4">
-                  <div
-                    className={`h-full ${
-                      isCompleted ? "bg-green-600" : currentStep > stepNumber ? "bg-indigo-600" : "bg-gray-200"
-                    }`}
-                  ></div>
-                </div>
-              )}
-            </React.Fragment>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
-
-StepIndicator.propTypes = {
-  currentStep: PropTypes.number.isRequired,
-  steps: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.number.isRequired,
-      title: PropTypes.string.isRequired,
-    })
-  ).isRequired,
-  completedSteps: PropTypes.arrayOf(PropTypes.number).isRequired,
-  onStepClick: PropTypes.func.isRequired,
-};
-
 const PlatformRow = memo(
   ({
     platform,
@@ -329,6 +252,7 @@ const ProjectCreate = ({ onClose, existingPlatforms = [] }) => {
   const [dagTypes, setDagTypes] = useState([]);
   const [dagConfigData, setDagConfigData] = useState({});
   const [expandedDagType, setExpandedDagType] = useState(null);
+  const [existingProjectAppId, setExistingProjectAppId] = useState(null);
 
   const steps = [
     { id: 1, title: "Project Info", required: true },
@@ -445,40 +369,184 @@ const ProjectCreate = ({ onClose, existingPlatforms = [] }) => {
     }
   };
 
-  const validateForm = (step) => {
-    const newErrors = {};
+  const handleStepClick = (stepNumber) => {
+    // Allow navigation to any step
+    setCurrentStep(stepNumber);
+    setError(null); // Clear errors when navigating
+  };
 
-    if (step === 1) {
-      // Validate project fields
-      if (!formData.app_project_id) {
-        newErrors.app_project_id = "Project ID is required";
-      }
-      if (!formData.app_property_id) {
-        newErrors.app_property_id = "Property ID is required";
-      }
+  const handleNextStep = () => {
+    if (currentStep < 3) {
+      setCurrentStep(currentStep + 1);
+      setError(null);
+    }
+  };
+
+  const handlePreviousStep = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+      setError(null);
+    }
+  };
+
+  const validateAllSteps = () => {
+    const newErrors = {};
+    
+    // Validate step 1 (required)
+    if (!formData.app_project_id) {
+      newErrors.app_project_id = "Project ID is required";
+    }
+    if (!formData.app_property_id) {
+      newErrors.app_property_id = "Property ID is required";
     }
 
-    if (step === 2) {
-      // Validate platform fields only for the expanded platform
-      if (expandedPlatform) {
-        const platformData = localInputValues[expandedPlatform] || {};
-        if (!platformData.app_name) {
-          newErrors[`platforms.${expandedPlatform}.app_name`] = "App name is required";
+    // Validate step 2 (optional)
+    if (Object.keys(localInputValues).length > 0) {
+      Object.entries(localInputValues).forEach(([platform, data]) => {
+        if (data.app_name && !data.app_id) {
+          newErrors[`platforms.${platform}.app_id`] = "App ID is required when App Name is provided";
         }
-        if (!platformData.app_id) {
-          newErrors[`platforms.${expandedPlatform}.app_id`] = "App ID is required";
+        if (data.app_name && !data.app_bundle_id) {
+          newErrors[`platforms.${platform}.app_bundle_id`] = "Bundle ID is required when App Name is provided";
         }
-        if (!platformData.app_bundle_id) {
-          newErrors[`platforms.${expandedPlatform}.app_bundle_id`] = "Bundle ID is required";
+        if (data.app_name && !data.app_bundle_id_v2) {
+          newErrors[`platforms.${platform}.app_bundle_id_v2`] = "Bundle ID V2 is required when App Name is provided";
         }
-        if (!platformData.app_bundle_id_v2) {
-          newErrors[`platforms.${expandedPlatform}.app_bundle_id_v2`] = "Bundle ID V2 is required";
-        }
-      }
+      });
     }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    setExistingProjectAppId(null);
+
+    try {
+      const token = localStorage.getItem("userToken");
+      if (!token) {
+        navigate("/login");
+        return;
+      }
+
+      const base_url = window.env.API_URL;
+
+      // Step 1: Create Project
+      const projectData = {
+        app_project_id: formData.app_project_id,
+        app_property_id: formData.app_property_id,
+        description: formData.description || "",
+        icon_url: formData.icon_url || "https://img.icons8.com/?size=100&id=63788&format=png&color=000000",
+      };
+
+      console.log("Submitting project data:", projectData);
+      const projectResponse = await fetch(`${base_url}/api/game-list/projects/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Token ${token}`,
+        },
+        body: JSON.stringify(projectData),
+      });
+
+      let createdProject = null;
+      if (!projectResponse.ok) {
+        const errorData = await projectResponse.json();
+        console.log("API Error Data:", errorData);
+        const projectAlreadyExists = errorData.app_project_id && errorData.app_project_id.some((msg) => msg.includes("already exists"));
+        if (projectAlreadyExists) {
+          // Only set existingProjectAppId and return; do not set a generic error message here.
+          setExistingProjectAppId(formData.app_project_id);
+          setLoading(false); // Ensure loading is reset if project exists
+          return; // Exit early if project already exists
+        } else {
+          throw new Error(`Failed to create project: ${JSON.stringify(errorData)}`);
+        }
+      } else {
+        createdProject = await projectResponse.json();
+        setCreatedProjectId(createdProject.id);
+        setProgress(33);
+        setProgressMessage("Project created successfully! Creating platform configurations...");
+        setCompletedSteps((prev) => [...prev, 1]); // Mark Step 1 as completed
+
+        // Step 2: Create Platform Configurations (if any)
+        const platformsToCreate = Object.entries(localInputValues).filter(([platform, data]) => {
+          const hasData = data && Object.values(data).some((value) => value);
+          const isConfigured = existingPlatforms.some((p) => p.platform === platform);
+          return hasData && !isConfigured;
+        });
+
+        if (platformsToCreate.length > 0) {
+          for (const [platform, platformData] of platformsToCreate) {
+            const platformSubmitData = {
+              project: createdProject.id,
+              platform: platform,
+              app_name: platformData.app_name,
+              app_id: platformData.app_id,
+              app_bundle_id: platformData.app_bundle_id,
+              app_bundle_id_v2: platformData.app_bundle_id_v2,
+              firebase_app_id: platformData.firebase_app_id || null,
+              app_network_ids: platformData.app_network_ids || null,
+            };
+
+            const platformResponse = await fetch(`${base_url}/api/game-list/project-platforms/`, {
+              method: "POST",
+              headers: {
+                Authorization: `Token ${token}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(platformSubmitData),
+            });
+
+            if (!platformResponse.ok) {
+              throw new Error(`Failed to create ${platform} platform configuration`);
+            }
+          }
+        }
+        setProgress(66);
+        setProgressMessage("Platform configurations created! Creating DAG configurations...");
+        setCompletedSteps((prev) => [...prev, 2]); // Mark Step 2 as completed
+
+        // Step 3: Create DAG Configurations (if any)
+        if (Object.keys(dagConfigData).length > 0) {
+          const dagPromises = Object.entries(dagConfigData).map(([dagTypeId, config]) => {
+            return fetch(`${base_url}/api/dag-configs/`, {
+              method: "POST",
+              headers: {
+                Authorization: `Token ${token}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                project_id: createdProject.id,
+                dag_type_id: Number(dagTypeId),
+                config: config || "{}",
+              }),
+            });
+          });
+
+          await Promise.all(dagPromises);
+        }
+
+        setProgress(100);
+        setProgressMessage("All configurations created successfully!");
+        showSuccessMessage("Project and configurations created successfully!");
+        setCompletedSteps((prev) => [...prev, 3]); // Mark Step 3 as completed
+        
+        // Close the form after a short delay
+        setTimeout(() => {
+          onClose();
+        }, 1500);
+      }
+    } catch (error) {
+      setError(error.message);
+      setProgress(0);
+      setProgressMessage("");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const showSuccessMessage = (message) => {
@@ -490,263 +558,34 @@ const ProjectCreate = ({ onClose, existingPlatforms = [] }) => {
     });
   };
 
-  const handleProjectSubmit = async (e) => {
-    if (e && typeof e.preventDefault === "function") {
-      e.preventDefault();
-    }
-    if (!validateForm(1)) {
-      setError("Please correct the errors in Project Information.");
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-    setProgress(0);
-    setProgressMessage("Creating project...");
-
+  const fetchProjectIdByAppId = async (appProjectId) => {
+    const token = localStorage.getItem("userToken");
+    const base_url = window.env.API_URL;
     try {
-      const token = localStorage.getItem("userToken");
-      if (!token) {
-        navigate("/login");
-        return;
-      }
-
-      const base_url = window.env.API_URL;
-      const projectSubmitData = {
-        app_project_id: formData.app_project_id,
-        app_property_id: formData.app_property_id,
-        description: formData.description || "",
-      };
-
-      if (formData.icon_url) {
-        projectSubmitData.icon_url = formData.icon_url;
-      }
-
-      const projectResponse = await fetch(`${base_url}/api/game-list/projects/`, {
-        method: "POST",
+      const response = await fetch(`${base_url}/api/game-list/projects/?app_project_id=${appProjectId}`, {
         headers: {
           Authorization: `Token ${token}`,
-          "Content-Type": "application/json",
         },
-        body: JSON.stringify(projectSubmitData),
       });
-
-      if (!projectResponse.ok) {
-        const errorData = await projectResponse.json();
-        if (errorData.error === "ValidationError" && errorData.message) {
-          const validationErrors = {};
-          Object.entries(errorData.message).forEach(([field, messages]) => {
-            validationErrors[field] = Array.isArray(messages) ? messages[0] : messages;
-          });
-          setErrors(validationErrors);
-          throw new Error(`Validation Error: ${JSON.stringify(errorData.message)}`);
-        }
-        throw new Error(`Failed to create project: ${JSON.stringify(errorData, null, 2)}`);
-      }
-
-      const createdProject = await projectResponse.json();
-      if (!createdProject || !createdProject.id) {
-        throw new Error("Invalid project response: missing project ID");
-      }
-
-      setCreatedProjectId(createdProject.id);
-      setProgress(100);
-      setProgressMessage("Project created successfully!");
-      setCompletedSteps([...completedSteps, 1]);
-
-      // Show success message and wait before moving to next step
-      showSuccessMessage("Project created successfully! Moving to platform configuration...");
-      setTimeout(() => {
-        setCurrentStep(2); // Move to next step after showing notification
-      }, 1500);
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handlePlatformSubmit = async (e) => {
-    if (e && typeof e.preventDefault === "function") {
-      e.preventDefault();
-    }
-    if (!createdProjectId) {
-      setError("Project must be created before configuring platforms.");
-      return;
-    }
-
-    if (!validateForm(2)) {
-      setError("Please correct the errors in Platform Configuration.");
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-    setProgress(0);
-    setProgressMessage("Saving platform configurations...");
-
-    try {
-      const token = localStorage.getItem("userToken");
-      if (!token) {
-        navigate("/login");
-        return;
-      }
-
-      const base_url = window.env.API_URL;
-      const platformsToCreate = Object.entries(localInputValues).filter(([platform, data]) => {
-        const hasData = data && Object.values(data).some((value) => value);
-        const isConfigured = existingPlatforms.some((p) => p.platform === platform);
-        return hasData && !isConfigured;
-      });
-
-      if (platformsToCreate.length > 0) {
-        for (const [platform, platformData] of platformsToCreate) {
-          const platformSubmitData = {
-            project: createdProjectId,
-            platform: platform,
-            app_name: platformData.app_name,
-            app_id: platformData.app_id,
-            app_bundle_id: platformData.app_bundle_id,
-            app_bundle_id_v2: platformData.app_bundle_id_v2,
-            firebase_app_id: platformData.firebase_app_id || null,
-            app_network_ids: platformData.app_network_ids || null,
-          };
-
-          const platformResponse = await fetch(`${base_url}/api/game-list/project-platforms/`, {
-            method: "POST",
-            headers: {
-              Authorization: `Token ${token}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(platformSubmitData),
-          });
-
-          if (!platformResponse.ok) {
-            const errorData = await platformResponse.json();
-            throw new Error(
-              `Failed to create ${platform} platform configuration: ${errorData.detail || errorData.message}`
-            );
+      if (response.ok) {
+        const data = await response.json();
+        
+        // Handle both array and single object responses
+        if (Array.isArray(data)) {
+          const project = data.find(p => p.app_project_id === appProjectId);
+          if (project) {
+            return project.id;
           }
+        } else if (data && data.id) {
+          return data.id;
         }
+      } else {
+        console.error("Failed to fetch project ID by app ID, status:", response.status);
       }
-
-      setProgress(100);
-      setProgressMessage("Platform configurations saved successfully!");
-      setCompletedSteps([...completedSteps, 2]);
-
-      // Show success message and wait before moving to next step
-      showSuccessMessage("Platform configurations saved successfully! Moving to DAG configuration...");
-      setTimeout(() => {
-        setCurrentStep(3); // Move to next step after showing notification
-      }, 1500);
     } catch (error) {
-      setError(error.message);
-    } finally {
-      setLoading(false);
+      console.error("Error fetching project ID by app ID:", error);
     }
-  };
-
-  const handleDagTypeChange = useCallback((dagTypeId, newConfigValue) => {
-    setDagConfigData((prev) => ({
-      ...prev,
-      [dagTypeId]: newConfigValue,
-    }));
-  }, []);
-
-  const handleDagTypeExpand = useCallback(
-    (dagTypeId) => {
-      setExpandedDagType(expandedDagType === dagTypeId ? null : dagTypeId);
-    },
-    [expandedDagType]
-  );
-
-  const handleDagConfigSubmit = async (e) => {
-    if (e && typeof e.preventDefault === "function") {
-      e.preventDefault();
-    }
-    if (!createdProjectId) {
-      setError("Project must be created before configuring DAGs.");
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-    setProgress(0);
-    setProgressMessage("Saving DAG configurations...");
-
-    try {
-      const token = localStorage.getItem("userToken");
-      if (!token) {
-        navigate("/login");
-        return;
-      }
-
-      const base_url = window.env.API_URL;
-
-      const submitPromises = Object.entries(dagConfigData).map(([dagTypeId, config]) => {
-        return fetch(`${base_url}/api/dag-configs/`, {
-          method: "POST",
-          headers: {
-            Authorization: `Token ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            project_id: createdProjectId,
-            dag_type_id: Number(dagTypeId),
-            config: config || "{}",
-          }),
-        }).then((response) => {
-          if (!response.ok) {
-            return response.json().then((errorData) => {
-              let errorMessage = errorData.detail || `Failed to create DAG configuration for type ${dagTypeId}`;
-              if (errorData.error === "ValidationError" && errorData.message) {
-                const validationErrors = {};
-                Object.entries(errorData.message).forEach(([field, messages]) => {
-                  validationErrors[field] = Array.isArray(messages) ? messages[0] : messages;
-                });
-                throw new Error(`Validation Error for DAG type ${dagTypeId}: ${JSON.stringify(validationErrors)}`);
-              }
-              throw new Error(errorMessage);
-            });
-          }
-          return response.json();
-        });
-      });
-
-      await Promise.all(submitPromises);
-
-      setProgress(100);
-      setProgressMessage("DAG configurations saved successfully!");
-      setCompletedSteps([...completedSteps, 3]);
-
-      // Show success message and wait before closing
-      showSuccessMessage("DAG configurations saved successfully!");
-      setTimeout(() => {
-        onClose();
-      }, 1500);
-    } catch (error) {
-      setError(error.message);
-      setProgress(0);
-      setProgressMessage("");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleStepClick = (stepNumber) => {
-    // Allow navigation to:
-    // 1. First step (always)
-    // 2. Current step
-    // 3. Steps that have been completed
-    // 4. Next step if current step is completed
-    const isStepCompleted = completedSteps.includes(stepNumber);
-    const isNextStep = stepNumber === currentStep + 1;
-    const isCurrentStepCompleted = completedSteps.includes(currentStep);
-
-    if (stepNumber === 1 || stepNumber === currentStep || isStepCompleted || (isNextStep && isCurrentStepCompleted)) {
-      setCurrentStep(stepNumber);
-      setError(null); // Clear errors when navigating
-    }
+    return null;
   };
 
   // Add useEffect for fetching DAG types
@@ -814,8 +653,9 @@ const ProjectCreate = ({ onClose, existingPlatforms = [] }) => {
                     type="url"
                     value={formData.icon_url}
                     onChange={handleChange}
-                    placeholder="Enter URL to your application icon"
+                    placeholder="Enter URL to your application icon (optional)"
                     icon="pi pi-image"
+                    description="Optional. Enter a URL for your application icon."
                   />
 
                   <FormField
@@ -901,34 +741,123 @@ const ProjectCreate = ({ onClose, existingPlatforms = [] }) => {
     }
   };
 
+  const handleDagTypeChange = useCallback((dagTypeId, newConfigValue) => {
+    setDagConfigData((prev) => ({
+      ...prev,
+      [dagTypeId]: newConfigValue,
+    }));
+  }, []);
+
+  const handleDagTypeExpand = useCallback(
+    (dagTypeId) => {
+      setExpandedDagType(expandedDagType === dagTypeId ? null : dagTypeId);
+    },
+    [expandedDagType]
+  );
+
+  // Revert StepIndicator to use completedSteps
+  const StepIndicator = ({ currentStep, steps, onStepClick, completedSteps }) => {
+    return (
+      <div className="mb-8">
+        <div className="flex items-center justify-between">
+          {steps.map((step, index) => {
+            const stepNumber = index + 1;
+            const isCompleted = completedSteps.includes(stepNumber); // Use completedSteps
+            const isCurrentStep = currentStep === stepNumber;
+
+            return (
+              <React.Fragment key={step.id}>
+                <div
+                  className="flex flex-col items-center cursor-pointer"
+                  onClick={() => onStepClick(stepNumber)}
+                >
+                  <div
+                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-200 ${
+                      isCompleted
+                        ? "bg-green-600 text-white"
+                        : isCurrentStep
+                        ? "bg-indigo-600 text-white"
+                        : "bg-gray-200 text-gray-600"
+                    } hover:bg-opacity-80`}
+                  >
+                    {isCompleted ? (
+                      <i className="pi pi-check text-sm"></i>
+                    ) : (
+                      <span className="text-sm font-medium">{stepNumber}</span>
+                    )}
+                  </div>
+                  <span
+                    className={`mt-2 text-sm font-medium text-gray-600 hover:text-gray-900`}
+                  >
+                    {step.title}
+                  </span>
+                </div>
+                {index < steps.length - 1 && (
+                  <div className="flex-1 h-1 mx-4">
+                    <div
+                      className={`h-full ${
+                        isCompleted ? "bg-green-600" : currentStep > stepNumber ? "bg-indigo-600" : "bg-gray-200"
+                      }`}
+                    ></div>
+                  </div>
+                )}
+              </React.Fragment>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <>
       <Toast ref={toast} position="top-right" className="z-[9999]" />
       <Form
         title="Create New Project"
-        onSubmit={
-          currentStep === 1 ? handleProjectSubmit : currentStep === 2 ? handlePlatformSubmit : handleDagConfigSubmit
-        }
+        onSubmit={handleSubmit}
         onClose={onClose}
         loading={loading}
-        error={error}
-        submitLabel={""}
+        error={existingProjectAppId ? null : error}
+        submitLabel=""
         className="max-w-3xl mx-auto bg-white rounded-lg shadow-md dark:bg-gray-800"
         childrenClassName="max-h-[calc(100vh-200px)] overflow-y-auto"
         footer={
           <div className="flex justify-between items-center w-full px-4 py-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
-            <div className="flex-grow"></div>
             <div className="flex items-center space-x-2">
+              {currentStep > 1 && (
+                <button
+                  type="button"
+                  onClick={handlePreviousStep}
+                  disabled={loading}
+                  className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                >
+                  <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
+                  </svg>
+                  Previous
+                </button>
+              )}
+            </div>
+            <div className="flex items-center space-x-2">
+              {currentStep < 3 && (
+                <button
+                  type="button"
+                  onClick={handleNextStep}
+                  disabled={loading}
+                  className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                >
+                  <span className="flex items-center">
+                    <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                    </svg>
+                    Next Step
+                  </span>
+                </button>
+              )}
               <button
                 type="submit"
-                disabled={
-                  loading || (currentStep === 2 && !createdProjectId) || (currentStep === 3 && !createdProjectId)
-                }
-                className={`inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 ${
-                  currentStep === 1
-                    ? "bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-500"
-                    : "bg-green-600 hover:bg-green-700 focus:ring-green-500"
-                }`}
+                disabled={loading}
+                className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
               >
                 {loading ? (
                   <span className="flex items-center">
@@ -940,7 +869,7 @@ const ProjectCreate = ({ onClose, existingPlatforms = [] }) => {
                         d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                       />
                     </svg>
-                    {currentStep === 1 ? "Creating Project..." : "Saving Configurations..."}
+                    Creating...
                   </span>
                 ) : (
                   <span className="flex items-center">
@@ -952,11 +881,7 @@ const ProjectCreate = ({ onClose, existingPlatforms = [] }) => {
                         d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
                       />
                     </svg>
-                    {currentStep === 1
-                      ? "Create Project"
-                      : currentStep === 2
-                      ? "Save Platform Config"
-                      : "Save DAG Config"}
+                    Create Project
                   </span>
                 )}
               </button>
@@ -964,11 +889,24 @@ const ProjectCreate = ({ onClose, existingPlatforms = [] }) => {
           </div>
         }
       >
+        {existingProjectAppId && !loading && (
+          <div className="text-center mb-4 text-red-600 dark:text-red-400">
+            <p>Project ID '{formData.app_project_id}' already exists. <button onClick={async () => {
+              const projectId = await fetchProjectIdByAppId(existingProjectAppId);
+              console.log("Project ID from fetchProjectIdByAppId:", projectId);
+              if (projectId) {
+                navigate(`/projects/${projectId}`);
+              } else {
+                setError("Could not retrieve project details.");
+              }
+            }} className="text-indigo-600 hover:underline dark:text-indigo-400">View Project</button></p>
+          </div>
+        )}
         <StepIndicator
           currentStep={currentStep}
           steps={steps}
-          completedSteps={completedSteps}
           onStepClick={handleStepClick}
+          completedSteps={completedSteps}
         />
 
         {loading && (

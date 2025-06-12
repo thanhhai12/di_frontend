@@ -758,6 +758,7 @@ const DagConfigSection = ({ projectId }) => {
         onConfirm={confirmDeleteDagConfig}
         title="Delete DAG Configuration"
         message={`Are you sure you want to delete the DAG configuration for ${configToDelete?.dag_type?.name || 'this type'}?`}
+        type="danger"
       />
 
       {/* Existing Configurations */}
@@ -1276,8 +1277,8 @@ const ProjectDetail = () => {
             </div>
           </InfoCard>
 
-          {/* Platform Configurations */}
-          <InfoCard title="Platform Configurations" className="w-full">
+          {/* Platforms Configuration */}
+          <InfoCard title="Platforms Configuration" className="w-full">
             <PlatformDetail 
               platforms={platforms} 
               editable={true}
@@ -1333,6 +1334,7 @@ const ProjectDetail = () => {
             setPlatformToDelete(null);
           }}
           loading={false}
+          type="warning"
         />
       </div>
     </div>

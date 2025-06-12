@@ -82,6 +82,7 @@ const ProjectList = () => {
     key: 'app_project_id',
     direction: 'asc'
   });
+  const [searchQuery, setSearchQuery] = useState('');
   const [successMessage, setSuccessMessage] = useState(null);
   const userProfile = useSelector((state) => state.user.userProfile);
   const navigate = useNavigate();
@@ -167,7 +168,20 @@ const ProjectList = () => {
   };
 
   const getSortedProjects = () => {
-    const sortedProjects = [...projects].sort((a, b) => {
+    let filteredProjects = [...projects];
+    
+    // Apply search filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filteredProjects = filteredProjects.filter(project => 
+        project.app_project_id.toLowerCase().includes(query) ||
+        project.app_property_id.toLowerCase().includes(query) ||
+        (project.description && project.description.toLowerCase().includes(query))
+      );
+    }
+
+    // Apply sorting
+    return filteredProjects.sort((a, b) => {
       const aValue = a[sortConfig.key];
       const bValue = b[sortConfig.key];
 
@@ -185,8 +199,6 @@ const ProjectList = () => {
       }
       return 0;
     });
-
-    return sortedProjects;
   };
 
   const SortIcon = ({ columnKey }) => {
@@ -257,11 +269,26 @@ const ProjectList = () => {
               </div>
             )}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
+            {/* Search Bar */}
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search projects..."
+                className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:placeholder-gray-400"
+              />
+            </div>
             {/* Expand/Collapse All Button */}
             <button
               onClick={handleExpandAll}
-              className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-100"
+              className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600"
               type="button"
             >
               <svg 
@@ -277,7 +304,7 @@ const ProjectList = () => {
             {/* New Project Button */}
             <button
               onClick={handleCreateProject}
-              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
+              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600"
             >
               <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
@@ -325,7 +352,7 @@ const ProjectList = () => {
           onConfirm={handleDeleteConfirm}
           title="Delete Project"
           message={`Are you sure you want to delete the project "${projectToDelete?.app_project_id}"? This action cannot be undone.`}
-          type="danger"
+          type="warning"
           confirmLabel="Delete"
         />
 
