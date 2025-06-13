@@ -316,9 +316,9 @@ function UserPath() {
         setTimeChart(null)
         setClassicChart(null)
         const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/user-path/chart`
+        let url_builder = `${base_url}/api/user-path/chart?`
         if (filterId) {
-          url_builder += `?filter_id=${filterId}`;
+          url_builder += `filter_id=${filterId}`;
         }
         if (refreshCount > 0) {
           url_builder += `&refresh=true`;
@@ -345,6 +345,7 @@ function UserPath() {
         }
       } catch (error) {
         setError(error);
+        setLoading(false)
         console.error(error);
       }
     };

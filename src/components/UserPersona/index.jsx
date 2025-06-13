@@ -72,6 +72,9 @@ function UserPersonaUserList() {
       const [body, filterId] = getFilterValues();
       let url_builder = `${base_url}/api/user-persona/user-list?page=${page}&limit=${ticketPerPage}`;
       if (filterId) url_builder += `&filterId=${filterId}`;
+      if (refreshCount > 0) {
+        url_builder += `&refresh=true`;
+      }
       const token = localStorage.getItem('userToken');
       const response = await fetch(url_builder, {
         method: 'POST',
@@ -94,7 +97,7 @@ function UserPersonaUserList() {
     } finally {
       setFetchingList(false);
     }
-  }, [selectedGame, getFilterValues]);
+  }, [selectedGame, getFilterValues, refreshCount]);
 
   useEffect(() => {
     fetchTickets(page, ticketPerPage);
