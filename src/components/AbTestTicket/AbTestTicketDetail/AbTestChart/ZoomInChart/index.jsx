@@ -486,15 +486,74 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     }
   };
 
+  // --- Helper: Download all data as CSV ---
+  const downloadAllDataAsCSV = () => {
+    // Helper to convert array of objects to CSV
+    const toCSV = (arr) => {
+      if (!arr || !arr.length) return '';
+      const keys = Object.keys(arr[0]);
+      const csvRows = [
+        keys.join(','),
+        ...arr.map(row =>
+          keys.map(k => {
+            const val = row[k];
+            if (typeof val === 'string' && (val.includes(',') || val.includes('"'))) {
+              return `"${val.replace(/"/g, '""')}"`;
+            }
+            return val;
+          }).join(',')
+        )
+      ];
+      return csvRows.join('\n');
+    };
+
+    // Prepare all data
+    const allData = {
+      'raw_chart_data': formattedRawChartData,
+      'distribution_summary': distributionAverage,
+      'metric_by_date': chartData?.metric_by_date || [],
+      'metric_by_date_diff': chartData?.metrics_by_date_diff || [],
+      'metric_by_date_diff_cumsum': chartData?.metrics_by_date_diff_cumsum || [],
+      'distribution': (distributionChartDataRaw || chartData?.distribution || []),
+    };
+
+    // Create a single CSV string with section headers
+    let csvContent = '';
+    Object.entries(allData).forEach(([section, dataArr]) => {
+      csvContent += `### ${section}\n`;
+      csvContent += toCSV(dataArr) + '\n\n';
+    });
+
+    // Download as file
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ab_test_data_ticket_${ticketInfo?.id || 'unknown'}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="zoom-in-chart bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-4 md:p-6 relative">
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
         <button
           className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
           onClick={getInsights}
           disabled={insightLoading || fetchingChartData}
         >
           {insightLoading ? <i className="pi pi-spin pi-spinner"></i> : 'Get Insights'}
+        </button>
+        <button
+          className="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-2 rounded flex items-center justify-center"
+          onClick={downloadAllDataAsCSV}
+          disabled={fetchingChartData}
+          title="Download all data as CSV"
+          style={{ width: 36, height: 36, minWidth: 0, padding: 0 }}
+        >
+          <i className="pi pi-download text-lg"></i>
         </button>
       </div>
 
