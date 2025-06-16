@@ -53,8 +53,30 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
     setShow(false);
   };
 
+  // Determine picker direction based on available space
+  const [direction, setDirection] = useState('vertical');
+  const containerRef = useRef();
+
+  useEffect(() => {
+    if (!show) return;
+    const checkDirection = () => {
+      if (containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        const screenWidth = window.innerWidth;
+        if (rect.left + 1500 < screenWidth) {
+          setDirection('horizontal');
+        } else {
+          setDirection('vertical');
+        }
+      }
+    };
+    checkDirection();
+    window.addEventListener('resize', checkDirection);
+    return () => window.removeEventListener('resize', checkDirection);
+  }, [show]);
+
   return (
-    <div className="relative inline-block font-sans">
+    <div className="relative inline-block font-sans" ref={containerRef}>
       <button
         className="flex items-center gap-2 px-4 py-2 bg-white rounded-lg shadow border border-gray-300 hover:border-blue-400 transition min-w-[220px]"
         onClick={() => setShow((v) => !v)}
@@ -62,7 +84,7 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
         type="button"
       >
         <FaCalendarAlt className="text-blue-500" />
-        <span className="text-gray-800 font-medium">{formatDisplay(startDate, endDate)}</span>
+        <span className="text-gray-800 font-medium text-sm">{formatDisplay(startDate, endDate)}</span>
         <FaChevronDown className="ml-auto text-gray-400" />
       </button>
       {show && (
@@ -71,11 +93,11 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
           className="absolute z-50 mt-2 left-0 bg-white rounded-xl shadow-xl border border-gray-200 flex flex-col md:flex-row p-4 gap-4"
         >
           <div className="flex flex-col gap-2 min-w-[140px]">
-            <div className="font-semibold text-gray-700 mb-1">Quick Ranges</div>
+            <div className="font-semibold text-gray-700 mb-1 text-base">Quick Ranges</div>
             {PRESETS.map((preset) => (
               <button
                 key={preset.label}
-                className="text-left px-3 py-2 rounded hover:bg-blue-50 text-gray-700 transition"
+                className="text-left px-3 py-2 rounded hover:bg-blue-50 text-gray-700 transition text-sm"
                 onClick={() => handlePreset(preset)}
                 type="button"
               >
@@ -90,7 +112,7 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
               moveRangeOnFirstSelection={false}
               ranges={range}
               months={2}
-              direction="horizontal"
+              direction={direction}
               showMonthAndYearPickers={true}
               showDateDisplay={false}
               rangeColors={['#2563eb']}
@@ -99,14 +121,14 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
             />
             <div className="flex justify-end gap-2 mt-2">
               <button
-                className="px-3 py-1 rounded bg-gray-100 hover:bg-gray-200 text-gray-700"
+                className="px-3 py-1 rounded bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm"
                 onClick={() => setShow(false)}
                 type="button"
               >
                 Cancel
               </button>
               <button
-                className="px-3 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white"
+                className="px-3 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-sm"
                 onClick={() => setShow(false)}
                 type="button"
               >
