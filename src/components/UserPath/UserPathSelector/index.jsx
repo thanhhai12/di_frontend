@@ -1,8 +1,8 @@
 import UserPathFilterBoard from "./UserPathFilterBoard"
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from 'primereact/button';
 
-function UserPathSelector({ isSecondary, saveFilterKey, onRemove, filters, fetchingFilters }) {
+function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters }) {
   const [openFilterBoard, setOpenFilterBoard] = useState(false)
   const savedFilterValues = JSON.parse(localStorage.getItem(saveFilterKey.filterValue))
 
@@ -13,7 +13,7 @@ function UserPathSelector({ isSecondary, saveFilterKey, onRemove, filters, fetch
         shadow-sm hover:shadow-md rounded-xl p-4
         border border-gray-200 dark:border-gray-700 dark:bg-gray-800
         flex flex-col gap-2 w-full min-h-[120px]"
-        style={{ minWidth: 0 }}
+        style={{ minWidth: 0, position: "relative", overflow: "visible" }}
       >
         <div className="flex items-center justify-between h-[40px]">
           <h3 className="text-base font-semibold text-gray-800 dark:text-gray-200">
@@ -68,7 +68,6 @@ function UserPathSelector({ isSecondary, saveFilterKey, onRemove, filters, fetch
 
               // If both start_date and end_date exist, group them
               const hasDateRange = savedFilterValues.start_date && savedFilterValues.end_date;
-              const filteredEntries = entries.filter(([key]) => key !== "start_date");
 
               return (
                 <>
