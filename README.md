@@ -29,7 +29,7 @@ If you need the design files, you can download them from Figma's Community 👉 
   * [Compiles and hot-reloads for development](#compiles-and-hot-reloads-for-development)
   * [Compiles and minifies for production](#compiles-and-minifies-for-production)
   * [Customize configuration](#customize-configuration)
-* [Support notes](#support-notes)            
+* [Support notes](#support-notes)             
 * [Credits](#credits)
 * [Terms and License](#terms-and-license)
 * [About Us](#about-us)
