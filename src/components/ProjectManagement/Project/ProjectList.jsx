@@ -9,6 +9,7 @@ import InfoCard from '../../Common/InfoCard';
 import ConfirmDialog from '../../Common/ConfirmDialog';
 import { projectListApi } from '../Shared/api';
 import PlatformCreate from '../Platform/PlatformCreate';
+import { useProjectPlatforms } from '../../../context/ProjectPlatformsContext';
 
 const PlatformDetails = ({ platforms }) => {
   // If there are no platforms or all platforms are null, show a message
@@ -66,7 +67,7 @@ const PlatformDetails = ({ platforms }) => {
 
 const ProjectList = () => {
   const [projects, setProjects] = useState([]);
-  const [platforms, setPlatforms] = useState([]);
+  const { projectPlatforms: platforms, loading: platformsLoading, error: platformsError, refetch: refetchPlatforms } = useProjectPlatforms();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [expandedProject, setExpandedProject] = useState(null);
@@ -109,12 +110,9 @@ const ProjectList = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [projectsData, platformsData] = await Promise.all([
-        projectListApi.projects.getAll(),
-        projectListApi.platforms.getAll(),
-      ]);
+      const projectsData = await projectListApi.projects.getAll();
       setProjects(projectsData);
-      setPlatforms(platformsData);
+      // platforms are now provided by context
     } catch (error) {
       setError(error.message);
     } finally {
@@ -246,11 +244,11 @@ const ProjectList = () => {
     setSuccessMessage(`Platform for project "${selectedProjectForPlatform?.app_project_id}" has been successfully created.`);
   };
 
-  if (loading) {
+  if (loading || platformsLoading) {
     return <div className="p-8 text-center text-gray-500">Loading projects...</div>;
   }
-  if (error) {
-    return <div className="p-8 text-center text-red-500">Error: {error}</div>;
+  if (error || platformsError) {
+    return <div className="p-8 text-center text-red-500">Error: {error || platformsError}</div>;
   }
 
   return (
@@ -268,8 +266,7 @@ const ProjectList = () => {
                 <span className="text-sm text-green-700 dark:text-green-300">{successMessage}</span>
               </div>
             )}
-          </div>
-          <div className="flex flex-col sm:flex-row gap-2">
+          </div>          <div className="flex flex-col sm:flex-row gap-2">
             {/* Search Bar */}
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -285,10 +282,21 @@ const ProjectList = () => {
                 className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:placeholder-gray-400"
               />
             </div>
+            {/* Integration Status Button */}
+            <Link
+              to="/projects/integration-status"
+              className="ml-4 inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 text-sm font-medium rounded-md text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200"
+              title="View Integration Status"
+            >
+              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Integration Status
+            </Link>
             {/* Expand/Collapse All Button */}
             <button
               onClick={handleExpandAll}
-              className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-100 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600"
+              className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600 transition-colors duration-200"
               type="button"
             >
               <svg 
@@ -304,7 +312,7 @@ const ProjectList = () => {
             {/* New Project Button */}
             <button
               onClick={handleCreateProject}
-              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600"
+              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 transition-colors duration-200"
             >
               <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
@@ -352,7 +360,7 @@ const ProjectList = () => {
           onConfirm={handleDeleteConfirm}
           title="Delete Project"
           message={`Are you sure you want to delete the project "${projectToDelete?.app_project_id}"? This action cannot be undone.`}
-          type="warning"
+          type="danger"
           confirmLabel="Delete"
         />
 
@@ -436,11 +444,10 @@ const ProjectList = () => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       {new Date(project.updated_at).toLocaleDateString()}
-                    </td>
-                    <td className="px-6 py-4">
+                    </td>                    <td className="px-6 py-4">
                       <button
                         type="button"
-                        className="inline-flex items-center text-indigo-600 hover:text-indigo-900 font-medium"
+                        className="inline-flex items-center text-indigo-600 hover:text-indigo-900 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:text-indigo-300 dark:hover:bg-indigo-900/20 font-medium rounded-md px-2 py-1 transition-colors duration-200"
                         onClick={() => setExpandedProject(expandedProject === project.id ? null : project.id)}
                         disabled={allExpanded}
                       >
@@ -462,19 +469,18 @@ const ProjectList = () => {
                               />
                             ))
                           ) : (
-                            <span className="text-gray-500 text-sm">No platforms</span>
+                            <span className="text-gray-500 dark:text-gray-400 text-sm">No platforms</span>
                           )}
                         </div>
                       </button>
-                    </td>
-                    <td className="px-6 py-4 text-right">
+                    </td>                    <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end space-x-2">
                         {project.firebase_link && (
                           <a
                             href={project.firebase_link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-gray-400 hover:text-gray-500"
+                            className="text-gray-400 hover:text-orange-500 hover:bg-orange-50 dark:text-gray-500 dark:hover:text-orange-400 dark:hover:bg-orange-900/20 p-1 rounded transition-colors duration-200"
                             title="Open Firebase Console"
                           >
                             <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
@@ -484,7 +490,7 @@ const ProjectList = () => {
                         )}
                         <button
                           onClick={() => handleUpdateProject(project)}
-                          className="text-indigo-600 hover:text-indigo-900"
+                          className="text-indigo-600 hover:text-indigo-900 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:text-indigo-300 dark:hover:bg-indigo-900/20 p-1 rounded transition-colors duration-200"
                           title="Edit Project"
                         >
                           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -493,7 +499,7 @@ const ProjectList = () => {
                         </button>
                         <button
                           onClick={() => handleDeleteClick(project)}
-                          className="text-red-600 hover:text-red-900"
+                          className="text-red-600 hover:text-red-900 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/20 p-1 rounded transition-colors duration-200"
                           title="Delete Project"
                         >
                           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

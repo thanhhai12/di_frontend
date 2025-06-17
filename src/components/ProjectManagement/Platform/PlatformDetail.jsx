@@ -34,6 +34,7 @@ const PlatformDetail = ({
     }
   }, [successMessage]);
 
+  // Handle edit pltform
   const handleEdit = async (platform) => {
     if (editingPlatform?.id === platform.id) {
       // If already editing this platform, save changes
@@ -43,16 +44,16 @@ const PlatformDetail = ({
         // Create a clean payload without nested objects
         const payload = {
           project: projectId,
-          platform: editingPlatform.platform,
+          platform: platform.platform, // Keep original platform type
           app_name: editingPlatform.app_name,
           app_id: editingPlatform.app_id,
           app_bundle_id: editingPlatform.app_bundle_id,
           app_bundle_id_v2: editingPlatform.app_bundle_id_v2,
           firebase_app_id: editingPlatform.firebase_app_id,
-          app_network_ids: editingPlatform.app_network_ids, // Ensure it's not converted to string if it's already an array/object
+          app_network_ids: editingPlatform.app_network_ids,
         };
 
-        // Attempt to parse app_network_ids if it's a string
+        // Normalize app_network_ids
         if (typeof payload.app_network_ids === 'string') {
           try {
             payload.app_network_ids = JSON.parse(payload.app_network_ids);
@@ -64,16 +65,17 @@ const PlatformDetail = ({
           }
         }
 
-        // Ensure app_network_ids is an object, even if empty
-        if (!payload.app_network_ids) {
-            payload.app_network_ids = {};
-        }
+        // Ensure app_network_ids is an object
+        payload.app_network_ids = payload.app_network_ids || {};
 
-        const data = await projectListApi.platforms.update(platform.id, payload);
-        if (data) {
-          await onUpdate(editingPlatform);
+        const updatedPlatform = await projectListApi.platforms.update(platform.id, payload);
+        if (updatedPlatform) {
           setEditingPlatform(null);
-          setSuccessMessage(`Platform "${editingPlatform.app_name}" has been successfully updated.`);
+          setSuccessMessage(`Platform "${updatedPlatform.app_name}" has been successfully updated.`);
+          // Call onUpdate to refresh the platform list
+          if (onUpdate) {
+            await onUpdate();
+          }
         }
       } catch (error) {
         setError(error.message || "Failed to update platform");
@@ -81,16 +83,16 @@ const PlatformDetail = ({
         setIsSubmitting(false);
       }
     } else {
-      // Start editing this platform - only store the necessary fields
+      // Start editing this platform
       setEditingPlatform({
         id: platform.id,
         platform: platform.platform,
-        app_name: platform.app_name,
-        app_id: platform.app_id,
-        app_bundle_id: platform.app_bundle_id,
-        app_bundle_id_v2: platform.app_bundle_id_v2,
-        firebase_app_id: platform.firebase_app_id,
-        app_network_ids: platform.app_network_ids || {}, // Initialize as empty object if null
+        app_name: platform.app_name || "",
+        app_id: platform.app_id || "",
+        app_bundle_id: platform.app_bundle_id || "",
+        app_bundle_id_v2: platform.app_bundle_id_v2 || "",
+        firebase_app_id: platform.firebase_app_id || "",
+        app_network_ids: platform.app_network_ids || {},
       });
       setError(null);
     }

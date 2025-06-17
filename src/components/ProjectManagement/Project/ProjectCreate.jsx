@@ -4,7 +4,6 @@ import PropTypes from "prop-types";
 import Form from "../../Common/Form";
 import FormField from "../../Common/FormField";
 import { ProgressBar } from "primereact/progressbar";
-import { Dropdown } from "primereact/dropdown";
 import JsonInput from "../../Common/JsonInput";
 import { Toast } from "primereact/toast";
 

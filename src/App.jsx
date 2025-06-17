@@ -16,18 +16,18 @@ import 'primeicons/primeicons.css';
 
 // Import pages
 import Dashboard from './pages/Dashboard';
-import GameList from './components/GameList';
+import ProjectManagement from './components/ProjectManagement';
 import CustomReport from './pages/CustomReport';
 import CustomReportItem from './pages/CustomReport/ItemView';
-import CustomMetricStatus from './pages/CustomMetricStatus';
+import CustomMetricStatusPage from './pages/CustomMetricStatus';
 import AbTestOverview from './pages/AbTestOverview';
 import BlankPage from './pages/Blank';
 import Header from './layout/Header';
 import Tabs from './layout/Tabs';
 import AbTestItemOverviewPage from './pages/AbTestOverview/ItemOverview';
 import LoginPage from './pages/Auth/Login';
-import ProjectList from './pages/ProjectList/index';
-import ProjectManagement from './pages/ProjectManagement';
+import ProjectListPage from './pages/ProjectList/index';
+import ProjectManagementPage from './pages/ProjectManagement';
 import InvitationPage from './pages/Auth/Invitation';
 import AdminPage from './pages/Admin';
 import UserPathPage from './pages/UserPath';
@@ -97,10 +97,10 @@ function App() {
 
         <Route exact path="/admin" element={<AdminPage />} />
 
-        <Route exact path="/project-list" element={<ProjectList />} />
+        <Route exact path="/project-list" element={<ProjectListPage />} />
 
         {/* Project Management Routes */}
-        <Route path="/projects/*" element={<ProjectManagement />} />
+        <Route path="/projects/*" element={<ProjectManagementPage />} />
 
         <Route exact path="/user-path" element={<UserPathPage />} />
 

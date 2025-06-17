@@ -144,9 +144,7 @@ export const projectListApi = {
         throw new Error(errorData.detail || "Failed to update platform");
       }
       return response.json();
-    },
-
-    delete: async (id) => {
+    },    delete: async (id) => {
       const response = await fetch(`${API_BASE_URL}/api/game-list/project-platforms/${id}/`, {
         method: "DELETE",
         headers: getAuthHeaders(),
@@ -156,6 +154,64 @@ export const projectListApi = {
         throw new Error(errorData.detail || "Failed to delete platform");
       }
       return true;
+    },    // Integration status APIs
+    getIntegrationStatus: async (id, window = 1) => {
+      const response = await fetch(
+        `${API_BASE_URL}/api/game-list/project-platforms/${id}/integration-status/?window=${window}`, 
+        { headers: getAuthHeaders() }
+      );
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || "Failed to fetch integration status");
+      }
+      return response.json();
+    },
+
+    runIntegrationChecks: async (id, window = 1) => {
+      const response = await fetch(
+        `${API_BASE_URL}/api/game-list/project-platforms/${id}/run-integration-checks/?window=${window}`, 
+        { 
+          method: "POST",
+          headers: getAuthHeaders() 
+        }
+      );
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || "Failed to run integration checks");
+      }
+      return response.json();
+    },
+
+    runBatchIntegrationChecks: async (platformIds, window = 1, forceFresh = false) => {
+      const response = await fetch(
+        `${API_BASE_URL}/api/game-list/integration-status/batch-check/`, 
+        { 
+          method: "POST",
+          headers: getAuthHeaders(),
+          body: JSON.stringify({
+            platform_ids: platformIds,
+            window: window,
+            force_fresh: forceFresh
+          })
+        }
+      );
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || "Failed to run batch integration checks");
+      }
+      return response.json();
+    },
+
+    getStatusHistory: async (id) => {
+      const response = await fetch(
+        `${API_BASE_URL}/api/game-list/project-platforms/${id}/status-history/`,
+        { headers: getAuthHeaders() }
+      );
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || "Failed to fetch status history");
+      }
+      return response.json();
     },
   },
 };

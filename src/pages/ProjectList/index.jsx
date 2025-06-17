@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import GameList from '../../components/GameList'
+import GameList from '../../components/ProjectManagement'
+import { ProjectPlatformsProvider } from '../../context/ProjectPlatformsContext';
 
 function ProjectList() {
 
@@ -29,12 +30,11 @@ function ProjectList() {
                 <h1 className="text-xl md:text-2xl text-gray-800 dark:text-gray-100 font-bold">Project List</h1>
               </div>
 
-            </div>
-
-
-            {/* Cards */}
+            </div>            {/* Cards */}
             <div>
-              <GameList />
+              <ProjectPlatformsProvider>
+                <GameList />
+              </ProjectPlatformsProvider>
             </div>
 
           </div>

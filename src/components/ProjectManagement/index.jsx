@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { selectGame } from "../../action/GameSelect";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { ProjectPlatformsProvider, useProjectPlatforms } from '../../context/ProjectPlatformsContext';
+
 import ProjectList from "./Project/ProjectList";
 import ProjectCreate from "./Project/ProjectCreate";
 import ProjectUpdate from "./Project/ProjectUpdate";
@@ -11,11 +13,9 @@ function GameList() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const redirect = searchParams.get("redirect");
-
-  const [projectList, setProjectList] = useState([]);
-  const [loading, setLoading] = useState(true);
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const dispatch = useDispatch();
+  const { projectPlatforms, loading, error } = useProjectPlatforms();
 
   const selectAGame = (game) => {
     localStorage.setItem("selectedGame", JSON.stringify(game));
@@ -23,37 +23,17 @@ function GameList() {
     navigate(redirect || "/");
   };
 
-  useEffect(() => {
-    const fetchProjects = async () => {
-      try {
-        const token = localStorage.getItem("userToken");
-        if (!token) {
-          navigate("/login");
-          return;
-        }
-        const base_url = window.env.API_URL;
-        const response = await fetch(`${base_url}/api/game-list/project-platforms/`, {
-          headers: {
-            Authorization: `Token ${token}`,
-            "Content-Type": "application/json",
-          },
-        });
-        if (!response.ok) throw new Error("Failed to fetch projects");
-        const data = await response.json();
-        setProjectList(data);
-      } catch (error) {
-        console.error("Error fetching projects:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchProjects();
-  }, [navigate]);
-
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
         <span className="text-gray-500 text-lg">Loading...</span>
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <span className="text-red-500 text-lg">{error}</span>
       </div>
     );
   }
@@ -109,7 +89,7 @@ function GameList() {
   return (
     <div className="p-6">
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-8">
-        {projectList.map((projectPlatform) => {
+        {projectPlatforms.map((projectPlatform) => {
           const isSelected = selectedGame?.app_full_name === projectPlatform.app_full_name;
           const { platform, app_bundle_id: bundleId, project, app_id, app_full_name } = projectPlatform;
           const appProjectId = project?.app_project_id;
@@ -256,4 +236,4 @@ function GameList() {
 
 export default GameList;
 
-export { ProjectList, ProjectCreate, ProjectUpdate, ProjectDetail };
+export { ProjectList, ProjectCreate, ProjectUpdate, ProjectDetail, GameList, ProjectPlatformsProvider };
