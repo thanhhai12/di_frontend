@@ -3,8 +3,22 @@
   This service provides methods to interact with the backend API for managing projects and platforms.
   It includes methods for creating, updating, deleting, and fetching projects and platforms.
 */
+const getApiBaseUrl = () => {
+  // Check if window.env exists
+  if (typeof window !== 'undefined' && window.env && window.env.API_URL) {
+    return window.env.API_URL;
+  }
+  
+  // Check if process.env exists (for development)
+  if (process.env && process.env.REACT_APP_API_URL) {
+    return process.env.REACT_APP_API_URL;
+  }
+  
+  // Default fallback
+  return "http://localhost:8000";
+};
 
-const API_BASE_URL = window.env.API_URL || "http://localhost:8000";
+const API_BASE_URL = getApiBaseUrl();
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem("userToken");

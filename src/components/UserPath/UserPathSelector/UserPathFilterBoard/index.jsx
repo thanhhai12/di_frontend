@@ -36,6 +36,7 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
   // Define filter groups for each tab
   const tabFilterGroups = [
     [
+      { key: "dateDiff", label: "Date diff", icon: <FaCalendarAlt className="text-blue-400" /> },
       { key: "experiment", label: "Exp.", icon: <FaFilter className="text-blue-400" /> },
       { key: "variant", label: "Variant", icon: <FaFilter className="text-green-400" /> },
       { key: "version", label: "Version", icon: <FaFilter className="text-purple-400" /> },
@@ -60,6 +61,7 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
     if (key === "includeSegment" || key === "excludeSegment") {
       return (filters.event_metric || []).map(item => ({ value: item.event_id, label: item.event_name }));
     }
+    if (key === "dateDiff") return [...Array(30)].map((item,idx) => ({ value: idx, label: idx }));
     if (key === "segmentDateDiff") return [];
     return (filters[key] || []).map(itemOptionMapper);
   };
@@ -68,6 +70,7 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
   const [filterValues, setFilterValues] = useState(() => {
     const { startDate, endDate } = getDefaultDates();
     return {
+      dateDiff: savedFilterValues?.dateDiff || [],
       experiment: savedFilterValues?.experiment || null,
       variant: savedFilterValues?.variant || [],
       version: savedFilterValues?.version || [],
@@ -87,16 +90,6 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
   // State for selected filter group in each tab
   const [activeTab, setActiveTab] = useState(0);
   const [selectedGroupIdx, setSelectedGroupIdx] = useState([0, 0, 0]);
-
-  // State for search text for each filter group
-  const [searchTexts, setSearchTexts] = useState([
-    "", "", "", "", "", "", "", "", "", "", "", ""
-  ]);
-  // Helper to get search index by tab and group
-  const getSearchIndex = (tabIdx, groupIdx) => {
-    // Flattened index for searchTexts array
-    return tabIdx * 4 + groupIdx;
-  };
 
   // Handle filter value change
   const handleValueChange = (key, value) => {
@@ -166,41 +159,21 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
 
   // Render middle column: filter value selector (show all options directly, not dropdown)
   const renderValueSelector = (tabIdx) => {
-    const groupIdx = selectedGroupIdx[tabIdx];
-    const group = tabFilterGroups[tabIdx][groupIdx];
+    const group = tabFilterGroups[tabIdx][selectedGroupIdx[tabIdx]];
     const key = group.key;
     const options = getOptions(key);
     const value = filterValues[key];
-    const searchIdx = getSearchIndex(tabIdx, groupIdx);
-    const searchText = searchTexts[searchIdx] || "";
-
-    // Filter options by search text
-    const filteredOptions = options.filter(opt =>
-      opt.label.toLowerCase().includes(searchText.toLowerCase())
-    );
 
     // Single select (experiment)
     if (key === "experiment") {
       return (
         <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[340px] overflow-y-auto px-2">
           <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
-          <input
-            type="text"
-            className="p-inputtext p-component w-full mb-2"
-            placeholder="Search..."
-            value={searchText}
-            onChange={e => {
-              const newSearchTexts = [...searchTexts];
-              newSearchTexts[searchIdx] = e.target.value;
-              setSearchTexts(newSearchTexts);
-            }}
-            disabled={fetchingFilters}
-          />
           <div className="flex flex-col gap-1">
-            {filteredOptions.length === 0 && (
+            {options.length === 0 && (
               <span className="text-xs text-gray-400">No options</span>
             )}
-            {filteredOptions.map(opt => (
+            {options.map(opt => (
               <label key={opt.value} className="flex items-center gap-2 cursor-pointer rounded hover:bg-blue-50 px-2 py-1 transition">
                 <input
                   type="radio"
@@ -244,46 +217,29 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
     return (
       <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[300px] overflow-y-auto px-2">
         <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
-        <input
-          type="text"
-          className="p-inputtext p-component w-full mb-2"
-          placeholder="Search..."
-          value={searchText}
-          onChange={e => {
-            const newSearchTexts = [...searchTexts];
-            newSearchTexts[searchIdx] = e.target.value;
-            setSearchTexts(newSearchTexts);
-          }}
-          disabled={fetchingFilters}
-        />
         <div className="flex flex-col gap-1">
-          {filteredOptions.length > 0 && (
+          {options.length > 0 && (
             <label className="flex items-center gap-2 cursor-pointer font-medium text-blue-600 hover:bg-blue-50 px-2 py-1 rounded">
               <input
                 type="checkbox"
-                checked={Array.isArray(value) && value.length === filteredOptions.length && filteredOptions.length > 0}
+                checked={Array.isArray(value) && value.length === options.length && options.length > 0}
                 onChange={e => {
                   if (e.target.checked) {
-                    // Only select filtered options
-                    const filteredValues = filteredOptions.map(opt => opt.value);
-                    // Merge with already selected values not in filteredOptions
-                    const rest = (value || []).filter(v => !filteredValues.includes(v));
-                    handleValueChange(key, [...rest, ...filteredValues]);
+                    handleValueChange(key, options.map(opt => opt.value));
                   } else {
-                    // Only remove filtered options from selection
-                    handleValueChange(key, (value || []).filter(v => !filteredOptions.map(opt => opt.value).includes(v)));
+                    handleValueChange(key, []);
                   }
                 }}
-                disabled={fetchingFilters || filteredOptions.length === 0}
+                disabled={fetchingFilters || options.length === 0}
                 className="accent-blue-500"
               />
               <span>Select all</span>
             </label>
           )}
-          {filteredOptions.length === 0 && (
+          {options.length === 0 && (
             <span className="text-xs text-gray-400">No options</span>
           )}
-          {filteredOptions.map(opt => (
+          {options.map(opt => (
             <label key={opt.value} className="flex items-center gap-2 cursor-pointer rounded hover:bg-blue-50 px-2 py-1 transition">
               <input
                 type="checkbox"

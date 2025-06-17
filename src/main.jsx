@@ -9,25 +9,30 @@ import "primereact/resources/themes/lara-light-cyan/theme.css";
 import allReducers from "./reducers";
 import { configureStore } from "@reduxjs/toolkit";
 import { GoogleOAuthProvider } from '@react-oauth/google';
+import EnvLoader from './EnvLoader';
+import { initializeEnv } from './utils/environment';
+
+// Initialize env synchronously before anything else
+initializeEnv();
 
 const store = configureStore({
   reducer: allReducers,
 });
 
-const oauth_google_client_id = window.env.OAUTH_GOOGLE_CLIENT_ID
+// const oauth_google_client_id = window.env.OAUTH_GOOGLE_CLIENT_ID
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-  <Router>
-    <ThemeProvider>
-      <PrimeReactProvider>
-        <Provider store={store}>
-          <GoogleOAuthProvider clientId={oauth_google_client_id}>
-            <App />
-          </GoogleOAuthProvider>
-        </Provider>
-      </PrimeReactProvider>
-    </ThemeProvider>
-  </Router>
+    <Router>
+      <ThemeProvider>
+        <PrimeReactProvider>
+          <Provider store={store}>
+            <EnvLoader>
+              <App />
+            </EnvLoader>
+          </Provider>
+        </PrimeReactProvider>
+      </ThemeProvider>
+    </Router>
   </React.StrictMode>
 );

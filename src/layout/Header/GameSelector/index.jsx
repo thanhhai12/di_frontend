@@ -3,8 +3,10 @@ import { useSelector, useDispatch } from "react-redux";
 import { Dropdown } from 'primereact/dropdown';
 import { selectGame } from '../../../action/GameSelect';
 import { deselectExperiment } from '../../../action/ExperimentSelect';
+import { useSearchParams } from 'react-router-dom';
 
 function GameSelector() {
+  const [searchParams] = useSearchParams();
   const dispatch = useDispatch();
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const [projectList, setProjectList] = useState([]);
@@ -33,6 +35,15 @@ function GameSelector() {
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         const data = await response.json();
         setProjectList(Array.isArray(data) ? data : []);
+
+        const projectId = searchParams.get('project_id');
+        if (projectId) {
+          const selected = data.find((game) => game.id == projectId);
+          dispatch(selectGame(selected));
+          dispatch(deselectExperiment());
+          localStorage.setItem('selectedGame', JSON.stringify(selected));
+        }
+
       } catch (error) {
         console.error('Error fetching games:', error);
         setProjectList([]);
@@ -43,11 +54,13 @@ function GameSelector() {
 
     fetchGames();
 
-    const savedGame = localStorage.getItem('selectedGame');
-    if (savedGame) {
-      dispatch(selectGame(JSON.parse(savedGame)));
+    const projectId = searchParams.get('project_id');
+    if (!projectId) {
+      const savedGame = localStorage.getItem('selectedGame');
+      if (savedGame) {
+        dispatch(selectGame(JSON.parse(savedGame)));
+      }
     }
-    // eslint-disable-next-line
   }, [dispatch]);
 
   const selectedGameTemplate = (option, props) =>

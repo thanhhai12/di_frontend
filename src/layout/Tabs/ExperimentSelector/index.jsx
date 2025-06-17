@@ -61,7 +61,7 @@ function ExperimentSelector() {
       dispatch(deselectExperiment());
     }
 
-  }, []);
+  }, [selectedGame]);
 
   return (
     <div>

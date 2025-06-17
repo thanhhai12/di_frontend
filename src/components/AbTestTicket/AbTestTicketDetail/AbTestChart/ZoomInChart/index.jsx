@@ -6,7 +6,6 @@ import './zoom-in-chart.css';
 import Plot from 'react-plotly.js';
 import { InputNumber } from 'primereact/inputnumber';
 import InsetSpinner from '../../../../InsetSpinner';
-import env from "react-dotenv";
 
 function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   // Early return: If required props are missing, render nothing (prevents blank page on close)
@@ -157,7 +156,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     data:
       Object.keys(distributionChartDataByVariant).map((key) => {
         return {
-          x: distributionChartDataByVariant[key].map(item => item.user_metric_value),
+          x: distributionChartDataByVariant[key].map(item => item.floor_value),
           y: distributionChartDataByVariant[key].map(item => item.distribution),
           name: key,
           type: 'scatter',
@@ -176,11 +175,12 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     }
   }
   const distributionAverage = Object.keys(distributionChartDataByVariant).map(key => {
+    const value = distributionChartDataByVariant[key][0]
     return {
       variant: key,
-      mean: distributionChartDataByVariant[key][0].mean.toFixed(4),
-      median: distributionChartDataByVariant[key][0].median.toFixed(4),
-      mode: distributionChartDataByVariant[key][0].mode.toFixed(4),
+      mean: value.mean.toFixed(4),
+      median: (value.median || value.approximate_median).toFixed(4),
+      // mode: value.mode.toFixed(4),
     }
   })
 
@@ -514,7 +514,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       'metric_by_date': chartData?.metric_by_date || [],
       'metric_by_date_diff': chartData?.metrics_by_date_diff || [],
       'metric_by_date_diff_cumsum': chartData?.metrics_by_date_diff_cumsum || [],
-      'distribution': (distributionChartDataRaw || chartData?.distribution || []),
+      'distribution': (distributionChartDataRaw || chartData?.distribution || chartData?.metric_value || []),
     };
 
     // Create a single CSV string with section headers
@@ -771,7 +771,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
             <Column field="variant" header="Variant" sortable />
             <Column field="mean" header="Mean" sortable />
             <Column field="median" header="Median" sortable />
-            <Column field="mode" header="Mode" sortable />
+            {/* <Column field="mode" header="Mode" sortable /> */}
           </DataTable>
         </div>
         {/* Raw Chart Data Table */}

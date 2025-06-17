@@ -13,10 +13,6 @@ const Tabs = () => {
 
   const navItems = [
     {
-      to: "/",
-      label: "Performance"
-    },
-    {
       to: "/user-path",
       glow: "/user-path",
       label: "User Path",
