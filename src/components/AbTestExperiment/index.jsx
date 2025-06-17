@@ -26,7 +26,7 @@ function AbTestExperiment() {
   const rowSelected = (e) => {
     console.log(e);
     dispatch(selectExperiment(e.value.ab_test))
-    navigate(`/ab-test-overview/${e.value.ab_test}`);
+    navigate(`/${selectedGame.id}/ab-test-overview/${e.value.ab_test}`);
   }
 
   useEffect(() => {

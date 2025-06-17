@@ -3,10 +3,12 @@ import { useSelector, useDispatch } from "react-redux";
 import { Dropdown } from 'primereact/dropdown';
 import { selectGame } from '../../../action/GameSelect';
 import { deselectExperiment } from '../../../action/ExperimentSelect';
-import { useSearchParams } from 'react-router-dom';
+import { useParams, useLocation, useNavigate } from 'react-router-dom';
 
 function GameSelector() {
-  const [searchParams] = useSearchParams();
+  const { projectId } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const dispatch = useDispatch();
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const [projectList, setProjectList] = useState([]);
@@ -24,7 +26,12 @@ function GameSelector() {
     const selected = projectList.find((game) => game.id === e.value);
     dispatch(selectGame(selected));
     dispatch(deselectExperiment());
-    localStorage.setItem('selectedGame', JSON.stringify(selected));
+    // localStorage.setItem('selectedGame', JSON.stringify(selected));
+    
+    const currentPath = location.pathname;
+    const pathParts = currentPath.split('/');
+    const routePath = pathParts.slice(2).join('/')
+    navigate(`/${selected.id}/${routePath}`);
   };
 
   useEffect(() => {
@@ -36,12 +43,9 @@ function GameSelector() {
         const data = await response.json();
         setProjectList(Array.isArray(data) ? data : []);
 
-        const projectId = searchParams.get('project_id');
         if (projectId) {
           const selected = data.find((game) => game.id == projectId);
           dispatch(selectGame(selected));
-          dispatch(deselectExperiment());
-          localStorage.setItem('selectedGame', JSON.stringify(selected));
         }
 
       } catch (error) {
@@ -54,13 +58,12 @@ function GameSelector() {
 
     fetchGames();
 
-    const projectId = searchParams.get('project_id');
-    if (!projectId) {
-      const savedGame = localStorage.getItem('selectedGame');
-      if (savedGame) {
-        dispatch(selectGame(JSON.parse(savedGame)));
-      }
-    }
+    // if (!projectId) {
+    //   const savedGame = localStorage.getItem('selectedGame');
+    //   if (savedGame) {
+    //     dispatch(selectGame(JSON.parse(savedGame)));
+    //   }
+    // }
   }, [dispatch]);
 
   const selectedGameTemplate = (option, props) =>

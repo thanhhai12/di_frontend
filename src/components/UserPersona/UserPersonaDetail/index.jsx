@@ -285,7 +285,7 @@ function UserPersonaDetail() {
           label="Back to List"
           icon="pi pi-arrow-left"
           className="w-full mt-6 p-button-text"
-          onClick={() => navigate("/user-persona")}
+          onClick={() => navigate(`/${selectedGame.id}/user-persona`)}
         />
       </div>
 

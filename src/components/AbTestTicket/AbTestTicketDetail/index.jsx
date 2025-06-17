@@ -37,7 +37,7 @@ function AbTestTicketDetail() {
     if (response.ok) {
       console.log('Item deleted!');
       setShowConfirmDelete(false);
-      navigate(`/ab-test-custom-report/`);
+      navigate(`${ticketInfo.project}/ab-test-custom-report/`);
     } else {
       const errorData = await response.json()
       setError(errorData);
@@ -115,7 +115,7 @@ function AbTestTicketDetail() {
                 className="p-button-text hover:scale-105 transition-transform"
                 tooltip="Back to List"
                 tooltipOptions={{ position: 'bottom' }}
-                onClick={() => navigate('/ab-test-custom-report')} />
+                onClick={() => navigate(`${ticketInfo.project}/ab-test-custom-report`)} />
               <Button icon="pi pi-pencil" label="Edit"
                 className="p-button-outlined hover:scale-105 transition-transform"
                 tooltip="Edit Ticket"

@@ -45,7 +45,7 @@ function AbTestTicket() {
 
   const rowSelected = (e) => {
     console.log(e);
-    navigate(`/ab-test-custom-report/${e.value.id}`);
+    navigate(`/${selectedGame.id}/ab-test-custom-report/${e.value.id}`);
   }
 
   useEffect(() => {

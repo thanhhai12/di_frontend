@@ -119,7 +119,7 @@ function UserPersonaUserList() {
 
   const rowSelected = useCallback((e) => {
     dispatch(selectUserPersona(e.value));
-    navigate(`/user-persona/detail?project_id=${selectedGame.id}&user_pseudo_id=${e.value.user_pseudo_id}&install_date=${e.value.install_date}`);
+    navigate(`/${selectedGame.id}/user-persona/detail?user_pseudo_id=${e.value.user_pseudo_id}&install_date=${e.value.install_date}`);
   }, [dispatch, navigate, selectedGame]);
 
   // Search filter

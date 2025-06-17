@@ -23,7 +23,7 @@ function ExperimentSelector() {
     dispatch(selectExperiment(e.value))
     localStorage.setItem('selectedExperiment', JSON.stringify(e.value));
     if (e.value && pathname.includes("/ab-test-overview")) {
-      navigate(`/ab-test-overview/${e.value}`);
+      navigate(`/${selectedGame.id}/ab-test-overview/${e.value}`);
     }
   }
 

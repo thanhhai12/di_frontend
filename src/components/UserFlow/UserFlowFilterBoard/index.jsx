@@ -224,7 +224,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey }) {
       });
       if (response.ok) {
         const result = await response.json();
-        navigate(`/user-flow/${result.id}`);
+        navigate(`/${selectedGame.id}/user-flow/${result.id}`);
       } else {
         const errorData = await response.json();
         setError(errorData);
