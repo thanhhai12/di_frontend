@@ -83,31 +83,32 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
       }
     });
 
-    // --- Custom sort: ONLY sort end node cuối cùng ở step cuối bằng sort end node của step gần nhất trước đó ---
-    if (nodesByStep.has(steps - 1) && nodesByStep.has(steps - 2)) {
-      const lastStepNodes = nodesByStep.get(steps - 1) || [];
-      const prevStepNodes = nodesByStep.get(steps - 2) || [];
-      // Sort last step nodes by the order of prev step nodes (by id)
-      // Find all unique prev step node ids that link to each last step node
-      // For each last step node, find the minimum index of its incoming source node in prevStepNodes
-      const prevStepOrder = new Map(prevStepNodes.map((n, i) => [n.id, i]));
-      lastStepNodes.sort((a, b) => {
-        const aSources = (a.targetLinks || [])
-          .map(l => l.source)
-          .filter(s => s.step === steps - 2)
-          .map(s => prevStepOrder.get(s.id))
-          .filter(i => i !== undefined);
-        const bSources = (b.targetLinks || [])
-          .map(l => l.source)
-          .filter(s => s.step === steps - 2)
-          .map(s => prevStepOrder.get(s.id))
-          .filter(i => i !== undefined);
-        const aMin = aSources.length > 0 ? Math.min(...aSources) : Infinity;
-        const bMin = bSources.length > 0 ? Math.min(...bSources) : Infinity;
-        if (aMin !== bMin) return aMin - bMin;
-        // If tie, sort by value descending
-        return b.value - a.value;
-      });
+    // --- Custom sort: Sort end node theo thứ tự của start node tương ứng tại step trước ---
+    for (let step = 1; step < steps; step++) {
+      if (nodesByStep.has(step) && nodesByStep.has(step - 1)) {
+        const currStepNodes = nodesByStep.get(step) || [];
+        const prevStepNodes = nodesByStep.get(step - 1) || [];
+        // Map: end node id -> index of first start node (from prev step) that links to it
+        const prevOrder = new Map(prevStepNodes.map((n, i) => [n.id, i]));
+        currStepNodes.sort((a, b) => {
+          // Find all incoming links from prev step for a and b
+          const aSources = (a.targetLinks || [])
+            .map(l => l.source)
+            .filter(s => s.step === step - 1)
+            .map(s => prevOrder.get(s.id))
+            .filter(i => i !== undefined);
+          const bSources = (b.targetLinks || [])
+            .map(l => l.source)
+            .filter(s => s.step === step - 1)
+            .map(s => prevOrder.get(s.id))
+            .filter(i => i !== undefined);
+          const aMin = aSources.length > 0 ? Math.min(...aSources) : Infinity;
+          const bMin = bSources.length > 0 ? Math.min(...bSources) : Infinity;
+          if (aMin !== bMin) return aMin - bMin;
+          // If tie, sort by value descending
+          return b.value - a.value;
+        });
+      }
     }
 
     let max_y1 = 0
@@ -404,11 +405,9 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
       ref={containerRef}
       style={{
         width: '100%',
+        height: '650px',
         overflowX: 'auto',
-        overflowY: 'hidden',
-        // background: 'linear-gradient(90deg, #f8fafc 0%, #eaf1fb 100%)',
-        // borderRadius: 12,
-        // boxShadow: '0 2px 8px 0 rgba(60, 120, 200, 0.07)',
+        overflowY: 'auto',
         padding: 24,
         position: 'relative',
       }}
@@ -417,7 +416,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
       <div
         style={{
           display: 'flex',
-          position: 'sticky',
+
           top: 0,
           zIndex: 2,
           background: 'linear-gradient(90deg, #f8fafc 0%, #eaf1fb 100%)',
@@ -454,16 +453,19 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
           </div>
         ))}
       </div>
-      <svg
-        ref={svgRef}
-        width={width + 200}
-        height={height + 40}
-        style={{
-          font: '11px "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif',
-          background: 'transparent',
-          borderRadius: 8,
-        }}
-      />
+      <div style={{ width: width + 200, height: height + 600, position: 'relative' }}>
+        <svg
+          ref={svgRef}
+          width={width + 200}
+          height={height + 600}
+          style={{
+            font: '11px "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif',
+            background: 'transparent',
+            borderRadius: 8,
+            display: 'block',
+          }}
+        />
+      </div>
       {/* Legend */}
     </div>
   );
