@@ -285,7 +285,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
 
       // redirect to the ticket page
       if (result && result.id) {
-        navigate(`/ab-test-custom-report/${result.id}`);
+        navigate(`/${selectedGame.id}/ab-test-custom-report/${result.id}`);
       }
     } catch (error) {
       console.error("Error creating ticket:", error);

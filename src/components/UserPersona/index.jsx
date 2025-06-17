@@ -65,6 +65,8 @@ function UserPersonaUserList() {
   }, [saveFilterKey, selectedGame, formatLocalDate]);
 
   const fetchTickets = useCallback(async (page, ticketPerPage) => {
+    console.log("selectedGame");
+    console.log(selectedGame);
     if (!selectedGame) return;
     setFetchingList(true);
     try {
@@ -117,8 +119,8 @@ function UserPersonaUserList() {
 
   const rowSelected = useCallback((e) => {
     dispatch(selectUserPersona(e.value));
-    navigate(`/user-persona/detail`);
-  }, [dispatch, navigate]);
+    navigate(`/${selectedGame.id}/user-persona/detail?user_pseudo_id=${e.value.user_pseudo_id}&install_date=${e.value.install_date}`);
+  }, [dispatch, navigate, selectedGame]);
 
   // Search filter
   const filteredList = useMemo(() => {
@@ -212,21 +214,21 @@ function UserPersonaUserList() {
             )}
           />
           <Column
-            field="install_date_utc_0"
+            field="install_date"
             header="Install Date"
             sortable
             style={{ minWidth: 110 }}
             body={rowData => (
-              <span className="text-gray-700">{rowData.install_date_utc_0}</span>
+              <span className="text-gray-700">{rowData.install_date}</span>
             )}
           />
           <Column
-            field="latest_active_date_utc_0"
+            field="last_online"
             header="Last Online"
             sortable
             style={{ minWidth: 110 }}
             body={rowData => (
-              <span className="text-gray-700">{rowData.latest_active_date_utc_0}</span>
+              <span className="text-gray-700">{rowData.last_online}</span>
             )}
           />
           <Column
@@ -258,7 +260,7 @@ function UserPersonaUserList() {
               <span className="text-gray-700">{rowData.total_active_days_since_install}</span>
             )}
           />
-          <Column
+          {/* <Column
             field="country"
             header="Country"
             sortable
@@ -266,7 +268,7 @@ function UserPersonaUserList() {
             body={rowData => (
               <span className="text-gray-700">{rowData.country}</span>
             )}
-          />
+          /> */}
         </DataTable>
 
         <div className="bg-gray-50 border-t border-gray-100 px-4 py-2">

@@ -54,9 +54,30 @@ function UserPath() {
 
   const MAX_VISIBLE_VALUES = 30;
 
-  const processChartData = (data) => {
+  const sortEventsByPrimaryData = (data, primaryData) => {
+    if (!primaryData || !data) return data;
+
+    // Create index map for primary event names
+    const primaryEventOrder = {};
+    primaryData.forEach(item => {
+      if (item.event_name) {
+        primaryEventOrder[item.event_name] = item.index || 0;
+      }
+    });
+
+    // Sort data array based on event_name ordering
+    return data.sort((a, b) => {
+      const indexA = primaryEventOrder[a.event_name] ?? Number.MAX_SAFE_INTEGER;
+      const indexB = primaryEventOrder[b.event_name] ?? Number.MAX_SAFE_INTEGER;
+      return indexA - indexB;
+    });
+  };
+  const processChartData = (data, primaryData) => {
     if (!data || data.length === 0) return { x: [], y: [] };
-    
+
+    if (primaryData) {
+      data = sortEventsByPrimaryData(data, primaryData);
+    }
     if (data.length <= MAX_VISIBLE_VALUES) {
       return {
         x: data.map(item => item.event_name),
@@ -67,10 +88,10 @@ function UserPath() {
     // Split data into visible and hidden parts
     const visibleData = data.slice(0, MAX_VISIBLE_VALUES - 1);
     const hiddenData = data.slice(MAX_VISIBLE_VALUES - 1);
-    
+
     // Calculate average for hidden data
     const hiddenAverage = hiddenData.reduce((sum, item) => sum + item.user_rate, 0) / hiddenData.length;
-    
+
     return {
       x: [...visibleData.map(item => item.event_name), '...'],
       y: [...visibleData.map(item => item.user_rate), hiddenAverage]
@@ -78,7 +99,7 @@ function UserPath() {
   };
 
   const primaryData = processChartData(chartDataPrimary);
-  const comparativeData = processChartData(chartDataComparative);
+  const comparativeData = processChartData(chartDataComparative, chartDataPrimary);
 
   const trace1 = {
     x: primaryData.x,
@@ -101,7 +122,7 @@ function UserPath() {
     },
     fill: 'tonexty',
     fillcolor: 'rgba(59, 130, 246, 0.1)',
-    hovertemplate: 
+    hovertemplate:
       '<b>%{x}</b><br>' +
       'Rate: <b>%{y:.2%}</b><br>' +
       'Cohort: Primary<br>' +
@@ -129,7 +150,7 @@ function UserPath() {
     },
     fill: 'tonexty',
     fillcolor: 'rgba(239, 68, 68, 0.1)',
-    hovertemplate: 
+    hovertemplate:
       '<b>%{x}</b><br>' +
       'Rate: <b>%{y:.2%}</b><br>' +
       'Cohort: Comparative<br>' +
@@ -230,7 +251,7 @@ function UserPath() {
     modeBarButtonsToAdd: [
       {
         name: 'Download Plot',
-        click: function(gd) {
+        click: function (gd) {
           Plotly.downloadImage(gd, {
             format: 'png',
             filename: 'ftue-analysis',
@@ -286,8 +307,7 @@ function UserPath() {
       start_date: formatLocalDate(savedValues?.startDate || new Date()),
       end_date: formatLocalDate(savedValues?.endDate || new Date()),
 
-      date_diff_start: savedValues?.diffDateStart,
-      date_diff_end: savedValues?.diffDateEnd,
+      date_diff: (savedValues?.dateDiff || []).join(","),
 
       variant: (savedValues?.variant || []).join(","),
       version: (savedValues?.version || []).join(","),
@@ -402,15 +422,15 @@ function UserPath() {
         <p className="text-gray-600">Analyze user behavior and conversion paths across different cohorts</p>
       </div>
       <div className="flex gap-3">
-        <Button 
-          icon="pi pi-refresh" 
-          label="Refresh Data" 
+        <Button
+          icon="pi pi-refresh"
+          label="Refresh Data"
           onClick={() => setRefreshCount(refreshCount + 1)}
           className="p-button-outlined"
         />
-        <Button 
-          icon="pi pi-download" 
-          label="Export Report" 
+        <Button
+          icon="pi pi-download"
+          label="Export Report"
           className="p-button-primary"
           onClick={() => {
             // Add export functionality here

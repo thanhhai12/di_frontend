@@ -22,7 +22,7 @@ function AbTestItemOverview() {
     { name: "Retention", value: "retention" },
     { name: "IAP", value: "iap" },
   ];
-  const [selectedActivityMetric, setSelectedActivityMetric] = useState(null);
+  const [selectedActivityMetric, setSelectedActivityMetric] = useState(activityMetricOptions[0].value);
   const metricOptions = {
     ads_impression: [
       { name: "banner_ad_imp", value: "banner_imp" },
@@ -97,10 +97,10 @@ function AbTestItemOverview() {
       try {
         setFetchingChartData(true);
         const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/ab-test/overview-charts`;
+        let url_builder = `${base_url}/api/ab-test/overview-charts?`;
         const filterId = localStorage.getItem("overviewFilterValuesID");
         if (filterId) {
-          url_builder += `?filter_id=${filterId}`;
+          url_builder += `filter_id=${filterId}`;
         }
         if (refreshCount != 0) {
           url_builder += "&refresh=true";
@@ -131,7 +131,6 @@ function AbTestItemOverview() {
     };
 
     fetchChartData();
-    setMetrics({ value: "ads_impression" });
     dispatch(selectExperiment(id));
   }, [refreshCount, selectedGame]);
 

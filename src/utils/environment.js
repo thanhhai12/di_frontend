@@ -1,0 +1,11 @@
+export const initializeEnv = () => {
+  if (typeof window === 'undefined') return;
+
+  window.env = {
+    API_URL: import.meta.env.VITE_API_URL,
+    OAUTH_GOOGLE_CLIENT_ID: import.meta.env.VITE_OAUTH_GOOGLE_CLIENT_ID || '',
+    // Add other env vars here
+  };
+  
+  return window.env;
+};

@@ -7,10 +7,13 @@ import { Dropdown } from "primereact/dropdown";
 import { Button } from 'primereact/button';
 import { useNavigate } from 'react-router-dom';
 import InsetSpinner from "../../InsetSpinner";
+import { useSearchParams } from 'react-router-dom';
 
 function UserPersonaDetail() {
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const user = useSelector((state) => state.userPersonaPage.userPersonaUser);
+  // const user = useSelector((state) => state.userPersonaPage.userPersonaUser);
+  const [user, setUser] = useState(null);
   const selectedGame = useSelector((state) => state.game.selectedGame);
 
   const [loading, setLoading] = useState(false);
@@ -23,7 +26,6 @@ function UserPersonaDetail() {
   const [includedEvents, setIncludedEvents] = useState([]);
   const [highlightedEvents, setHighlightedEvents] = useState([]);
   const [collapsedSession, setCollapsedSession] = useState([]);
-  const [collapsedDateDiff, setCollapsedDateDiff] = useState([]);
   const [collapsedDate, setCollapsedDate] = useState([]);
 
   // Toggle helpers
@@ -78,14 +80,45 @@ function UserPersonaDetail() {
 
   // Fetch timeline data
   useEffect(() => {
-    const fetchUserTimeline = async () => {
-      if (!selectedGame || !user) return;
+    const fetchUserDetail = async () => {
+      if (!selectedGame) return;
       setLoading(true);
       try {
         const payload = {
           project: selectedGame.id,
-          user_pseudo_id: user.user_pseudo_id,
-          install_date: user.install_date_utc_0,
+          user_pseudo_id: searchParams.get('user_pseudo_id'),
+          install_date: searchParams.get('install_date'),
+        };
+        const base_url = window.env.API_URL;
+        const token = localStorage.getItem("userToken");
+        const response = await fetch(`${base_url}/api/user-persona/user-detail`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Token ${token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setUser(data.data);
+        } else {
+          setError(await response.json());
+        }
+      } catch (error) {
+        setError('Error fetching timeline');
+      } finally {
+        // setLoading(false);
+      }
+    };
+    const fetchUserTimeline = async () => {
+      if (!selectedGame) return;
+      setLoading(true);
+      try {
+        const payload = {
+          project: selectedGame.id,
+          user_pseudo_id: searchParams.get('user_pseudo_id'),
+          install_date: searchParams.get('install_date'),
           event_name: null
         };
         const base_url = window.env.API_URL;
@@ -110,22 +143,23 @@ function UserPersonaDetail() {
         setLoading(false);
       }
     };
+    fetchUserDetail()
     fetchUserTimeline();
-  }, [selectedGame, user]);
+  }, [selectedGame]);
 
   // User info display
   const displayUserValues = {
     "Overview": [
       { label: "Install date UTC0", value: user?.install_date_utc_0 },
       { label: "Last active date UTC0", value: user?.latest_active_date_utc_0 },
-      { label: "Date diff UTC0", value: user?.max_date_diff_utc_0 },
-      { label: "Current app version", value: user?.app_version },
-      { label: "Country", value: user?.country },
+      { label: "Date diff UTC0", value: user?.date_diff_utc_0 },
+      { label: "Current app version", value: user?.current_app_version },
+      { label: "Country", value: user?.current_country },
       { label: "Platform", value: user?.platform },
-      { label: "Total active days since install", value: user?.total_active_days_since_install },
+      { label: "Total active days since install", value: user?.total_active_days_since_install_utc_0 },
       { label: "Session count", value: user?.session_count },
       { label: "Uninstall status", value: user?.uninstall_status },
-      { label: "Total engagement time", value: user?.engagement_time },
+      { label: "Total engagement time", value: user?.total_engagement_time },
     ],
     "Impressions and revenue": [
       { label: "Reward ads count", value: user?.reward_ad_impression_count },
@@ -134,22 +168,22 @@ function UserPersonaDetail() {
       { label: "Total IAP revenue", value: user?.iap_revenue },
     ],
     "User profile": [
-      { label: "Country", value: user?.country },
-      { label: "Local install date", value: user?.install_local_date },
-      { label: "Latest active date (local)", value: user?.latest_active_local_date },
+      { label: "Country", value: user?.current_country },
+      { label: "Local install date", value: user?.local_install_date },
+      { label: "Latest active date (local)", value: user?.local_latest_active_date },
       { label: "Device name", value: user?.device_name },
       { label: "Platform", value: user?.platform },
       { label: "Device OS", value: user?.device_os_version },
       { label: "Device category", value: user?.device_category },
-      { label: "Version on install", value: user?.install_app_version },
-      { label: "Current version", value: user?.app_version },
+      { label: "Version on install", value: user?.version_on_install },
+      { label: "Current version", value: user?.current_version },
     ],
-    "UA source": [
-      { label: "Channel", value: user?.channel_id },
-      { label: "Campaign", value: user?.campaign_network },
-      { label: "Adgroup", value: user?.adgroup_network },
-      { label: "Creative", value: user?.creative_network },
-    ],
+    // "UA source": [
+    //   { label: "Channel", value: user?.channel_id },
+    //   { label: "Campaign", value: user?.campaign_network },
+    //   { label: "Adgroup", value: user?.adgroup_network },
+    //   { label: "Creative", value: user?.creative_network },
+    // ],
     "IDs": [
       { label: "user_pseudo_id", value: user?.user_pseudo_id },
       { label: "idfv", value: user?.idfv },
@@ -251,7 +285,7 @@ function UserPersonaDetail() {
           label="Back to List"
           icon="pi pi-arrow-left"
           className="w-full mt-6 p-button-text"
-          onClick={() => navigate("/user-persona")}
+          onClick={() => navigate(`/${selectedGame.id}/user-persona`)}
         />
       </div>
 
@@ -273,7 +307,7 @@ function UserPersonaDetail() {
             />
             <MultiSelect
               placeholder="Highlight events"
-              options={eventList}
+              options={includedEvents.length > 0 ? includedEvents : eventList}
               value={highlightedEvents}
               onChange={e => setHighlightedEvents(e.value)}
               maxSelectedLabels={2}
@@ -344,7 +378,7 @@ function UserPersonaDetail() {
                           aria-label="Toggle session"
                         />
                       </div>
-                      <span className="ml-1 text-xs text-gray-400">{values.length} events</span>
+                      <span className="ml-1 text-xs text-gray-400">{includedEvents.length > 0 ? values.filter(v => includedEvents.includes(v.event_name)).length : values.length} events</span>
                     </div>
                     {!collapsedSession.includes(firstDate + session) && (
                       <div className="relative">
@@ -352,14 +386,14 @@ function UserPersonaDetail() {
                           {values
                             .filter(item => includedEvents.length === 0 || includedEvents.includes(item.event_name))
                             .map((item, idx, arr) => (
-                              <div key={item.local_time} className="relative z-10">
+                              <div key={(item.event_name + item.local_time)} className="relative z-10">
                                 <div
                                   className={`flex items-center gap-3 px-3 py-2 rounded-xl transition cursor-pointer group
                                   ${highlightedEvents.includes(item.event_name) ? "bg-blue-50 ring-2 ring-blue-200" : "hover:bg-blue-50"}
                                 `}
                                   onClick={() => toggleExpand(setExpandedEvents, item.local_time)}
                                 >
-                                  <span className="w-[90px] text-right text-gray-500 text-sm">{item.event_timestamp.toLocaleTimeString()}</span>
+                                  <span className="w-[90px] text-right text-gray-500 text-sm">{item.local_time.split(".")[0]}</span>
                                   <span className="flex justify-center w-[32px] relative">
                                     {/* Dot */}
                                     <span className="w-3 h-3 rounded-full bg-blue-400 block z-10" />
@@ -372,7 +406,7 @@ function UserPersonaDetail() {
                                     {/* Vertical line segment below dot */}
                                     {idx !== arr.length - 1 && (
                                       <span
-                                        className="absolute left-1/2 -translate-x-1/2 top-[12px] w-0.5 h-4 bg-blue-200 z-0"
+                                        className="absolute left-1/2 -translate-x-1/2 top-[12px] w-0.5 h-5 bg-blue-200 z-0"
                                       />
                                     )}
                                   </span>
@@ -382,7 +416,7 @@ function UserPersonaDetail() {
                                   </span>
                                 </div>
                                 {expandedEvents.includes(item.local_time) && (
-                                  <div className="ml-[150px] mt-1 mb-2 bg-gray-50 rounded p-2 text-xs text-gray-600">
+                                  <div className="relative ml-[150px] mt-1 mb-2 bg-gray-50 rounded p-2 text-xs text-gray-600">
                                     {item.event_params.map((eventParam, idx) => (
                                       <div className="user-timeline-separator" key={idx}>
                                         <span className="font-semibold">{eventParam.key}:</span> {eventParam.value}

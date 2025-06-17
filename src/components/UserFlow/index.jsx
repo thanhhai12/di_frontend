@@ -32,7 +32,7 @@ function UserFlowTicketList() {
   const rowSelected = (e) => {
     console.log(e);
     dispatch(selectUserPersona(e.value))
-    navigate(`/user-flow/${e.value.id}`);
+    navigate(`/${selectedGame.id}/user-flow/${e.value.id}`);
   }
 
   useEffect(() => {
@@ -146,7 +146,7 @@ function UserFlowTicketList() {
                           setRefreshCount(c => c + 1);
                           // If currently viewing this item, redirect away
                           if (String(item?.id) === id) {
-                            navigate('/user-flow');
+                            navigate(`/${selectedGame.id}/user-flow`);
                           }
                         } else {
                           const errorData = await response.json();
@@ -298,7 +298,7 @@ function UserFlowTicketList() {
                         if (response.ok) {
                           setRefreshCount(c => c + 1);
                           if (String(rowData?.id) === id) {
-                            navigate('/user-flow');
+                            navigate(`/${selectedGame.id}/user-flow`);
                           }
                         } else {
                           const errorData = await response.json();

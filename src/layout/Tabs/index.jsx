@@ -1,43 +1,40 @@
 import React, { useState } from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { Button } from 'primereact/button';
 import { NavLink } from 'react-router-dom';
 import ExperimentSelector from './ExperimentSelector'
 import TicketSelector from './TicketSelector';
 import './tabs.css';
+import { useSelector } from "react-redux";
 
 const Tabs = () => {
   const location = useLocation();
   const { pathname } = location;
   const [hoveredItem, setHoveredItem] = useState(null);
+  const selectedGame = useSelector((state) => state.game.selectedGame);
 
   const navItems = [
     {
-      to: "/",
-      label: "Performance"
-    },
-    {
-      to: "/user-path",
+      to: `/${selectedGame?.id}/user-path`,
       glow: "/user-path",
       label: "User Path",
     },
     {
-      to: "/user-persona",
+      to: `/${selectedGame?.id}/user-persona`,
       glow: "/user-persona",
       label: "Users & Segments"
     },
     {
-      to: "/user-flow",
+      to: `/${selectedGame?.id}/user-flow`,
       glow: "/user-flow",
       label: "User Flow"
     },
     {
-      to: "/ab-test-overview",
+      to: `/${selectedGame?.id}/ab-test-overview`,
       glow: "/ab-test",
       label: "A/B tests",
       subItems: [
-        { to: "/ab-test-overview", label: "Overview" },
-        { to: "/ab-test-custom-report", label: "Custom report" },
+        { to: `/${selectedGame?.id}/ab-test-overview`, label: "Overview" },
+        { to: `/${selectedGame?.id}/ab-test-custom-report`, label: "Custom report" },
       ]
     },
   ]
