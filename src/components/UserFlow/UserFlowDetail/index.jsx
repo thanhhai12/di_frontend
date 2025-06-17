@@ -2,9 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import ErrorMessage from '../../ErrorMessage';
 import SankeyDiagram from './Sankey';
 import InsetSpinner from '../../InsetSpinner';
-import { Button } from 'primereact/button';
-import { useNavigate, useParams } from 'react-router-dom';
-import UserFlowFilterBoard from '../UserFlowFilterBoard';
+import { useParams } from 'react-router-dom';
 
 function UserFlowDetail() {
   const { id } = useParams();  // Get ticket ID from URL
@@ -14,8 +12,8 @@ function UserFlowDetail() {
   const [refreshCount, setRefreshCount] = useState(0)
   const [error, setError] = useState(null)
   const [sankeySteps, setSankeySteps] = useState(0)
-  const [currentTicket, setCurrentTicket] = useState(null)
-  const [editFilter, setEditFilter] = useState(false)
+  const [, setCurrentTicket] = useState(null)
+  const [, setEditFilter] = useState(false)
 
   const [expandedNodes, setExpandedNodes] = useState(["0"])
 
@@ -183,42 +181,26 @@ function UserFlowDetail() {
     fetchUserFlowChart()
   }, [refreshCount, id]);
 
-  const onFilterBoardCLose = e => {
-    console.log(e);
-    setEditFilter(false)
-    if (e.status == "SAVED") {
-      setRefreshCount(refreshCount + 1)
-    }
-  }
 
   return (
-    <div className='p-2'>
-      <div className='flex justify-end mb-2'>
-        <Button label='Edit filter' onClick={() => setEditFilter(true)} />
-      </div>
-
-      {editFilter &&
-        <UserFlowFilterBoard
-          onClose={onFilterBoardCLose}
-          currentTicket={currentTicket}
-        />}
-
-      <div className='bg-white rounded-xl relative ring-2'>
+    <div className="px-3">
+      <div className="relative w-full max-w-full overflow-x-auto bg-white rounded-xl p-3">
         <InsetSpinner loading={loading} />
 
         {/* Sankey diagram */}
-        <SankeyDiagram
-          data={sankeyData}
-          steps={sankeySteps}
-          onNodeClick={handleOnNodeClick}
-        />
+        <div className="min-w-[600px]">
+          <SankeyDiagram
+            data={sankeyData}
+            steps={sankeySteps}
+            onNodeClick={handleOnNodeClick}
+          />
+        </div>
       </div>
       <ErrorMessage
         message={error}
         onClose={() => setError(null)}
         duration={10000}
       />
-
     </div>
   )
 }

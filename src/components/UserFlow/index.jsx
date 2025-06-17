@@ -7,7 +7,7 @@ import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import ErrorMessage from '../ErrorMessage';
 import { Paginator } from 'primereact/paginator';
 import InsetSpinner from '../InsetSpinner'
-import { selectUserPersona, clearUserPersona } from '../../action/UserPersonaSelect';
+import { selectUserPersona } from '../../action/UserPersonaSelect';
 import UserFlowFilterBoard from './UserFlowFilterBoard';
 
 function UserFlowTicketList() {
@@ -25,7 +25,7 @@ function UserFlowTicketList() {
   const [page, setPage] = useState(1);
   const [ticketPerPage, setTicketPerPage] = useState(50);
 
-  const [createNew, setCreateNew] = useState(false);
+  const [editFilterId, setEditFilterId] = useState(null); // Thay cho createNew
   const [refreshCount, setRefreshCount] = useState(0);
   const isDetailView = pathname.includes('/user-flow/');
 
@@ -80,8 +80,7 @@ function UserFlowTicketList() {
   };
 
   const closeFilterBoard = e => {
-    console.log(e);
-    setCreateNew(false)
+    setEditFilterId(null);
     if (e.status == "SAVED") {
       setRefreshCount(refreshCount + 1)
     }
@@ -90,80 +89,244 @@ function UserFlowTicketList() {
   if (isDetailView) return (
     <div className="relative w-[300px] bg-white rounded-xl p-3">
       <InsetSpinner loading={fetchingList} />
-      <div className="text-lg font-semibold mb-4">Reports</div>
-      <div className="max-h-[400px] overflow-y-auto">
+      <div className="flex items-center justify-between mb-4">
+        <div className="text-lg font-semibold">Path name</div>
+        <Button
+          icon="pi pi-plus"
+          className="p-button-text p-button-sm"
+          onClick={() => setEditFilterId('new')}
+          tooltip="Create new path name"
+          tooltipOptions={{ position: 'top' }}
+        />
+      </div>
+      <div className="max-h-[650px] overflow-y-auto">
         {itemList.map(item => (
           <div
             key={item?.id}
             className={`
-            p-2 mb-2 rounded-lg cursor-pointer transition-colors
-            hover:bg-gray-50
-            ${String(item?.id) == id ? 'bg-blue-200' : 'bg-gray-100'}
-          `}
+              p-2 mb-2 rounded-lg cursor-pointer transition-colors
+              hover:bg-gray-50
+              ${String(item?.id) == id ? 'bg-blue-200' : 'bg-gray-100'}
+            `}
             onClick={() => navigate(`/user-flow/${item?.id}`)}
           >
-            <div className="font-medium">{item?.name}</div>
+            <div className="flex items-center justify-between">
+              <span className="font-medium">{item?.name}</span>
+              <div className="flex items-center gap-1">
+                <Button
+                  icon="pi pi-pencil"
+                  className="p-button-text p-button-sm"
+                  onClick={e => {
+                    e.stopPropagation();
+                    setEditFilterId(item?.id);
+                  }}
+                  tooltip="Edit filter"
+                  tooltipOptions={{ position: 'top' }}
+                />
+                <Button
+                  icon="pi pi-trash"
+                  className="p-button-text p-button-sm p-button-danger"
+                  onClick={async e => {
+                    e.stopPropagation();
+                    if (window.confirm('Are you sure you want to delete this path name?')) {
+                      try {
+                        const base_url = window.env.API_URL;
+                        const token = localStorage.getItem('userToken');
+                        const response = await fetch(
+                          `${base_url}/api/user-flow/${item?.id}/`,
+                          {
+                            method: 'DELETE',
+                            headers: {
+                              'Content-Type': 'application/json',
+                              'Authorization': `Token ${token}`,
+                            },
+                          }
+                        );
+                        if (response.ok) {
+                          setRefreshCount(c => c + 1);
+                          // If currently viewing this item, redirect away
+                          if (String(item?.id) === id) {
+                            navigate('/user-flow');
+                          }
+                        } else {
+                          const errorData = await response.json();
+                          setError(errorData?.detail || 'Delete failed');
+                        }
+                      } catch (err) {
+                        setError('Delete failed');
+                      }
+                    }
+                  }}
+                  tooltip="Delete path name"
+                  tooltipOptions={{ position: 'top' }}
+                />
+              </div>
+            </div>
+            {editFilterId === item?.id && (
+              <UserFlowFilterBoard
+                onClose={closeFilterBoard}
+                currentTicket={item}
+              />
+            )}
           </div>
         ))}
+        {editFilterId === 'new' && (
+          <UserFlowFilterBoard
+            onClose={closeFilterBoard}
+          />
+        )}
       </div>
     </div>
   );
 
-  const deleteAction = rowData => {
-    return (
-      <Button label='╳' rounded text severity="danger" onClick={() => confirmDelete(rowData)} />
-    )
-  }
 
   return (
-    <div className='w-full'>
-      {createNew &&
+    <div className="w-full max-w-6xl mx-auto">
+      {editFilterId &&
         <UserFlowFilterBoard
           onClose={closeFilterBoard}
         />}
 
-      <div className="flex justify-end" >
-        <Button label="Create report" onClick={() => setCreateNew(!createNew)} />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2">
+        <div className="text-2xl font-bold text-gray-800">User Flow Reports</div>
+        <div className="flex gap-2">
+          <Button
+            icon="pi pi-refresh"
+            className="p-button-text p-button-sm"
+            onClick={() => setRefreshCount(c => c + 1)}
+            tooltip="Refresh"
+            tooltipOptions={{ position: 'top' }}
+          />
+          <Button
+            icon="pi pi-plus"
+            label="Create Report"
+            className="p-button-primary p-button-sm"
+            onClick={() => setEditFilterId('new')}
+          />
+        </div>
       </div>
 
-      <div className='relative ring-2 rounded-xl mb-6'>
+      <div className="bg-white rounded-xl shadow ring-1 ring-gray-200 mb-6 relative overflow-hidden">
         <InsetSpinner loading={fetchingList} />
-        <div className='flex bg-white rounded-xl p-3 mt-4'>
-          Total: {totalItems}
+        <div className="flex flex-wrap items-center justify-between px-4 py-2 border-b border-gray-100 bg-gray-50">
+          <div className="font-medium text-gray-700">
+            Total: <span className="font-bold">{totalItems}</span>
+          </div>
+          <div>
+            {/* You can add search/filter controls here */}
+          </div>
         </div>
         <DataTable
           value={itemList}
           selectionMode="single"
           onSelectionChange={rowSelected}
-          size='medium'
+          size="medium"
+          className="p-datatable-sm"
+          scrollable
+          scrollHeight="400px"
+          emptyMessage="No reports found."
+          rowClassName={rowData => (String(rowData?.id) === id ? 'bg-blue-50' : '')}
         >
-          <Column field="id" header="ID"></Column>
-          <Column field="name" header="Report name"></Column>
+          <Column
+            field="id"
+            header="#"
+            style={{ width: 60, textAlign: "center" }}
+            body={(_, { rowIndex }) => first + rowIndex + 1}
+          />
+          <Column
+            field="name"
+            header="Report Name"
+            body={rowData => (
+              <span className="font-semibold text-blue-700">{rowData?.name}</span>
+            )}
+            sortable
+          />
           <Column
             field="created_by"
+            header="Created By"
             body={rowData => (
-              <span>
-                {rowData?.created_by?.display_name}
+              <span className="text-gray-700">{rowData?.created_by?.display_name}</span>
+            )}
+            sortable
+          />
+          <Column
+            field="created_at"
+            header="Created At"
+            body={rowData => (
+              <span className="text-gray-500">
+                {rowData?.created_at ? new Date(rowData.created_at).toLocaleString() : ''}
               </span>
             )}
-            header="Created by"
+            sortable
           />
-          <Column field="created_at" header="Created at"></Column>
-          {/* <Column
-            body={deleteAction}
-            style={{ width: 60, textAlign: "center" }}
-          /> */}
+          <Column
+            header="Actions"
+            style={{ width: 120, textAlign: "center" }}
+            body={rowData => (
+              <div className="flex gap-2 justify-center">
+                <Button
+                  icon="pi pi-pencil"
+                  className="p-button-text p-button-sm"
+                  tooltip="Edit"
+                  tooltipOptions={{ position: 'top' }}
+                  onClick={e => {
+                    e.stopPropagation();
+                    setEditFilterId(rowData?.id);
+                  }}
+                />
+                <Button
+                  icon="pi pi-trash"
+                  className="p-button-text p-button-sm p-button-danger"
+                  tooltip="Delete"
+                  tooltipOptions={{ position: 'top' }}
+                  onClick={async e => {
+                    e.stopPropagation();
+                    if (window.confirm('Are you sure you want to delete this report?')) {
+                      try {
+                        const base_url = window.env.API_URL;
+                        const token = localStorage.getItem('userToken');
+                        const response = await fetch(
+                          `${base_url}/api/user-flow/${rowData?.id}/`,
+                          {
+                            method: 'DELETE',
+                            headers: {
+                              'Content-Type': 'application/json',
+                              'Authorization': `Token ${token}`,
+                            },
+                          }
+                        );
+                        if (response.ok) {
+                          setRefreshCount(c => c + 1);
+                          if (String(rowData?.id) === id) {
+                            navigate('/user-flow');
+                          }
+                        } else {
+                          const errorData = await response.json();
+                          setError(errorData?.detail || 'Delete failed');
+                        }
+                      } catch (err) {
+                        setError('Delete failed');
+                      }
+                    }
+                  }}
+                />
+              </div>
+            )}
+          />
         </DataTable>
 
-        <Paginator
-          first={first}
-          rows={ticketPerPage}
-          totalRecords={totalItems}
-          rowsPerPageOptions={[20, 50, 100]}
-          onPageChange={onPageChange}
-        />
+        <div className="px-4 py-2 bg-gray-50 border-t border-gray-100">
+          <Paginator
+            first={first}
+            rows={ticketPerPage}
+            totalRecords={totalItems}
+            rowsPerPageOptions={[20, 50, 100]}
+            onPageChange={onPageChange}
+            template="RowsPerPageDropdown FirstPageLink PrevPageLink CurrentPageReport NextPageLink LastPageLink"
+            currentPageReportTemplate="Showing {first} to {last} of {totalRecords} reports"
+          />
+        </div>
       </div>
-
 
       <ErrorMessage
         message={error}
