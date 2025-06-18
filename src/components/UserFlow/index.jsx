@@ -32,7 +32,7 @@ function UserFlowTicketList() {
   const rowSelected = (e) => {
     console.log(e);
     dispatch(selectUserPersona(e.value))
-    navigate(`/${selectedGame.id}/user-flow/${e.value.id}`);
+    navigate(`/${selectedGame.app_id}/user-flow/${e.value.id}`);
   }
 
   useEffect(() => {
@@ -108,7 +108,7 @@ function UserFlowTicketList() {
               hover:bg-gray-50
               ${String(item?.id) == id ? 'bg-blue-200' : 'bg-gray-100'}
             `}
-            onClick={() => navigate(`/user-flow/${item?.id}`)}
+            onClick={() => navigate(`/${selectedGame.app_id}/user-flow/${item?.id}`)}
           >
             <div className="flex items-center justify-between">
               <span className="font-medium">{item?.name}</span>
@@ -146,7 +146,7 @@ function UserFlowTicketList() {
                           setRefreshCount(c => c + 1);
                           // If currently viewing this item, redirect away
                           if (String(item?.id) === id) {
-                            navigate(`/${selectedGame.id}/user-flow`);
+                            navigate(`/${selectedGame.app_id}/user-flow`);
                           }
                         } else {
                           const errorData = await response.json();
@@ -298,7 +298,7 @@ function UserFlowTicketList() {
                         if (response.ok) {
                           setRefreshCount(c => c + 1);
                           if (String(rowData?.id) === id) {
-                            navigate(`/${selectedGame.id}/user-flow`);
+                            navigate(`/${selectedGame.app_id}/user-flow`);
                           }
                         } else {
                           const errorData = await response.json();

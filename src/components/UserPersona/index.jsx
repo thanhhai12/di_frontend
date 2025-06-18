@@ -29,6 +29,9 @@ function UserPersonaUserList() {
   const [refreshCount, setRefreshCount] = useState(0);
   const [search, setSearch] = useState('');
 
+  const [filters, setFilters] = useState({});
+  const [fetchingFilters, setFetchingFilters] = useState(false);
+
   const saveFilterKey = useMemo(() => ({
     filterValue: "savedUserPersonaFilterValues",
     filterId: "savedUserPersonaFilterId"
@@ -102,7 +105,29 @@ function UserPersonaUserList() {
   }, [selectedGame, getFilterValues, refreshCount]);
 
   useEffect(() => {
+    const fetchFilterValues = async () => {
+      try {
+        if (!selectedGame) return
+        setFetchingFilters(true);
+        const base_url = window.env.API_URL;
+        let url_builder = `${base_url}/api/ab-test/filter-values`
+        url_builder += `?project_id=${selectedGame?.id}`;
+        const response = await fetch(url_builder);
+        if (response.ok) {
+          const data = await response.json();
+          setFilters(data);
+          setFetchingFilters(false);
+        } else {
+          const errorData = await response.json();
+          setError(errorData);
+        }
+      } catch (error) {
+        console.error("Error fetching projects:", error);
+      }
+    };
+
     fetchTickets(page, ticketPerPage);
+    fetchFilterValues();
     dispatch(selectUserPersona(null));
   }, [page, ticketPerPage, selectedGame, refreshCount, fetchTickets, dispatch]);
 
@@ -119,7 +144,7 @@ function UserPersonaUserList() {
 
   const rowSelected = useCallback((e) => {
     dispatch(selectUserPersona(e.value));
-    navigate(`/${selectedGame.id}/user-persona/detail?user_pseudo_id=${e.value.user_pseudo_id}&install_date=${e.value.install_date}`);
+    navigate(`/${selectedGame.app_id}/user-persona/detail?user_pseudo_id=${e.value.user_pseudo_id}&install_date=${e.value.install_date}`);
   }, [dispatch, navigate, selectedGame]);
 
   // Search filter
@@ -163,6 +188,8 @@ function UserPersonaUserList() {
         <UserPersonaFilterBoard
           localKey={saveFilterKey}
           onClose={closeFilterBoard}
+          filters={filters}
+          fetchingFilters={fetchingFilters}
         />
       }
 

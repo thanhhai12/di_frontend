@@ -24,7 +24,7 @@ const formatDisplay = (start, end) => {
   return s === e ? s : `${s} → ${e}`;
 };
 
-const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateChange }) => {
+const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateChange, vertical }) => {
   const [show, setShow] = useState(false);
   const [range, setRange] = useState([{ startDate, endDate, key: 'selection' }]);
   const pickerRef = useRef();
@@ -63,7 +63,8 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
       if (containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect();
         const screenWidth = window.innerWidth;
-        if (rect.left + 1500 < screenWidth) {
+        // if (rect.left + 1500 < screenWidth) {
+        if (!vertical) {
           setDirection('horizontal');
         } else {
           setDirection('vertical');

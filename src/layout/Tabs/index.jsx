@@ -14,27 +14,27 @@ const Tabs = () => {
 
   const navItems = [
     {
-      to: `/${selectedGame?.id}/user-path`,
+      to: `/${selectedGame?.app_id}/user-path`,
       glow: "/user-path",
       label: "User Path",
     },
     {
-      to: `/${selectedGame?.id}/user-persona`,
+      to: `/${selectedGame?.app_id}/user-persona`,
       glow: "/user-persona",
       label: "Users & Segments"
     },
     {
-      to: `/${selectedGame?.id}/user-flow`,
+      to: `/${selectedGame?.app_id}/user-flow`,
       glow: "/user-flow",
       label: "User Flow"
     },
     {
-      to: `/${selectedGame?.id}/ab-test-overview`,
+      to: `/${selectedGame?.app_id}/ab-test-overview`,
       glow: "/ab-test",
       label: "A/B tests",
       subItems: [
-        { to: `/${selectedGame?.id}/ab-test-overview`, label: "Overview" },
-        { to: `/${selectedGame?.id}/ab-test-custom-report`, label: "Custom report" },
+        { to: `/${selectedGame?.app_id}/ab-test-overview`, label: "Overview" },
+        { to: `/${selectedGame?.app_id}/ab-test-custom-report`, label: "Custom report" },
       ]
     },
   ]

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from "react-redux";
 import { Dropdown } from 'primereact/dropdown';
 import { selectGame } from '../../../action/GameSelect';
-import { deselectExperiment } from '../../../action/ExperimentSelect';
+import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 
 function GameSelector() {
@@ -25,13 +25,12 @@ function GameSelector() {
   const setGame = (e) => {
     const selected = projectList.find((game) => game.id === e.value);
     dispatch(selectGame(selected));
-    dispatch(deselectExperiment());
     // localStorage.setItem('selectedGame', JSON.stringify(selected));
     
     const currentPath = location.pathname;
     const pathParts = currentPath.split('/');
     const routePath = pathParts.slice(2).join('/')
-    navigate(`/${selected.id}/${routePath}`);
+    navigate(`/${selected.app_id}/${routePath}`);
   };
 
   useEffect(() => {
@@ -44,7 +43,7 @@ function GameSelector() {
         setProjectList(Array.isArray(data) ? data : []);
 
         if (projectId) {
-          const selected = data.find((game) => game.id == projectId);
+          const selected = data.find((game) => game.app_id == projectId);
           dispatch(selectGame(selected));
         }
 

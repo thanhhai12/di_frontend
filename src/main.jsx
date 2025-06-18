@@ -9,7 +9,6 @@ import "primereact/resources/themes/lara-light-cyan/theme.css";
 import allReducers from "./reducers";
 import { configureStore } from "@reduxjs/toolkit";
 import { GoogleOAuthProvider } from '@react-oauth/google';
-import EnvLoader from './EnvLoader';
 import { initializeEnv } from './utils/environment';
 
 // Initialize env synchronously before anything else
@@ -27,9 +26,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <ThemeProvider>
         <PrimeReactProvider>
           <Provider store={store}>
-            <EnvLoader>
-              <App />
-            </EnvLoader>
+            <App />
           </Provider>
         </PrimeReactProvider>
       </ThemeProvider>

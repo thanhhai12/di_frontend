@@ -33,11 +33,11 @@ function AbTestItemOverview() {
     retention: [{ name: "retention", value: "retention" }],
     iap: [{ name: "iap_rate", value: "iap_rate" }],
     revenue: [
-      { name: "iap_revenue_usd", value: "iap_rev" },
-      { name: "total_revenue_usd", value: "total_rev" },
+      { name: "iap_rev", value: "iap_rev" },
+      { name: "ad_rev", value: "ad_rev" },
     ],
   };
-  const [selectedMetricOptions, setSelectedMetricOptions] = useState([]);
+  const [selectedMetricOptions, setSelectedMetricOptions] = useState(metricOptions[selectedActivityMetric].map(item => item.value));
 
   const [chartData, setChartData] = useState({});
   const baseline = "0";
@@ -222,11 +222,11 @@ function AbTestItemOverview() {
         legend: {
           x: 0.5,
           xanchor: "center",
-          y: -0.25,
+          y: -0.1,
           orientation: "h",
           font: { size: 14 },
         },
-        margin: { l: 55, r: 20, t: 20, b: 60 },
+        margin: { l: 30, r: 20, t: 10, b: 1 },
         plot_bgcolor: "#f9fafb",
         paper_bgcolor: "#f9fafb",
         hovermode: "x unified",

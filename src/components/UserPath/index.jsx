@@ -308,6 +308,7 @@ function UserPath() {
       end_date: formatLocalDate(savedValues?.endDate || new Date()),
 
       date_diff: (savedValues?.dateDiff || []).join(","),
+      session: (savedValues?.session || []).join(","),
 
       variant: (savedValues?.variant || []).join(","),
       version: (savedValues?.version || []).join(","),

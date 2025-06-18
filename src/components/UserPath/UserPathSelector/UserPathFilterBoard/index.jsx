@@ -37,6 +37,7 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
   const tabFilterGroups = [
     [
       { key: "dateDiff", label: "Date diff", icon: <FaCalendarAlt className="text-blue-400" /> },
+      { key: "session", label: "Session", icon: <FaCalendarAlt className="text-blue-400" /> },
       { key: "experiment", label: "Exp.", icon: <FaFilter className="text-blue-400" /> },
       { key: "variant", label: "Variant", icon: <FaFilter className="text-green-400" /> },
       { key: "version", label: "Version", icon: <FaFilter className="text-purple-400" /> },
@@ -61,7 +62,7 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
     if (key === "includeSegment" || key === "excludeSegment") {
       return (filters.event_metric || []).map(item => ({ value: item.event_id, label: item.event_name }));
     }
-    if (key === "dateDiff") return [...Array(30)].map((item,idx) => ({ value: idx, label: idx }));
+    if (key == "dateDiff" || key == "session") return [...Array(30)].map((item, idx) => ({ value: idx, label: idx }));
     if (key === "segmentDateDiff") return [];
     return (filters[key] || []).map(itemOptionMapper);
   };
@@ -71,6 +72,7 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
     const { startDate, endDate } = getDefaultDates();
     return {
       dateDiff: savedFilterValues?.dateDiff || [],
+      session: savedFilterValues?.session || [],
       experiment: savedFilterValues?.experiment || null,
       variant: savedFilterValues?.variant || [],
       version: savedFilterValues?.version || [],
@@ -104,6 +106,8 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
     const { startDate, endDate } = getDefaultDates();
     setFilterValues({
       experiment: null,
+      dateDiff: [],
+      session: [],
       variant: [],
       version: [],
       country: [],
@@ -179,6 +183,11 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
                   type="radio"
                   name={`radio-${key}`}
                   checked={value === opt.value}
+                  onClick={() => {
+                    if (value === opt.value) {
+                      handleValueChange(key, null);
+                    }
+                  }}
                   onChange={() => handleValueChange(key, opt.value)}
                   disabled={fetchingFilters}
                   className="accent-blue-500"
@@ -413,6 +422,7 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
                   endDate={filterValues.endDate}
                   onStartDateChange={date => handleValueChange("startDate", date)}
                   onEndDateChange={date => handleValueChange("endDate", date)}
+                  vertical
                 />
               </div>
             </div>
@@ -430,12 +440,12 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
             onClick={() => onClose({ status: "CANCEL" })}
           />
           <Button
-                label="Clear"
-                icon="pi pi-times"
-                className="p-button-text p-button-danger ml-0 sm:ml-4"
-                onClick={handleClearAll}
-                type="button"
-              />
+            label="Clear"
+            icon="pi pi-times"
+            className="p-button-text p-button-danger ml-0 sm:ml-4"
+            onClick={handleClearAll}
+            type="button"
+          />
           <Button onClick={onSave}
             label={fetchingFilters ? "Loading..." : "Save"}
             className="bg-blue-500 text-white hover:bg-blue-600 p-button-rounded px-6 py-2 shadow"

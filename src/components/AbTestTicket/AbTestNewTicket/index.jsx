@@ -22,7 +22,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const gameId = () => {
     if (currentTicket) {
-      return currentTicket.project;
+      return currentTicket.project.id;
     }
     if (selectedGame) {
       return selectedGame.id;
@@ -627,7 +627,6 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                       onChange={(e) =>
                         onCustomSelectChange(e, item.onChange, item.options)
                       }
-                      menuPlacement="top"
                       placeholder={`Select ${item.label}`}
                     />
                   </div>
