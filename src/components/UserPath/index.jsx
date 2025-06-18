@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import ErrorMessage from '../ErrorMessage';
 import { Button } from "primereact/button";
 import './user-path.css'
@@ -13,6 +13,7 @@ import { Tooltip } from 'primereact/tooltip';
 import { Badge } from 'primereact/badge';
 import { ProgressBar } from 'primereact/progressbar';
 import { InputNumber } from 'primereact/inputnumber';
+import { Dropdown } from 'primereact/dropdown';
 
 function UserPath() {
   const selectedGame = useSelector((state) => state.game.selectedGame);
@@ -54,6 +55,40 @@ function UserPath() {
     }
     return o;
   }, {});
+
+  const allEventNames = Array.from(new Set([
+    ...Object.values(chartDataPrimaryByMin).flat().map(e => e.event_name),
+    ...Object.values(chartDataComparativeByMin).flat().map(e => e.event_name)
+  ]))
+    .filter(Boolean);
+  const highlightOptions = allEventNames.map(ev => ({ label: ev, value: ev }));
+
+  const [highlightedEvents, setHighlightedEvents] = useState([]);
+  const [highlightDropdownOpen, setHighlightDropdownOpen] = useState(false);
+  const [highlightSearch, setHighlightSearch] = useState("");
+  const highlightFilteredOptions = highlightOptions.filter(opt =>
+    opt.label.toLowerCase().includes(highlightSearch.toLowerCase())
+  );
+  const highlightAllChecked = highlightedEvents.length === highlightOptions.length && highlightOptions.length > 0;
+  const highlightIndeterminate = highlightedEvents.length > 0 && highlightedEvents.length < highlightOptions.length;
+  const handleHighlightAll = () => {
+    if (highlightAllChecked) setHighlightedEvents([]);
+    else setHighlightedEvents(highlightOptions.map(opt => opt.value));
+  };
+  const handleHighlightChange = (val) => {
+    if (highlightedEvents.includes(val)) {
+      setHighlightedEvents(highlightedEvents.filter(e => e !== val));
+    } else {
+      setHighlightedEvents([...highlightedEvents, val]);
+    }
+  };
+  useEffect(() => {
+    const close = (e) => {
+      if (!e.target.closest('.custom-highlight-dropdown')) setHighlightDropdownOpen(false);
+    };
+    if (highlightDropdownOpen) document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [highlightDropdownOpen]);
 
   const MAX_VISIBLE_VALUES = 30;
 
@@ -550,123 +585,211 @@ function UserPath() {
 
   const renderTimelineAnalysis = () => (
     <Card className="mb-6 shadow-2">
-      <div className="flex items-center gap-2 mb-4">
-        <i className="pi pi-clock text-orange-500"></i>
-        <h2 className="text-xl font-semibold text-gray-800">Timeline Analysis</h2>
-        <Badge value="Detailed" severity="warning" className="ml-2" />
-        <div className="ml-5 flex items-center gap-1">
-          <span className="text-gray-700 text-sm">Top Action:</span>
-          <InputNumber
-            min={1}
-            max={30}
-            value={topActionCount}
-            onValueChange={e => {
-              const val = e.value || 1;
-              if (val > 30) {
-                alert('Chỉ có thể chọn tối đa 30. Giá trị bạn chọn đang vượt quá phạm vi!');
-                setTopActionCount(30);
-              } else {
-                setTopActionCount(val);
-              }
-            }}
-            showButtons
-            buttonLayout="horizontal"
-            incrementButtonIcon="pi pi-chevron-up"
-            decrementButtonIcon="pi pi-chevron-down"
-            style={{ width: 48, background: 'none', border: '1px solid #e5e7eb', borderRadius: 4, fontSize: 13, padding: 0 }}
-            inputStyle={{ textAlign: 'center', background: 'none', border: 'none', fontSize: 15, padding: 0, width: 30  }}
-            incrementButtonClassName="p-0 bg-transparent border-0 shadow-none text-black custom-inputnumber-no-bg inputnumber-icon-medium"
-            decrementButtonClassName="p-0 bg-transparent border-0 shadow-none text-black custom-inputnumber-no-bg inputnumber-icon-medium"
-            className="custom-inputnumber-no-bg"
-          />
+      <div className="flex flex-col gap-2 md:gap-4">
+        <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4 mb-4">
+          <i className="pi pi-clock text-orange-500"></i>
+          <h2 className="text-xl font-semibold text-gray-800">Timeline Analysis</h2>
+          <Badge value="Detailed" severity="warning" className="ml-2" />
+          <div className="flex flex-col sm:flex-row gap-2 md:gap-4 w-full md:w-auto mt-2 md:mt-0 ml-0 md:ml-5">
+            <div className="flex items-center gap-1 w-full sm:w-auto">
+              <span className="text-gray-700 text-sm whitespace-nowrap">Top Action:</span>
+              <InputNumber
+                min={1}
+                max={30}
+                value={topActionCount}
+                onValueChange={e => {
+                  const val = e.value || 1;
+                  if (val > 30) {
+                    alert('Chỉ có thể chọn tối đa 30. Giá trị bạn chọn đang vượt quá phạm vi!');
+                    setTopActionCount(30);
+                  } else {
+                    setTopActionCount(val);
+                  }
+                }}
+                showButtons
+                buttonLayout="horizontal"
+                incrementButtonIcon="pi pi-chevron-up"
+                decrementButtonIcon="pi pi-chevron-down"
+                style={{ width: 48, background: 'none', border: '1px solid #e5e7eb', borderRadius: 4, fontSize: 13, padding: 0 }}
+                inputStyle={{ textAlign: 'center', background: 'none', border: 'none', fontSize: 15, padding: 0, width: 30  }}
+                incrementButtonClassName="p-0 bg-transparent border-0 shadow-none text-black custom-inputnumber-no-bg inputnumber-icon-medium"
+                decrementButtonClassName="p-0 bg-transparent border-0 shadow-none text-black custom-inputnumber-no-bg inputnumber-icon-medium"
+                className="custom-inputnumber-no-bg"
+              />
+            </div>
+            <div className="flex items-center gap-1 w-full sm:w-auto ml-20">
+              <span className="text-gray-700 text-sm whitespace-nowrap">Highlight:</span>
+              <div className="relative w-full sm:w-48 md:w-64">
+                <button
+                  type="button"
+                  className={`w-full flex items-center justify-between border border-gray-300 rounded px-3 py-1 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-400 transition ${highlightDropdownOpen ? 'ring-2 ring-blue-400' : ''}`}
+                  onClick={() => setHighlightDropdownOpen(v => !v)}
+                  style={{ boxShadow: 'none' }}
+                >
+                  <span className="truncate text-left text-sm">
+                    {highlightedEvents.length === 0
+                      ? 'Select events'
+                      : `${highlightedEvents.length} selected`}
+                  </span>
+                  <svg className="w-4 h-4 ml-2 text-gray-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                </button>
+                {highlightDropdownOpen && (
+                  <div className="custom-highlight-dropdown absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded max-h-72 overflow-y-auto animate-fade-in shadow-none" style={{ minWidth: 180 }}>
+                    <div className="flex items-center gap-2 px-2 py-2 border-b border-gray-100 sticky top-0 bg-white z-10">
+                      <input
+                        type="checkbox"
+                        checked={highlightAllChecked}
+                        ref={el => { if (el) el.indeterminate = highlightIndeterminate; }}
+                        onChange={handleHighlightAll}
+                        className="accent-blue-500 w-4 h-4 cursor-pointer border-gray-300 rounded focus:ring-1 focus:ring-blue-400"
+                        style={{ margin: 0 }}
+                      />
+                      <input
+                        type="text"
+                        className="flex-1 border border-gray-200 rounded px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-blue-300 bg-gray-50"
+                        placeholder="Type to search"
+                        value={highlightSearch}
+                        onChange={e => setHighlightSearch(e.target.value)}
+                        autoFocus
+                        style={{ minWidth: 0 }}
+                      />
+                      <button className="ml-1 text-gray-400 hover:text-blue-500 p-1 rounded focus:outline-none focus:bg-gray-100" onClick={() => setHighlightDropdownOpen(false)}>
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                      </button>
+                    </div>
+                    <div className="max-h-56 overflow-y-auto">
+                      {highlightFilteredOptions.length === 0 && (
+                        <div className="px-4 py-2 text-gray-400 text-sm">No events found</div>
+                      )}
+                      {highlightFilteredOptions.map(opt => (
+                        <label
+                          key={opt.value}
+                          className={`flex items-center px-4 py-2 cursor-pointer hover:bg-gray-100 transition ${highlightedEvents.includes(opt.value) ? 'bg-blue-50' : ''}`}
+                          style={{ userSelect: 'none', fontSize: 14 }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={highlightedEvents.includes(opt.value)}
+                            onChange={() => handleHighlightChange(opt.value)}
+                            className="accent-blue-500 w-4 h-4 mr-2 border-gray-300 rounded focus:ring-1 focus:ring-blue-400"
+                            style={{ margin: 0 }}
+                          />
+                          <span className="truncate text-gray-700 font-medium text-sm">{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
-      <div className="p-4">
-        <InsetSpinner loading={loading} />
-        <div className="text-sm w-full flex flex-col items-center gap-2">
-          {Object.keys(chartDataPrimaryByMin).map((mins, i) => (
-            <div key={mins} className="w-full flex flex-col items-center mb-2">
-              <div className="flex justify-center items-center my-2 w-full relative">
-                <div className="flex justify-center items-center w-full gap-0 absolute left-0 right-0 mx-auto pointer-events-none" style={{ zIndex: 1 }}>
-                  <div className="w-[300px] flex justify-end pointer-events-auto">
+        <div className="p-0 md:p-4">
+          <InsetSpinner loading={loading} />
+          <div className="w-full flex flex-col md:flex-row gap-4 items-stretch justify-center">
+            {/* Primary Cohort Column (Left) */}
+            <div className="w-full md:w-2/5 flex flex-col items-end pr-0 md:pr-2">
+              {Object.keys(chartDataPrimaryByMin).map((mins, i) => (
+                <div key={mins} className="w-full flex flex-col items-end mb-2">
+                  {/* Event + Active User (Primary) */}
+                  <div className="flex flex-row items-center mb-1">
                     <div className="flex items-center bg-white rounded-lg px-4 py-1 ring-1 ring-blue-200 shadow-sm text-blue-700 font-medium gap-2">
                       <span className="font-semibold text-blue-600">Active:</span>
-                      <span className="">{chartDataPrimaryByMin[mins][0].active_users}</span>
+                      <span>{chartDataPrimaryByMin[mins][0].active_users}</span>
                       <span className="text-xs text-blue-400">
                         ({(chartDataPrimaryByMin[mins][0].pct_active_users * 100).toFixed(2)}%)
                       </span>
                     </div>
                   </div>
-                  <div className="w-[80px] flex justify-center pointer-events-auto">
-                    <span className="block text-center px-2 py-1 rounded bg-gray-100 text-gray-700 border border-gray-200 shadow-sm" style={{ minWidth: 80 }}>
-                      {chartDataPrimaryByMin[mins][0].floor_mins}min
-                    </span>
-                  </div>
-                  {chartDataWithTimeComparative ? (
-                    <div className="w-[300px] flex justify-start pointer-events-auto">
-                      <div className="flex items-center bg-white rounded-lg px-4 py-1 ring-1 ring-red-200 shadow-sm text-red-700 font-medium gap-2">
-                        <span className="font-semibold text-red-600">Active:</span>
-                        <span>
-                          {((chartDataComparativeByMin[mins] || [])[0] || {}).active_users}
-                        </span>
-                        <span className="text-xs text-red-400">
-                          ({(((chartDataComparativeByMin[mins] || [])[0] || {}).pct_active_users * 100).toFixed(2)}%)
-                        </span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="w-[300px]"></div>
-                  )}
-                </div>
-                <div className="min-w-[200px] ml-6 flex-0 relative" style={{ marginLeft: 'auto', zIndex: 2 }}></div>
-              </div>
-              {chartDataPrimaryByMin[mins]
-                .slice(0, topActionCount) // chỉ lấy topActionCount event
-                .map((event, idx) => {
-                  const comparative = (chartDataComparativeByMin[mins] || [])[idx];
-                  const isMatch = comparative && comparative.event_name === event.event_name;
-                  return (
-                    <div
-                      key={idx}
-                      className="relative flex justify-center items-center hover:bg-gray-50 rounded-lg w-full py-1 transition"
-                    >
-                      <div className="flex justify-center items-center w-full gap-0 absolute left-0 right-0 mx-auto pointer-events-none" style={{ zIndex: 1 }}>
-                        <div className="w-[300px] flex justify-end items-center pr-4 pointer-events-auto">
-                          <div className="relative h-[18px] bg-gradient-to-r from-blue-400 to-blue-600 rounded-lg shadow-inner" style={{ width: `${(event.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
-                            <div className="absolute right-[100%] mr-2 text-xs font-semibold text-blue-700 drop-shadow">
-                              {(event.user_rate * 100).toFixed(2)}%
+                  {chartDataPrimaryByMin[mins]
+                    .slice(0, topActionCount)
+                    .map((event, idx) => (
+                      <div
+                        key={idx}
+                        className={`relative flex flex-col md:flex-row justify-end items-center hover:bg-gray-50 rounded-lg w-full px-2 md:px-10 py-1 transition ${highlightedEvents.includes(event.event_name) ? 'ring-2 ring-yellow-400 bg-yellow-50' : ''}`}
+                      >
+                        <div
+                          className="min-w-[120px] md:min-w-[200px] mr-0 md:mr-6 flex-0 relative overflow-hidden flex items-center"
+                          style={{ marginRight: 'auto', zIndex: 2, fontFamily: 'monospace', fontWeight: 500, color: '#374151', fontSize: 15 }}
+                        >
+                          <span className="truncate">{event.event_name}</span>
+                          <span className="ml-2 px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-xs font-semibold shadow-sm">
+                            {event.user_triggered} users
+                          </span>
+                        </div>
+                        <div className="flex justify-end items-center w-full gap-0 pointer-events-none mt-1 md:mt-0" style={{ zIndex: 1 }}>
+                          <div className="w-[120px] md:w-[300px] flex justify-end items-center pr-0 md:pr-4 pointer-events-auto">
+                            <div className="relative h-[18px] bg-gradient-to-r from-blue-400 to-blue-600 rounded-lg shadow-inner" style={{ width: `${(event.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
+                              <div className="absolute left-[100%] ml-2 text-xs font-semibold text-blue-700 drop-shadow">
+                                {(event.user_rate * 100).toFixed(2)}%
+                              </div>
                             </div>
                           </div>
                         </div>
-                        <div className="w-[80px] pointer-events-auto"></div>
-                        {chartDataWithTimeComparative ? (
-                          <div className="w-[300px] flex items-center pl-4 pointer-events-auto">
-                            {isMatch && (
-                              <div className="relative h-[18px] bg-gradient-to-l from-red-400 to-red-600 rounded-lg shadow-inner" style={{ width: `${(comparative.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
-                                <div className="absolute left-[100%] ml-2 text-xs font-semibold text-red-700 drop-shadow">
-                                  {(comparative.user_rate * 100).toFixed(2)}%
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="w-[300px]"></div>
-                        )}
                       </div>
-                      <div
-                        className="min-w-[200px] ml-6 flex-0 relative overflow-hidden flex items-center"
-                        style={{ marginLeft: 'auto', zIndex: 2, fontFamily: 'monospace', fontWeight: 500, color: '#374151', fontSize: 15 }}
-                      >
-                        <span className="truncate">{event.event_name}</span>
-                        <span className="ml-2 px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-xs font-semibold shadow-sm">
-                          {event.user_triggered} users
+                    ))}
+                </div>
+              ))}
+            </div>
+            {/* Timeline (Center) */}
+            <div className="w-full md:w-1/11 flex flex-col items-center justify-between gap-2 relative min-w-[60px] md:min-w-[80px]">
+              {/* Solid vertical line */}
+              <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, background: '#4DA8DA', zIndex: 0, transform: 'translateX(-50%)' }}></div>
+              {Object.keys(chartDataPrimaryByMin).map((mins, i) => (
+                <div key={mins} className="flex flex-col items-center mb-2 relative" style={{ zIndex: 1 }}>
+                  <span className="block text-center px-1 py-1 rounded bg-gray-100 text-gray-700 border border-gray-200 shadow-sm text-xs md:text-base" style={{ minWidth: 40, background: '#fff', position: 'relative', zIndex: 2 }}>
+                    {chartDataPrimaryByMin[mins][0].floor_mins}min
+                  </span>
+                </div>
+              ))}
+            </div>
+            {/* Comparative Cohort Column (Right) */}
+            {chartDataWithTimeComparative && (
+              <div className="w-full md:w-2/5 flex flex-col items-start pl-0 md:pl-2">
+                {Object.keys(chartDataComparativeByMin).map((mins, i) => (
+                  <div key={mins} className="w-full flex flex-col items-start mb-2">
+                    {/* Event + Active User (Comparative) */}
+                    <div className="flex flex-row items-center mb-1">
+                      <div className="flex items-center bg-white rounded-lg px-4 py-1 ring-1 ring-red-200 shadow-sm text-red-700 font-medium gap-2">
+                        <span className="font-semibold text-red-600">Active:</span>
+                        <span>{chartDataComparativeByMin[mins][0].active_users}</span>
+                        <span className="text-xs text-red-400">
+                          ({(chartDataComparativeByMin[mins][0].pct_active_users * 100).toFixed(2)}%)
                         </span>
                       </div>
                     </div>
-                  );
-                })}
-            </div>
-          ))}
+                    {chartDataComparativeByMin[mins]
+                      .slice(0, topActionCount)
+                      .map((event, idx) => (
+                        <div
+                          key={idx}
+                          className={`relative flex flex-col md:flex-row justify-start items-center hover:bg-gray-50 rounded-lg w-full px-2 md:px-10 py-1 transition ${highlightedEvents.includes(event.event_name) ? 'ring-2 ring-yellow-400 bg-yellow-50' : ''}`}
+                        >
+                          <div className="flex justify-start items-center w-full gap-0 pointer-events-none mt-1 md:mt-0" style={{ zIndex: 1 }}>
+                            <div className="w-[120px] md:w-[300px] flex justify-start items-center pl-0 md:pl-4 pointer-events-auto">
+                              <div className="relative h-[18px] bg-gradient-to-l from-red-400 to-red-600 rounded-lg shadow-inner" style={{ width: `${(event.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
+                                <div className="absolute right-[103%] ml-2 text-xs font-semibold text-red-700 drop-shadow">
+                                  {(event.user_rate * 100).toFixed(2)}%
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <div
+                            className="min-w-[120px] md:min-w-[200px] mr-0 md:mr-6 flex-0 relative overflow-hidden flex items-center"
+                            style={{ marginRight: 'auto', zIndex: 2, fontFamily: 'monospace', fontWeight: 500, color: '#374151', fontSize: 15 }}
+                          >
+                            <span className="truncate">{event.event_name}</span>
+                            <span className="ml-2 px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-xs font-semibold shadow-sm">
+                              {event.user_triggered} users
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </Card>
