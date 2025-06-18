@@ -20,7 +20,7 @@ function GameList() {
   const selectAGame = (game) => {
     localStorage.setItem("selectedGame", JSON.stringify(game));
     dispatch(selectGame(game));
-    navigate(redirect || "/");
+    navigate(redirect || `/${game.id}`);
   };
 
   if (loading) {

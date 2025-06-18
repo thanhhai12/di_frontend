@@ -35,7 +35,7 @@ function LoginPage() {
         const data = await response.json();
         localStorage.setItem('userToken', data.token);
         dispatch(setUserProfile(data.user))
-        navigate('/');
+        navigate('/project-list');
       } else {
         setError('Invalid credentials');
       }
@@ -66,7 +66,7 @@ function LoginPage() {
           const data = await response.json();
           localStorage.setItem('userToken', data.token);
           dispatch(setUserProfile(data.user))
-          navigate('/');
+          navigate('/project-list');
         } else {
           const data = await response.json();
           setError(data);
