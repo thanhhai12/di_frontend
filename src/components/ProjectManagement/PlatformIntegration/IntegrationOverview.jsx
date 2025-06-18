@@ -4,14 +4,12 @@ import { projectListApi } from '../Shared/api';
 import PlatformBadge from '../Platform/PlatformBadge';
 import IntegrationStatusCard from './IntegrationStatusCard';
 
-const IntegrationOverview = ({ platform, isOpen, onClose }) => {
+const IntegrationOverview = ({ platform, isOpen, onClose, window = 1 }) => {
   const [checks, setChecks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [runningChecks, setRunningChecks] = useState(false);
   const [error, setError] = useState(null);
-  const [lastUpdated, setLastUpdated] = useState(null);
-  const [window, setWindow] = useState(1);
-  const [showConfig, setShowConfig] = useState(false);  const CACHE_TIMEOUT = 5 * 60 * 1000; // 5 minutes in milliseconds
+  const [lastUpdated, setLastUpdated] = useState(null);const CACHE_TIMEOUT = 5 * 60 * 1000; // 5 minutes in milliseconds
 
   const getCacheKey = useCallback(() => {
     if (!platform || platform.id === null || platform.id === undefined) {
@@ -180,18 +178,7 @@ const IntegrationOverview = ({ platform, isOpen, onClose }) => {
                   </span>
                 )}
               </div>
-              
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={() => setShowConfig(!showConfig)}
-                  className="inline-flex items-center px-3 py-2 border border-gray-300 text-sm font-medium rounded-lg shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 hover:scale-105 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600"
-                >
-                  <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
-                  Config
-                </button>
+                <div className="flex items-center space-x-2">
                 <button
                   onClick={() => fetchIntegrationStatus(true)}
                   className="inline-flex items-center px-3 py-2 border border-gray-300 text-sm font-medium rounded-lg shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 hover:scale-105 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600"
@@ -223,34 +210,7 @@ const IntegrationOverview = ({ platform, isOpen, onClose }) => {
                     </>
                   )}
                 </button>
-              </div>
-            </div>
-
-            {showConfig && (
-              <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 animate-slideDown">
-                <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">Configure Check Window</h3>
-                <div className="flex items-center space-x-4">
-                  <div className="flex-1">
-                    <label htmlFor="check-window" className="text-sm text-gray-600 dark:text-gray-400">Days to check back</label>
-                    <select
-                      id="check-window"
-                      value={window}
-                      onChange={(e) => setWindow(Number(e.target.value))}
-                      className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200"
-                    >
-                      {[1, 2, 3, 4, 5, 6, 7].map((days) => (
-                        <option key={days} value={days}>
-                          {days} {days === 1 ? 'day' : 'days'}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                  Select how many days back to check for data in each table. Default is 1 day.
-                </p>
-              </div>
-            )}
+              </div>            </div>
 
             <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
               <div className="flex items-center justify-between mb-2">
@@ -309,6 +269,7 @@ IntegrationOverview.propTypes = {
   }).isRequired,
   isOpen: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
+  window: PropTypes.number,
 };
 
 export default IntegrationOverview;
