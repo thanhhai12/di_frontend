@@ -21,7 +21,7 @@ const Tabs = () => {
     {
       to: `/${selectedGame?.app_id}/user-persona`,
       glow: "/user-persona",
-      label: "Users & Segments"
+      label: "Users Persona"
     },
     {
       to: `/${selectedGame?.app_id}/user-flow`,

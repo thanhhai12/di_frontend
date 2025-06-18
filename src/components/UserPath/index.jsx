@@ -12,6 +12,7 @@ import { Divider } from 'primereact/divider';
 import { Tooltip } from 'primereact/tooltip';
 import { Badge } from 'primereact/badge';
 import { ProgressBar } from 'primereact/progressbar';
+import { InputNumber } from 'primereact/inputnumber';
 
 function UserPath() {
   const selectedGame = useSelector((state) => state.game.selectedGame);
@@ -30,6 +31,8 @@ function UserPath() {
 
   const currentAdditionalCohort = JSON.parse(localStorage.getItem("additionalCohort"))
   const [additionalCohort, setAdditionalCohort] = useState(currentAdditionalCohort);
+
+  const [topActionCount, setTopActionCount] = useState(3); // Số lượng event hiển thị mỗi phút
 
   const chartDataPrimaryByMin = (chartDataWithTimePrimary || []).reduce((o, item) => {
     const mins = item.floor_mins;
@@ -551,6 +554,32 @@ function UserPath() {
         <i className="pi pi-clock text-orange-500"></i>
         <h2 className="text-xl font-semibold text-gray-800">Timeline Analysis</h2>
         <Badge value="Detailed" severity="warning" className="ml-2" />
+        <div className="ml-5 flex items-center gap-1">
+          <span className="text-gray-700 text-sm">Top Action:</span>
+          <InputNumber
+            min={1}
+            max={30}
+            value={topActionCount}
+            onValueChange={e => {
+              const val = e.value || 1;
+              if (val > 30) {
+                alert('Chỉ có thể chọn tối đa 30. Giá trị bạn chọn đang vượt quá phạm vi!');
+                setTopActionCount(30);
+              } else {
+                setTopActionCount(val);
+              }
+            }}
+            showButtons
+            buttonLayout="horizontal"
+            incrementButtonIcon="pi pi-chevron-up"
+            decrementButtonIcon="pi pi-chevron-down"
+            style={{ width: 48, background: 'none', border: '1px solid #e5e7eb', borderRadius: 4, fontSize: 13, padding: 0 }}
+            inputStyle={{ textAlign: 'center', background: 'none', border: 'none', fontSize: 15, padding: 0, width: 30  }}
+            incrementButtonClassName="p-0 bg-transparent border-0 shadow-none text-black custom-inputnumber-no-bg inputnumber-icon-medium"
+            decrementButtonClassName="p-0 bg-transparent border-0 shadow-none text-black custom-inputnumber-no-bg inputnumber-icon-medium"
+            className="custom-inputnumber-no-bg"
+          />
+        </div>
       </div>
       <div className="p-4">
         <InsetSpinner loading={loading} />
@@ -591,49 +620,51 @@ function UserPath() {
                 </div>
                 <div className="min-w-[200px] ml-6 flex-0 relative" style={{ marginLeft: 'auto', zIndex: 2 }}></div>
               </div>
-              {chartDataPrimaryByMin[mins].map((event, idx) => {
-                const comparative = (chartDataComparativeByMin[mins] || [])[idx];
-                const isMatch = comparative && comparative.event_name === event.event_name;
-                return (
-                  <div
-                    key={idx}
-                    className="relative flex justify-center items-center hover:bg-gray-50 rounded-lg w-full py-1 transition"
-                  >
-                    <div className="flex justify-center items-center w-full gap-0 absolute left-0 right-0 mx-auto pointer-events-none" style={{ zIndex: 1 }}>
-                      <div className="w-[300px] flex justify-end items-center pr-4 pointer-events-auto">
-                        <div className="relative h-[18px] bg-gradient-to-r from-blue-400 to-blue-600 rounded-lg shadow-inner" style={{ width: `${(event.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
-                          <div className="absolute right-[100%] mr-2 text-xs font-semibold text-blue-700 drop-shadow">
-                            {(event.user_rate * 100).toFixed(2)}%
+              {chartDataPrimaryByMin[mins]
+                .slice(0, topActionCount) // chỉ lấy topActionCount event
+                .map((event, idx) => {
+                  const comparative = (chartDataComparativeByMin[mins] || [])[idx];
+                  const isMatch = comparative && comparative.event_name === event.event_name;
+                  return (
+                    <div
+                      key={idx}
+                      className="relative flex justify-center items-center hover:bg-gray-50 rounded-lg w-full py-1 transition"
+                    >
+                      <div className="flex justify-center items-center w-full gap-0 absolute left-0 right-0 mx-auto pointer-events-none" style={{ zIndex: 1 }}>
+                        <div className="w-[300px] flex justify-end items-center pr-4 pointer-events-auto">
+                          <div className="relative h-[18px] bg-gradient-to-r from-blue-400 to-blue-600 rounded-lg shadow-inner" style={{ width: `${(event.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
+                            <div className="absolute right-[100%] mr-2 text-xs font-semibold text-blue-700 drop-shadow">
+                              {(event.user_rate * 100).toFixed(2)}%
+                            </div>
                           </div>
                         </div>
-                      </div>
-                      <div className="w-[80px] pointer-events-auto"></div>
-                      {chartDataWithTimeComparative ? (
-                        <div className="w-[300px] flex items-center pl-4 pointer-events-auto">
-                          {isMatch && (
-                            <div className="relative h-[18px] bg-gradient-to-l from-red-400 to-red-600 rounded-lg shadow-inner" style={{ width: `${(comparative.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
-                              <div className="absolute left-[100%] ml-2 text-xs font-semibold text-red-700 drop-shadow">
-                                {(comparative.user_rate * 100).toFixed(2)}%
+                        <div className="w-[80px] pointer-events-auto"></div>
+                        {chartDataWithTimeComparative ? (
+                          <div className="w-[300px] flex items-center pl-4 pointer-events-auto">
+                            {isMatch && (
+                              <div className="relative h-[18px] bg-gradient-to-l from-red-400 to-red-600 rounded-lg shadow-inner" style={{ width: `${(comparative.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
+                                <div className="absolute left-[100%] ml-2 text-xs font-semibold text-red-700 drop-shadow">
+                                  {(comparative.user_rate * 100).toFixed(2)}%
+                                </div>
                               </div>
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="w-[300px]"></div>
-                      )}
+                            )}
+                          </div>
+                        ) : (
+                          <div className="w-[300px]"></div>
+                        )}
+                      </div>
+                      <div
+                        className="min-w-[200px] ml-6 flex-0 relative overflow-hidden flex items-center"
+                        style={{ marginLeft: 'auto', zIndex: 2, fontFamily: 'monospace', fontWeight: 500, color: '#374151', fontSize: 15 }}
+                      >
+                        <span className="truncate">{event.event_name}</span>
+                        <span className="ml-2 px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-xs font-semibold shadow-sm">
+                          {event.user_triggered} users
+                        </span>
+                      </div>
                     </div>
-                    <div
-                      className="min-w-[200px] ml-6 flex-0 relative overflow-hidden flex items-center"
-                      style={{ marginLeft: 'auto', zIndex: 2, fontFamily: 'monospace', fontWeight: 500, color: '#374151', fontSize: 15 }}
-                    >
-                      <span className="truncate">{event.event_name}</span>
-                      <span className="ml-2 px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-xs font-semibold shadow-sm">
-                        {event.user_triggered} users
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
             </div>
           ))}
         </div>

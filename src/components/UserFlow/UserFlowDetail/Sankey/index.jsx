@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { sankey as d3Sankey, sankeyLinkHorizontal } from 'd3-sankey';
 
@@ -8,6 +8,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
   const width = stepWidth * steps;
   const height = 600;
   const containerRef = useRef(null);
+  const [activeNodeId, setActiveNodeId] = useState(null);
 
   const tooltipStyles = `
   .sankey-tooltip {
@@ -249,7 +250,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
       return html;
     }
 
-    // --- Draw links as paths, make them hoverable/clickable ---
+    // --- Draw links as paths, make chúng hoverable/clickable ---
     const link = svg
       .append("g")
       .attr("fill", "none")
@@ -260,7 +261,20 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
       .attr("d", sankeyLinkHorizontal())
       .attr("stroke", "#4682b4")
       .attr("stroke-width", d => Math.max(1, d.width))
+      .attr("opacity", d => {
+        if (activeNodeId && d.source.id === activeNodeId) return 1;
+        return 1;
+      })
       .attr("cursor", "pointer")
+      .each(function(d) {
+        // Nếu là link sau node active, ẩn bằng stroke-dasharray
+        if (activeNodeId && d.source.id === activeNodeId) {
+          const path = d3.select(this);
+          const totalLength = this.getTotalLength();
+          path.attr("stroke-dasharray", totalLength)
+              .attr("stroke-dashoffset", totalLength);
+        }
+      })
       .on("mouseover", function (event, d) {
         d3.select(this)
           .attr("stroke", "#578FCA")
@@ -304,6 +318,18 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
           .style("opacity", 0);
       });
 
+    // Animate links after node click (vẽ từ đầu đến cuối)
+    if (activeNodeId) {
+      svg.selectAll("path")
+        .filter(d => d.source.id === activeNodeId)
+        .transition()
+        .duration(900)
+        .attrTween("stroke-dashoffset", function() {
+          const totalLength = this.getTotalLength();
+          return d3.interpolateNumber(totalLength, 0);
+        });
+    }
+
     // --- Draw nodes ---
     const node = svg
       .append("g")
@@ -312,6 +338,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
       .join("g")
       .attr("transform", d => `translate(${d.x0},${d.y0})`)
       .on("click", (_event, d) => {
+        setActiveNodeId(d.id);
         if (onNodeClick) {
           onNodeClick(d.id);
         }
@@ -398,7 +425,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
     return () => {
       d3.selectAll(".sankey-tooltip").remove();
     };
-  }, [data, onNodeClick, currentPath]);
+  }, [data, onNodeClick, currentPath, activeNodeId]);
 
   return (
     <div

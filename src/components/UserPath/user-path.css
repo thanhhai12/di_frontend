@@ -6,3 +6,17 @@
     width: 2px;
     background: #bebebe;
 }
+
+.custom-inputnumber-no-bg {
+  background: none !important;
+  color: #222 !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+.custom-inputnumber-no-bg .pi {
+  color: #222 !important;
+}
+
+.inputnumber-icon-small .pi {
+  font-size: 12px !important;
+}

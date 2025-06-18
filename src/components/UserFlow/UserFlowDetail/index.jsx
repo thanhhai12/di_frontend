@@ -151,7 +151,7 @@ function UserFlowDetail() {
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/user-flow/get-user-flow-sankey`
         url_builder += `?id=${id}`;
-        if (refreshCount >= 0) {
+        if (refreshCount > 0) {
           url_builder += `&refresh=true`;
         }
         const token = localStorage.getItem("userToken");
