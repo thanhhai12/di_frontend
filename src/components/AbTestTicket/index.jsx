@@ -4,7 +4,6 @@ import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
 import { useSelector, useDispatch } from "react-redux";
 import AbTestNewTicket from './AbTestNewTicket';
-import CustomMetricForm from './CustomMetricForm';
 import { useNavigate, useLocation } from 'react-router-dom';
 import CustomMetricTicket from './CustomMetricTicket';
 import ErrorMessage from '../ErrorMessage';
