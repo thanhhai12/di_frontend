@@ -86,7 +86,7 @@ const Tabs = () => {
           {pathname.includes("/ab-test-custom-report/") && (
             <TicketSelector />
           )}
-          {(pathname.includes("/ab-test-overview/") || pathname.includes("/ab-test-custom-report")) && (
+          {(pathname.includes("/ab-test")) && (
             <ExperimentSelector />
           )}
         </div>

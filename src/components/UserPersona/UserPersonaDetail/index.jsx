@@ -178,12 +178,12 @@ function UserPersonaDetail() {
       { label: "Version on install", value: user?.version_on_install },
       { label: "Current version", value: user?.current_version },
     ],
-    // "UA source": [
-    //   { label: "Channel", value: user?.channel_id },
-    //   { label: "Campaign", value: user?.campaign_network },
-    //   { label: "Adgroup", value: user?.adgroup_network },
-    //   { label: "Creative", value: user?.creative_network },
-    // ],
+    "UA source": [
+      { label: "Channel", value: user?.iw_channel_name },
+      { label: "Campaign", value: user?.campaign_network },
+      { label: "Adgroup", value: user?.adgroup_network },
+      { label: "Creative", value: user?.creative_network },
+    ],
     "IDs": [
       { label: "user_pseudo_id", value: user?.user_pseudo_id },
       { label: "idfv", value: user?.idfv },

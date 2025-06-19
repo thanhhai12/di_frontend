@@ -97,9 +97,9 @@ function UserPath() {
 
     // Create index map for primary event names
     const primaryEventOrder = {};
-    primaryData.forEach(item => {
+    primaryData.forEach((item, index) => {
       if (item.event_name) {
-        primaryEventOrder[item.event_name] = item.index || 0;
+        primaryEventOrder[item.event_name] = index || 0;
       }
     });
 

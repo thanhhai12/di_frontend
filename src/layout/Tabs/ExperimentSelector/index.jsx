@@ -67,7 +67,9 @@ function ExperimentSelector() {
 
   }, [selectedGame]);
 
-  return (
+  const visible = pathname.includes("/ab-test-overview/") || pathname.includes("/ab-test-custom-report")
+
+  if (visible) return (
     <div>
       <div className="text-sm">
         <Dropdown
