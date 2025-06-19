@@ -53,7 +53,7 @@ function AbTestOverviewFilterPanel({onClose}) {
       message: "OK"
     }
   }
-  const onSave = (e) => {
+  const onRefresh = (e) => {
     const data = filterData()
     if (!data.validate) {
       return
@@ -70,7 +70,7 @@ function AbTestOverviewFilterPanel({onClose}) {
   }
 
   return (
-    <div className="flex mr-3">
+    <div className="flex mr-3 w-full justify-between items-center">
       <div className="flex items-center">
         <h5 className='mr-3 font-semibold'>Date range</h5>
         <MyDateRangePicker
@@ -90,11 +90,13 @@ function AbTestOverviewFilterPanel({onClose}) {
           placeholder="Select..."
         />
       </div>
-      <Button
-        label="Save"
-        outlined
-        onClick={onSave}
-      />
+      <div className="flex items-center ml-auto">
+        <Button
+          label="Refresh"
+          outlined
+          onClick={onRefresh}
+        />
+      </div>
     </div>
   )
 

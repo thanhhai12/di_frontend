@@ -409,7 +409,7 @@ function AbTestItemOverview() {
       )}
 
       {/* Topline Metric Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
         {metricSummaries.map((m) => (
           <div
             key={m.metric}
@@ -418,7 +418,7 @@ function AbTestItemOverview() {
               : m.top_variant
                 ? "border-green-300"
                 : "border-gray-200"
-              } p-4 flex flex-col gap-1`}
+              } p-3 sm:p-4 flex flex-col gap-1`}
           >
             <div className="flex items-center gap-2">
               <span className="font-semibold text-gray-700 dark:text-gray-200">
@@ -488,11 +488,11 @@ function AbTestItemOverview() {
       </div>
 
       {/* Main Cards */}
-      <div className="p-6 bg-gradient-to-br from-indigo-50 via-white to-blue-50 dark:from-gray-900 dark:to-gray-800 rounded-xl shadow-xl">
-        <div className="flex flex-col lg:flex-row gap-6">
+      <div className="p-2 sm:p-4 md:p-6 xl:p-8 bg-gradient-to-br from-indigo-50 via-white to-blue-50 dark:from-gray-900 dark:to-gray-800 rounded-xl shadow-xl">
+        <div className="flex flex-col xl:flex-row gap-4 md:gap-6">
           {/* Test Status Card */}
-          <div className="w-full space-y-4">
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-5 shadow border border-indigo-100 dark:border-gray-700">
+          <div className="w-full space-y-3 sm:space-y-4">
+            <div className="bg-white dark:bg-gray-800 rounded-lg p-3 sm:p-4 md:p-5 shadow border border-indigo-100 dark:border-gray-700">
               <div className="flex justify-between items-center mb-3">
                 <span className="text-gray-600 dark:text-gray-300 font-medium">
                   Test Status
@@ -565,7 +565,7 @@ function AbTestItemOverview() {
           </div>
 
           {/* Experiment Stats Card */}
-          <div className="w-full bg-white dark:bg-gray-800 rounded-lg p-5 shadow border border-indigo-100 dark:border-gray-700">
+          <div className="w-full bg-white dark:bg-gray-800 rounded-lg p-3 sm:p-4 md:p-5 shadow border border-indigo-100 dark:border-gray-700 mt-3 xl:mt-0">
             <div className="flex flex-col gap-3">
               <div className="flex justify-between items-center">
                 <span className="text-gray-600 dark:text-gray-300">
@@ -601,7 +601,7 @@ function AbTestItemOverview() {
           </div>
 
           {/* Date Range Card */}
-          <div className="w-full bg-white dark:bg-gray-800 rounded-lg p-5 shadow border border-indigo-100 dark:border-gray-700">
+          <div className="w-full bg-white dark:bg-gray-800 rounded-lg p-3 sm:p-4 md:p-5 shadow border border-indigo-100 dark:border-gray-700 mt-3 xl:mt-0">
             <div className="flex flex-col gap-3">
               <div className="flex justify-between items-center">
                 <span className="text-gray-600 dark:text-gray-300">
@@ -636,17 +636,21 @@ function AbTestItemOverview() {
       </div>
 
       {/* Controls */}
-      <div className="mt-9">
-        <div className="flex mb-3">
+      <div className="mt-3 sm:mt-4">
+        <div className="flex flex-col md:flex-row mb-2 md:mb-3 items-center w-full relative gap-2 md:gap-0">
+          {/* Date range filter và Source filter */}
           <AbTestOverviewFilterPanel onClose={handleOnFilterBoardClose} />
-          <Button
-            icon="pi pi-filter"
-            label="Edit Filters"
-            className="p-button-outlined p-button-sm"
-            onClick={() => setOpenFilterBoard(true)}
-          />
+          {/* Nút Edit Filters float nổi, nằm giữa Source và Save */}
+          <div className="absolute left-1/2 md:left-[680px] -translate-x-1/2 md:translate-x-0 z-10 top-2 md:top-0">
+            <Button
+              icon="pi pi-filter"
+              label="Edit Filters"
+              outlined
+              className="flex items-center ml-auto"
+              onClick={() => setOpenFilterBoard(true)}
+            />
+          </div>
         </div>
-
         {/* Filter Board Modal */}
         {openFilterBoard && (
           <AbTestOverviewFilterBoard
@@ -660,9 +664,9 @@ function AbTestItemOverview() {
           />
         )}
 
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="flex items-center gap-4 flex-wrap">
-            <span className="font-medium text-gray-700 dark:text-gray-200">
+        <div className="flex flex-col md:flex-row justify-between items-center gap-3 md:gap-4">
+          <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 flex-wrap w-full sm:w-auto">
+            <span className="font-medium text-gray-700 dark:text-gray-200 text-base sm:text-base md:text-lg">
               Activity metrics
             </span>
             <Dropdown
@@ -671,7 +675,7 @@ function AbTestItemOverview() {
               options={activityMetricOptions}
               optionLabel="name"
               placeholder="Select a metric type"
-              className="w-[220px]"
+              className="w-full xs:w-[180px] sm:w-[220px]"
               panelClassName="z-50"
             />
             {selectedActivityMetric == "retention" ?
@@ -680,6 +684,7 @@ function AbTestItemOverview() {
                 value={retentionDateDiff}
                 onChange={e => setRetentionDateDiff(e.value)}
                 placeholder="Date Diff"
+                className="w-full xs:w-[120px] sm:w-[180px]"
               />
               : <MultiSelect
                 value={selectedMetricOptions}
@@ -688,12 +693,12 @@ function AbTestItemOverview() {
                 optionLabel="name"
                 placeholder="Select metrics"
                 maxSelectedLabels={2}
-                className="w-[220px]"
+                className="w-full xs:w-[180px] sm:w-[220px]"
                 panelClassName="z-50"
               />
             }
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
             <Checkbox
               inputId="compare-mode"
               onChange={() => setCompareMode(!compareMode)}
@@ -701,7 +706,7 @@ function AbTestItemOverview() {
             />
             <label
               htmlFor="compare-mode"
-              className="ml-2 font-medium text-gray-700 dark:text-gray-200"
+              className="ml-2 font-medium text-gray-700 dark:text-gray-200 text-base sm:text-base md:text-lg"
             >
               Compare mode
             </label>
@@ -718,69 +723,73 @@ function AbTestItemOverview() {
       </div>
 
       {/* Chart Controls */}
-      <div className="mt-6">
-        <div className="flex flex-col lg:flex-row gap-6 justify-center flex-wrap">
-          <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-xl p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow w-full lg:w-[690px]">
-            <InsetSpinner loading={fetchingChartData} />
-            <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center gap-2">
-              Metric by Date Diff
-              <Tooltip text="Shows metric change by days since user entered test.">
-                <i className="pi pi-info-circle text-gray-400" />
-              </Tooltip>
+      <div className="mt-4 sm:mt-6">
+        <div className="w-full flex flex-col lg:flex-row gap-4 md:gap-5 justify-center">
+          <div className="w-full lg:w-1/2 flex flex-col">
+            <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-l p-2 sm:p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow min-w-0 max-w-full">
+              <InsetSpinner loading={fetchingChartData} />
+              <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center gap-2 text-base sm:text-lg">
+                Metric by Date Diff
+                <Tooltip text="Shows metric change by days since user entered test.">
+                  <i className="pi pi-info-circle text-gray-400" />
+                </Tooltip>
+              </div>
+              <Plot
+                data={metricByDateDiffChartData.data}
+                layout={{
+                  ...metricByDateDiffChartData.layout,
+                  annotations: annotations
+                    .filter((a) => a.type === "date_diff")
+                    .map((a) => ({
+                      x: a.x,
+                      y: a.y,
+                      text: a.text,
+                      showarrow: true,
+                      arrowhead: 2,
+                      ax: 0,
+                      ay: -30,
+                      bgcolor: "#fef08a",
+                      bordercolor: "#facc15",
+                    })),
+                }}
+                className="w-full h-[220px] sm:h-[320px]"
+                config={{ displaylogo: false, responsive: true }}
+                style={{ minHeight: 220, maxWidth: '100%' }}
+              />
             </div>
-            <Plot
-              data={metricByDateDiffChartData.data}
-              layout={{
-                ...metricByDateDiffChartData.layout,
-                annotations: annotations
-                  .filter((a) => a.type === "date_diff")
-                  .map((a) => ({
-                    x: a.x,
-                    y: a.y,
-                    text: a.text,
-                    showarrow: true,
-                    arrowhead: 2,
-                    ax: 0,
-                    ay: -30,
-                    bgcolor: "#fef08a",
-                    bordercolor: "#facc15",
-                  })),
-              }}
-              className="w-full h-[320px]"
-              config={{ displaylogo: false, responsive: true }}
-              style={{ minHeight: 320 }}
-            />
           </div>
-          <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-xl p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow w-full lg:w-[690px]">
-            <InsetSpinner loading={fetchingChartData} />
-            <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center gap-2">
-              Metric by Date
-              <Tooltip text="Shows metric trend by calendar date.">
-                <i className="pi pi-info-circle text-gray-400" />
-              </Tooltip>
+          <div className="w-full lg:w-1/2 flex flex-col">
+            <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-l p-2 sm:p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow min-w-0 max-w-full">
+              <InsetSpinner loading={fetchingChartData} />
+              <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center gap-2 text-base sm:text-lg">
+                Metric by Date
+                <Tooltip text="Shows metric trend by calendar date.">
+                  <i className="pi pi-info-circle text-gray-400" />
+                </Tooltip>
+              </div>
+              <Plot
+                data={metricByDateChartData.data}
+                layout={{
+                  ...metricByDateChartData.layout,
+                  annotations: annotations
+                    .filter((a) => a.type === "date")
+                    .map((a) => ({
+                      x: a.x,
+                      y: a.y,
+                      text: a.text,
+                      showarrow: true,
+                      arrowhead: 2,
+                      ax: 0,
+                      ay: -30,
+                      bgcolor: "#fef08a",
+                      bordercolor: "#facc15",
+                    })),
+                }}
+                className="w-full h-[220px] sm:h-[320px]"
+                config={{ displaylogo: false, responsive: true }}
+                style={{ minHeight: 220, maxWidth: '100%' }}
+              />
             </div>
-            <Plot
-              data={metricByDateChartData.data}
-              layout={{
-                ...metricByDateChartData.layout,
-                annotations: annotations
-                  .filter((a) => a.type === "date")
-                  .map((a) => ({
-                    x: a.x,
-                    y: a.y,
-                    text: a.text,
-                    showarrow: true,
-                    arrowhead: 2,
-                    ax: 0,
-                    ay: -30,
-                    bgcolor: "#fef08a",
-                    bordercolor: "#facc15",
-                  })),
-              }}
-              className="w-full h-[320px]"
-              config={{ displaylogo: false, responsive: true }}
-              style={{ minHeight: 320 }}
-            />
           </div>
         </div>
       </div>
