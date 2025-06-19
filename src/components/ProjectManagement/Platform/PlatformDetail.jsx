@@ -4,7 +4,7 @@ import PlatformBadge from "./PlatformBadge";
 import { projectListApi } from "../Shared/api";
 import PlatformCreate from './PlatformCreate';
 import ConfirmDialog from '../../Common/ConfirmDialog';
-import JsonInput from '../../Common/JsonInput';
+import JsonBlock from '../../Common/JsonBlock';
 
 const PlatformDetail = ({
   platforms,
@@ -106,12 +106,10 @@ const PlatformDetail = ({
   };
 
   const renderEditableField = (platform, field, value) => {
-    const isEditing = editingPlatform?.id === platform.id;
-
-    if (field === "app_network_ids") {
+    const isEditing = editingPlatform?.id === platform.id;    if (field === "app_network_ids") {
       if (isEditing) {
         return (
-          <JsonInput
+          <JsonBlock
             value={editingPlatform[field] || {}}
             onChange={(newValue) => handleFieldChange(field, newValue)}
             placeholder="Enter network IDs (JSON)"

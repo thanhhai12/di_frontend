@@ -1,12 +1,10 @@
 import React, { useState, useCallback } from "react";
 import { Card } from "primereact/card";
-import { Message } from "primereact/message";
-import { Divider } from "primereact/divider";
 import PropTypes from "prop-types";
 
 /**
- * A reusable form component that can act as a modal dialog or an inline form wrapper.
- * It manages its own state for form fields based on initialValues and injects necessary props into FormField children.
+ * A modern, responsive form component that can act as a modal dialog or an inline form wrapper.
+ * Features enhanced styling, dark mode support, animations, and accessibility improvements.
  *
  * @component
  * @example
@@ -77,46 +75,65 @@ const Form = ({
   // Animation props (only for modal)
   animation = "fadeIn",
   closeOnBackdropClick = true,
-
   // Additional props
   disabled = false,
-  hideDivider = false,
   footerClassName = "",
 }) => {
   const [localFormData, setLocalFormData] = useState(initialValues);
-
-  // Size mapping
+  // Size mapping - enhanced for better responsiveness
   const sizeClasses = {
-    sm: "max-w-sm",
-    md: "max-w-2xl",
-    lg: "max-w-4xl",
-    xl: "max-w-6xl",
+    sm: "w-full max-w-sm sm:max-w-md",
+    md: "w-full max-w-lg sm:max-w-xl lg:max-w-2xl",
+    lg: "w-full max-w-2xl sm:max-w-3xl lg:max-w-4xl",
+    xl: "w-full max-w-4xl sm:max-w-5xl lg:max-w-6xl",
   };
 
-  // Position mapping (only for modal)
+  // Position mapping with improved responsive positioning
   const positionClasses = {
-    center: "items-center",
-    top: "items-start pt-16",
-    bottom: "items-end pb-16",
+    center: "items-center justify-center",
+    top: "items-start justify-center pt-8 sm:pt-16",
+    bottom: "items-end justify-center pb-8 sm:pb-16",
   };
 
+  // Animation classes for smooth transitions
+  const animationClasses = {
+    fadeIn: "animate-fadeIn",
+    slideIn: "animate-slideInUp",
+    scaleIn: "animate-scaleIn",
+  };
   const header = (
-    <div
-      className={`text-xl text-bold flex items-center justify-between ${
-        isModal ? "py-3 border-b border-gray-100" : "py-2"
-      }`}
+    <div className={`flex items-center justify-between ${isModal
+        ? "px-4 sm:px-6 py-4 sm:py-5 bg-gradient-to-r from-white to-gray-50 dark:from-gray-800 dark:to-gray-900"
+        : "px-2 py-3"
+      } transition-colors duration-200`}
     >
-      <div className="flex items-center space-x-2">
-        {headerIcon || (isModal ? <div className="w-1 h-8 bg-indigo-500 rounded-full"></div> : null)}
-        {title && <h2 className={titleClassName}>{title}</h2>}
-      </div>
-      {isModal && showCloseButton && onClose && (
+      <div className="flex items-center space-x-3">
+        {headerIcon || (
+          isModal ? (
+            <div className="w-1 h-8 bg-gradient-to-b from-indigo-500 to-indigo-600 rounded-full shadow-sm"></div>
+          ) : null
+        )}        {title && (
+          <h2
+            id="form-title"
+            className={`${titleClassName} text-gray-900 dark:text-gray-100 transition-colors duration-200`}
+          >
+            {title}
+          </h2>
+        )}
+      </div>      {isModal && showCloseButton && onClose && (
         <button
           onClick={onClose}
-          className="p-1 mr-4 rounded-full"
+          className="p-2 rounded-lg text-gray-400 dark:text-gray-500 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 transition-colors duration-200"
           aria-label="Close form"
         >
-          <i className="pi pi-times text-sm text-gray-500 hover:text-white hover:bg-red-600 hover:rounded-md p-1"></i>
+          <svg
+            className="w-5 h-5 transition-colors duration-200"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
         </button>
       )}
     </div>
@@ -153,13 +170,21 @@ const Form = ({
       });
     }
     return child;
-  });
-
-  const formContent = (
+  }); const formContent = (
     <Card
-      className={`w-full ${isModal ? sizeClasses[size] : ""} ${isModal ? "mx-4" : ""} relative ${
-        isModal ? "z-[10000]" : ""
-      } rounded-xl shadow-2xl bg-white overflow-hidden ${className}`}
+      className={`
+        ${isModal ? sizeClasses[size] : "w-full"} 
+        ${isModal ? "mx-4 my-4" : ""} 
+        relative
+        ${isModal ? "z-[10000]" : ""} 
+        rounded-xl lg:rounded-2xl 
+        shadow-2xl
+        bg-white dark:bg-gray-800 
+        border border-gray-200 dark:border-gray-700
+        overflow-hidden 
+        transition-all duration-300 ease-out
+        ${className}
+      `}
       header={header}
       pt={{
         root: { className: "p-0" },
@@ -168,51 +193,108 @@ const Form = ({
         footer: { className: "p-0" },
       }}
     >
-      <form onSubmit={handleSubmitInternal} className="space-y-2">
-        {error && (
-          <div className="animate-slideDown px-4 pt-2">
-            <Message severity="error" text={error} className="w-full" />
+      <form onSubmit={handleSubmitInternal} className="space-y-1">        {error && (
+        <div className="animate-slideDown px-4 sm:px-6 pt-4">
+          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 shadow-sm">
+            <div className="flex items-start">
+              <div className="flex-shrink-0">
+                <svg className="h-5 w-5 text-red-400 dark:text-red-300" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                </svg>
+              </div>
+              <div className="ml-3 flex-1">
+                <div className="text-sm font-medium text-red-800 dark:text-red-300" role="alert" aria-live="polite">
+                  {Array.isArray(error) ? (
+                    <ul className="list-disc pl-5 space-y-1">
+                      {error.map((err, index) => (
+                        <li key={index}>{err}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    error
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
-        )}
-
-        <div className={`${isModal ? "px-4" : "px-0"} ${childrenClassName}`}>{childrenWithProps}</div>
-
-        {!hideDivider && <Divider className="my-2" />}
-
-        <div
-          className={`flex justify-end gap-2 ${
-            isModal ? "p-3" : "p-2"
-          } sticky bottom-0 bg-white z-10 ${footerClassName}`}
+        </div>
+      )}        <div className={`
+          ${isModal ? "px-4 sm:px-6 py-4" : "px-0 py-2"} 
+          bg-gray-50 dark:bg-gray-900/50 
+          ${childrenClassName}
+        `}>
+          <div className="space-y-4 sm:space-y-6">
+            {childrenWithProps}
+          </div>
+        </div>        <div
+          className={`
+            flex flex-col sm:flex-row justify-end gap-3 sm:gap-4
+            ${isModal ? "px-4 sm:px-6 py-4 sm:py-5" : "px-2 py-3"} 
+            bg-gray-50 dark:bg-gray-900/30
+            transition-colors duration-200
+            ${footerClassName}
+          `}
         >
           {footer ? (
             footer
           ) : (
-            <>
-              {showCancel && onClose && (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="inline-flex items-center px-3 py-2 border border-gray-200 text-sm font-medium rounded-lg text-gray-600 bg-white hover:bg-gray-50 hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 shadow-sm"
-                  disabled={loading || disabled}
-                >
-                  <i className={`${cancelIcon} mr-1.5 text-sm`}></i>
-                  {cancelLabel}
-                </button>
-              )}
+            <>              {showCancel && onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="
+                    w-full sm:w-auto
+                    inline-flex items-center justify-center 
+                    px-4 py-2.5 
+                    border border-gray-300 dark:border-gray-600 
+                    text-sm font-medium 
+                    rounded-lg 
+                    text-gray-700 dark:text-gray-300 
+                    bg-white dark:bg-gray-700 
+                    focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 
+                    dark:focus:ring-offset-gray-800
+                    transition-all duration-200 
+                    shadow-sm
+                    disabled:opacity-50 disabled:cursor-not-allowed
+                  "
+                disabled={loading || disabled}
+              >
+                <i className={`${cancelIcon} mr-2 text-sm`}></i>
+                {cancelLabel}
+              </button>
+            )}
               {showSubmit && (
                 <button
                   type="submit"
                   disabled={loading || disabled}
-                  className="inline-flex items-center px-3 py-2 border border-transparent text-sm font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-indigo-600"
+                  className="
+                    w-full sm:w-auto
+                    inline-flex items-center justify-center 
+                    px-4 py-2.5 
+                    border border-transparent 
+                    text-sm font-medium 
+                    rounded-lg 
+                    text-white 
+                    bg-gradient-to-r from-indigo-600 to-indigo-700 
+                    focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 
+                    dark:focus:ring-offset-gray-800
+                    transition-all duration-200 
+                    shadow-lg
+                    disabled:opacity-50 disabled:cursor-not-allowed
+                    disabled:from-indigo-600 disabled:to-indigo-600
+                  "
                 >
                   {loading ? (
                     <>
-                      <i className={`${loadingIcon} mr-1.5 text-sm`}></i>
+                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
                       <span className="animate-pulse">{loadingText}</span>
                     </>
                   ) : (
                     <>
-                      <i className={`${submitIcon} mr-1.5 text-sm`}></i>
+                      <i className={`${submitIcon} mr-2 text-sm`}></i>
                       {submitLabel}
                     </>
                   )}
@@ -224,13 +306,21 @@ const Form = ({
       </form>
     </Card>
   );
-
   if (isModal) {
     return (
       <div
         className={`fixed inset-0 bg-black/50 backdrop-blur-sm flex ${positionClasses[position]} justify-center z-[9999] animate-${animation} overflow-y-auto`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? "form-title" : undefined}
       >
-        {closeOnBackdropClick && <div className="fixed inset-0" onClick={onClose}></div>}
+        {closeOnBackdropClick && (
+          <div
+            className="fixed inset-0"
+            onClick={onClose}
+            aria-label="Close modal by clicking backdrop"
+          ></div>
+        )}
         {formContent}
       </div>
     );
@@ -279,10 +369,8 @@ Form.propTypes = {
   // Animation props (only for modal)
   animation: PropTypes.string,
   closeOnBackdropClick: PropTypes.bool,
-
   // Additional props
   disabled: PropTypes.bool,
-  hideDivider: PropTypes.bool,
   footerClassName: PropTypes.string,
 };
 

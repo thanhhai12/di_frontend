@@ -5,10 +5,8 @@ import FormField from '../../Common/FormField';
 import Form from '../../Common/Form';
 
 const ProjectUpdate = ({ project, onClose, onSuccess }) => {
-  const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [success, setSuccess] = useState(false);
   const [formData, setFormData] = useState({
     app_project_id: '',
     app_property_id: '',
@@ -101,10 +99,7 @@ const ProjectUpdate = ({ project, onClose, onSuccess }) => {
         }
         
         throw new Error(errorData.detail || errorData.message || 'Failed to update project');
-      }
-
-      const data = await response.json();
-      setSuccess(true);
+      }      const data = await response.json();
       setTimeout(() => {
         onSuccess(data);
       }, 1500);

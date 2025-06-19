@@ -67,7 +67,7 @@ const PlatformDetails = ({ platforms }) => {
 
 const ProjectList = () => {
   const [projects, setProjects] = useState([]);
-  const { projectPlatforms: platforms, loading: platformsLoading, error: platformsError, refetch: refetchPlatforms } = useProjectPlatforms();
+  const { projectPlatforms: platforms, loading: platformsLoading, error: platformsError } = useProjectPlatforms();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [expandedProject, setExpandedProject] = useState(null);
@@ -266,7 +266,7 @@ const ProjectList = () => {
                 <span className="text-sm text-green-700 dark:text-green-300">{successMessage}</span>
               </div>
             )}
-          </div>          <div className="flex flex-col sm:flex-row gap-2">
+          </div>          <div className="flex flex-col sm:flex-row gap-3">
             {/* Search Bar */}
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -279,28 +279,30 @@ const ProjectList = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search projects..."
-                className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:placeholder-gray-400"
+                className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm transition-all duration-200 dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:placeholder-gray-400"
               />
             </div>
+            
             {/* Integration Status Button */}
             <Link
               to="/projects/integration-status"
-              className="ml-4 inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 text-sm font-medium rounded-md text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200"
+              className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 hover:scale-105 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600"
               title="View Integration Status"
             >
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               Integration Status
             </Link>
+            
             {/* Expand/Collapse All Button */}
             <button
               onClick={handleExpandAll}
-              className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600 transition-colors duration-200"
+              className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 hover:scale-105 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600"
               type="button"
             >
               <svg 
-                className={`w-5 h-5 mr-2 transform transition-transform duration-200 ${allExpanded ? 'rotate-180' : ''}`}
+                className={`w-4 h-4 mr-2 transform transition-transform duration-200 ${allExpanded ? 'rotate-180' : ''}`}
                 fill="none" 
                 stroke="currentColor" 
                 viewBox="0 0 24 24"
@@ -309,12 +311,13 @@ const ProjectList = () => {
               </svg>
               {allExpanded ? 'Collapse All' : 'Expand All'}
             </button>
+            
             {/* New Project Button */}
             <button
               onClick={handleCreateProject}
-              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 transition-colors duration-200"
+              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
             >
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
               </svg>
               New Project
@@ -480,7 +483,7 @@ const ProjectList = () => {
                             href={project.firebase_link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-gray-400 hover:text-orange-500 hover:bg-orange-50 dark:text-gray-500 dark:hover:text-orange-400 dark:hover:bg-orange-900/20 p-1 rounded transition-colors duration-200"
+                            className="text-gray-400 hover:text-orange-500 hover:bg-orange-50 dark:text-gray-500 dark:hover:text-orange-400 dark:hover:bg-orange-900/20 p-2 rounded-lg transition-all duration-200 hover:scale-110"
                             title="Open Firebase Console"
                           >
                             <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
@@ -490,7 +493,7 @@ const ProjectList = () => {
                         )}
                         <button
                           onClick={() => handleUpdateProject(project)}
-                          className="text-indigo-600 hover:text-indigo-900 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:text-indigo-300 dark:hover:bg-indigo-900/20 p-1 rounded transition-colors duration-200"
+                          className="text-indigo-600 hover:text-indigo-900 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:text-indigo-300 dark:hover:bg-indigo-900/20 p-2 rounded-lg transition-all duration-200 hover:scale-110"
                           title="Edit Project"
                         >
                           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -499,7 +502,7 @@ const ProjectList = () => {
                         </button>
                         <button
                           onClick={() => handleDeleteClick(project)}
-                          className="text-red-600 hover:text-red-900 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/20 p-1 rounded transition-colors duration-200"
+                          className="text-red-600 hover:text-red-900 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/20 p-2 rounded-lg transition-all duration-200 hover:scale-110"
                           title="Delete Project"
                         >
                           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
