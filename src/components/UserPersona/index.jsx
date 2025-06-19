@@ -187,12 +187,17 @@ function UserPersonaUserList() {
 
       {/* Filter Board */}
       {showFilter &&
-        <UserPersonaFilterBoard
-          localKey={saveFilterKey}
-          onClose={closeFilterBoard}
-          filters={filters}
-          fetchingFilters={fetchingFilters}
-        />
+        <div className='fixed inset-0 bg-gray-900/50 z-[999] flex items-center justify-center'>
+          <div className='absolute z-[-1] w-full h-full' onClick={closeFilterBoard}></div>
+          <div className="w-[800px]">
+            <UserPersonaFilterBoard
+              localKey={saveFilterKey}
+              onClose={closeFilterBoard}
+              filters={filters}
+              fetchingFilters={fetchingFilters}
+            />
+          </div>
+        </div>
       }
 
       {/* Data Table */}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
@@ -16,6 +16,7 @@ function UserFlowTicketList() {
   const dispatch = useDispatch();
   const { pathname } = useLocation();
   const selectedGame = useSelector((state) => state.game.selectedGame);
+  const prevGameIdRef = useRef();
   const [itemList, setItemList] = useState([null, null, null, null, null,]);
   const [totalItems, setTotalItems] = useState(0);
   const [error, setError] = useState(null);
@@ -28,6 +29,9 @@ function UserFlowTicketList() {
   const [editFilterId, setEditFilterId] = useState(null); // Thay cho createNew
   const [refreshCount, setRefreshCount] = useState(0);
   const isDetailView = pathname.includes('/user-flow/');
+
+  const [fetchingFilters, setFetchingFilters] = useState(false);
+  const [filters, setFilters] = useState({});
 
   const rowSelected = (e) => {
     console.log(e);
@@ -67,8 +71,34 @@ function UserFlowTicketList() {
         console.error('Error fetching projects:', error);
       }
     };
+    const fetchFilterValues = async () => {
+      try {
+        if (!selectedGame) return
+        setFetchingFilters(true);
+        const base_url = window.env.API_URL;
+        let url_builder = `${base_url}/api/ab-test/filter-values`
+        url_builder += `?project_id=${selectedGame?.id}`;
+        const response = await fetch(url_builder);
+        if (response.ok) {
+          const data = await response.json();
+          setFilters(data);
+          setFetchingFilters(false);
+        } else {
+          const errorData = await response.json();
+          setError(errorData);
+        }
+      } catch (error) {
+        console.error("Error fetching projects:", error);
+      }
+    };
 
     fetchTickets(page, ticketPerPage);
+    if (selectedGame?.id !== prevGameIdRef.current) {
+      prevGameIdRef.current = selectedGame?.id;
+      if (selectedGame?.id) {
+        fetchFilterValues();
+      }
+    }
     dispatch(selectUserPersona(null))
   }, [page, ticketPerPage, selectedGame, refreshCount]);
 
@@ -163,17 +193,31 @@ function UserFlowTicketList() {
               </div>
             </div>
             {editFilterId === item?.id && (
-              <UserFlowFilterBoard
-                onClose={closeFilterBoard}
-                currentTicket={item}
-              />
+              <div className='fixed inset-0 bg-gray-900/50 z-[999] flex items-center justify-center'>
+                <div className='absolute z-[-1] w-full h-full' onClick={closeFilterBoard}></div>
+                <div className="w-[800px]">
+                  <UserFlowFilterBoard
+                    onClose={closeFilterBoard}
+                    filters={filters}
+                    fetchingFilters={fetchingFilters}
+                    currentTicket={item}
+                  />
+                </div>
+              </div>
             )}
           </div>
         ))}
         {editFilterId === 'new' && (
-          <UserFlowFilterBoard
-            onClose={closeFilterBoard}
-          />
+          <div className='fixed inset-0 bg-gray-900/50 z-[999] flex items-center justify-center'>
+            <div className='absolute z-[-1] w-full h-full' onClick={closeFilterBoard}></div>
+            <div className="w-[800px]">
+              <UserFlowFilterBoard
+                onClose={closeFilterBoard}
+                filters={filters}
+                fetchingFilters={fetchingFilters}
+              />
+            </div>
+          </div>
         )}
       </div>
     </div>
@@ -183,9 +227,17 @@ function UserFlowTicketList() {
   return (
     <div className="w-full px-4 mx-auto">
       {editFilterId &&
-        <UserFlowFilterBoard
-          onClose={closeFilterBoard}
-        />}
+        <div className='fixed inset-0 bg-gray-900/50 z-[999] flex items-center justify-center'>
+          <div className='absolute z-[-1] w-full h-full' onClick={closeFilterBoard}></div>
+          <div className="w-[800px]">
+            <UserFlowFilterBoard
+              onClose={closeFilterBoard}
+              filters={filters}
+              fetchingFilters={fetchingFilters}
+            />
+          </div>
+        </div>
+      }
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2">
         <div className="text-2xl font-bold text-gray-800">User Flow Reports</div>
@@ -335,7 +387,7 @@ function UserFlowTicketList() {
         onClose={() => setError(null)}
         duration={10000}
       />
-    </div>
+    </div >
   );
 }
 

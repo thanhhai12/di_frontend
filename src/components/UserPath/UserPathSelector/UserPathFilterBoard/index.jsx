@@ -6,15 +6,13 @@ import { InputNumber } from 'primereact/inputnumber';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import ErrorMessage from '../../../ErrorMessage';
-import { useSelector, useDispatch } from "react-redux";
 import MyDateRangePicker from '../../../AbTestTicket/AbTestNewTicket/MyDateRangePicker';
-import MyMetricPicker from '../../../AbTestTicket/AbTestNewTicket/MyMetricPicker';
 import { FaCheckCircle, FaFilter, FaCalendarAlt } from "react-icons/fa";
 import { MdOutlineSegment } from "react-icons/md";
-import { BsFunnelFill } from "react-icons/bs";
-import { Tooltip } from "primereact/tooltip";
+import { InputText } from "primereact/inputtext";
 
 function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchingFilters }) {
+  const [search, setSearch] = useState("")
   const [error, setError] = useState(null);
   const savedFilterValues = useMemo(() => {
     try {
@@ -60,11 +58,11 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
   const itemOptionMapper = (item) => ({ value: item, label: item });
   const getOptions = (key) => {
     if (key === "includeSegment" || key === "excludeSegment") {
-      return (filters.event_metric || []).map(item => ({ value: item.event_id, label: item.event_name }));
+      return (filters.event_metric || []).filter(x => x.event_name.includes(search)).map(item => ({ value: item.event_id, label: item.event_name }));
     }
-    if (key == "dateDiff" || key == "session") return [...Array(30)].map((item, idx) => ({ value: idx, label: idx }));
+    if (key == "dateDiff" || key == "session") return [...Array(30)].map((item, idx) => ({ value: idx, label: String(idx) })).filter(x => x.label.includes(search));
     if (key === "segmentDateDiff") return [];
-    return (filters[key] || []).map(itemOptionMapper);
+    return (filters[key] || []).filter(x => x.includes(search)).map(itemOptionMapper);
   };
 
   // State for each filter value
@@ -174,6 +172,12 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
         <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[340px] overflow-y-auto px-2">
           <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
           <div className="flex flex-col gap-1">
+            <InputText
+              style={{ 'padding': "2px" }}
+              placeholder='Search...'
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
             {options.length === 0 && (
               <span className="text-xs text-gray-400">No options</span>
             )}
@@ -227,6 +231,12 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[300px] overflow-y-auto px-2">
         <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
         <div className="flex flex-col gap-1">
+          <InputText
+            style={{ 'padding': "2px" }}
+            placeholder='Search...'
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
           {options.length > 0 && (
             <label className="flex items-center gap-2 cursor-pointer font-medium text-blue-600 hover:bg-blue-50 px-2 py-1 rounded">
               <input

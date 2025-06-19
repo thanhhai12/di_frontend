@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
 import { useSelector, useDispatch } from "react-redux";
 import AbTestNewTicket from './AbTestNewTicket';
 import CustomMetricForm from './CustomMetricForm';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import ErrorMessage from '../ErrorMessage';
 import { Paginator } from 'primereact/paginator';
 import { selectTicket, clearTicket } from '../../action/TicketSelect';
@@ -16,8 +16,9 @@ function AbTestTicket() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const selectedGame = useSelector((state) => state.game.selectedGame);
+  const prevGameIdRef = useRef();
   const selectedExperiment = useSelector((state) => state.experiment.selectedExperiment);
-  const [ticketList, setTicketList] = useState([null,null,null,null,null,]);
+  const [ticketList, setTicketList] = useState([null, null, null, null, null,]);
   const [totalTickets, setTotalTickets] = useState(0);
   const [error, setError] = useState(null);
   const [fetchingTicketList, setFetchingTicketList] = useState(false);
@@ -30,7 +31,10 @@ function AbTestTicket() {
   const [createNew, setCreateNew] = useState(false);
   const [showCustomMetricForm, setShowCustomMetricForm] = useState(false);
   const [globalFilter, setGlobalFilter] = useState('');
-  
+
+  const [fetchingFilters, setFetchingFilters] = useState(false);
+  const [filters, setFilters] = useState({});
+
   const gameId = () => {
     if (selectedGame) {
       return selectedGame.id;
@@ -91,8 +95,34 @@ function AbTestTicket() {
         console.error('Error fetching projects:', error);
       }
     };
+    const fetchFilterValues = async () => {
+      try {
+        if (!selectedGame) return
+        setFetchingFilters(true);
+        const base_url = window.env.API_URL;
+        let url_builder = `${base_url}/api/ab-test/custom-report-ticket/filter-list`;
+        url_builder += `?project_id=${selectedGame?.id}`;
+        const response = await fetch(url_builder);
+        if (response.ok) {
+          const data = await response.json();
+          setFilters(data);
+          setFetchingFilters(false);
+        } else {
+          const errorData = await response.json();
+          setError(errorData);
+        }
+      } catch (error) {
+        console.error("Error fetching projects:", error);
+      }
+    };
 
     fetchTickets(page, ticketPerPage);
+    if (selectedGame?.id !== prevGameIdRef.current) {
+      prevGameIdRef.current = selectedGame?.id;
+      if (selectedGame?.id) {
+        fetchFilterValues();
+      }
+    }
     dispatch(selectTicket(null))
   }, [page, ticketPerPage, selectedExperiment, selectedGame, refreshCount]);
 
@@ -136,34 +166,40 @@ function AbTestTicket() {
   // Tìm kiếm toàn cục
   const filteredTickets = ticketList && Array.isArray(ticketList)
     ? ticketList.filter(ticket => {
-        if (!ticket) return false;
-        const search = globalFilter.toLowerCase();
-        return (
-          (ticket.id + '').toLowerCase().includes(search) ||
-          (ticket.name || '').toLowerCase().includes(search) ||
-          (ticket.experiment || '').toLowerCase().includes(search) ||
-          (ticket.created_at || '').toLowerCase().includes(search)
-        );
-      })
+      if (!ticket) return false;
+      const search = globalFilter.toLowerCase();
+      return (
+        (ticket.id + '').toLowerCase().includes(search) ||
+        (ticket.name || '').toLowerCase().includes(search) ||
+        (ticket.experiment || '').toLowerCase().includes(search) ||
+        (ticket.created_at || '').toLowerCase().includes(search)
+      );
+    })
     : [];
 
   return (
     <div >
-      {createNew ?
-        <AbTestNewTicket currentTicket={typeof createNew === 'object' ? createNew : undefined} onClose={() => setCreateNew(false)} /> : null}
+      {createNew &&
+        <AbTestNewTicket
+          // currentTicket={typeof createNew === 'object' ? createNew : undefined}
+          onClose={() => setCreateNew(false)}
+          filters={filters}
+          fetchingFilters={fetchingFilters}
+        />
+      }
       {showCustomMetricForm ?
         <CustomMetricForm onClose={toggleCustomMetricForm} /> : null}
 
       <div className="flex flex-wrap gap-4 items-center mb-4 justify-between">
         <div className="flex gap-4">
-          <Button 
-            label="Create ticket" 
+          <Button
+            label="Create ticket"
             onClick={toggleCreateNew}
             outlined
             className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-5 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
           />
-          <Button 
-            label="Create Custom Metric" 
+          <Button
+            label="Create Custom Metric"
             onClick={toggleCustomMetricForm}
             outlined
             className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-5 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
@@ -197,7 +233,7 @@ function AbTestTicket() {
           scrollHeight="700px"
           style={{ minWidth: 700 }}
         >
-          <Column field="id" header="#ID" style={{ width: 80, justifyItems:'center' }} body={rowData => <span className="text-sm flex justify-center ">{rowData.id}</span>}></Column>
+          <Column field="id" header="#ID" style={{ width: 80, justifyItems: 'center' }} body={rowData => <span className="text-sm flex justify-center ">{rowData.id}</span>}></Column>
           <Column field="name" header="Name" style={{ minWidth: 250 }} body={rowData => <span className="truncate max-w-[180px] block">{rowData.name}</span>}></Column>
           <Column field="experiment" header="Experiment" style={{ minWidth: 250 }}></Column>
           <Column field="created_at" header="Created At" style={{ minWidth: 100 }} body={rowData => <span className="text-xs text-gray-500">{rowData.created_at}</span>}></Column>
@@ -205,13 +241,13 @@ function AbTestTicket() {
             header="Actions"
             body={(rowData) => (
               <div className="flex gap-2 justify-center">
-                <Button
+                {/* <Button
                   icon="pi pi-pencil"
                   className="p-button-sm p-button-text text-indigo-600 hover:bg-indigo-50"
                   tooltip="Edit"
                   onClick={() => handleEdit(rowData)}
                   rounded
-                />
+                /> */}
                 <Button
                   icon="pi pi-trash"
                   className="p-button-sm p-button-text text-red-600 hover:bg-red-50"

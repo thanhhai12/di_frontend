@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Button } from "primereact/button";
 import { useSelector, useDispatch } from "react-redux";
-import Select, { components, createFilter } from "react-select";
 import { InputText } from "primereact/inputtext";
 import { InputNumber } from "primereact/inputnumber";
 import { useNavigate, useParams } from "react-router-dom";
@@ -9,15 +8,18 @@ import ErrorMessage from "../../ErrorMessage";
 import { Tree } from "primereact/tree";
 import { treeData } from "./CohortMetric";
 import MyDateRangePicker from "./MyDateRangePicker";
-import { Option, MultiValue, togglerTemplate } from "./CustomSelect";
+import { togglerTemplate } from "./CustomSelect";
 import "./custom-select.css";
 import { Slider } from "primereact/slider";
 import { Checkbox } from "primereact/checkbox";
 import MyMetricPicker from "./MyMetricPicker";
 import { MultiSelect } from 'primereact/multiselect';
 import { Dropdown } from 'primereact/dropdown';
+import { FaCheckCircle, FaFilter, FaCalendarAlt } from "react-icons/fa";
+import { MdOutlineSegment } from "react-icons/md";
 
-function AbTestNewTicket({ currentTicket, onClose }) {
+function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
+  const [search, setSearch] = useState("")
   const navigate = useNavigate();
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const gameId = () => {
@@ -30,40 +32,12 @@ function AbTestNewTicket({ currentTicket, onClose }) {
       return null;
     }
   };
-  const [fetchingFilters, setFetchingFilters] = useState(false);
   const [creatingTicket, setCreatingTicket] = useState(false);
   const [error, setError] = useState(null);
-  const [filters, setFilters] = useState({});
 
   const current = useMemo(() => {
     return {
-      startDate: currentTicket?.start_date ? new Date(currentTicket.start_date) : new Date(),
-      endDate: currentTicket?.end_date ? new Date(currentTicket.end_date) : new Date(),
-      diffDateStart: currentTicket?.date_diff_start,
-      diffDateEnd: currentTicket?.date_diff_end,
-
-      experiment: currentTicket?.experiment || null,
-      variant: (currentTicket?.variant || "").split(",").filter(x => x != ""),
-      version: (currentTicket?.version || "").split(",").filter(x => x != ""),
-      country: (currentTicket?.country || "").split(",").filter(x => x != ""),
-
-      channel: (currentTicket?.channel || "").split(",").filter(x => x != ""),
-      campaign: (currentTicket?.campaign || "").split(",").filter(x => x != ""),
-      adgroup: (currentTicket?.adgroup || "").split(",").filter(x => x != ""),
-      creative: (currentTicket?.creative || "").split(",").filter(x => x != ""),
-
-      includeSegment: (currentTicket?.include_segment || "").split(",").filter(x => x != ""),
-      excludeSegment: (currentTicket?.exclude_segment || "").split(",").filter(x => x != ""),
-      segmentDateDiff: currentTicket?.segment_date_diff,
-
-      reportName: currentTicket?.name,
-      stepLimit: currentTicket?.step_limit || null,
-      firstEvent: currentTicket?.first_event || null,
-      lastEvent: currentTicket?.last_event || null,
-      event: (currentTicket?.event_id || "").split(",").filter(x => x != ""),
-
       dataSource: currentTicket?.data_source || "ingame",
-
       activityMetric: currentTicket?.activity_metric_id ? currentTicket.activity_metric_id.split(",") : [],
       cohortMetric: currentTicket && currentTicket.cohort_metrics
         ? currentTicket.cohort_metrics.split(",").reduce((o, v) => {
@@ -96,31 +70,17 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     return { value: item, label: item };
   };
   const options = useMemo(() => {
-    const itemOptionMapper = (item) => { return { value: item, label: item } }
     return {
-      experiment: (filters?.experiment || []).map(itemOptionMapper),
-      country: (filters?.country || []).map(itemOptionMapper),
-      version: (filters?.version || []).map(itemOptionMapper),
-      variant: (filters?.variant || []).map(itemOptionMapper),
-
-      channel: (filters?.channel || []).map(itemOptionMapper),
-      campaign: (filters?.campaign || []).map(itemOptionMapper),
-      adgroup: (filters?.adgroup || []).map(itemOptionMapper),
-      creative: (filters?.creative || []).map(itemOptionMapper),
-
-      events: (filters?.event_metric || []).map(item => { return { value: item.event_id, label: item.event_name } }),
       dataSource: ["ingame", "mmp"],
-
-
-      activityMetric: filters.activity_metric
+      activityMetric: filters?.activity_metric
         ? filters.activity_metric.map((obj) => {
           return { id: obj.metric_id, name: obj.metric_name };
         }) : [],
-      eventMetric: filters.event_metric
+      eventMetric: filters?.event_metric
         ? filters.event_metric.map((obj) => {
           return { id: obj.event_id, name: obj.event_name };
         }) : [],
-      customMetric: filters.custom_metric
+      customMetric: filters?.custom_metric
         ? filters.custom_metric.map((obj) => {
           return { id: obj.metric_id, name: obj.metric_name };
         })
@@ -128,65 +88,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
     }
   }, [filters])
 
-  const [reportName, setReportName] = useState(current.reportName);
-  const [startDate, setStartDate] = useState(current.startDate);
-  const [endDate, setEndDate] = useState(current.endDate);
-  const [diffDateStart, setDiffDateStart] = useState(current.diffDateStart);
-  const [diffDateEnd, setDiffDateEnd] = useState(current.diffDateEnd);
-
-  const [countries, setCountries] = useState(current.country);
-  const [experiments, setExperiments] = useState(current.experiment);
-  const [versions, setVersions] = useState(current.version);
-  const [platforms, setPlatforms] = useState([]);
-  const [variants, setVariants] = useState(current.variant);
-
-  const currentChannels =
-    currentTicket && currentTicket.channel
-      ? currentTicket.channel.split(",").map(itemOptionMapper)
-      : [];
-  const [channels, setChannels] = useState(currentChannels);
-  const currentCampaigns =
-    currentTicket && currentTicket.campaign
-      ? currentTicket.campaign.split(",").map(itemOptionMapper)
-      : [];
-  const [campaigns, setCampaigns] = useState(currentCampaigns);
-  const currentAdgroups =
-    currentTicket && currentTicket.adgroup
-      ? currentTicket.adgroup.split(",").map(itemOptionMapper)
-      : [];
-  const [adgroups, setAdgroups] = useState(currentAdgroups);
-  const currentCreatives =
-    currentTicket && currentTicket.creative
-      ? currentTicket.creative.split(",").map(itemOptionMapper)
-      : [];
-  const [creatives, setCreatives] = useState(currentCreatives);
-
-  const [includeSegment, setIncludeSegment] = useState(current.includeSegment);
-  const [excludeSegment, setExcludeSegment] = useState(current.excludeSegment);
-  const [segmentDateDiff, setSegmentDateDiff] = useState(current.segmentDateDiff);
-
   const [dataSource, setDataSource] = useState(current.dataSource)
-
-  const metricClassOptions = [
-    { value: "mean", label: "Mean" },
-    { value: "median", label: "Median" },
-  ];
-  const currentMetricClass =
-    currentTicket && currentTicket.metric_class
-      ? itemOptionMapper(currentTicket.metric_class)
-      : metricClassOptions[0];
-  const [metricClass, setMetricClass] = useState(currentMetricClass);
-  const baselineOptions = variants;
-  const currentBaseline = currentTicket?.baseline
-  const [baseline, setBaseline] = useState(currentBaseline);
-  const currentSignificantInterval =
-    currentTicket && currentTicket.significant_interval
-      ? currentTicket.significant_interval
-      : 0.05;
-  const [significantInterval, setSignificantInterval] = useState(
-    currentSignificantInterval
-  );
-
   const [activityMetric, setActivityMetric] = useState(current.activityMetric);
   const [conversionMetric, setConversionMetric] = useState(current.conversionMetric);
   const [avgActionMetric, setAvgActionMetric] = useState(current.avgActionMetric);
@@ -196,32 +98,33 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   const ticketData = () => {
     const ticket = {
       project: gameId(),
-      name: reportName,
+      name: filterValues.reportName,
 
-      start_date: startDate.toISOString().split("T")[0],
-      end_date: endDate.toISOString().split("T")[0],
-      date_diff_start: diffDateStart,
-      date_diff_end: diffDateEnd,
+      start_date: filterValues.startDate.toISOString().split("T")[0],
+      end_date: filterValues.endDate.toISOString().split("T")[0],
 
-      experiment: experiments,
-      variant: variants.join(","),
-      country: countries.join(","),
-      version: versions.join(","),
+      date_diff: filterValues.dateDiff.join(","),
+      session: filterValues.session.join(","),
 
-      channel: channels.map((item) => item.value).join(","),
-      campaign: campaigns.map((item) => item.value).join(","),
-      adgroup: adgroups.map((item) => item.value).join(","),
-      creative: creatives.map((item) => item.value).join(","),
+      experiment: filterValues.experiment,
+      variant: filterValues.variant.join(","),
+      country: filterValues.country.join(","),
+      version: filterValues.version.join(","),
 
-      include_segment: includeSegment.join(","),
-      exclude_segment: excludeSegment.join(","),
-      segment_date_diff: segmentDateDiff,
+      channel: filterValues.channel.join(","),
+      campaign: filterValues.campaign.join(","),
+      adgroup: filterValues.adgroup.join(","),
+      creative: filterValues.creative.join(","),
+
+      include_segment: filterValues.includeSegment.join(","),
+      exclude_segment: filterValues.excludeSegment.join(","),
+      segment_date_diff: filterValues.segmentDateDiff,
+
+      metric_class: filterValues.metricClass,
+      baseline: filterValues.baseline,
+      significant_interval: filterValues.significantInterval,
 
       data_source: dataSource,
-
-      metric_class: metricClass.value,
-      baseline: baseline,
-      significant_interval: significantInterval,
 
       date_metrics: options.activityMetric.filter(
         item => activityMetric.includes(item.id)).map(item => item.name).join(","),
@@ -340,96 +243,331 @@ function AbTestNewTicket({ currentTicket, onClose }) {
   };
 
   useEffect(() => {
-    const fetchFilterValues = async () => {
-      try {
-        setFetchingFilters(true);
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/ab-test/custom-report-ticket/filter-list`;
-        url_builder += `?project_id=${gameId()}`;
-        // url_builder += `&refresh=true`;
-        const response = await fetch(url_builder);
-        if (!response.ok) {
-          const errorData = await response.json();
-          setError(errorData);
-          return;
-        }
-        const data = await response.json();
-        setFilters(data);
-        // default variant
-        if (variants.length == 0) {
-          setVariants(data.variant)
-          setBaseline(data.variant[0])
-        }
-        setFetchingFilters(false);
-      } catch (error) {
-        console.error("Error fetching projects:", error);
-      }
-    };
-
-    fetchFilterValues();
-  }, []);
-
-  const dateDiffRangeOnChange = (e) => {
-    if (e.value[0] == 0 && e.value[1] == 0) {
-      setDiffDateStart(null);
-      setDiffDateEnd(null);
-    } else if (e.value[0] < e.value[1]) {
-      setDiffDateStart(e.value[0]);
-      setDiffDateEnd(e.value[1]);
-    } else {
-      setDiffDateStart(e.value[1]);
-      setDiffDateEnd(e.value[0]);
+    if (filterValues.variant.length == 0) {
+      const v = filters?.variant || []
+      handleValueChange("variant", v)
+      handleValueChange("baseline", v.includes("0") ? "0" : v[0])
     }
-  };
-  const toggleDateDiff = (e) => {
-    if (!!diffDateEnd) {
-      setDiffDateStart(null);
-      setDiffDateEnd(null);
-    } else {
-      setDiffDateStart(0);
-      setDiffDateEnd(30);
-    }
-  };
-
-  const onCustomSelectChange = (e, handler, options) => {
-    const selectall = e.find((e) => e.value == "selectall");
-    if (e.length > 0 && selectall) {
-      handler(options);
-    } else {
-      handler(e);
-    }
-  };
-  const customSelectOptions = (options) => {
-    if (options.length < 100 && options.length > 0) {
-      return [{ value: "selectall", label: "Select All" }].concat(options);
-    } else {
-      return options;
-    }
-  };
-
-  const onMetricChange = (e) => {
-    // console.log(e);
-    setActivityMetric(e.value);
-  };
+  }, [filters]);
 
   // Helper to truncate long option labels
   const truncateLabel = (label, maxLen = 20) =>
     label && label.length > maxLen ? label.slice(0, maxLen) + "..." : label;
 
-  // Custom SingleValue and MultiValue for react-select
-  const TruncatedSingleValue = (props) => (
-    <components.SingleValue {...props}>
-      {truncateLabel(props.data.label)}
-    </components.SingleValue>
-  );
-  const TruncatedMultiValue = (props) => (
-    <components.MultiValue {...props}>
-      {truncateLabel(props.data.label)}
-    </components.MultiValue>
+
+  // Helper to get yesterday and 7 days before
+  const getDefaultDates = () => {
+    const end = new Date();
+    end.setDate(end.getDate() - 1); // yesterday
+    const start = new Date(end);
+    start.setDate(start.getDate() - 6); // 7 days before yesterday
+    return { startDate: start, endDate: end };
+  };
+
+  const tabs = ["General filters", "MKT filters", "User segment", "Calculation properties"]
+  // Define filter groups for each tab
+  const tabFilterGroups = [
+    [
+      { key: "dateDiff", label: "Date diff", icon: <FaCalendarAlt className="text-blue-400" /> },
+      { key: "session", label: "Session", icon: <FaCalendarAlt className="text-blue-400" /> },
+      { key: "experiment", type: "single", label: "Exp.", icon: <FaFilter className="text-blue-400" /> },
+      { key: "variant", label: "Variant", icon: <FaFilter className="text-green-400" /> },
+      { key: "version", label: "Version", icon: <FaFilter className="text-purple-400" /> },
+      { key: "country", label: "Country", icon: <FaFilter className="text-yellow-400" /> }
+    ],
+    [
+      { key: "channel", label: "Channel", icon: <FaFilter className="text-pink-400" /> },
+      { key: "campaign", label: "Campaign", icon: <FaFilter className="text-indigo-400" /> },
+      { key: "adgroup", label: "Adgroup", icon: <FaFilter className="text-teal-400" /> },
+      { key: "creative", label: "Creative", icon: <FaFilter className="text-orange-400" /> }
+    ],
+    [
+      { key: "includeSegment", label: "Include event", icon: <MdOutlineSegment className="text-blue-400" /> },
+      { key: "excludeSegment", label: "Exclude event", icon: <MdOutlineSegment className="text-red-400" /> },
+      { key: "segmentDateDiff", type: "number", label: "Segment date diff", icon: <FaCalendarAlt className="text-gray-400" /> }
+    ],
+    [
+      { key: "metricClass", type: "single", label: "Metric class", icon: <MdOutlineSegment className="text-blue-400" /> },
+      { key: "baseline", type: "single", label: "Baseline", icon: <MdOutlineSegment className="text-red-400" /> },
+      { key: "significant", type: "number", label: "Significant interval", icon: <MdOutlineSegment className="text-gray-400" /> }
+    ]
+  ];
+
+  // Map filter key to options
+  const getOptions = (key) => {
+    if (["includeSegment", "excludeSegment", "firstEvent", "lastEvent", "event"].includes(key)) {
+      return (filters.event_metric || []).filter(x => x.event_name.includes(search)).map(item => ({ value: item.event_id, label: item.event_name }));
+    }
+    if (["dateDiff", "session"].includes(key)) return [...Array(30)].map((item, idx) => ({ value: String(idx), label: String(idx) })).filter(x => x.label.includes(search));
+    if (key == "metricClass") return [
+      { value: "mean", label: "Mean" },
+      { value: "median", label: "Median" },
+    ].filter(x => x.label.includes(search))
+    if (key == "baseline") return filterValues.variant.map(item => ({ value: item, label: item })).filter(x => x.label.includes(search));
+    if (key === "segmentDateDiff") return [];
+    return (filters[key] || []).filter(x => x.includes(search)).map(itemOptionMapper);
+  };
+
+  // State for each filter value
+  const [filterValues, setFilterValues] = useState(() => {
+    const { startDate, endDate } = getDefaultDates();
+    return {
+      startDate: currentTicket?.start_date ? new Date(currentTicket.start_date) : startDate,
+      endDate: currentTicket?.end_date ? new Date(currentTicket.end_date) : endDate,
+      dateDiff: (currentTicket?.date_diff || "").split(",").filter(x => x != ""),
+      session: (currentTicket?.session || "").split(",").filter(x => x != ""),
+
+      experiment: currentTicket?.experiment || null,
+      variant: (currentTicket?.variant || "").split(",").filter(x => x != ""),
+      version: (currentTicket?.version || "").split(",").filter(x => x != ""),
+      country: (currentTicket?.country || "").split(",").filter(x => x != ""),
+
+      channel: (currentTicket?.channel || "").split(",").filter(x => x != ""),
+      campaign: (currentTicket?.campaign || "").split(",").filter(x => x != ""),
+      adgroup: (currentTicket?.adgroup || "").split(",").filter(x => x != ""),
+      creative: (currentTicket?.creative || "").split(",").filter(x => x != ""),
+
+      includeSegment: (currentTicket?.include_segment || "").split(",").filter(x => x != ""),
+      excludeSegment: (currentTicket?.exclude_segment || "").split(",").filter(x => x != ""),
+      segmentDateDiff: currentTicket?.segment_date_diff,
+
+      metricClass: currentTicket?.metric_class || "mean",
+      baseline: currentTicket?.baseline,
+      significantInterval: currentTicket?.significant_interval || 0.05,
+
+      reportName: currentTicket?.name,
+    };
+  });
+
+  // State for selected filter group in each tab
+  const [activeTab, setActiveTab] = useState(0);
+  const [selectedGroupIdx, setSelectedGroupIdx] = useState([0, 0, 0, 0]);
+
+  // Handle filter value change
+  const handleValueChange = (key, value) => {
+    setFilterValues(prev => ({
+      ...prev,
+      [key]: value
+    }));
+  };
+
+
+  // Render left column: filter group selector
+  const renderGroupSelector = (tabIdx) => (
+    <div className="w-full sm:w-1/4 flex flex-row sm:flex-col gap-2 pr-0 sm:pr-2 border-b sm:border-b-0 sm:border-r border-gray-100">
+      <div className="font-semibold mb-2 text-gray-700 flex items-center gap-2">
+        <FaFilter className="text-gray-400" /> Filter group
+      </div>
+      {tabFilterGroups[tabIdx].map((group, idx) => {
+        const key = group.key;
+        const value = filterValues[key];
+        const isActive = selectedGroupIdx[tabIdx] === idx;
+        const isSelected = (Array.isArray(value) && value.length > 0) || (!!value && !Array.isArray(value));
+        return (
+          <button
+            key={group.key}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-150
+                  ${isActive ? "bg-blue-100 text-blue-700 font-semibold shadow" : "hover:bg-gray-50 text-gray-700"}
+                  ${isSelected ? "border-l-4 border-blue-400" : ""}
+                `}
+            onClick={() => {
+              setSelectedGroupIdx(prev => {
+                const arr = [...prev];
+                arr[tabIdx] = idx;
+                return arr;
+              });
+            }}
+          >
+            <span>{group.icon}</span>
+            <span>{group.label}</span>
+            {isSelected && <FaCheckCircle className="ml-auto text-blue-400" />}
+          </button>
+        );
+      })}
+    </div>
   );
 
-  // Custom label renderer for PrimeReact Tree nodes (metrics)
-  const renderTruncatedTreeLabel = (node) => truncateLabel(node.label);
+  // Render middle column: filter value selector (show all options directly, not dropdown)
+  const renderValueSelector = (tabIdx) => {
+    const group = tabFilterGroups[tabIdx][selectedGroupIdx[tabIdx]];
+    const key = group.key;
+    const options = getOptions(key);
+    const value = filterValues[key];
+
+    if (group.type == "single") {
+      return (
+        <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[340px] overflow-y-auto px-2">
+          <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
+          <InputText
+            style={{ 'padding': "2px" }}
+            placeholder='Search...'
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
+          <div className="flex flex-col gap-1">
+            {options.length === 0 && (
+              <span className="text-xs text-gray-400">No options</span>
+            )}
+            {options.map(opt => (
+              <label key={opt.value} className="flex items-center gap-2 cursor-pointer rounded hover:bg-blue-50 px-2 py-1 transition">
+                <input
+                  type="radio"
+                  name={`radio-${key}`}
+                  checked={value === opt.value}
+                  onClick={() => {
+                    if (value === opt.value) {
+                      handleValueChange(key, null);
+                    }
+                  }}
+                  onChange={() => handleValueChange(key, opt.value)}
+                  disabled={fetchingFilters}
+                  className="accent-blue-500"
+                />
+                <span className="truncate max-w-[180px]" title={opt.label}>{opt.label}</span>
+                {value === opt.value && <FaCheckCircle className="text-blue-400 ml-2" />}
+              </label>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // Input number for segmentDateDiff
+    if (group.type == "number") {
+      return (
+        <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[340px] overflow-y-auto px-2">
+          <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
+          <InputNumber
+            value={value}
+            onValueChange={e => handleValueChange(key, e.value)}
+            placeholder="Input"
+            className="w-full"
+            min={0}
+            max={365}
+            showButtons
+            buttonLayout="horizontal"
+            incrementButtonClassName="p-button-secondary"
+            decrementButtonClassName="p-button-secondary"
+          />
+        </div>
+      );
+    }
+
+    // Multi select (checkboxes)
+    return (
+      <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[300px] overflow-y-auto px-2">
+        <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
+        <InputText
+          style={{ 'padding': "2px" }}
+          placeholder='Search...'
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
+        <div className="flex flex-col gap-1">
+          {options.length > 0 && (
+            <label className="flex items-center gap-2 cursor-pointer font-medium text-blue-600 hover:bg-blue-50 px-2 py-1 rounded">
+              <input
+                type="checkbox"
+                checked={Array.isArray(value) && value.length === options.length && options.length > 0}
+                onChange={e => {
+                  if (e.target.checked) {
+                    handleValueChange(key, options.map(opt => opt.value));
+                  } else {
+                    handleValueChange(key, []);
+                  }
+                }}
+                disabled={fetchingFilters || options.length === 0}
+                className="accent-blue-500"
+              />
+              <span>Select all</span>
+            </label>
+          )}
+          {options.length === 0 && (
+            <span className="text-xs text-gray-400">No options</span>
+          )}
+          {options.map(opt => (
+            <label key={opt.value} className="flex items-center gap-2 cursor-pointer rounded hover:bg-blue-50 px-2 py-1 transition">
+              <input
+                type="checkbox"
+                checked={Array.isArray(value) && value.includes(opt.value)}
+                onChange={e => {
+                  if (e.target.checked) {
+                    handleValueChange(key, [...(value || []), opt.value]);
+                  } else {
+                    handleValueChange(key, (value || []).filter(v => v !== opt.value));
+                  }
+                }}
+                disabled={fetchingFilters}
+                className="accent-blue-500"
+              />
+              <span className="truncate max-w-[180px]" title={opt.label}>{opt.label}</span>
+              {Array.isArray(value) && value.includes(opt.value) && <FaCheckCircle className="text-blue-400 ml-2" />}
+            </label>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  // Render right column: selected values for all filters in tab
+  const renderSelectedValues = (tabIdx) => (
+    <div className="w-full sm:w-1/4 flex flex-col gap-2 pl-0 sm:pl-2 border-t sm:border-t-0 sm:border-l border-gray-100">
+      <div className="font-semibold mb-2 text-gray-700 flex items-center gap-2">
+        <FaCheckCircle className="text-blue-400" /> Selected values
+      </div>
+      {tabFilterGroups[tabIdx].map(group => {
+        const key = group.key;
+        const value = filterValues[key];
+        let display = null;
+        if (group.type == "number") {
+          display = value !== null && value !== undefined ? value : <span className="text-xs text-gray-400">None</span>;
+        } else if (group.type == "single") {
+          display = value ? (
+            <span
+              className="bg-blue-100 text-blue-700 rounded px-2 py-0.5 text-xs truncate max-w-[120px] inline-block"
+              title={value}
+            >
+              {value}
+            </span>
+          ) : <span className="text-xs text-gray-400">None</span>;
+        } else {
+          if (Array.isArray(value) && value.length > 0) {
+            const shown = value.slice(0, 5);
+            const hiddenCount = value.length - shown.length;
+            display = (
+              <>
+                {shown.map((v, i) => (
+                  <span
+                    key={i}
+                    className="bg-blue-100 text-blue-700 rounded px-2 py-0.5 text-xs truncate max-w-[120px] inline-block"
+                    title={typeof v === "object" && v.label ? v.label : v}
+                  >
+                    {typeof v === "object" && v.label ? v.label : v}
+                  </span>
+                ))}
+                {hiddenCount > 0 && (
+                  <span className="bg-gray-200 text-gray-700 rounded px-2 py-0.5 text-xs">
+                    +{hiddenCount}
+                  </span>
+                )}
+              </>
+            );
+          } else {
+            display = <span className="text-xs text-gray-400">None</span>;
+          }
+        }
+        return (
+          <div key={key} className="flex flex-col mb-1">
+            <span className="text-xs text-gray-500">{group.label}:</span>
+            <div className="flex flex-wrap gap-1">{display}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+
+
 
   useEffect(() => {
     if (onClose) {
@@ -470,291 +608,60 @@ function AbTestNewTicket({ currentTicket, onClose }) {
         </div>
         {/* Content */}
         <div className="flex flex-col gap-4 md:gap-6 px-2 md:px-6 py-4 md:py-6 overflow-y-auto flex-1 text-black bg-white">
-          {/* Filters Row: Responsive grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-6">
-            {/* Col 1: Report Name, Date Range, Date Diff */}
-            <div className="flex flex-col gap-4">
-              <div>
-                <label className="block text-sm font-semibold mb-1">
-                  Report name <span className="text-red-500">*</span>
-                </label>
-                <InputText
-                  className="w-full rounded-lg border-gray-200 focus:ring-black text-black"
-                  value={reportName}
-                  onChange={(e) => setReportName(e.target.value)}
-                  placeholder="Enter report name"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold mb-1">
-                  Date range
-                </label>
-                <MyDateRangePicker
-                  startDate={startDate}
-                  endDate={endDate}
-                  onStartDateChange={setStartDate}
-                  onEndDateChange={setEndDate}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold mb-1">
-                  Date diff
-                </label>
-                <div className="flex items-center gap-2 md:gap-3">
-                  <Checkbox
-                    onChange={toggleDateDiff}
-                    checked={!!diffDateEnd}
-                    className="mr-2"
-                  />
-                  <span className="w-8 text-center">{diffDateStart}</span>
-                  <Slider
-                    value={[diffDateStart, diffDateEnd]}
-                    onChange={dateDiffRangeOnChange}
-                    range
-                    max={60}
-                    className="flex-1 mx-2"
-                    disabled={!!!diffDateEnd}
-                  />
-                  <span className="w-8 text-center">{diffDateEnd}</span>
-                </div>
-              </div>
+          <div className="">
+            <div className='flex items-center mb-4'>
+              <InputText
+                value={filterValues.reportName}
+                onChange={(e) => handleValueChange("reportName", e.target.value)}
+                placeholder="Report name*"
+              />
             </div>
-            {/* Col 2: General Filters */}
-            <div className="flex flex-col gap-4">
-              <h3 className="text-base md:text-lg font-bold mb-2">
-                General Filters
-              </h3>
-              <div className="flex flex-col gap-3">
-                <div>
-                  <label className="block text-sm font-semibold mb-1">
-                    AB Test
-                  </label>
-                  <Dropdown
-                    loading={fetchingFilters}
-                    className="w-full"
-                    options={options.experiment}
-                    onChange={e => setExperiments(e.value)}
-                    value={experiments}
-                    placeholder="Select..."
-                  />
+            <div className='w-full text-sm flex flex-col gap-y-5 max-h-[99vh] overflow-y-auto rounded-xl'>
+              <div className="dark:bg-gray-800 shadow-xl rounded-xl border border-gray-200 dark:border-gray-700 flex flex-col bg-white">
+
+                <div className="flex border-b bg-white">
+                  {tabs.map((tab, idx) => (
+                    <button
+                      key={tab}
+                      className={`px-6 py-3 font-semibold focus:outline-none transition-all duration-150
+                    ${activeTab === idx
+                          ? "border-b-4 border-blue-500 text-blue-700 bg-white shadow"
+                          : "text-gray-500 bg-gray-50 hover:bg-white"}
+                  `}
+                      onClick={() => setActiveTab(idx)}
+                    >
+                      {tab}
+                    </button>
+                  ))}
                 </div>
-                {[
-                  {
-                    label: "Variant",
-                    options: options.variant,
-                    value: variants,
-                    onChange: (e) => {
-                      setVariants(e);
-                      setBaseline(null);
-                    },
-                  },
-                  {
-                    label: "Country",
-                    options: options.country,
-                    value: countries,
-                    onChange: setCountries,
-                  },
-                  {
-                    label: "Version",
-                    options: options.version,
-                    value: versions,
-                    onChange: setVersions,
-                  },
-                ].map((item) => (
-                  <div key={item.label}>
-                    <label className="block text-sm font-semibold mb-1">
-                      {item.label}
-                    </label>
-                    <MultiSelect
-                      className="w-full"
-                      filter
-                      loading={fetchingFilters}
-                      options={item.options}
-                      onChange={e => item.onChange(e.value)}
-                      value={item.value}
-                      maxSelectedLabels={3}
-                      placeholder="Select..."
-                    />
+                <div className="p-6">
+                  {/* Date range only for General filters */}
+                  {activeTab === 0 && (
+                    <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                      <div style={{ position: "relative", zIndex: 1050 }}>
+                        <label className="block text-sm font-semibold mb-1 flex items-center gap-2 text-gray-700">
+                          Date range
+                        </label>
+                        <MyDateRangePicker
+                          startDate={filterValues.startDate}
+                          endDate={filterValues.endDate}
+                          onStartDateChange={date => handleValueChange("startDate", date)}
+                          onEndDateChange={date => handleValueChange("endDate", date)}
+                          horizontal
+                        />
+                      </div>
+                    </div>
+                  )}
+                  {/* Responsive 3 columns: group selector, value selector, selected values */}
+                  <div className="flex flex-col sm:flex-row gap-4">
+                    {renderGroupSelector(activeTab)}
+                    {renderValueSelector(activeTab)}
+                    {renderSelectedValues(activeTab)}
                   </div>
-                ))}
-              </div>
-            </div>
-            {/* Col 3: UA Filters */}
-            <div className="flex flex-col gap-4">
-              <h3 className="text-base md:text-lg font-bold mb-2">
-                UA Filters
-              </h3>
-              <div className="flex flex-col gap-3">
-                {[
-                  {
-                    label: "Channel",
-                    options: options.channel,
-                    value: channels,
-                    onChange: setChannels,
-                  },
-                  {
-                    label: "Campaign",
-                    options: options.campaign,
-                    value: campaigns,
-                    onChange: setCampaigns,
-                  },
-                  {
-                    label: "Adgroup",
-                    options: options.adgroup,
-                    value: adgroups,
-                    onChange: setAdgroups,
-                  },
-                  {
-                    label: "Creative",
-                    options: options.creative,
-                    value: creatives,
-                    onChange: setCreatives,
-                  },
-                ].map((item) => (
-                  <div key={item.label}>
-                    <label className="block text-sm font-semibold mb-1">
-                      {item.label}
-                    </label>
-                    <Select
-                      isMulti
-                      isLoading={fetchingFilters}
-                      closeMenuOnSelect={false}
-                      hideSelectedOptions={false}
-                      components={{
-                        Option: (props) => (
-                          <components.Option {...props}>
-                            {truncateLabel(props.data.label)}
-                          </components.Option>
-                        ),
-                        MultiValue: TruncatedMultiValue,
-                        SingleValue: TruncatedSingleValue,
-                      }}
-                      className="w-full"
-                      classNamePrefix="select"
-                      value={item.value}
-                      options={customSelectOptions(item.options)}
-                      onChange={(e) =>
-                        onCustomSelectChange(e, item.onChange, item.options)
-                      }
-                      placeholder={`Select ${item.label}`}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-            {/* Col 4: Segment filters */}
-            <div className="flex flex-col gap-4">
-              <h3 className="text-base md:text-lg font-bold mb-2">
-                Segment Filters
-              </h3>
-              <div className="flex flex-col gap-3">
-                {[
-                  {
-                    label: "Include event",
-                    options: options.events,
-                    value: includeSegment,
-                    onChange: setIncludeSegment,
-                  },
-                  {
-                    label: "Exclude event",
-                    options: options.events,
-                    value: excludeSegment,
-                    onChange: setExcludeSegment,
-                  },
-                ].map((item) => (
-                  <div key={item.label}>
-                    <label className="block text-sm font-semibold mb-1">
-                      {item.label}
-                    </label>
-                    <MultiSelect
-                      className="w-full"
-                      loading={fetchingFilters}
-                      options={item.options}
-                      onChange={e => item.onChange(e.value)}
-                      value={item.value}
-                      maxSelectedLabels={1}
-                      virtualScrollerOptions={{ itemSize: 43 }}
-                      showSelectAll={false}
-                      filter
-                      placeholder={`Select ${item.label}`}
-                    />
-                  </div>
-                ))}
-                <div>
-                  <label className="block text-sm font-semibold mb-1">
-                    Segment date diff
-                  </label>
-                  <InputNumber
-                    inputStyle={{
-                      width: "100%",
-                      minWidth: "80px",
-                      padding: "6px",
-                    }}
-                    value={segmentDateDiff}
-                    onValueChange={e => setSegmentDateDiff(e.value)}
-                    placeholder="Input"
-                  />
                 </div>
               </div>
             </div>
-            {/* Col 4: Calculation */}
-            <div className="flex flex-col gap-4">
-              <h3 className="text-base md:text-lg font-bold mb-2">
-                Calculation
-              </h3>
-              <div className="flex flex-col gap-3">
-                <div>
-                  <label className="block text-sm font-semibold mb-1">
-                    Metric class
-                  </label>
-                  <Select
-                    className="w-full md:w-36"
-                    classNamePrefix="select"
-                    options={metricClassOptions}
-                    value={metricClass}
-                    onChange={setMetricClass}
-                    menuPlacement="top"
-                    components={{
-                      SingleValue: TruncatedSingleValue,
-                      MultiValue: TruncatedMultiValue,
-                      Option: (props) => (
-                        <components.Option {...props}>
-                          {truncateLabel(props.data.label)}
-                        </components.Option>
-                      ),
-                    }}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold mb-1">
-                    Baseline
-                  </label>
-                  <Dropdown
-                    loading={fetchingFilters}
-                    className="w-full"
-                    options={baselineOptions}
-                    onChange={e => setBaseline(e.value)}
-                    value={baseline}
-                    placeholder="Select..."
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold mb-1">
-                    Significant interval
-                  </label>
-                  <InputNumber
-                    inputStyle={{
-                      width: "100%",
-                      minWidth: "80px",
-                      padding: "6px",
-                    }}
-                    buttonLayout="vertical"
-                    value={significantInterval}
-                    onValueChange={e => setSignificantInterval(e.value)}
-                  />
-                </div>
-              </div>
-            </div>
+
           </div>
           {/* Metrics Selection: Responsive grid */}
           <div>
@@ -805,7 +712,7 @@ function AbTestNewTicket({ currentTicket, onClose }) {
                       onSelectionChange={(e) => setCohortMetrics(e.value)}
                       className="w-full h-60 md:h-96 overflow-auto metric-tree"
                       togglerTemplate={togglerTemplate}
-                      nodeTemplate={renderTruncatedTreeLabel}
+                      nodeTemplate={(node) => truncateLabel(node.label)}
                     />
                   </div>
                 </div>

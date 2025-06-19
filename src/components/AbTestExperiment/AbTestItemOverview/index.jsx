@@ -653,15 +653,20 @@ function AbTestItemOverview() {
         </div>
         {/* Filter Board Modal */}
         {openFilterBoard && (
-          <AbTestOverviewFilterBoard
-            onClose={handleOnFilterBoardClose}
-            filters={filters}
-            fetchingFilters={fetchingFilters}
-            localKey={{
-              filterValue: "savedOverviewFilterValues",
-              filterId: "overviewFilterValuesID"
-            }}
-          />
+          <div className='fixed inset-0 bg-gray-900/50 z-[999] flex items-center justify-center'>
+            <div className='absolute z-[-1] w-full h-full' onClick={() => setOpenFilterBoard(false)}></div>
+            <div className="w-[800px]">
+              <AbTestOverviewFilterBoard
+                onClose={handleOnFilterBoardClose}
+                filters={filters}
+                fetchingFilters={fetchingFilters}
+                localKey={{
+                  filterValue: "savedOverviewFilterValues",
+                  filterId: "overviewFilterValuesID"
+                }}
+              />
+            </div>
+          </div>
         )}
 
         <div className="flex flex-col md:flex-row justify-between items-center gap-3 md:gap-4">

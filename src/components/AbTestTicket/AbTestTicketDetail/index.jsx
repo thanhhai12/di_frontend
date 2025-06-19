@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from 'primereact/button';
 import { useSelector, useDispatch } from "react-redux";
 import { useNavigate, useParams } from 'react-router-dom';
@@ -18,11 +18,15 @@ function AbTestTicketDetail() {
   const dispatch = useDispatch();
 
   const [ticketInfo, setTicketInfo] = useState({});
+  const prevGameIdRef = useRef();
   const [fetchingTicketInfo, setFetchingTicketInfo] = useState(false);
   const [chartRefreshCount, setChartRefreshCount] = useState(0)
   const [editingTicket, setEditingTicket] = useState(false);
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
   const [error, setError] = useState(null);
+
+  const [fetchingFilters, setFetchingFilters] = useState(false);
+  const [filters, setFilters] = useState({});
 
   const handleDelete = async () => {
     const base_url = window.env.API_URL;
@@ -63,9 +67,34 @@ function AbTestTicketDetail() {
       dispatch(selectTicket(data))
       dispatch(selectExperiment(data.experiment))
       // dispatch(selectGame(data.project))
+      const gameId = data.project?.id
+      if (gameId != prevGameIdRef.current) {
+        prevGameIdRef.current = gameId;
+        fetchFilterValues(gameId);
+      }
       setFetchingTicketInfo(false);
     } catch (error) {
       console.error('Error fetching projects:', error);
+    }
+  };
+  const fetchFilterValues = async (gameId) => {
+    try {
+      setFetchingFilters(true);
+      const base_url = window.env.API_URL;
+      let url_builder = `${base_url}/api/ab-test/custom-report-ticket/filter-list`;
+      url_builder += `?project_id=${gameId}`;
+      // url_builder += `&refresh=true`;
+      const response = await fetch(url_builder);
+      if (response.ok) {
+        const data = await response.json();
+        setFilters(data);
+        setFetchingFilters(false);
+      } else {
+        const errorData = await response.json();
+        setError(errorData);
+      }
+    } catch (error) {
+      console.error("Error fetching projects:", error);
     }
   };
 
@@ -255,7 +284,14 @@ function AbTestTicketDetail() {
         </div>
 
         {/* Modals */}
-        {editingTicket && <AbTestNewTicket currentTicket={ticketInfo} onClose={handleOnEditTicket} />}
+        {editingTicket &&
+          <AbTestNewTicket
+            currentTicket={ticketInfo}
+            onClose={handleOnEditTicket}
+            filters={filters}
+            fetchingFilters={fetchingFilters}
+          />
+        }
         <ConfirmDeletion
           visible={showConfirmDelete}
           onHide={() => setShowConfirmDelete(false)}
