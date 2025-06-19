@@ -157,30 +157,57 @@ function UserPersonaUserList() {
     );
   }, [itemList, search]);
 
+  // Calculate yesterday (default install date)
+  const getYesterday = () => {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return d;
+  };
+  // Get startDate and endDate from localStorage or use yesterday
+  const getInstalledAtRange = useCallback(() => {
+    const savedValues = JSON.parse(localStorage.getItem(saveFilterKey.filterValue));
+    let startDateObj = savedValues?.startDate ? new Date(savedValues.startDate) : getYesterday();
+    let endDateObj = savedValues?.endDate ? new Date(savedValues.endDate) : getYesterday();
+    // Format yyyy-mm-dd
+    const start = savedValues?.startDate
+      ? formatLocalDate(savedValues.startDate)
+      : formatLocalDate(startDateObj);
+    const end = savedValues?.endDate
+      ? formatLocalDate(savedValues.endDate)
+      : formatLocalDate(endDateObj);
+    return start === end ? start : `${start} - ${end}`;
+  }, [saveFilterKey, formatLocalDate]);
+
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-800 mb-1">User Persona List</h2>
-          <span className="text-gray-500 text-sm">Manage and search user personas</span>
+        <div className="flex flex-col md:flex-row md:items-center gap-2">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-800 mb-1">User Persona List</h2>
+            <span className="text-gray-500 text-sm">Manage and search user personas</span>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <Button
-            icon="pi pi-refresh"
-            className="p-button-text p-button-sm"
-            onClick={() => setRefreshCount(c => c + 1)}
-            tooltip="Refresh"
-            tooltipOptions={{ position: 'bottom' }}
-            aria-label="Refresh"
-          />
+        <div className="flex gap-2 items-center">
+          <div className="text-gray-700 text-sm mr-2 flex flex-col leading-tight text-right">
+            <span className='text-gray-700 text-xs'>Installed at:</span>
+            <span className='text-gray-700 text-sm font-semibold'>{getInstalledAtRange()}</span>
+          </div>
           <Button
             icon="pi pi-filter"
             className="p-button-outlined p-button-sm"
             onClick={() => setShowFilter(true)}
-            tooltip="Edit Filters"
+            tooltip="Edit filter"
             tooltipOptions={{ position: 'bottom' }}
             aria-label="Filter"
+          />
+          <Button
+            icon="pi pi-refresh"
+            className="p-button-outlined p-button-sm"
+            onClick={() => setRefreshCount(c => c + 1)}
+            tooltip="Refresh"
+            tooltipOptions={{ position: 'bottom' }}
+            aria-label="Refresh"
           />
         </div>
       </div>

@@ -244,14 +244,14 @@ function UserFlowTicketList() {
         <div className="flex gap-2">
           <Button
             icon="pi pi-refresh"
-            className="p-button-text p-button-sm"
+            className="p-button-outlined p-button-sm"
             onClick={() => setRefreshCount(c => c + 1)}
             tooltip="Refresh"
             tooltipOptions={{ position: 'top' }}
           />
           <Button
             icon="pi pi-plus"
-            label="Create Report"
+            label="New Report"
             outlined
             className="p-button-primary p-button-sm"
             onClick={() => setEditFilterId('new')}
@@ -283,13 +283,13 @@ function UserFlowTicketList() {
           <Column
             field="id"
             header="# ID"
-            style={{ width: 80, textAlign: "center", justifyItems: 'center' }}
+            style={{ width: 60, textAlign: "center", justifyItems: 'center' }}
             body={(_, { rowIndex }) => first + rowIndex + 1}
           />
           <Column
             field="name"
             header="Report Name"
-            style={{ minWidth: 100, paddingLeft: 20 }}
+            style={{ minWidth: 60, paddingLeft: 80 }}
             body={rowData => (
               <span className="font-semibold flex">{rowData?.name}</span>
             )}
@@ -298,6 +298,7 @@ function UserFlowTicketList() {
           <Column
             field="created_by"
             header="Created By"
+            style={{ minWidth: 60 }}
             body={rowData => (
               <span className="text-gray-700 flex">{rowData?.created_by?.display_name}</span>
             )}
@@ -306,6 +307,7 @@ function UserFlowTicketList() {
           <Column
             field="created_at"
             header="Created At"
+            style={{ minWidth: 60 }}
             body={rowData => (
               <span className="text-gray-500 flex">
                 {rowData?.created_at ? new Date(rowData.created_at).toLocaleString() : ''}
@@ -314,20 +316,128 @@ function UserFlowTicketList() {
             sortable
           />
           <Column
+            field="event_id"
+            header="Event"
+            style={{ minWidth: 200, maxWidth: 300 }}
+            body={rowData => {
+              let values = Array.isArray(rowData?.event_id)
+                ? rowData.event_id
+                : (rowData?.event_id ? String(rowData.event_id).split(',') : []);
+              // Nếu không chọn event_id nào thì hiển thị là full
+              if (!values.length || (values.length === 1 && !values[0])) {
+                return (
+                  <span
+                    className="block truncate"
+                    style={{ maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: '0.75rem' }}
+                    title="full"
+                  >
+                    Full
+                  </span>
+                );
+              }
+              // Hiển thị tất cả value trên 1 dòng, cách nhau bởi dấu phẩy
+              const displayText = values.join(', ');
+              // Tooltip: mỗi dòng tối đa 8 value, tối đa 5 dòng
+              const maxValuesPerLine = 5;
+              const maxLines = 5;
+              const maxValues = maxValuesPerLine * maxLines;
+              let tooltipLines = [];
+              for (let i = 0; i < Math.min(values.length, maxValues); i += maxValuesPerLine) {
+                tooltipLines.push(values.slice(i, i + maxValuesPerLine).join(', '));
+              }
+              if (values.length > maxValues) {
+                tooltipLines[tooltipLines.length - 1] += ', ..';
+              }
+              const tooltip = tooltipLines.join('\n');
+              return (
+                <span
+                  className="block truncate"
+                  style={{ maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: '0.75rem' }}
+                  title={tooltip}
+                >
+                  {displayText}
+                  {values.length > maxValues && ' ...'}
+                </span>
+              );
+            }}
+          />
+          <Column
+            field="filters"
+            header="Filter"
+            style={{ minWidth: 200, maxWidth: 300 }}
+            body={rowData => {
+              // Nếu filters không có hoặc rỗng, tự build lại từ các trường filter liên quan
+              let filtersObj = rowData?.filters;
+              if (!filtersObj || Object.keys(filtersObj).length === 0) {
+                // Các trường filter có thể có trong ticket
+                const filterKeys = [
+                  'date_diff', 'session', 'experiment', 'variant', 'version', 'country',
+                  'channel', 'campaign', 'adgroup', 'creative',
+                  'include_segment', 'exclude_segment', 'segment_date_diff',
+                  'first_event', 'last_event'
+                ];
+                filtersObj = {};
+                filterKeys.forEach(key => {
+                  if (rowData[key] && rowData[key] !== '' && rowData[key] !== null && rowData[key] !== undefined) {
+                    // Nếu là chuỗi có dấu phẩy thì tách thành mảng
+                    if (typeof rowData[key] === 'string' && rowData[key].includes(',')) {
+                      const arr = rowData[key].split(',').map(x => x.trim()).filter(x => x !== '');
+                      if (arr.length > 0) filtersObj[key] = arr;
+                    } else {
+                      filtersObj[key] = rowData[key];
+                    }
+                  }
+                });
+              }
+              // Lấy các filter đã chọn (bỏ qua value rỗng/null/undefined/[])
+              const selectedFilters = Object.entries(filtersObj)
+                .filter(([k, v]) => {
+                  if (Array.isArray(v)) return v.length > 0;
+                  return v !== undefined && v !== null && v !== '';
+                })
+                .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`);
+              if (!selectedFilters.length) {
+                return (
+                  <span
+                    className="block truncate"
+                    style={{ maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: '0.75rem' }}
+                    title="Full"
+                  >
+                    No filter
+                  </span>
+                );
+              }
+              // Hiển thị tất cả filter đã chọn trên 1 dòng, cách nhau bởi dấu phẩy
+              const displayText = selectedFilters.join('; ');
+              // Tooltip: mỗi dòng tối đa 8 filter, tối đa 5 dòng
+              const maxValuesPerLine = 3;
+              const maxLines = 3;
+              const maxValues = maxValuesPerLine * maxLines;
+              let tooltipLines = [];
+              for (let i = 0; i < Math.min(selectedFilters.length, maxValues); i += maxValuesPerLine) {
+                tooltipLines.push(selectedFilters.slice(i, i + maxValuesPerLine).join(', '));
+              }
+              if (selectedFilters.length > maxValues) {
+                tooltipLines[tooltipLines.length - 1] += ', ..';
+              }
+              const tooltip = tooltipLines.join('\n');
+              return (
+                <span
+                  className="block truncate"
+                  style={{ maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: '0.75rem' }}
+                  title={tooltip}
+                >
+                  {displayText}
+                  {selectedFilters.length > maxValues && ' ...'}
+                </span>
+              );
+            }}
+          />
+          <Column
             header="Actions"
             style={{ width: 120, textAlign: "center" }}
             body={rowData => (
-              <div className="flex gap-2 justify-center">
-                <Button
-                  icon="pi pi-pencil"
-                  className="p-button-text p-button-sm"
-                  tooltip="Edit"
-                  tooltipOptions={{ position: 'top' }}
-                  onClick={e => {
-                    e.stopPropagation();
-                    setEditFilterId(rowData?.id);
-                  }}
-                />
+              <div className="flex justify-center">
                 <Button
                   icon="pi pi-trash"
                   className="p-button-text p-button-sm p-button-danger"

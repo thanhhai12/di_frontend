@@ -609,25 +609,32 @@ function UserPath() {
                 className="custom-inputnumber-no-bg"
               />
             </div>
-            <div className="flex items-center gap-1 w-full sm:w-auto ml-20">
+            <div className="flex items-center gap-1 w-full sm:w-auto ml-15 md:ml-15">
               <span className="text-gray-700 text-sm whitespace-nowrap">Highlight:</span>
-              <div className="relative w-full sm:w-48 md:w-64">
+              <div className="relative sm:w-56 md:w-72">
                 <button
                   type="button"
-                  className={`w-full flex items-center justify-between border border-gray-300 rounded px-3 py-1 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-400 transition ${highlightDropdownOpen ? 'ring-2 ring-blue-400' : ''}`}
+                  className={`w-full flex items-center justify-between border border-gray-300 rounded-lg px-3 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-400 transition shadow-sm ${highlightDropdownOpen ? 'ring-2 ring-blue-400' : ''}`}
                   onClick={() => setHighlightDropdownOpen(v => !v)}
-                  style={{ boxShadow: 'none' }}
+                  style={{ boxShadow: '0 1px 4px 0 rgba(0,0,0,0.04)' }}
                 >
-                  <span className="truncate text-left text-sm">
-                    {highlightedEvents.length === 0
-                      ? 'Select events'
-                      : `${highlightedEvents.length} selected`}
-                  </span>
+                  <div className="flex flex-wrap gap-1 items-center min-h-[22px]">
+                    {highlightedEvents.length === 0 ? (
+                      <span className="text-gray-400 text-sm">Select events</span>
+                    ) : (
+                      highlightedEvents.slice(0, 2).map(ev => (
+                        <span key={ev} className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded text-xs font-medium truncate max-w-[100px]">{ev}</span>
+                      ))
+                    )}
+                    {highlightedEvents.length > 2 && (
+                      <span className="bg-gray-200 text-gray-700 px-2 py-0.5 rounded text-xs font-medium">+{highlightedEvents.length - 2}</span>
+                    )}
+                  </div>
                   <svg className="w-4 h-4 ml-2 text-gray-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
                 </button>
                 {highlightDropdownOpen && (
-                  <div className="custom-highlight-dropdown absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded max-h-72 overflow-y-auto animate-fade-in shadow-none" style={{ minWidth: 180 }}>
-                    <div className="flex items-center gap-2 px-2 py-2 border-b border-gray-100 sticky top-0 bg-white z-10">
+                  <div className="custom-highlight-dropdown absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg max-h-80 overflow-y-auto animate-fade-in shadow-lg" style={{ minWidth: 200 }}>
+                    <div className="flex items-center gap-2 px-3 py-2 border-b border-gray-100 sticky top-0 bg-white z-10">
                       <input
                         type="checkbox"
                         checked={highlightAllChecked}
@@ -635,28 +642,29 @@ function UserPath() {
                         onChange={handleHighlightAll}
                         className="accent-blue-500 w-4 h-4 cursor-pointer border-gray-300 rounded focus:ring-1 focus:ring-blue-400"
                         style={{ margin: 0 }}
+                        aria-label="Select all"
                       />
                       <input
                         type="text"
                         className="flex-1 border border-gray-200 rounded px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-blue-300 bg-gray-50"
-                        placeholder="Type to search"
+                        placeholder="Search events"
                         value={highlightSearch}
                         onChange={e => setHighlightSearch(e.target.value)}
                         autoFocus
                         style={{ minWidth: 0 }}
                       />
-                      <button className="ml-1 text-gray-400 hover:text-blue-500 p-1 rounded focus:outline-none focus:bg-gray-100" onClick={() => setHighlightDropdownOpen(false)}>
+                      <button className="ml-1 text-gray-400 hover:text-blue-500 p-1 rounded focus:outline-none focus:bg-gray-100" onClick={() => setHighlightDropdownOpen(false)} aria-label="Close">
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                       </button>
                     </div>
-                    <div className="max-h-56 overflow-y-auto">
+                    <div className="max-h-64 overflow-y-auto">
                       {highlightFilteredOptions.length === 0 && (
                         <div className="px-4 py-2 text-gray-400 text-sm">No events found</div>
                       )}
                       {highlightFilteredOptions.map(opt => (
                         <label
                           key={opt.value}
-                          className={`flex items-center px-4 py-2 cursor-pointer hover:bg-gray-100 transition ${highlightedEvents.includes(opt.value) ? 'bg-blue-50' : ''}`}
+                          className={`flex items-center px-4 py-2 cursor-pointer hover:bg-blue-50 transition ${highlightedEvents.includes(opt.value) ? 'bg-blue-50' : ''}`}
                           style={{ userSelect: 'none', fontSize: 14 }}
                         >
                           <input
@@ -666,7 +674,7 @@ function UserPath() {
                             className="accent-blue-500 w-4 h-4 mr-2 border-gray-300 rounded focus:ring-1 focus:ring-blue-400"
                             style={{ margin: 0 }}
                           />
-                          <span className="truncate text-gray-700 font-medium text-sm">{opt.label}</span>
+                          <span className="truncate text-gray-700 text-sm ml-2">{opt.label}</span>
                         </label>
                       ))}
                     </div>
@@ -677,7 +685,6 @@ function UserPath() {
           </div>
         </div>
         <div className="p-0 md:p-4">
-          
           <div className="w-full flex flex-col md:flex-row gap-4 items-stretch justify-center">
             {/* Primary Cohort Column (Left) */}
             <div className="w-full md:w-2/5 flex flex-col items-end pr-0 md:pr-2">
@@ -726,7 +733,7 @@ function UserPath() {
             {/* Timeline (Center) */}
             <div className="w-full md:w-1/11 flex flex-col items-center justify-between gap-2 relative min-w-[60px] md:min-w-[80px]">
               {/* Solid vertical line */}
-              <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, background: '#4DA8DA', zIndex: 0, transform: 'translateX(-50%)' }}></div>
+              <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1.5, background: '#4DA8DA', zIndex: 0, transform: 'translateX(-50%)' }}></div>
               {Object.keys(chartDataPrimaryByMin).map((mins, i) => (
                 <div key={mins} className="flex flex-col items-center mb-2 relative" style={{ zIndex: 1 }}>
                   <span className="block text-center px-1 py-1 rounded bg-gray-100 text-gray-700 border border-gray-200 shadow-sm text-xs md:text-base" style={{ minWidth: 40, background: '#fff', position: 'relative', zIndex: 2 }}>
