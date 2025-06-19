@@ -167,20 +167,20 @@ function UserPersonaUserList() {
         </div>
         <div className="flex gap-2">
           <Button
-            icon="pi pi-filter"
-            className="p-button-outlined p-button-sm"
-            onClick={() => setShowFilter(true)}
-            tooltip="Edit Filters"
-            tooltipOptions={{ position: 'bottom' }}
-            aria-label="Filter"
-          />
-          <Button
             icon="pi pi-refresh"
             className="p-button-text p-button-sm"
             onClick={() => setRefreshCount(c => c + 1)}
             tooltip="Refresh"
             tooltipOptions={{ position: 'bottom' }}
             aria-label="Refresh"
+          />
+          <Button
+            icon="pi pi-filter"
+            className="p-button-outlined p-button-sm"
+            onClick={() => setShowFilter(true)}
+            tooltip="Edit Filters"
+            tooltipOptions={{ position: 'bottom' }}
+            aria-label="Filter"
           />
         </div>
       </div>
@@ -227,55 +227,55 @@ function UserPersonaUserList() {
           emptyMessage="No users to display"
           className="p-datatable-sm border-0"
           scrollable
-          scrollHeight="400px"
+          scrollHeight="600px"
           responsiveLayout="scroll"
           style={{ borderRadius: 0, border: 'none' }}
           tableStyle={{ minWidth: '900px' }}
-          rowClassName={() => 'hover:bg-gray-50 transition'}
+          rowClassName={() => 'hover:bg-blue-500 transition'}
         >
           <Column
             field="user_pseudo_id"
             header="User ID"
             sortable
-            style={{ minWidth: 120, fontWeight: 500 }}
+            style={{ minWidth: 100, justifyItems: 'left', paddingLeft: '2rem' }}
             body={rowData => (
-              <span className="text-blue-700 font-medium">{rowData.user_pseudo_id}</span>
+              <span className="text-grey-700 flex ">{rowData.user_pseudo_id}</span>
             )}
           />
           <Column
             field="install_date"
             header="Install Date"
             sortable
-            style={{ minWidth: 110 }}
+            style={{ minWidth: 130, justifyItems: 'center' }}
             body={rowData => (
-              <span className="text-gray-700">{rowData.install_date}</span>
+              <span className="text-gray-700 flex">{rowData.install_date}</span>
             )}
           />
           <Column
             field="last_online"
             header="Last Online"
             sortable
-            style={{ minWidth: 110 }}
+            style={{ minWidth: 130, justifyItems: 'center' }}
             body={rowData => (
-              <span className="text-gray-700">{rowData.last_online}</span>
+              <span className="text-gray-700 flex">{rowData.last_online}</span>
             )}
           />
           <Column
             field="iap_count"
             header="IAP"
             sortable
-            style={{ minWidth: 70, textAlign: 'center' }}
+            style={{ minWidth: 100, textAlign: 'center', justifyItems: 'center' }}
             body={rowData => (
-              <span className="text-gray-700">{rowData.iap_count}</span>
+              <span className="text-gray-700 flex">{rowData.iap_count}</span>
             )}
           />
           <Column
             field="total_ad_revenue"
             header="Revenue"
             sortable
-            style={{ minWidth: 100, textAlign: 'right' }}
+            style={{ minWidth: 100, textAlign: 'center', justifyItems: 'center' }}
             body={rowData => (
-              <span className="text-green-700 font-semibold">
+              <span className="text-green-700 flex">
                 {rowData.total_ad_revenue?.toLocaleString() ?? 0}
               </span>
             )}
@@ -284,7 +284,7 @@ function UserPersonaUserList() {
             field="total_active_days_since_install"
             header="Active Days"
             sortable
-            style={{ minWidth: 90, textAlign: 'center' }}
+            style={{ minWidth: 100, textAlign: 'center', justifyItems: 'center' }}
             body={rowData => (
               <span className="text-gray-700">{rowData.total_active_days_since_install}</span>
             )}

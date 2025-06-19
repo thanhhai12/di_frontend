@@ -181,7 +181,7 @@ function UserFlowTicketList() {
 
 
   return (
-    <div className="w-full max-w-6xl mx-auto">
+    <div className="w-full px-4 mx-auto">
       {editFilterId &&
         <UserFlowFilterBoard
           onClose={closeFilterBoard}
@@ -200,6 +200,7 @@ function UserFlowTicketList() {
           <Button
             icon="pi pi-plus"
             label="Create Report"
+            outlined
             className="p-button-primary p-button-sm"
             onClick={() => setEditFilterId('new')}
           />
@@ -229,15 +230,16 @@ function UserFlowTicketList() {
         >
           <Column
             field="id"
-            header="#"
-            style={{ width: 60, textAlign: "center" }}
+            header="# ID"
+            style={{ width: 80, textAlign: "center", justifyItems: 'center' }}
             body={(_, { rowIndex }) => first + rowIndex + 1}
           />
           <Column
             field="name"
             header="Report Name"
+            style={{ minWidth: 100, paddingLeft: 20 }}
             body={rowData => (
-              <span className="font-semibold text-blue-700">{rowData?.name}</span>
+              <span className="font-semibold flex">{rowData?.name}</span>
             )}
             sortable
           />
@@ -245,7 +247,7 @@ function UserFlowTicketList() {
             field="created_by"
             header="Created By"
             body={rowData => (
-              <span className="text-gray-700">{rowData?.created_by?.display_name}</span>
+              <span className="text-gray-700 flex">{rowData?.created_by?.display_name}</span>
             )}
             sortable
           />
@@ -253,7 +255,7 @@ function UserFlowTicketList() {
             field="created_at"
             header="Created At"
             body={rowData => (
-              <span className="text-gray-500">
+              <span className="text-gray-500 flex">
                 {rowData?.created_at ? new Date(rowData.created_at).toLocaleString() : ''}
               </span>
             )}
@@ -323,7 +325,7 @@ function UserFlowTicketList() {
             rowsPerPageOptions={[20, 50, 100]}
             onPageChange={onPageChange}
             template="RowsPerPageDropdown FirstPageLink PrevPageLink CurrentPageReport NextPageLink LastPageLink"
-            currentPageReportTemplate="Showing {first} to {last} of {totalRecords} reports"
+            currentPageReportTemplate="{first} to {last} of {totalRecords}"
           />
         </div>
       </div>
