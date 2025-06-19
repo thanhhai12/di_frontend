@@ -237,7 +237,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey }) {
   const editTicket = async (data) => {
     try {
       const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/user-flow/${currentTicket.id}`;
+      let url_builder = `${base_url}/api/user-flow/${currentTicket.id}/`;
       const token = localStorage.getItem('userToken');
       const response = await fetch(url_builder, {
         method: "PUT",
@@ -248,7 +248,8 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey }) {
         body: JSON.stringify(data),
       });
       if (response.ok) {
-        const result = await response.json();
+        // Gọi lại onClose để báo đã lưu thành công, bảng sẽ tự refresh
+        onClose({ status: "SAVED" });
       } else {
         const errorData = await response.json();
         setError(errorData);

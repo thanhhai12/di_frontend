@@ -34,7 +34,7 @@ const Tabs = () => {
       label: "A/B tests",
       subItems: [
         { to: `/${selectedGame?.app_id}/ab-test-overview`, label: "Overview" },
-        { to: `/${selectedGame?.app_id}/ab-test-custom-report`, label: "Custom report" },
+        { to: `/${selectedGame?.app_id}/ab-test-custom-report`, label: "Custom Report" },
       ]
     },
   ]

@@ -21,6 +21,7 @@ function AbTestTicket() {
   const [totalTickets, setTotalTickets] = useState(0);
   const [error, setError] = useState(null);
   const [fetchingTicketList, setFetchingTicketList] = useState(false);
+  const [refreshCount, setRefreshCount] = useState(0);
 
   const [first, setFirst] = useState(0);
   const [page, setPage] = useState(1);
@@ -93,7 +94,7 @@ function AbTestTicket() {
 
     fetchTickets(page, ticketPerPage);
     dispatch(selectTicket(null))
-  }, [page, ticketPerPage, selectedExperiment, selectedGame]);
+  }, [page, ticketPerPage, selectedExperiment, selectedGame, refreshCount]);
 
 
   const onPageChange = (e) => {
@@ -102,14 +103,33 @@ function AbTestTicket() {
     setTicketPerPage(e.rows)
   };
 
+  // Sửa/xóa Custom Report
   const handleEdit = (rowData) => {
-    // TODO: Hiển thị form chỉnh sửa hoặc chuyển trang edit
-    alert(`Edit ticket: ${rowData.id}`);
+    setCreateNew({ ...rowData, isEdit: true });
   };
-  const handleDelete = (rowData) => {
+  const handleDelete = async (rowData) => {
     if (window.confirm(`Are you sure you want to delete ticket ${rowData.id}?`)) {
-      // TODO: Gọi API xóa và cập nhật lại danh sách
-      alert(`Deleted ticket: ${rowData.id}`);
+      try {
+        const base_url = window.env.API_URL;
+        const token = localStorage.getItem('userToken');
+        const response = await fetch(`${base_url}/api/ab-test/custom-report-ticket/${rowData.id}`, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Token ${token}`,
+          },
+        });
+        if (response.ok) {
+          setPage(1); // reset về trang đầu
+          setFirst(0);
+          setRefreshCount(c => c + 1); // Gọi lại fetchTickets
+        } else {
+          const errorData = await response.json();
+          setError(errorData?.detail || 'Delete failed');
+        }
+      } catch (err) {
+        setError('Delete failed');
+      }
     }
   };
 
@@ -130,20 +150,22 @@ function AbTestTicket() {
   return (
     <div >
       {createNew ?
-        <AbTestNewTicket onClose={toggleCreateNew} /> : null}
+        <AbTestNewTicket currentTicket={typeof createNew === 'object' ? createNew : undefined} onClose={() => setCreateNew(false)} /> : null}
       {showCustomMetricForm ?
         <CustomMetricForm onClose={toggleCustomMetricForm} /> : null}
 
       <div className="flex flex-wrap gap-4 items-center mb-4 justify-between">
         <div className="flex gap-4">
           <Button 
-            label="Create new report" 
+            label="Create ticket" 
             onClick={toggleCreateNew}
+            outlined
             className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-5 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
           />
           <Button 
             label="Create Custom Metric" 
             onClick={toggleCustomMetricForm}
+            outlined
             className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-5 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
           />
         </div>

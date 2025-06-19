@@ -291,11 +291,11 @@ function AbTestNewTicket({ currentTicket, onClose }) {
       console.error("Error creating ticket:", error);
     }
   };
+  // Sửa custom report
   const editTicket = async (data) => {
     try {
       const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/ab-test/custom-report-ticket`;
-      url_builder += `/${currentTicket.id}`;
+      let url_builder = `${base_url}/api/ab-test/custom-report-ticket/${currentTicket.id}/`;
       const token = localStorage.getItem('userToken');
       const response = await fetch(url_builder, {
         method: "PUT",
@@ -311,14 +311,12 @@ function AbTestNewTicket({ currentTicket, onClose }) {
         return;
       }
       const result = await response.json();
-      console.log("result:", result);
-
-      // redirect to the ticket page
       if (result && result.id) {
         onClose({ status: "EDITED" });
       }
     } catch (error) {
-      console.error("Error creating ticket:", error);
+      setError(error);
+      console.error("Error editing ticket:", error);
     }
   };
   const onSave = () => {
@@ -432,6 +430,17 @@ function AbTestNewTicket({ currentTicket, onClose }) {
 
   // Custom label renderer for PrimeReact Tree nodes (metrics)
   const renderTruncatedTreeLabel = (node) => truncateLabel(node.label);
+
+  useEffect(() => {
+    if (onClose) {
+      if (typeof onClose === 'function') {
+        if (currentTicket && currentTicket.isEdit) {
+          // Nếu vừa sửa xong thì refresh lại bảng
+          onClose({ status: "EDITED" });
+        }
+      }
+    }
+  }, [currentTicket]);
 
   return (
     <div className="filter-board fixed inset-0 z-[99] flex items-center justify-center bg-black/40 backdrop-blur-sm">

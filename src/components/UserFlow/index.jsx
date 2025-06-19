@@ -128,12 +128,12 @@ function UserFlowTicketList() {
                   className="p-button-text p-button-sm p-button-danger"
                   onClick={async e => {
                     e.stopPropagation();
-                    if (window.confirm('Are you sure you want to delete this path name?')) {
+                    if (window.confirm('Are you sure you want to delete ?')) {
                       try {
                         const base_url = window.env.API_URL;
                         const token = localStorage.getItem('userToken');
                         const response = await fetch(
-                          `${base_url}/api/user-flow/${item?.id}/`,
+                          `${base_url}/api/user-flow/${item?.id}`,
                           {
                             method: 'DELETE',
                             headers: {
@@ -288,7 +288,7 @@ function UserFlowTicketList() {
                         const base_url = window.env.API_URL;
                         const token = localStorage.getItem('userToken');
                         const response = await fetch(
-                          `${base_url}/api/user-flow/${rowData?.id}/`,
+                          `${base_url}/api/user-flow/${rowData?.id}`,
                           {
                             method: 'DELETE',
                             headers: {
