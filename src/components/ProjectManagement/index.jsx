@@ -2,6 +2,7 @@ import React from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { selectGame } from "../../action/GameSelect";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import InsetSpinner from '../InsetSpinner'
 import { ProjectPlatformsProvider, useProjectPlatforms } from '../../context/ProjectPlatformsContext';
 
 import ProjectList from "./Project/ProjectList";
@@ -26,7 +27,7 @@ function GameList() {
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
-        <span className="text-gray-500 text-lg">Loading...</span>
+        <InsetSpinner loading={loading} />
       </div>
     );
   }
@@ -87,7 +88,8 @@ function GameList() {
   const metabaseLink = "https://analytics-metabase.inwave.vn/";
 
   return (
-    <div className="p-6">
+    <div className="relative p-6">
+      <InsetSpinner loading={loading} />
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-8">
         {projectPlatforms.map((projectPlatform) => {
           const isSelected = selectedGame?.app_full_name === projectPlatform.app_full_name;

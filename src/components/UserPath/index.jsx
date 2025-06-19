@@ -196,16 +196,7 @@ function UserPath() {
   };
 
   const plotLayout = {
-    title: {
-      text: 'FTUE Analysis',
-      font: {
-        size: 24,
-        family: 'Inter, sans-serif',
-        color: '#1F2937'
-      },
-      y: 0.95
-    },
-    margin: { l: 60, r: 60, t: 80, b: 100 },
+    margin: { l: 40, r: 40, t: 20, b: 100 },
     hovermode: "x unified",
     hoverlabel: {
       bgcolor: '#FFFFFF',
@@ -253,7 +244,7 @@ function UserPath() {
     },
     legend: {
       orientation: 'h',
-      yanchor: 'bottom',
+      yanchor: 'top',
       y: 1.02,
       xanchor: 'right',
       x: 1,
@@ -284,7 +275,7 @@ function UserPath() {
   const plotConfig = {
     displaylogo: false,
     responsive: true,
-    modeBarButtonsToRemove: ['lasso2d', 'select2d'],
+    modeBarButtonsToRemove: ['lasso2d', 'select2d', 'zoom2d', 'pan2d', 'autoScale2d', 'zoomIn2d', 'zoomOut2d', 'toggleHover', 'toggleSpikelines'],
     displayModeBar: true,
     modeBarButtonsToAdd: [
       {
@@ -571,10 +562,11 @@ function UserPath() {
         <h2 className="text-xl font-semibold text-gray-800">FTUE Analysis</h2>
         <Badge value="Interactive" severity="success" className="ml-2" />
       </div>
-      <div className="p-4">
+      <div className="p-1">
         <Plot
           data={[trace1, trace2]}
           layout={plotLayout}
+          responsive={true}
           config={plotConfig}
           className="w-full"
           style={{ minHeight: 400 }}
@@ -685,7 +677,7 @@ function UserPath() {
           </div>
         </div>
         <div className="p-0 md:p-4">
-          <InsetSpinner loading={loading} />
+          
           <div className="w-full flex flex-col md:flex-row gap-4 items-stretch justify-center">
             {/* Primary Cohort Column (Left) */}
             <div className="w-full md:w-2/5 flex flex-col items-end pr-0 md:pr-2">
@@ -796,7 +788,8 @@ function UserPath() {
   );
 
   return (
-    <div className="p-6">
+    <div className="relative p-6">
+      <InsetSpinner loading={loading} />
       {renderHeader()}
       {renderCohortSection()}
       {renderEventSelector()}
