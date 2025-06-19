@@ -3,12 +3,12 @@ import PropTypes from 'prop-types';
 import { projectListApi } from '../Shared/api';
 import PlatformBadge from '../Platform/PlatformBadge';
 import IntegrationStatusCard from './IntegrationStatusCard';
+import ProgressBar from '../../Common/ProgressBar';
 
 const IntegrationOverview = ({ platform, isOpen, onClose, window = 1 }) => {
   const [checks, setChecks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [runningChecks, setRunningChecks] = useState(false);
-  const [error, setError] = useState(null);
+  const [runningChecks, setRunningChecks] = useState(false);  const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);const CACHE_TIMEOUT = 5 * 60 * 1000; // 5 minutes in milliseconds
 
   const getCacheKey = useCallback(() => {
@@ -48,8 +48,8 @@ const IntegrationOverview = ({ platform, isOpen, onClose, window = 1 }) => {
       );
     } catch (e) {
       console.error('Error caching data:', e);
-    }
-  }, [getCacheKey]);
+    }  }, [getCacheKey]);
+
   const fetchIntegrationStatus = async (forceFetch = false) => {
     setLoading(true);
     setError(null);
@@ -167,18 +167,15 @@ const IntegrationOverview = ({ platform, isOpen, onClose, window = 1 }) => {
               <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
             </div>
           </div>
-        ) : (          <div className="space-y-6 animate-slideInUp">
-            {/* Header row with title and controls */}
+        ) : (          <div className="space-y-6 animate-slideInUp">            {/* Header row with title and controls */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div className="flex items-center space-x-4">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Integration Status</h2>
                 {lastUpdated && (
                   <span className="text-sm text-gray-500 dark:text-gray-400">
                     Last updated: {lastUpdated.toLocaleTimeString()}
                   </span>
                 )}
-              </div>
-                <div className="flex items-center space-x-2">
+              </div>                <div className="flex items-center space-x-2">
                 <button
                   onClick={() => fetchIntegrationStatus(true)}
                   className="inline-flex items-center px-3 py-2 border border-gray-300 text-sm font-medium rounded-lg shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 hover:scale-105 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600"
@@ -210,7 +207,7 @@ const IntegrationOverview = ({ platform, isOpen, onClose, window = 1 }) => {
                     </>
                   )}
                 </button>
-              </div>            </div>
+              </div></div>
 
             <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
               <div className="flex items-center justify-between mb-2">
@@ -219,15 +216,7 @@ const IntegrationOverview = ({ platform, isOpen, onClose, window = 1 }) => {
                   {passedChecks}/{totalChecks} Checks Passed
                 </span>
               </div>
-              <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
-                <div
-                  className="h-2.5 rounded-full transition-all duration-1000 ease-out"
-                  style={{
-                    width: `${progress}%`,
-                    backgroundColor: progress === 100 ? '#059669' : progress > 50 ? '#2563eb' : '#dc2626'
-                  }}
-                ></div>
-              </div>
+              <ProgressBar value={progress} showValue={false} className="h-2.5" />
             </div>
 
             <div className="space-y-4">
@@ -251,8 +240,7 @@ const IntegrationOverview = ({ platform, isOpen, onClose, window = 1 }) => {
                 </div>
               ))}
             </div>
-          </div>
-        )}
+          </div>        )}
       </div>
     </div>
   );

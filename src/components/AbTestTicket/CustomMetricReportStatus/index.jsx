@@ -4,7 +4,7 @@ import { Column } from 'primereact/column';
 import { Badge } from 'primereact/badge';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
-import { fetchCustomMetrics } from '../CustomMetricForm/apis';
+import { fetchCustomMetrics } from '../CustomMetricTicket/apis';
 import { format } from 'date-fns';
 
 const CustomMetricReportStatus = () => {

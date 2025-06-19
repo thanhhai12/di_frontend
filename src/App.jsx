@@ -90,18 +90,19 @@ function App() {
     <>
       <GoogleOAuthProvider clientId={oauth_google_client_id}>
         <Routes>
-          <Route exact path="/" element={<BlankPage />} />
+          <Route path='/' element={<GeneralLayout />}>
+            <Route exact path="" element={<BlankPage />} />
 
-          <Route exact path="/login" element={<LoginPage />} />
-          <Route exact path="/invitation" element={<InvitationPage />} />
+            <Route exact path="login" element={<LoginPage />} />
+            <Route exact path="invitation" element={<InvitationPage />} />
 
-          <Route exact path="/admin" element={<AdminPage />} />
+            <Route exact path="admin" element={<AdminPage />} />
 
-          <Route exact path="/project-list" element={<ProjectListPage />} />
+            <Route exact path="project-list" element={<ProjectListPage />} />
 
-          {/* Project Management Routes */}
-          <Route path="/projects/*" element={<ProjectManagementPage />} />
-
+            {/* Project Management Routes */}
+            <Route path="projects/*" element={<ProjectManagementPage />} />
+          </Route>
 
           <Route path='/:projectId' element={<GeneralLayout />}>
             <Route index element={<BlankPage />} />

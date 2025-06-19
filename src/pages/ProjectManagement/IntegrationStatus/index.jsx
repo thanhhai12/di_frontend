@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { projectListApi } from '../../../components/ProjectManagement/Shared/api';
 import IntegrationOverview from '../../../components/ProjectManagement/PlatformIntegration/IntegrationOverview';
+import IntegrationConfig from '../../../components/ProjectManagement/PlatformIntegration/IntegrationConfig';
 import PlatformBadge from '../../../components/ProjectManagement/Platform/PlatformBadge';
 import IntegrationBadge from '../../../components/ProjectManagement/PlatformIntegration/IntegrationBadge';
 import InfoCard from '../../../components/Common/InfoCard';
@@ -21,9 +22,10 @@ const IntegrationStatus = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);  const [globalWindow, setGlobalWindow] = useState(1);
-  const [showConfig, setShowConfig] = useState(false);
   const [refreshingWithNewWindow, setRefreshingWithNewWindow] = useState(false);
   const [lastAppliedWindow, setLastAppliedWindow] = useState(1);
+  const [showDetailedConfig, setShowDetailedConfig] = useState(false);
+  const [allChecks, setAllChecks] = useState([]);
 
   // Function to refresh platforms with new window setting
   const refreshPlatformsWithWindow = async (newWindow) => {
@@ -133,8 +135,75 @@ const IntegrationStatus = () => {
       setError(err.message || 'Failed to run batch integration checks');
     } finally {
       setRunningBatchChecks(false);
+    }  };
+
+  // Function to collect all unique check definitions from platforms
+  const collectAllChecks = () => {
+    const uniqueChecks = new Map();
+    
+    platforms.forEach(platform => {
+      if (platform.integration_status?.checks) {
+        platform.integration_status.checks.forEach(check => {
+          const key = `${check.name}_${check.check_type}`;
+          if (!uniqueChecks.has(key)) {
+            uniqueChecks.set(key, {
+              name: check.name,
+              description: check.description || '',
+              check_type: check.check_type,
+              look_back_days: check.look_back_days || 1,
+              priority: check.priority,
+              is_active: check.is_active
+            });
+          }
+        });
+      }
+    });
+    
+    return Array.from(uniqueChecks.values());
+  };
+
+  // Handle detailed config apply
+  const handleDetailedConfigApply = async (customConfig) => {
+    setShowDetailedConfig(false);
+    
+    // For now, we'll update the global window and refresh
+    // In a full implementation, you'd apply per-check configurations
+    console.log('Detailed config applied:', customConfig);
+    
+    // Refresh all platforms with current global window
+    try {
+      const refreshPlatforms = async () => {
+        setLoading(true);
+        setError(null);
+        const allPlatforms = await projectListApi.platforms.getAll();
+        const platformsWithStatusPromises = allPlatforms.map(async (platform) => {
+          try {
+            const checks = await projectListApi.platforms.getIntegrationStatus(platform.id, globalWindow);
+            const passedChecks = checks.filter(check => check.status).length;
+            const totalChecks = checks.length;
+            const progress = totalChecks > 0 ? (passedChecks / totalChecks) * 100 : 0;
+            return { ...platform, integration_status: { checks, progress, passedChecks, totalChecks } };
+          } catch (statusError) {
+            console.error(`Error fetching integration status for platform ${platform.id}:`, statusError);
+            return { ...platform, integration_status: { checks: [], progress: 0, passedChecks: 0, totalChecks: 0, error: statusError.message } };
+          }
+        });
+        const platformsWithStatus = await Promise.all(platformsWithStatusPromises);
+        setPlatforms(platformsWithStatus);
+        setLoading(false);
+      };
+      await refreshPlatforms();
+    } catch (error) {
+      setError(error.message || 'Failed to apply configuration');
     }
   };
+
+  // Update allChecks when platforms change
+  useEffect(() => {
+    if (platforms.length > 0) {
+      setAllChecks(collectAllChecks());
+    }
+  }, [platforms]);
 
   useEffect(() => {
     const fetchPlatformsAndStatus = async () => {
@@ -327,15 +396,13 @@ const IntegrationStatus = () => {
                   </svg>
                   Clear
                 </button>              )}
-              
-              {/* Global Config Button */}
+              {/* Detailed Config Button */}
               <button
-                onClick={() => setShowConfig(!showConfig)}
-                className="inline-flex items-center px-4 py-3 bg-gray-600 text-white text-sm font-medium rounded-2xl hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105"
+                onClick={() => setShowDetailedConfig(true)}
+                className="inline-flex items-center px-4 py-3 bg-indigo-600 text-white text-sm font-medium rounded-2xl hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105"
               >
                 <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4" />
                 </svg>
                 Config
               </button>
@@ -362,81 +429,7 @@ const IntegrationStatus = () => {
                   </>
                 )}
               </button>
-            </div>          </div>        </div>        {/* Global Configuration Panel */}
-        {showConfig && (
-          <div className="mb-6 p-6 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-lg animate-slideDown">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Global Check Configuration</h3>            <div className="flex flex-col sm:flex-row sm:items-end sm:space-x-4 space-y-4 sm:space-y-0">
-              <div className="flex-1">
-                <label htmlFor="global-check-window" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Days to Check Back
-                </label>
-                <div className="relative">
-                  <select
-                    id="global-check-window"
-                    value={globalWindow}
-                    onChange={(e) => handleGlobalWindowChange(Number(e.target.value))}
-                    className="w-full pl-3 pr-10 py-3 text-base border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200"
-                    disabled={refreshingWithNewWindow}
-                  >
-                    {[1, 2, 3, 4, 5, 6, 7].map((days) => (
-                      <option key={days} value={days}>
-                        {days} {days === 1 ? 'day' : 'days'}
-                      </option>
-                    ))}
-                  </select>
-                  {globalWindow !== lastAppliedWindow && (
-                    <div className="absolute -top-1 -right-1">
-                      <div className="h-3 w-3 bg-orange-500 rounded-full animate-pulse"></div>
-                    </div>
-                  )}
-                </div>
-                {globalWindow !== lastAppliedWindow && (
-                  <p className="mt-1 text-xs text-orange-600 dark:text-orange-400">
-                    Setting changed - click "Re-check All" to apply
-                  </p>
-                )}
-              </div>
-              <div className="flex-shrink-0">
-                <button
-                  onClick={handleReCheckWithNewWindow}
-                  disabled={refreshingWithNewWindow || loading || platforms.length === 0}
-                  className={`inline-flex items-center px-6 py-3 text-white text-sm font-medium rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg transform hover:scale-105 disabled:hover:scale-100 ${
-                    globalWindow !== lastAppliedWindow 
-                      ? 'bg-orange-600 hover:bg-orange-700 focus:ring-orange-500 animate-pulse' 
-                      : 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-500'
-                  }`}
-                >
-                  {refreshingWithNewWindow ? (
-                    <>
-                      <svg className="animate-spin w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                      </svg>
-                      Re-checking...
-                    </>
-                  ) : (
-                    <>
-                      <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                      </svg>
-                      {globalWindow !== lastAppliedWindow ? 'Apply Changes' : 'Re-check All'}
-                    </>
-                  )}
-                </button>
-              </div>
-              <div className="text-sm text-gray-500 dark:text-gray-400 sm:max-w-md">
-                <p className="mb-2">
-                  This setting applies to all integration checks across all platforms.
-                </p>
-                <p>
-                  Select the desired time window and click "{globalWindow !== lastAppliedWindow ? 'Apply Changes' : 'Re-check All'}" to refresh all platform statuses.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Platforms List */}
-        <div className="relative overflow-x-auto shadow-md sm:rounded-lg">
+            </div>          </div>        </div>        {/* Platforms List */}        <div className="relative overflow-x-auto shadow-md sm:rounded-lg">
           <table className="w-full text-sm text-left text-gray-500">            <thead className="text-xs text-gray-700 uppercase bg-gray-50">
               <tr>
                 <th 
@@ -683,8 +676,7 @@ const IntegrationStatus = () => {
           window={globalWindow}
         />
 
-        {/* Confirmation Dialog */}
-        <ConfirmDialog
+        {/* Confirmation Dialog */}        <ConfirmDialog
           visible={showConfirmDialog}
           onHide={handleCancelRunAllChecks}
           onConfirm={handleConfirmRunAllChecks}
@@ -693,6 +685,14 @@ const IntegrationStatus = () => {
           confirmLabel="Run All Checks"
           cancelLabel="Cancel"          type="warning"
           loading={runningBatchChecks}
+        />
+
+        {/* Detailed Integration Configuration Modal */}
+        <IntegrationConfig
+          isOpen={showDetailedConfig}
+          onClose={() => setShowDetailedConfig(false)}
+          onApply={handleDetailedConfigApply}
+          checks={allChecks}
         />
       </div>
     </div>

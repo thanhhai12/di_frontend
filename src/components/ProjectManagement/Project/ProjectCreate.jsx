@@ -4,7 +4,7 @@ import PropTypes from "prop-types";
 import Form from "../../Common/Form";
 import FormField from "../../Common/FormField";
 import { ProgressBar } from "primereact/progressbar";
-import JsonInput from "../../Common/JsonInput";
+import JsonBlock from "../../Common/JsonBlock";
 import { Toast } from "primereact/toast";
 
 // Add custom scrollbar styles
@@ -963,11 +963,9 @@ const DagTypeRow = memo(({ dagType, dagConfigData, expandedDagType, setExpandedD
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
           </svg>
         </div>
-      </div>
-
-      {isExpanded && (
+      </div>      {isExpanded && (
         <div className="p-3 border-t border-gray-200 bg-white dark:bg-gray-800">
-          <JsonInput
+          <JsonBlock
             label="Configuration"
             value={dagConfigData[dagType.id] || "{}"}
             onChange={(newValue) => handleChange(dagType.id, newValue)}

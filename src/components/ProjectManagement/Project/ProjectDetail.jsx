@@ -6,7 +6,7 @@ import PlatformDetail from '../Platform/PlatformDetail';
 import PlatformDelete from '../Platform/PlatformDelete';
 import PlatformUpdate from '../Platform/PlatformUpdate';
 import PlatformCreate from '../Platform/PlatformCreate';
-import JsonInput from "../../Common/JsonInput";
+import JsonBlock from "../../Common/JsonBlock";
 import InfoCard from "../../Common/InfoCard";
 import Form from "../../Common/Form";
 import FormField from "../../Common/FormField";
@@ -82,12 +82,11 @@ const PlatformConfigTable = ({ platforms, onUpdate, onDelete }) => {
                   <td className="px-6 py-4">{p.app_bundle_id || "-"}</td>
                   <td className="px-6 py-4">{p.firebase_app_id || "-"}</td>
                   <td className="px-6 py-4">{p.adjust_app_token || "-"}</td>
-                  <td className="px-6 py-4">{p.app_bundle_id_v2 || "-"}</td>
-                  <td className="px-6 py-4">
-                    <div className="flex space-x-3">
+                  <td className="px-6 py-4">{p.app_bundle_id_v2 || "-"}</td>                  <td className="px-6 py-4">
+                    <div className="flex space-x-2">
                       <button
                         onClick={() => handleEdit(p)}
-                        className="text-indigo-600 hover:text-indigo-900"
+                        className="text-indigo-600 hover:text-indigo-900 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:text-indigo-300 dark:hover:bg-indigo-900/20 p-2 rounded-lg transition-all duration-200 hover:scale-110"
                         title="Edit Configuration"
                         type="button"
                       >
@@ -102,7 +101,7 @@ const PlatformConfigTable = ({ platforms, onUpdate, onDelete }) => {
                       </button>
                       <button
                         onClick={() => onDelete(p)}
-                        className="text-red-600 hover:text-red-900"
+                        className="text-red-600 hover:text-red-900 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/20 p-2 rounded-lg transition-all duration-200 hover:scale-110"
                         title="Delete Configuration"
                         type="button"
                       >
@@ -567,15 +566,13 @@ const DagConfigSection = ({ projectId }) => {
             </div>
           </div>
         </div>
-      )}
-
-      <div className="flex justify-end">
+      )}      <div className="flex justify-end">
         <button
           onClick={handleAddConfig}
-          className="inline-flex items-center px-2 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200"
+          className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
           title="Add DAG Configuration"
         >
-          <svg className="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="h-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
           </svg>
           Add DAG Config
@@ -688,20 +685,18 @@ const DagConfigSection = ({ projectId }) => {
                 />
               </div>
             </div>
-          </div>
-
-          {/* Footer */}
+          </div>          {/* Footer */}
           <div className="px-6 py-4 bg-gray-50 border-t border-gray-200">
             <div className="flex justify-end space-x-3">
               <button
                 onClick={() => setNewConfig(null)}
-                className="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                className="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 hover:scale-105"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleSaveDagConfig(newConfig, true)}
-                className="inline-flex items-center px-3 py-1.5 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
               >
                 <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
@@ -723,8 +718,7 @@ const DagConfigSection = ({ projectId }) => {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
-          </div>
-          <JsonInput
+          </div>          <JsonBlock
             value={editingConfig.config}
             onChange={(value) => setEditingConfig({ ...editingConfig, config: value })}
             error={configError}
@@ -784,10 +778,9 @@ const DagConfigSection = ({ projectId }) => {
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
                       </svg>
-                    </button>
-                    <button
+                    </button>                    <button
                       onClick={() => handleEditConfig(config)}
-                      className="text-indigo-600 hover:text-indigo-900"
+                      className="text-indigo-600 hover:text-indigo-900 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:text-indigo-300 dark:hover:bg-indigo-900/20 p-2 rounded-lg transition-all duration-200 hover:scale-110"
                       title="Edit Configuration"
                     >
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -801,7 +794,7 @@ const DagConfigSection = ({ projectId }) => {
                     </button>
                     <button
                       onClick={() => handleDeleteDagConfig(config)}
-                      className="text-red-600 hover:text-red-900"
+                      className="text-red-600 hover:text-red-900 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-900/20 p-2 rounded-lg transition-all duration-200 hover:scale-110"
                       title="Delete Configuration"
                     >
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -821,10 +814,9 @@ const DagConfigSection = ({ projectId }) => {
                       Last updated: {new Date(config.updated_at).toLocaleString()}
                     </p>
                   </div>
-                </div>
-                {expandedConfigs[config.id] && (
+                </div>                {expandedConfigs[config.id] && (
                   <div className="mt-4">
-                    <JsonInput
+                    <JsonBlock
                       value={typeof config.config === "string" ? config.config : JSON.stringify(config.config, null, 2)}
                       onChange={() => {}} // Read-only in view mode
                       label="Configuration"
@@ -850,10 +842,6 @@ const ProjectDetail = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const userProfile = useSelector((state) => state.user.userProfile);
-  const [dagTypes, setDagTypes] = useState([]);
-  const [selectedDagType, setSelectedDagType] = useState(null);
-  const [showDagForm, setShowDagForm] = useState(false);
-  const [editingDagConfig, setEditingDagConfig] = useState(null);
   const [dagConfigs, setDagConfigs] = useState([]);
   const [showConfirmDeletePlatform, setShowConfirmDeletePlatform] = useState(false);
   const [platformToDelete, setPlatformToDelete] = useState(null);
@@ -862,11 +850,9 @@ const ProjectDetail = () => {
 
   useEffect(() => {
     if (!userProfile) {
-      navigate("/login");
-      return;
+      navigate("/login");      return;
     }
     fetchProjectDetails();
-    fetchDagTypes();
     fetchDagConfigs();
     // eslint-disable-next-line
   }, [id, userProfile, navigate]);
@@ -919,33 +905,9 @@ const ProjectDetail = () => {
         setPlatforms([]);
       }
 
-      setLoading(false);
-    } catch (error) {
+      setLoading(false);    } catch (error) {
       setError(error.message || "Failed to fetch project details. Please try again.");
       setLoading(false);
-    }
-  };
-
-  const fetchDagTypes = async () => {
-    try {
-      const token = localStorage.getItem("userToken");
-      const base_url = window.env.API_URL;
-      const response = await fetch(`${base_url}/api/dag-configs/types/`, {
-        headers: {
-          Authorization: `Token ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setDagTypes(data);
-      } else {
-        console.error("Failed to fetch DAG types:", response.status);
-        // showNotification("Failed to fetch DAG types", "error"); // Removed as per instructions
-      }
-    } catch (error) {
-      console.error("Error fetching DAG types:", error);
-      // showNotification("Error fetching DAG types", "error"); // Removed as per instructions
     }
   };
 
@@ -1189,37 +1151,64 @@ const ProjectDetail = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 px-4 sm:px-6 lg:px-8 py-8">
-      <div className="max-w-9xl mx-auto">
-        {/* Header */}
+      <div className="max-w-9xl mx-auto">        {/* Header */}
         <div className="mb-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center space-x-4">
               <button
                 onClick={() => navigate("/projects")}
-                className="inline-flex items-center text-gray-500 hover:text-gray-700 transition-colors duration-200"
+                className="inline-flex items-center text-gray-500 hover:text-gray-700 hover:bg-gray-100 p-2 rounded-lg transition-all duration-200 hover:scale-110"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
               </button>
-              <h1 className="text-xl md:text-2xl font-bold text-gray-900">Project Details</h1>
+              <div>
+                <h1 className="text-xl md:text-2xl font-bold text-gray-900">Project Details</h1>
+                <p className="mt-1 text-sm text-gray-500">Manage project configuration and platforms</p>
+              </div>
             </div>
-            {userProfile?.role === "admin" && (
+            
+            <div className="flex flex-col sm:flex-row gap-3">
               <button
-                onClick={() => navigate(`/project-platforms/${id}/edit`)}
-                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200"
+                onClick={() => navigate("/projects/integration-status")}
+                className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 hover:scale-105"
+                title="View Integration Status"
               >
                 <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                  />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                Edit Project
+                Integration Status
               </button>
-            )}
+              
+              {userProfile?.role === "admin" && (
+                <>
+                  <button
+                    onClick={handleAddPlatform}
+                    className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 hover:scale-105"
+                  >
+                    <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Add Platform
+                  </button>
+                  <button
+                    onClick={() => navigate(`/project-platforms/${id}/edit`)}
+                    className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 hover:scale-105"
+                  >
+                    <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                      />
+                    </svg>
+                    Edit Project
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         </div>
 

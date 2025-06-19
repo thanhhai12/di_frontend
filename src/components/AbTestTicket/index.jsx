@@ -4,7 +4,7 @@ import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
 import { useSelector, useDispatch } from "react-redux";
 import AbTestNewTicket from './AbTestNewTicket';
-import CustomMetricForm from './CustomMetricForm';
+import CustomMetricTicket from './CustomMetricTicket';
 import { useNavigate } from 'react-router-dom';
 import ErrorMessage from '../ErrorMessage';
 import { Paginator } from 'primereact/paginator';
@@ -26,9 +26,8 @@ function AbTestTicket() {
   const [first, setFirst] = useState(0);
   const [page, setPage] = useState(1);
   const [ticketPerPage, setTicketPerPage] = useState(10);
-
   const [createNew, setCreateNew] = useState(false);
-  const [showCustomMetricForm, setShowCustomMetricForm] = useState(false);
+  const [showCustomMetricTicket, setShowCustomMetricTicket] = useState(false);
   const [globalFilter, setGlobalFilter] = useState('');
   
   const gameId = () => {
@@ -41,9 +40,8 @@ function AbTestTicket() {
   const toggleCreateNew = () => {
     setCreateNew(!createNew);
   }
-
-  const toggleCustomMetricForm = () => {
-    setShowCustomMetricForm(!showCustomMetricForm);
+  const toggleCustomMetricTicket = () => {
+    setShowCustomMetricTicket(!showCustomMetricTicket);
   }
 
   const rowSelected = (e) => {
@@ -146,13 +144,12 @@ function AbTestTicket() {
         );
       })
     : [];
-
   return (
     <div >
       {createNew ?
         <AbTestNewTicket currentTicket={typeof createNew === 'object' ? createNew : undefined} onClose={() => setCreateNew(false)} /> : null}
-      {showCustomMetricForm ?
-        <CustomMetricForm onClose={toggleCustomMetricForm} /> : null}
+      {showCustomMetricTicket ?
+        <CustomMetricTicket visible={showCustomMetricTicket} onClose={toggleCustomMetricTicket} /> : null}
 
       <div className="flex flex-wrap gap-4 items-center mb-4 justify-between">
         <div className="flex gap-4">
@@ -161,10 +158,9 @@ function AbTestTicket() {
             onClick={toggleCreateNew}
             outlined
             className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-5 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-          />
-          <Button 
+          />          <Button 
             label="Create Custom Metric" 
-            onClick={toggleCustomMetricForm}
+            onClick={toggleCustomMetricTicket}
             outlined
             className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-5 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
           />
