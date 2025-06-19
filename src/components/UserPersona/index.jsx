@@ -51,8 +51,8 @@ function UserPersonaUserList() {
       project: selectedGame?.id,
       start_date: formatLocalDate(savedValues?.startDate || new Date()),
       end_date: formatLocalDate(savedValues?.endDate || new Date()),
-      date_diff_start: savedValues?.diffDateStart,
-      date_diff_end: savedValues?.diffDateEnd,
+      date_diff: (savedValues?.dateDiff || []).join(","),
+      session: (savedValues?.session || []).join(","),
       ab_test: savedValues?.experiment,
       variant: (savedValues?.variant || []).join(","),
       version: (savedValues?.version || []).join(","),
@@ -127,7 +127,9 @@ function UserPersonaUserList() {
     };
 
     fetchTickets(page, ticketPerPage);
-    fetchFilterValues();
+    if (Object.keys(filters).length == 0) {
+      fetchFilterValues();
+    }
     dispatch(selectUserPersona(null));
   }, [page, ticketPerPage, selectedGame, refreshCount, fetchTickets, dispatch]);
 

@@ -1,6 +1,6 @@
 import { Button } from "primereact/button";
 import { Dropdown } from "primereact/dropdown";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Plot from "react-plotly.js";
 import { MultiSelect } from "primereact/multiselect";
 import { useSelector, useDispatch } from "react-redux";
@@ -47,6 +47,17 @@ function AbTestItemOverview() {
   const [refreshCount, setRefreshCount] = useState(0);
   const [, setError] = useState(null);
 
+  const [fetchingFilters, setFetchingFilters] = useState(false);
+  const [filters, setFilters] = useState({});
+
+  const retentionOptions = useMemo(() => {
+    const chartRetentionData = chartData?.metric_by_date_retention || {}
+    const variant = Object.keys(chartRetentionData)[0]
+    const dateDiff = Object.keys(chartRetentionData[variant] || {}).filter(x => x != null)
+    return dateDiff
+  }, [chartData]);
+  const [retentionDateDiff, setRetentionDateDiff] = useState(null);
+
   const getFilterValues = () => {
     const savedValues = JSON.parse(
       localStorage.getItem("savedOverviewFilterValues")
@@ -66,8 +77,8 @@ function AbTestItemOverview() {
       start_date: formatLocalDate(savedValues?.startDate || new Date()),
       end_date: formatLocalDate(savedValues?.endDate || new Date()),
 
-      date_diff_start: savedValues?.diffDateStart,
-      date_diff_end: savedValues?.diffDateEnd,
+      date_diff: (savedValues?.dateDiff || []).join(","),
+      session: (savedValues?.session || []).join(","),
 
       variant: (savedValues?.variant || []).join(","),
       version: (savedValues?.version || []).join(","),
@@ -129,8 +140,31 @@ function AbTestItemOverview() {
         console.error("Error fetching projects:", error);
       }
     };
+    const fetchFilterValues = async () => {
+      try {
+        if (!selectedGame) return
+        setFetchingFilters(true);
+        const base_url = window.env.API_URL;
+        let url_builder = `${base_url}/api/ab-test/filter-values`
+        url_builder += `?project_id=${selectedGame.id}`;
+        const response = await fetch(url_builder);
+        if (response.ok) {
+          const data = await response.json();
+          setFilters(data);
+          setFetchingFilters(false);
+        } else {
+          const errorData = await response.json();
+          setError(errorData);
+        }
+      } catch (error) {
+        console.error("Error fetching projects:", error);
+      }
+    };
 
     fetchChartData();
+    if (Object.keys(filters).length == 0) {
+      fetchFilterValues();
+    }
     dispatch(selectExperiment(id));
   }, [refreshCount, selectedGame]);
 
@@ -151,6 +185,25 @@ function AbTestItemOverview() {
       : { dash: "dot", width: 3 };
   };
 
+
+  const layout = {
+    yaxis: {
+      tickformat: compareMode ? ".0%" : null,
+      title: compareMode ? "Relative Change" : "Metric Value",
+      gridcolor: "#e5e7eb",
+    },
+    legend: {
+      x: 0.5,
+      xanchor: "center",
+      y: -0.1,
+      orientation: "h",
+      font: { size: 14 },
+    },
+    margin: { l: 30, r: 20, t: 10, b: 1 },
+    plot_bgcolor: "#f9fafb",
+    paper_bgcolor: "#f9fafb",
+    hovermode: "x unified",
+  }
   // Enhanced: calculateByDateChartData with p-value based line style
   const calculateByDateChartDataEnhanced = (chart, x_value) => {
     return {
@@ -213,32 +266,57 @@ function AbTestItemOverview() {
           text: x.map(() => (key === baseline ? "Baseline" : `Variant ${key}`)),
         };
       }),
-      layout: {
-        yaxis: {
-          tickformat: compareMode ? ".0%" : null,
-          title: compareMode ? "Relative Change" : "Metric Value",
-          gridcolor: "#e5e7eb",
-        },
-        legend: {
-          x: 0.5,
-          xanchor: "center",
-          y: -0.1,
-          orientation: "h",
-          font: { size: 14 },
-        },
-        margin: { l: 30, r: 20, t: 10, b: 1 },
-        plot_bgcolor: "#f9fafb",
-        paper_bgcolor: "#f9fafb",
-        hovermode: "x unified",
-      },
+      layout: layout,
+    };
+  };
+  const calculateMetricByDateRetention = () => {
+    const chart = chartData?.metric_by_date_retention || {}
+    return {
+      data: Object.keys(chart).map(key => {
+        let x = [];
+        try {
+          x = chart[key][retentionDateDiff].map((item) => item["date"]);
+        } catch { }
+
+        const y = compareMode ?
+          chart[key][retentionDateDiff].map((item, index) => {
+            let value = null
+            try {
+              value = item["metric_value"] / chart[baseline][retentionDateDiff][index]["metric_value"] - 1
+            } catch { }
+            return value
+          })
+          : chart[key][retentionDateDiff].map((item) => item["metric_value"])
+        const pValues = [];
+        // Compare mode logic
+        // Use p-value for line style
+        const pValue = pValues.find((v) => v != null);
+        return {
+          x,
+          y,
+          name: key == baseline ? "Baseline" : `Variant ${key}`,
+          type: "scatter",
+          mode: "lines+markers",
+          marker: { size: 7, symbol: key == baseline ? "diamond" : "circle" },
+          line: {
+            ...getLineStyle(pValue),
+            shape: "spline",
+            color: key === baseline ? "#6366f1" : undefined,
+          },
+          hovertemplate: `<b>%{text}</b><br>Date: %{x}<br>Value: %{y:.3f}<extra></extra>`,
+          text: x.map(() => (key === baseline ? "Baseline" : `Variant ${key}`)),
+        };
+      }),
+      layout: layout,
     };
   };
 
   // Use enhanced chart data
-  const metricByDateChartData = calculateByDateChartDataEnhanced(
-    chartData?.metrics_by_date || {},
-    "date"
-  );
+  const metricByDateChartData = selectedActivityMetric == "retention" ?
+    calculateMetricByDateRetention() : calculateByDateChartDataEnhanced(
+      chartData?.metrics_by_date || {},
+      "date"
+    );
   const metricByDateDiffChartData = calculateByDateChartDataEnhanced(
     chartData?.metrics_by_date_diff || {},
     "date_diff"
@@ -568,6 +646,20 @@ function AbTestItemOverview() {
             onClick={() => setOpenFilterBoard(true)}
           />
         </div>
+
+        {/* Filter Board Modal */}
+        {openFilterBoard && (
+          <AbTestOverviewFilterBoard
+            onClose={handleOnFilterBoardClose}
+            filters={filters}
+            fetchingFilters={fetchingFilters}
+            localKey={{
+              filterValue: "savedOverviewFilterValues",
+              filterId: "overviewFilterValuesID"
+            }}
+          />
+        )}
+
         <div className="flex flex-col md:flex-row justify-between items-center gap-4">
           <div className="flex items-center gap-4 flex-wrap">
             <span className="font-medium text-gray-700 dark:text-gray-200">
@@ -582,16 +674,24 @@ function AbTestItemOverview() {
               className="w-[220px]"
               panelClassName="z-50"
             />
-            <MultiSelect
-              value={selectedMetricOptions}
-              onChange={(e) => setSelectedMetricOptions(e.value)}
-              options={metricOptions[selectedActivityMetric]}
-              optionLabel="name"
-              placeholder="Select metrics"
-              maxSelectedLabels={2}
-              className="w-[220px]"
-              panelClassName="z-50"
-            />
+            {selectedActivityMetric == "retention" ?
+              <Dropdown
+                options={retentionOptions}
+                value={retentionDateDiff}
+                onChange={e => setRetentionDateDiff(e.value)}
+                placeholder="Date Diff"
+              />
+              : <MultiSelect
+                value={selectedMetricOptions}
+                onChange={(e) => setSelectedMetricOptions(e.value)}
+                options={metricOptions[selectedActivityMetric]}
+                optionLabel="name"
+                placeholder="Select metrics"
+                maxSelectedLabels={2}
+                className="w-[220px]"
+                panelClassName="z-50"
+              />
+            }
           </div>
           <div className="flex items-center gap-2">
             <Checkbox
@@ -685,10 +785,6 @@ function AbTestItemOverview() {
         </div>
       </div>
 
-      {/* Filter Board Modal */}
-      {openFilterBoard && (
-        <AbTestOverviewFilterBoard onClose={handleOnFilterBoardClose} />
-      )}
     </div>
   );
 }

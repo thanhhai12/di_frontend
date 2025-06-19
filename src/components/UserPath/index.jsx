@@ -438,8 +438,8 @@ function UserPath() {
       setChartDataComparative(null)
       fetchUserPathChart(getFilterValuesPrimary);
     }
-    if (refreshCount == 0) {
-      fetchFilterValues()
+    if (Object.keys(filters).length == 0) {
+      fetchFilterValues();
     }
   }, [refreshCount, selectedGame]);
 
