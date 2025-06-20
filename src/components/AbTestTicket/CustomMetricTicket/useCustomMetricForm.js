@@ -5,13 +5,11 @@
 import { useState } from "react";
 import { createCustomMetric, fetchAirflowToken, triggerCustomMetricDag } from "./apis";
 
-export const useCustomMetricForm = (onClose) => {
-  const [formData, setFormData] = useState({
+export const useCustomMetricForm = (onClose) => {  const [formData, setFormData] = useState({
     metric_name: "",
     metric_category: "custom",
     event_name: "",
-    event_params_key: "",
-    event_params_value: "",
+    event_params: null, // Will be an array of {event_params_key, event_params_value} objects
     sql: "",
     start_date: null,
   });
@@ -45,14 +43,11 @@ export const useCustomMetricForm = (onClose) => {
       start_date: e.value,
     }));
   };
-
   const validateForm = () => {
     const requiredFields = [
       "metric_name",
       "metric_category",
       "event_name",
-      "event_params_key",
-      "event_params_value",
       "sql",
       "start_date",
     ];
@@ -92,22 +87,23 @@ export const useCustomMetricForm = (onClose) => {
 
       // Get Airflow token and trigger DAG
       try {
-        const airflowToken = await fetchAirflowToken();
-
-        // Format data for DAG trigger
-        const dagData = {
+        const airflowToken = await fetchAirflowToken();        // Format data for DAG trigger
+        const dagRunParams = {
           metric_id: response.metric_id,
           metric_name: response.metric_name,
           metric_category: response.metric_category,
           event_name: response.event_name,
-          event_params_key: response.event_params_key,
-          event_params_value: response.event_params_value,
+          event_params: response.event_params, // Send the array of parameter objects
           sql: response.sql,
           start_date: response.start_date,
           app: response.app,
         };
 
-        const dagResponse = await triggerCustomMetricDag("ab_test_custom_metric_pipeline", dagData, airflowToken);
+        const dagResponse = await triggerCustomMetricDag(
+          "ingame_ab_test_custom_metric_pipeline",
+          dagRunParams,
+          airflowToken
+        );
 
         if (dagResponse.error) {
           console.error("DAG Trigger Error:", dagResponse);
@@ -121,17 +117,6 @@ export const useCustomMetricForm = (onClose) => {
         console.error("DAG Error:", dagError);
         setError("Metric created but report generation failed. You can try running the report later.");
       }
-
-      // Reset form data for next entry
-      setFormData({
-        metric_name: "",
-        metric_category: "custom",
-        event_name: "",
-        event_params_key: "",
-        event_params_value: "",
-        sql: "",
-        start_date: null,
-      });
     } catch (err) {
       setError(err.message || "An error occurred while creating the custom metric");
     } finally {

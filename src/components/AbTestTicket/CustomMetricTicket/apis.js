@@ -147,15 +147,12 @@ export const createCustomMetric = async (data) => {
   try {
     const base_url = window.env.API_URL;
     const token = localStorage.getItem("userToken");
-    const selectedGame = JSON.parse(localStorage.getItem("selectedGame") || "{}");
-
-    // Format the data according to the backend requirements
+    const selectedGame = JSON.parse(localStorage.getItem("selectedGame") || "{}");    // Format the data according to the backend requirements
     const formattedData = {
       metric_name: data.metric_name,
       metric_category: "custom",
       event_name: data.event_name,
-      event_params_key: data.event_params_key,
-      event_params_value: data.event_params_value,
+      event_params: data.event_params || null, // Array of {event_params_key, event_params_value} objects
       sql: data.sql,
       start_date: data.start_date ? data.start_date.toISOString().split("T")[0] : null,
       app: selectedGame.id,
@@ -178,5 +175,140 @@ export const createCustomMetric = async (data) => {
     return response.json();
   } catch (error) {
     throw new Error(`Failed to create custom metric: ${error.message}`);
+  }
+};
+
+export const fetchAllEventData = async (firebaseAppId) => {
+  try {
+    const base_url = window.env.API_URL;
+    const token = localStorage.getItem("userToken");
+
+    const response = await fetch(
+      `${base_url}/api/ab-test/event_params?firebase_app_id=${encodeURIComponent(firebaseAppId)}`,
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Token ${token}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.detail || "Failed to fetch event data");
+    }
+
+    return await response.json();
+  } catch (error) {
+    throw new Error(`Failed to fetch all event data: ${error.message}`);
+  }
+};
+
+export const fetchEventNames = async (firebaseAppId) => {
+  try {
+    const base_url = window.env.API_URL;
+    const token = localStorage.getItem("userToken");
+
+    const response = await fetch(
+      `${base_url}/api/ab-test/event_params?firebase_app_id=${encodeURIComponent(firebaseAppId)}`,
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Token ${token}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.detail || "Failed to fetch event data");
+    }
+
+    const data = await response.json();
+    
+    // Extract unique event names
+    const uniqueEvents = [...new Set(data.map(item => item.event_name))];
+    return uniqueEvents.map(eventName => ({
+      label: eventName,
+      value: eventName,
+    }));
+  } catch (error) {
+    throw new Error(`Failed to fetch event names: ${error.message}`);
+  }
+};
+
+export const fetchEventParameters = async (firebaseAppId, eventName) => {
+  try {
+    const base_url = window.env.API_URL;
+    const token = localStorage.getItem("userToken");
+
+    const response = await fetch(
+      `${base_url}/api/ab-test/event_params?firebase_app_id=${encodeURIComponent(firebaseAppId)}`,
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Token ${token}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.detail || "Failed to fetch event data");
+    }
+
+    const data = await response.json();
+    
+    // Filter by event name and extract unique parameter keys
+    const eventParams = data.filter(item => item.event_name === eventName);
+    const uniqueParams = [...new Set(eventParams.map(item => item.event_params_key))];
+    
+    return uniqueParams.map(paramKey => ({
+      label: paramKey,
+      value: paramKey,
+    }));
+  } catch (error) {
+    throw new Error(`Failed to fetch event parameters: ${error.message}`);
+  }
+};
+
+export const fetchParameterValues = async (firebaseAppId, eventName, parameterKey) => {
+  try {
+    const base_url = window.env.API_URL;
+    const token = localStorage.getItem("userToken");
+
+    const response = await fetch(
+      `${base_url}/api/ab-test/event_params?firebase_app_id=${encodeURIComponent(firebaseAppId)}`,
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Token ${token}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.detail || "Failed to fetch event data");
+    }
+
+    const data = await response.json();
+    
+    // Filter by event name and parameter key, then extract unique values
+    const paramValues = data.filter(item => 
+      item.event_name === eventName && item.event_params_key === parameterKey
+    );
+    const uniqueValues = [...new Set(paramValues.map(item => item.event_params_value))];
+    
+    return uniqueValues.map(value => ({
+      label: value,
+      value: value,
+    }));
+  } catch (error) {
+    throw new Error(`Failed to fetch parameter values: ${error.message}`);
   }
 };

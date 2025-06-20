@@ -21,6 +21,10 @@ import { classNames } from "primereact/utils";
  * @param {boolean} [props.required] - Whether the field is required
  * @param {string} [props.icon] - PrimeIcons class for an icon to display next to the label
  * @param {string} [props.autocomplete] - Autocomplete attribute for input
+ * @param {string} [props.helpText] - Help text to display below the input
+ * @param {boolean} [props.filter] - Enable filtering for dropdown
+ * @param {string} [props.filterPlaceholder] - Placeholder text for filter input
+ * @param {boolean} [props.showClear] - Show clear button for dropdown
  */
 const FormField = ({
   label,
@@ -35,8 +39,12 @@ const FormField = ({
   required,
   icon,
   autocomplete,
+  helpText,
+  filter,
+  filterPlaceholder,
+  showClear,
   ...rest
-}) => {  // Memoize class names to prevent unnecessary recalculations
+}) => {// Memoize class names to prevent unnecessary recalculations
   const inputWrapperClasses = React.useMemo(
     () =>
       classNames("relative transition-all duration-200", {
@@ -94,26 +102,39 @@ const FormField = ({
   const handleTextChange = (e) => {
     onChange(e);
   };
+  // Ensure proper default values for different input types
+  const normalizedValue = React.useMemo(() => {
+    if (type === 'multiselect') {
+      return Array.isArray(value) ? value : [];
+    }
+    if (type === 'dropdown') {
+      return value || null;
+    }
+    return value || '';
+  }, [value, type]);
 
   // Memoize input rendering to prevent unnecessary re-renders
   const renderInput = React.useCallback(() => {
     const commonProps = {
       id: name,
       name,
-      value,
+      value: normalizedValue,
       className: inputClasses,
       disabled,
       "aria-label": label,
       "aria-required": required,
       "aria-invalid": !!error,
       ...rest,
-    };    switch (type) {      case "dropdown":
+    };switch (type) {      case "dropdown":
         return (
           <div className={inputWrapperClasses}>
             <Dropdown 
               {...commonProps} 
               options={options} 
               onChange={handleDropdownChange}
+              filter={filter}
+              filterPlaceholder={filterPlaceholder}
+              showClear={showClear}
               className={classNames(
                 "w-full",
                 "border-gray-300 dark:border-gray-600",
@@ -141,7 +162,7 @@ const FormField = ({
               }}
             />
           </div>
-        );      case "multiselect":
+        );case "multiselect":
         return (
           <div className={inputWrapperClasses}>
             <MultiSelect 
@@ -238,7 +259,7 @@ const FormField = ({
           </div>
         );
     }
-  }, [name, value, onChange, type, options, inputClasses, disabled, label, required, error, inputWrapperClasses, rest]);
+  }, [name, normalizedValue, onChange, type, options, inputClasses, disabled, label, required, error, inputWrapperClasses, rest]);
   return (
     <div className="field mb-6">
       <label htmlFor={name} className={labelClasses}>
@@ -248,9 +269,15 @@ const FormField = ({
           <span className="text-red-500 dark:text-red-400 ml-1 text-lg leading-none" aria-hidden="true">
             *
           </span>
-        )}
-      </label>
+        )}      </label>
       {renderInput()}
+      {helpText && (
+        <div className="mt-1">
+          <small className="text-xs text-gray-500 dark:text-gray-400">
+            {helpText}
+          </small>
+        </div>
+      )}
       {error && (
         <div className="mt-2 animate-slideDown">
           <div className="flex items-start space-x-2">
@@ -279,7 +306,12 @@ const FormField = ({
 FormField.propTypes = {
   label: PropTypes.string.isRequired,
   name: PropTypes.string.isRequired,
-  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number, PropTypes.instanceOf(Date)]),
+  value: PropTypes.oneOfType([
+    PropTypes.string, 
+    PropTypes.number, 
+    PropTypes.instanceOf(Date),
+    PropTypes.array
+  ]),
   onChange: PropTypes.func.isRequired,
   error: PropTypes.string,
   type: PropTypes.oneOf(["text", "dropdown", "multiselect", "date", "textarea"]),
@@ -294,6 +326,10 @@ FormField.propTypes = {
   required: PropTypes.bool,
   icon: PropTypes.string,
   autocomplete: PropTypes.string,
+  helpText: PropTypes.string,
+  filter: PropTypes.bool,
+  filterPlaceholder: PropTypes.string,
+  showClear: PropTypes.bool,
 };
 
 FormField.defaultProps = {

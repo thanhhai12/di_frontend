@@ -348,7 +348,7 @@ const IntegrationStatus = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 px-4 sm:px-6 lg:px-8 py-8 relative">
-      <div className="max-w-9xl mx-auto relative z-100">        {/* Header */}
+      <div className="max-w-full mx-auto relative z-100">        {/* Header */}
         <div className="mb-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center">
@@ -430,7 +430,7 @@ const IntegrationStatus = () => {
                 )}
               </button>
             </div>          </div>        </div>        {/* Platforms List */}        <div className="relative overflow-x-auto shadow-md sm:rounded-lg">
-          <table className="w-full text-sm text-left text-gray-500">            <thead className="text-xs text-gray-700 uppercase bg-gray-50">
+          <table className="w-full text-sm text-left text-gray-500 min-w-[1200px]">            <thead className="text-xs text-gray-700 uppercase bg-gray-50">
               <tr>
                 <th 
                   className="px-6 py-3 whitespace-nowrap cursor-pointer hover:bg-gray-100"
@@ -440,9 +440,8 @@ const IntegrationStatus = () => {
                     Platform
                     <SortIcon columnKey="platform" />
                   </div>
-                </th>
-                <th 
-                  className="px-6 py-3 whitespace-nowrap cursor-pointer hover:bg-gray-100"
+                </th>                <th 
+                  className="px-6 py-3 w-48 cursor-pointer hover:bg-gray-100"
                   onClick={() => handleSort('app_full_name')}
                 >
                   <div className="flex items-center">
@@ -451,16 +450,15 @@ const IntegrationStatus = () => {
                   </div>
                 </th>
                 <th 
-                  className="px-6 py-3 whitespace-nowrap cursor-pointer hover:bg-gray-100"
+                  className="px-6 py-3 w-40 cursor-pointer hover:bg-gray-100"
                   onClick={() => handleSort('project_id')}
                 >
                   <div className="flex items-center">
                     Project ID
                     <SortIcon columnKey="project_id" />
                   </div>
-                </th>
-                <th 
-                  className="px-6 py-3 whitespace-nowrap cursor-pointer hover:bg-gray-100"
+                </th><th 
+                  className="px-6 py-3 w-48 cursor-pointer hover:bg-gray-100"
                   onClick={() => handleSort('integration_progress')}
                 >
                   <div className="flex items-center">
@@ -468,7 +466,7 @@ const IntegrationStatus = () => {
                     <SortIcon columnKey="integration_progress" />
                   </div>
                 </th>
-                <th className="px-6 py-3 whitespace-nowrap">
+                <th className="px-6 py-3 w-80">
                   Integrated Status
                 </th>
                 <th className="px-6 py-3 text-right">Actions</th>
@@ -501,23 +499,21 @@ const IntegrationStatus = () => {
                   >
                     <td className="px-6 py-4 whitespace-nowrap">
                       <PlatformBadge platform={platform.platform} />
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900">
+                    </td>                    <td className="px-6 py-4 w-48">
+                      <div className="text-sm font-medium text-gray-900 truncate" title={platform.app_full_name}>
                         {platform.app_full_name}
                       </div>
-                      <div className="text-sm text-gray-500">
+                      <div className="text-sm text-gray-500 truncate" title={platform.app_id}>
                         {platform.app_id}
                       </div>
-                    </td>                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900">
+                    </td>                    <td className="px-6 py-4 w-40">
+                      <div className="text-sm font-medium text-gray-900 truncate" title={platform.project.app_project_id}>
                         {platform.project.app_project_id}
                       </div>
-                      <div className="text-sm text-gray-500">
+                      <div className="text-sm text-gray-500 truncate" title={platform.project.app_property_id}>
                         {platform.project.app_property_id}
                       </div>
-                    </td>
-                    <td className="px-6 py-4">
+                    </td><td className="px-6 py-4 w-48">
                       {platform.integration_status && (
                         <div className="space-y-2">
                           <div className="w-32 bg-gray-200 rounded-full h-2.5 dark:bg-gray-700">
@@ -537,11 +533,15 @@ const IntegrationStatus = () => {
                         </div>
                       )}
                       {platform.integration_status && platform.integration_status.error && (
-                        <p className="text-red-500 text-xs mt-1">Error: {platform.integration_status.error}</p>
+                        <p className="text-red-500 text-xs mt-1 break-words" style={{ maxWidth: '200px', wordWrap: 'break-word', hyphens: 'auto' }}>
+                          Error: {platform.integration_status.error.length > 100 ? 
+                            `${platform.integration_status.error.substring(0, 100)}...` : 
+                            platform.integration_status.error}
+                        </p>
                       )}
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="flex flex-wrap gap-1 max-w-xs">
+                    <td className="px-6 py-4 w-80">
+                      <div className="flex flex-wrap gap-1">
                         {platform.integration_status && platform.integration_status.checks && platform.integration_status.checks.length > 0 ? (
                           platform.integration_status.checks.map((check, index) => (
                             <IntegrationBadge
