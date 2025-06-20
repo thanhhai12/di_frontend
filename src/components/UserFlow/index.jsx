@@ -9,6 +9,7 @@ import { Paginator } from 'primereact/paginator';
 import InsetSpinner from '../InsetSpinner'
 import { selectUserPersona } from '../../action/UserPersonaSelect';
 import UserFlowFilterBoard from './UserFlowFilterBoard';
+import { incrementSankeyRefreshCount, resetSankeyRefreshCount } from '../../action/UserFlowSelect';
 
 function UserFlowTicketList() {
   const { id } = useParams();  // Get ticket ID from URL
@@ -33,10 +34,10 @@ function UserFlowTicketList() {
   const [fetchingFilters, setFetchingFilters] = useState(false);
   const [filters, setFilters] = useState({});
 
-  const rowSelected = (e) => {
-    console.log(e);
-    dispatch(selectUserPersona(e.value))
-    navigate(`/${selectedGame.app_id}/user-flow/${e.value.id}`);
+  const navigateToSankey = (item) => {
+    // console.log(item);
+    navigate(`/${selectedGame.app_id}/user-flow/${item.id}`);
+    dispatch(resetSankeyRefreshCount())
   }
 
   useEffect(() => {
@@ -71,6 +72,12 @@ function UserFlowTicketList() {
         console.error('Error fetching projects:', error);
       }
     };
+
+    fetchTickets(page, ticketPerPage);
+    dispatch(selectUserPersona(null))
+  }, [page, ticketPerPage, selectedGame, refreshCount]);
+
+  useEffect(() => {
     const fetchFilterValues = async () => {
       try {
         if (!selectedGame) return
@@ -92,15 +99,15 @@ function UserFlowTicketList() {
       }
     };
 
-    fetchTickets(page, ticketPerPage);
     if (selectedGame?.id !== prevGameIdRef.current) {
       prevGameIdRef.current = selectedGame?.id;
       if (selectedGame?.id) {
         fetchFilterValues();
+        navigate(`/${selectedGame.app_id}/user-flow`)
       }
     }
     dispatch(selectUserPersona(null))
-  }, [page, ticketPerPage, selectedGame, refreshCount]);
+  }, [selectedGame]);
 
 
   const onPageChange = (e) => {
@@ -112,7 +119,10 @@ function UserFlowTicketList() {
   const closeFilterBoard = e => {
     setEditFilterId(null);
     if (e.status == "SAVED") {
+      console.log("closeFilterBoard");
+
       setRefreshCount(refreshCount + 1)
+      dispatch(incrementSankeyRefreshCount())
     }
   }
 
@@ -138,13 +148,13 @@ function UserFlowTicketList() {
               hover:bg-gray-50
               ${String(item?.id) == id ? 'bg-blue-200' : 'bg-gray-100'}
             `}
-            onClick={() => navigate(`/${selectedGame.app_id}/user-flow/${item?.id}`)}
+            onClick={() => id != item?.id && navigateToSankey(item)}
           >
             <div className="flex items-center justify-between">
               <span className="font-medium">{item?.name}</span>
               <div className="flex items-center gap-1">
                 <Button
-                  icon="pi pi-pencil"
+                  icon="pi pi-filter"
                   className="p-button-text p-button-sm"
                   onClick={e => {
                     e.stopPropagation();
@@ -195,7 +205,7 @@ function UserFlowTicketList() {
             {editFilterId === item?.id && (
               <div className='fixed inset-0 bg-gray-900/50 z-[999] flex items-center justify-center'>
                 <div className='absolute z-[-1] w-full h-full' onClick={closeFilterBoard}></div>
-                <div className="w-[800px]">
+                <div className="w-[900px]">
                   <UserFlowFilterBoard
                     onClose={closeFilterBoard}
                     filters={filters}
@@ -210,7 +220,7 @@ function UserFlowTicketList() {
         {editFilterId === 'new' && (
           <div className='fixed inset-0 bg-gray-900/50 z-[999] flex items-center justify-center'>
             <div className='absolute z-[-1] w-full h-full' onClick={closeFilterBoard}></div>
-            <div className="w-[800px]">
+            <div className="w-[900px]">
               <UserFlowFilterBoard
                 onClose={closeFilterBoard}
                 filters={filters}
@@ -229,7 +239,7 @@ function UserFlowTicketList() {
       {editFilterId &&
         <div className='fixed inset-0 bg-gray-900/50 z-[999] flex items-center justify-center'>
           <div className='absolute z-[-1] w-full h-full' onClick={closeFilterBoard}></div>
-          <div className="w-[800px]">
+          <div className="w-[900px]">
             <UserFlowFilterBoard
               onClose={closeFilterBoard}
               filters={filters}
@@ -248,6 +258,7 @@ function UserFlowTicketList() {
             onClick={() => setRefreshCount(c => c + 1)}
             tooltip="Refresh"
             tooltipOptions={{ position: 'top' }}
+            label="Refresh"
           />
           <Button
             icon="pi pi-plus"
@@ -272,7 +283,7 @@ function UserFlowTicketList() {
         <DataTable
           value={itemList}
           selectionMode="single"
-          onSelectionChange={rowSelected}
+          onSelectionChange={e => navigateToSankey(e.value)}
           size="medium"
           className="p-datatable-sm"
           scrollable
@@ -378,7 +389,7 @@ function UserFlowTicketList() {
                 ];
                 filtersObj = {};
                 filterKeys.forEach(key => {
-                  if (rowData[key] && rowData[key] !== '' && rowData[key] !== null && rowData[key] !== undefined) {
+                  if (rowData && rowData[key] && rowData[key] !== '' && rowData[key] !== null && rowData[key] !== undefined) {
                     // Nếu là chuỗi có dấu phẩy thì tách thành mảng
                     if (typeof rowData[key] === 'string' && rowData[key].includes(',')) {
                       const arr = rowData[key].split(',').map(x => x.trim()).filter(x => x !== '');

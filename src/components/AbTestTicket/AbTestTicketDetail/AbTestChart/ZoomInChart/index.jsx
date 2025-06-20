@@ -16,8 +16,9 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   const [error, setError] = useState(null);
   const [chartData, setChartData] = useState({});
   const [fetchingChartData, setFetchingChartData] = useState(false);
+  const [fetchingDChartData, setFetchingDChartData] = useState(false);
   const [compareMetricByDate, setCompareMetricByDate] = useState(false);
-  const [distributionInterval, setDistributionInterval] = useState(2)
+  const [distributionInterval, setDistributionInterval] = useState(1.0)
   const [distributionChartDataRaw, setDistributionChartDataRaw] = useState(null)
 
   // AI Insights state
@@ -222,7 +223,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   const getDistributionChartDataRaw = async () => {
     if (fetchingChartData) return
     setDistributionChartDataRaw([]);
-    setFetchingChartData(true)
+    setFetchingDChartData(true)
     const base_url = window.env.API_URL;
     let url_builder = `${base_url}/api/ab-test/custom-report/distribution-chart`
     url_builder += `?id=${ticketInfo.id}`
@@ -232,14 +233,12 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
 
     const response = await fetch(url_builder);
     const data = await response.json();
-    if (!response.ok) {
-      setError(data);
-      setFetchingChartData(false)
-      return;
-    } else {
+    if (response.ok) {
       setDistributionChartDataRaw(data.data);
+    } else {
+      setError(data);
     }
-    setFetchingChartData(false)
+    setFetchingDChartData(false)
   }
 
 
@@ -569,30 +568,49 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         </div>
       )}
 
-      {/* Metric Cards */}
-      <div className="flex flex-wrap gap-4 mb-6">
+      {/* Metric Cards: Informative Display */}
+      <div className="flex flex-wrap gap-4 mb-6 ">
         {metricCards.map((card) => (
           <div
             key={card.label}
-            className={`flex flex-col items-start justify-center rounded-xl shadow bg-gray-50 dark:bg-gray-800 px-4 py-3 min-w-[120px] max-w-[180px]`}
+            className={`flex flex-col items-start justify-center rounded-xl shadow bg-gray-50 dark:bg-gray-800 px-4 py-3 min-w-[140px] max-w-[200px] border-l-4`}
             style={{
-              borderLeft: `4px solid ${card.color?.startsWith("text-")
-                ? undefined
-                : card.color || "#e5e7eb"
-                }`,
-              opacity: fetchingChartData ? 0.9 : 1,
+              borderColor: card.color?.startsWith("text-")
+                ? "#e5e7eb"
+                : card.color || "#e5e7eb",
+              opacity: fetchingChartData ? 0.7 : 1,
             }}
           >
             <span className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">
               {card.label}
             </span>
-            <span
-              className={`text-lg font-semibold ${card.color?.startsWith("text-") ? card.color : ""
+            <div className="flex items-center gap-1">
+              <span
+                className={`text-lg font-semibold ${
+                  card.color?.startsWith("text-") ? card.color : ""
                 }`}
-            >
-              {card.value}
+              >
+                {card.value}
+              </span>
               {card.icon}
-            </span>
+            </div>
+            {card.label === "Diff vs Baseline" && (
+              <span
+                className={`mt-1 text-xs rounded px-2 py-0.5 ${
+                  parseFloat(card.value) > 0
+                    ? "bg-green-100 text-green-700"
+                    : parseFloat(card.value) < 0
+                    ? "bg-red-100 text-red-700"
+                    : "bg-gray-100 text-gray-700"
+                }`}
+              >
+                {parseFloat(card.value) > 0
+                  ? "Positive"
+                  : parseFloat(card.value) < 0
+                  ? "Negative"
+                  : "Neutral"}
+              </span>
+            )}
             {card.label === "Impact" && (
               <span className={`mt-1 text-xs rounded px-2 py-0.5 ${card.color}`}>
                 {card.value}
@@ -602,7 +620,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         ))}
       </div>
 
-      {/* Charts Grid */}
+
       <div className={`grid grid-cols-1 md:grid-cols-2 gap-4`}>
         {/* Metric by Date */}
         <div className={`${gridCol} relative flex flex-col bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow`}>
@@ -681,7 +699,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         </div>
         {/* Metric Distribution */}
         <div className={`${gridCol} relative flex flex-col bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow`}>
-          <InsetSpinner loading={fetchingChartData} />
+          <InsetSpinner loading={fetchingDChartData || fetchingChartData} />
           <div className="flex items-center mb-1 w-full justify-between">
             <h4 className="text-base font-semibold text-gray-700 dark:text-gray-200">Metric Distribution</h4>
             <div className="flex items-center gap-1">

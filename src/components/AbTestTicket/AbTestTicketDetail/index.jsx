@@ -145,7 +145,9 @@ function AbTestTicketDetail() {
                 tooltip="Back to List"
                 tooltipOptions={{ position: 'bottom' }}
                 onClick={() => navigate(`/${ticketInfo.project.app_id}/ab-test-custom-report`)} />
-              <Button icon="pi pi-pencil" label="Edit"
+              <Button
+                icon="pi pi-filter"
+                label="Filter"
                 className="p-button-outlined hover:scale-105 transition-transform"
                 tooltip="Edit Ticket"
                 tooltipOptions={{ position: 'bottom' }}

@@ -10,6 +10,7 @@ import MyDateRangePicker from '../../../AbTestTicket/AbTestNewTicket/MyDateRange
 import { FaCheckCircle, FaFilter, FaCalendarAlt } from "react-icons/fa";
 import { MdOutlineSegment } from "react-icons/md";
 import { InputText } from "primereact/inputtext";
+import { VirtualScroller } from 'primereact/virtualscroller';
 
 function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchingFilters }) {
   const [search, setSearch] = useState("")
@@ -228,9 +229,9 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
 
     // Multi select (checkboxes)
     return (
-      <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[300px] overflow-y-auto px-2">
+      <div className="w-full sm:w-1/2 flex flex-col gap-2 overflow-y-auto px-2">
         <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col">
           <InputText
             style={{ 'padding': "2px" }}
             placeholder='Search...'
@@ -239,8 +240,7 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
           />
           {options.length > 0 && (
             <label className="flex items-center gap-2 cursor-pointer font-medium text-blue-600 hover:bg-blue-50 px-2 py-1 rounded">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={Array.isArray(value) && value.length === options.length && options.length > 0}
                 onChange={e => {
                   if (e.target.checked) {
@@ -258,25 +258,30 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
           {options.length === 0 && (
             <span className="text-xs text-gray-400">No options</span>
           )}
-          {options.map(opt => (
-            <label key={opt.value} className="flex items-center gap-2 cursor-pointer rounded hover:bg-blue-50 px-2 py-1 transition">
-              <input
-                type="checkbox"
-                checked={Array.isArray(value) && value.includes(opt.value)}
-                onChange={e => {
-                  if (e.target.checked) {
-                    handleValueChange(key, [...(value || []), opt.value]);
-                  } else {
-                    handleValueChange(key, (value || []).filter(v => v !== opt.value));
-                  }
-                }}
-                disabled={fetchingFilters}
-                className="accent-blue-500"
-              />
-              <span className="truncate max-w-[180px]" title={opt.label}>{opt.label}</span>
-              {Array.isArray(value) && value.includes(opt.value) && <FaCheckCircle className="text-blue-400 ml-2" />}
-            </label>
-          ))}
+          {options.length > 0 && (
+            <VirtualScroller
+              items={options}
+              itemSize={38}
+              style={{ height: '240px' }}
+              itemTemplate={(opt) => (
+                <label key={opt.value} className="flex items-center gap-2 cursor-pointer rounded hover:bg-blue-50 px-2 py-1 transition w-full">
+                  <Checkbox
+                    checked={Array.isArray(value) && value.includes(opt.value)}
+                    onChange={e => {
+                      if (e.target.checked) {
+                        handleValueChange(key, [...(value || []), opt.value]);
+                      } else {
+                        handleValueChange(key, (value || []).filter(v => v !== opt.value));
+                      }
+                    }}
+                    disabled={fetchingFilters}
+                    className="accent-blue-500"
+                  />
+                  <span className="truncate max-w-[180px]" title={opt.label}>{opt.label}</span>
+                </label>
+              )}
+            />
+          )}
         </div>
       </div>
     );
@@ -419,7 +424,7 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
             </button>
           ))}
         </div>
-        <div className="p-6">
+        <div className="p-6 h-[500px]">
           {/* Date range only for General filters */}
           {activeTab === 0 && (
             <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">

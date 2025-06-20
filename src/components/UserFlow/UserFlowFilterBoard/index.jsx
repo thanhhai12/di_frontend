@@ -12,6 +12,7 @@ import { InputText } from "primereact/inputtext";
 import { useNavigate, useParams } from "react-router-dom";
 import { FaCheckCircle, FaFilter, FaCalendarAlt } from "react-icons/fa";
 import { MdOutlineSegment } from "react-icons/md";
+import { VirtualScroller } from 'primereact/virtualscroller';
 
 function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchingFilters }) {
   const [search, setSearch] = useState("")
@@ -45,8 +46,8 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       exclude_segment: filterValues.excludeSegment.join(","),
       segment_date_diff: filterValues.segmentDateDiff,
 
-      first_event: filterValues.firstEvent,
-      last_event: filterValues.lastEvent,
+      select_first_or_last: filterValues.selectFirstOrLast,
+      first_or_last_event: filterValues.firstOrLastEvent,
       event_id: filterValues.event.join(","),
     }
 
@@ -119,7 +120,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
   const editTicket = async (data) => {
     try {
       const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/user-flow/${currentTicket.id}/`;
+      let url_builder = `${base_url}/api/user-flow/${currentTicket.id}`;
       const token = localStorage.getItem('userToken');
       const response = await fetch(url_builder, {
         method: "PUT",
@@ -130,8 +131,6 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
         body: JSON.stringify(data),
       });
       if (response.ok) {
-        // Gọi lại onClose để báo đã lưu thành công, bảng sẽ tự refresh
-        onClose({ status: "SAVED" });
       } else {
         const errorData = await response.json();
         setError(errorData);
@@ -174,8 +173,8 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       { key: "segmentDateDiff", type: "number", label: "Segment date diff", icon: <FaCalendarAlt className="text-gray-400" /> }
     ],
     [
-      { key: "firstEvent", type: "single", label: "First event", icon: <MdOutlineSegment className="text-blue-400" /> },
-      { key: "lastEvent", type: "single", label: "Last event", icon: <MdOutlineSegment className="text-red-400" /> },
+      { key: "selectFirstOrLast", type: "single", label: "Select first or last", icon: <MdOutlineSegment className="text-blue-400" /> },
+      { key: "firstOrLastEvent", type: "single", label: "First or last event", icon: <MdOutlineSegment className="text-red-400" /> },
       { key: "event", label: "Events", icon: <MdOutlineSegment className="text-gray-400" /> }
     ]
   ];
@@ -183,12 +182,24 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
   // Map filter key to options
   const itemOptionMapper = (item) => ({ value: item, label: item });
   const getOptions = (key) => {
-    if (["includeSegment", "excludeSegment", "firstEvent", "lastEvent", "event"].includes(key)) {
-      return (filters.event_metric || []).filter(x => x.event_name.includes(search)).map(item => ({ value: item.event_id, label: item.event_name }));
+    if (["includeSegment", "excludeSegment", "firstOrLastEvent", "event"].includes(key)) {
+      return (filters.event_metric || [])
+        .filter(x => x.event_name.includes(search))
+        .map(item => ({ value: item.event_id, label: item.event_name }));
     }
-    if (["dateDiff", "session"].includes(key)) return [...Array(30)].map((item, idx) => ({ value: String(idx), label: String(idx) })).filter(x => x.label.includes(search));
-    if (key === "segmentDateDiff") return [];
-    return (filters[key] || []).filter(x => x.includes(search)).map(itemOptionMapper);
+    if (["dateDiff", "session"].includes(key)) {
+      return [...Array(30)]
+        .map((item, idx) => ({ value: String(idx), label: String(idx) }))
+        .filter(x => x.label.includes(search));
+    }
+    if (key == "segmentDateDiff") return [];
+    if (key == "selectFirstOrLast") return [
+      { value: "first", label: "First" },
+      { value: "last", label: "Last" }
+    ];
+    return (filters[key] || [])
+      .filter(x => x.includes(search))
+      .map(itemOptionMapper);
   };
 
   // State for each filter value
@@ -215,8 +226,8 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       segmentDateDiff: currentTicket?.segment_date_diff,
 
       reportName: currentTicket?.name,
-      firstEvent: currentTicket?.first_event || null,
-      lastEvent: currentTicket?.last_event || null,
+      selectFirstOrLast: currentTicket?.select_first_or_last || null,
+      firstOrLastEvent: currentTicket?.first_or_last_event || null,
       event: (currentTicket?.event_id || "").split(",").filter(x => x != ""),
     };
   });
@@ -337,7 +348,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
 
     // Multi select (checkboxes)
     return (
-      <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[300px] overflow-y-auto px-2">
+      <div className="w-full sm:w-1/2 flex flex-col gap-2 overflow-y-auto px-2">
         <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
         <InputText
           style={{ 'padding': "2px" }}
@@ -345,11 +356,10 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
           value={search}
           onChange={e => setSearch(e.target.value)}
         />
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col">
           {options.length > 0 && (
             <label className="flex items-center gap-2 cursor-pointer font-medium text-blue-600 hover:bg-blue-50 px-2 py-1 rounded">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={Array.isArray(value) && value.length === options.length && options.length > 0}
                 onChange={e => {
                   if (e.target.checked) {
@@ -367,25 +377,30 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
           {options.length === 0 && (
             <span className="text-xs text-gray-400">No options</span>
           )}
-          {options.map(opt => (
-            <label key={opt.value} className="flex items-center gap-2 cursor-pointer rounded hover:bg-blue-50 px-2 py-1 transition">
-              <input
-                type="checkbox"
-                checked={Array.isArray(value) && value.includes(opt.value)}
-                onChange={e => {
-                  if (e.target.checked) {
-                    handleValueChange(key, [...(value || []), opt.value]);
-                  } else {
-                    handleValueChange(key, (value || []).filter(v => v !== opt.value));
-                  }
-                }}
-                disabled={fetchingFilters}
-                className="accent-blue-500"
-              />
-              <span className="truncate max-w-[180px]" title={opt.label}>{opt.label}</span>
-              {Array.isArray(value) && value.includes(opt.value) && <FaCheckCircle className="text-blue-400 ml-2" />}
-            </label>
-          ))}
+          {options.length > 0 && (
+            <VirtualScroller
+              items={options}
+              itemSize={38}
+              style={{ height: '240px' }}
+              itemTemplate={(opt) => (
+                <label key={opt.value} className="flex items-center gap-2 cursor-pointer rounded hover:bg-blue-50 px-2 py-1 transition w-full">
+                  <Checkbox
+                    checked={Array.isArray(value) && value.includes(opt.value)}
+                    onChange={e => {
+                      if (e.target.checked) {
+                        handleValueChange(key, [...(value || []), opt.value]);
+                      } else {
+                        handleValueChange(key, (value || []).filter(v => v !== opt.value));
+                      }
+                    }}
+                    disabled={fetchingFilters}
+                    className="accent-blue-500"
+                  />
+                  <span className="truncate max-w-[180px]" title={opt.label}>{opt.label}</span>
+                </label>
+              )}
+            />
+          )}
         </div>
       </div>
     );
@@ -474,7 +489,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
             </button>
           ))}
         </div>
-        <div className="p-6">
+        <div className="p-6  h-[500px]">
           {/* Date range only for General filters */}
           {activeTab === 0 && (
             <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">

@@ -454,14 +454,14 @@ function UserPath() {
       <div className="flex gap-3">
         <Button
           icon="pi pi-refresh"
-          label="Refresh Data"
+          label="Refresh"
           onClick={() => setRefreshCount(refreshCount + 1)}
-          className="p-button-outlined"
+            className="p-button-outlined p-button-sm"
         />
         <Button
           icon="pi pi-download"
           label="Export Report"
-          className="p-button-primary"
+          className="p-button-primary p-button-sm"
           onClick={() => {
             // Add export functionality here
           }}
@@ -603,7 +603,7 @@ function UserPath() {
                 incrementButtonIcon="pi pi-chevron-up"
                 decrementButtonIcon="pi pi-chevron-down"
                 style={{ width: 48, background: 'none', border: '1px solid #e5e7eb', borderRadius: 4, fontSize: 13, padding: 0 }}
-                inputStyle={{ textAlign: 'center', background: 'none', border: 'none', fontSize: 15, padding: 0, width: 30  }}
+                inputStyle={{ textAlign: 'center', background: 'none', border: 'none', fontSize: 15, padding: 0, width: 30 }}
                 incrementButtonClassName="p-0 bg-transparent border-0 shadow-none text-black custom-inputnumber-no-bg inputnumber-icon-medium"
                 decrementButtonClassName="p-0 bg-transparent border-0 shadow-none text-black custom-inputnumber-no-bg inputnumber-icon-medium"
                 className="custom-inputnumber-no-bg"
@@ -684,6 +684,19 @@ function UserPath() {
             </div>
           </div>
         </div>
+
+        <div className='w-full flex justify-between'>
+          <div></div>
+          <span className='text-xl'>Primary Cohort</span>
+          {chartDataWithTimeComparative &&
+            <>
+              <div></div>
+              <span className='text-xl'>Comparative Cohort</span>
+              <div></div>
+            </>
+          }
+        </div>
+
         <div className="p-0 md:p-4">
           <div className="w-full flex flex-col md:flex-row gap-4 items-stretch justify-center">
             {/* Primary Cohort Column (Left) */}

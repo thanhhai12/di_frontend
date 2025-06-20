@@ -34,10 +34,10 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey }) {
   const overflowCount = (selectedEvents?.length || 0) > 10 ? (selectedEvents.length - 10) : 0;
 
   return (
-    <div className="flex flex-col gap-2 w-full max-w-xs">
+    <div className="flex flex-col gap-2 w-full">
       <label className="font-semibold text-sm mb-1">Events</label>
-      <div className="flex items-center relative">
-        <div className="relative w-full">
+      <div className="flex items-center w-full">
+        <div className="relative">
           <MultiSelect
             loading={fetchingFilters}
             options={eventOptions}
@@ -71,29 +71,20 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey }) {
             </button>
           )}
         </div>
-        <div className="flex flex-col gap-1 ml-2">
-          {[0, 1].map(row => {
-            const start = row * 5;
-            const end = start + 5;
-            const display = getDisplaySelected().slice(start, end);
-            return (
-              <div key={row} className="flex flex-row gap-1 overflow-x-auto whitespace-nowrap">
-                {display.map(val => (
-                  <span
-                    key={val}
-                    className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs inline-block"
-                  >
-                    {getLabel(val)}
-                  </span>
-                ))}
-                {row === 1 && overflowCount > 0 && (
-                  <span className="bg-gray-200 text-gray-700 px-2 py-1 rounded text-xs inline-block">
-                    ... +{overflowCount}
-                  </span>
-                )}
-              </div>
-            );
-          })}
+        <div className='ml-5 flex flex-wrap gap-2'>
+          {getDisplaySelected().map(val => (
+            <span
+              key={val}
+              className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs inline-block"
+            >
+              {getLabel(val)}
+            </span>
+          ))}
+          {overflowCount > 0 && (
+            <span className="bg-gray-200 text-gray-700 px-2 py-1 rounded text-xs inline-block">
+              ... +{overflowCount}
+            </span>
+          )}
         </div>
       </div>
     </div>

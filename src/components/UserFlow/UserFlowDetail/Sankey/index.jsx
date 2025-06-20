@@ -25,6 +25,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
 
   useEffect(() => {
     if (!data || data.nodes.length === 0) return;
+    console.log("rendering sankey");
     const svg = d3.select(svgRef.current);
     svg.selectAll('*').remove();
 
@@ -246,7 +247,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
           });
         }
       }
-      
+
       return html;
     }
 
@@ -266,13 +267,13 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
         return 1;
       })
       .attr("cursor", "pointer")
-      .each(function(d) {
+      .each(function (d) {
         // Nếu là link sau node active, ẩn bằng stroke-dasharray
         if (activeNodeId && d.source.id === activeNodeId) {
           const path = d3.select(this);
           const totalLength = this.getTotalLength();
           path.attr("stroke-dasharray", totalLength)
-              .attr("stroke-dashoffset", totalLength);
+            .attr("stroke-dashoffset", totalLength);
         }
       })
       .on("mouseover", function (event, d) {
@@ -324,7 +325,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
         .filter(d => d.source.id === activeNodeId)
         .transition()
         .duration(900)
-        .attrTween("stroke-dashoffset", function() {
+        .attrTween("stroke-dashoffset", function () {
           const totalLength = this.getTotalLength();
           return d3.interpolateNumber(totalLength, 0);
         });
@@ -424,8 +425,11 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
 
     return () => {
       d3.selectAll(".sankey-tooltip").remove();
+      d3.select(svgRef.current).selectAll('g').remove();
+      d3.select(svgRef.current).selectAll('rect').remove();
+      d3.select(svgRef.current).selectAll('text').remove();
     };
-  }, [data, onNodeClick, currentPath, activeNodeId]);
+  }, [data, activeNodeId]);
 
   return (
     <div

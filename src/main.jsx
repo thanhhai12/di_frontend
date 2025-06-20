@@ -10,15 +10,17 @@ import allReducers from "./reducers";
 import { configureStore } from "@reduxjs/toolkit";
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { initializeEnv } from './utils/environment';
+import ReactGA from "react-ga4";
 
 // Initialize env synchronously before anything else
 initializeEnv();
+ReactGA.initialize("your GA measurement id");
+// const oauth_google_client_id = window.env.OAUTH_GOOGLE_CLIENT_ID
 
 const store = configureStore({
   reducer: allReducers,
 });
 
-// const oauth_google_client_id = window.env.OAUTH_GOOGLE_CLIENT_ID
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

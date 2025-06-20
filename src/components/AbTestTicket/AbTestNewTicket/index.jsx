@@ -17,6 +17,7 @@ import { MultiSelect } from 'primereact/multiselect';
 import { Dropdown } from 'primereact/dropdown';
 import { FaCheckCircle, FaFilter, FaCalendarAlt } from "react-icons/fa";
 import { MdOutlineSegment } from "react-icons/md";
+import { VirtualScroller } from 'primereact/virtualscroller';
 
 function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
   const [search, setSearch] = useState("")
@@ -455,7 +456,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
 
     // Multi select (checkboxes)
     return (
-      <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[300px] overflow-y-auto px-2">
+      <div className="w-full sm:w-1/2 flex flex-col gap-2 overflow-y-auto px-2">
         <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
         <InputText
           style={{ 'padding': "2px" }}
@@ -463,11 +464,10 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
           value={search}
           onChange={e => setSearch(e.target.value)}
         />
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col">
           {options.length > 0 && (
             <label className="flex items-center gap-2 cursor-pointer font-medium text-blue-600 hover:bg-blue-50 px-2 py-1 rounded">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={Array.isArray(value) && value.length === options.length && options.length > 0}
                 onChange={e => {
                   if (e.target.checked) {
@@ -485,25 +485,30 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
           {options.length === 0 && (
             <span className="text-xs text-gray-400">No options</span>
           )}
-          {options.map(opt => (
-            <label key={opt.value} className="flex items-center gap-2 cursor-pointer rounded hover:bg-blue-50 px-2 py-1 transition">
-              <input
-                type="checkbox"
-                checked={Array.isArray(value) && value.includes(opt.value)}
-                onChange={e => {
-                  if (e.target.checked) {
-                    handleValueChange(key, [...(value || []), opt.value]);
-                  } else {
-                    handleValueChange(key, (value || []).filter(v => v !== opt.value));
-                  }
-                }}
-                disabled={fetchingFilters}
-                className="accent-blue-500"
-              />
-              <span className="truncate max-w-[180px]" title={opt.label}>{opt.label}</span>
-              {Array.isArray(value) && value.includes(opt.value) && <FaCheckCircle className="text-blue-400 ml-2" />}
-            </label>
-          ))}
+          {options.length > 0 && (
+            <VirtualScroller
+              items={options}
+              itemSize={38}
+              style={{ height: '240px' }}
+              itemTemplate={(opt) => (
+                <label key={opt.value} className="flex items-center gap-2 cursor-pointer rounded hover:bg-blue-50 px-2 py-1 transition w-full">
+                  <Checkbox
+                    checked={Array.isArray(value) && value.includes(opt.value)}
+                    onChange={e => {
+                      if (e.target.checked) {
+                        handleValueChange(key, [...(value || []), opt.value]);
+                      } else {
+                        handleValueChange(key, (value || []).filter(v => v !== opt.value));
+                      }
+                    }}
+                    disabled={fetchingFilters}
+                    className="accent-blue-500"
+                  />
+                  <span className="truncate max-w-[180px]" title={opt.label}>{opt.label}</span>
+                </label>
+              )}
+            />
+          )}
         </div>
       </div>
     );
@@ -582,6 +587,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
 
   return (
     <div className="filter-board fixed inset-0 z-[99] flex items-center justify-center bg-black/40 backdrop-blur-sm">
+      <div className='absolute z-[-1] w-full h-full' onClick={() => onClose({ status: "CANCEL" })}></div>
       <div
         className="relative mx-auto rounded-2xl shadow-2xl overflow-hidden bg-white border border-gray-200"
         style={{
@@ -608,7 +614,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
         </div>
         {/* Content */}
         <div className="flex flex-col gap-4 md:gap-6 px-2 md:px-6 py-4 md:py-6 overflow-y-auto flex-1 text-black bg-white">
-          <div className="">
+          <div className="w-[900px]">
             <div className='flex items-center mb-4'>
               <InputText
                 value={filterValues.reportName}
@@ -634,7 +640,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
                     </button>
                   ))}
                 </div>
-                <div className="p-6">
+                <div className="p-6  h-[500px]">
                   {/* Date range only for General filters */}
                   {activeTab === 0 && (
                     <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">

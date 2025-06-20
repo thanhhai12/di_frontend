@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
@@ -13,6 +13,7 @@ function AbTestExperiment() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const selectedGame = useSelector((state) => state.game.selectedGame);
+  const prevGameIdRef = useRef();
   const [experimentList, setExperimentList] = useState([null, null, null, null, null]);
   const [totalTickets, setTotalTickets] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -54,7 +55,13 @@ function AbTestExperiment() {
       }
     };
 
-    fetchExperiments(page, ticketPerPage);
+    if (selectedGame?.id !== prevGameIdRef.current) {
+      prevGameIdRef.current = selectedGame?.id;
+      if (selectedGame?.id) {
+        fetchExperiments(page, ticketPerPage);
+        navigate(`/${selectedGame.app_id}/ab-test-overview`)
+      }
+    }
   }, [page, ticketPerPage, selectedGame]);
 
   const test = () => {

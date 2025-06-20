@@ -1,15 +1,18 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import ErrorMessage from '../../ErrorMessage';
 import SankeyDiagram from './Sankey';
 import InsetSpinner from '../../InsetSpinner';
 import { useParams } from 'react-router-dom';
+import { Button } from 'primereact/button';
+import { useSelector } from 'react-redux';
 
 function UserFlowDetail() {
   const { id } = useParams();  // Get ticket ID from URL
+  const refreshCount = useSelector((state) => state.sankey.refreshcount);
+  const prev = useRef({ refreshCount, id });
 
   const [chartData, setChartData] = useState([])
   const [loading, setLoading] = useState(null)
-  const [refreshCount, setRefreshCount] = useState(0)
   const [error, setError] = useState(null)
   const [sankeySteps, setSankeySteps] = useState(0)
   const [, setCurrentTicket] = useState(null)
@@ -105,7 +108,10 @@ function UserFlowDetail() {
   }, [sankeyNodesData, expandedNodes]);
 
   const handleOnNodeClick = nodeId => {
-    if (nodeId == "0") return
+    if (nodeId == "0") {
+      setExpandedNodes([...expandedNodes])
+      return
+    }
     setExpandedNodes(prev => {
       if (prev.includes(nodeId)) {
         // Remove clicked node and its children
@@ -148,6 +154,7 @@ function UserFlowDetail() {
     const fetchUserFlowChart = async () => {
       try {
         setLoading(true)
+        setChartData([]);
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/user-flow/get-user-flow-sankey`
         url_builder += `?id=${id}`;
@@ -170,17 +177,26 @@ function UserFlowDetail() {
           const errorData = await response.json();
           setError(errorData);
         }
-        setLoading(false)
       } catch (error) {
         setError(error);
         console.error(error);
+      } finally {
+        setLoading(false)
       }
     };
-
+    if (refreshCount == 0 && prev.current.id == id) {
+      return
+    }
     fetchUserFlowDetail()
     fetchUserFlowChart()
+    prev.current = { refreshCount, id };
   }, [refreshCount, id]);
 
+  const test = e => {
+    console.log(sankeyData);
+    console.log(expandedNodes);
+    setExpandedNodes([...expandedNodes])
+  }
 
   return (
     <div className="px-3">

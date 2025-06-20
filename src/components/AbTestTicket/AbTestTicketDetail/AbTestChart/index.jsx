@@ -289,6 +289,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
         className="rounded-2xl"
         draggable={false}
         resizable={false}
+        dismissableMask
       >
         <ZoomInChart
           ticketInfo={ticketInfo}

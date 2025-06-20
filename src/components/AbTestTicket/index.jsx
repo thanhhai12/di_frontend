@@ -119,6 +119,7 @@ function AbTestTicket() {
       prevGameIdRef.current = selectedGame?.id;
       if (selectedGame?.id) {
         fetchFilterValues();
+        navigate(`/${selectedGame.app_id}/ab-test-custom-report`)
       }
     }
     dispatch(selectTicket(null))

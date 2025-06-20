@@ -10,12 +10,14 @@ import AbTestOverviewFilterBoard from "./AbTestOverviewFilterBoard";
 import { Checkbox } from "primereact/checkbox";
 import InsetSpinner from "../../InsetSpinner";
 import AbTestOverviewFilterPanel from "./AbTestOverviewFilterPanel";
+import PvalueViewer from "./PValueTable";
 
 function AbTestItemOverview() {
   const dispatch = useDispatch();
   const { id } = useParams(); // Get ticket ID from URL
-
   const selectedGame = useSelector((state) => state.game.selectedGame);
+
+
   const activityMetricOptions = [
     { name: "Ads impression", value: "ads_impression" },
     { name: "Revenue", value: "revenue" },
@@ -25,13 +27,13 @@ function AbTestItemOverview() {
   const [selectedActivityMetric, setSelectedActivityMetric] = useState(activityMetricOptions[0].value);
   const metricOptions = {
     ads_impression: [
-      { name: "banner_ad_imp", value: "banner_imp" },
-      { name: "inter_ad_imp", value: "inter_imp" },
-      { name: "app_open_ad_imp", value: "appopen_imp" },
-      { name: "rw_ad_imp", value: "reward_imp" },
+      { name: "banner_imp", value: "banner_imp" },
+      { name: "inter_imp", value: "inter_imp" },
+      { name: "appopen_imp", value: "appopen_imp" },
+      { name: "reward_imp", value: "reward_imp" },
     ],
     retention: [{ name: "retention", value: "retention" }],
-    iap: [{ name: "iap_rate", value: "iap_rate" }],
+    iap: [{ name: "iap_rate", value: "iap_count" }],
     revenue: [
       { name: "iap_rev", value: "iap_rev" },
       { name: "ad_rev", value: "ad_rev" },
@@ -40,6 +42,16 @@ function AbTestItemOverview() {
   const [selectedMetricOptions, setSelectedMetricOptions] = useState(metricOptions[selectedActivityMetric].map(item => item.value));
 
   const [chartData, setChartData] = useState({});
+
+  const retentionOptions = useMemo(() => {
+    const chartRetentionData = chartData?.metric_by_date_retention || {}
+    const variant = Object.keys(chartRetentionData)[0]
+    const dateDiff = Object.keys(chartRetentionData[variant] || {}).filter(x => x != null)
+    return dateDiff
+  }, [chartData]);
+  const [retentionDateDiff, setRetentionDateDiff] = useState(null);
+
+
   const baseline = "0";
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [openFilterBoard, setOpenFilterBoard] = useState(false);
@@ -50,18 +62,15 @@ function AbTestItemOverview() {
   const [fetchingFilters, setFetchingFilters] = useState(false);
   const [filters, setFilters] = useState({});
 
-  const retentionOptions = useMemo(() => {
-    const chartRetentionData = chartData?.metric_by_date_retention || {}
-    const variant = Object.keys(chartRetentionData)[0]
-    const dateDiff = Object.keys(chartRetentionData[variant] || {}).filter(x => x != null)
-    return dateDiff
-  }, [chartData]);
-  const [retentionDateDiff, setRetentionDateDiff] = useState(null);
+  const savedKey = {
+    filterValue: "savedOverviewFilterValues",
+    filterId: "overviewFilterValuesID"
+  }
+  const savedValues = JSON.parse(
+    localStorage.getItem(savedKey.filterValue)
+  );
 
   const getFilterValues = () => {
-    const savedValues = JSON.parse(
-      localStorage.getItem("savedOverviewFilterValues")
-    );
     const formatLocalDate = (date) => {
       const d = new Date(date);
       return d.getFullYear() + '-' +
@@ -92,6 +101,9 @@ function AbTestItemOverview() {
       include_segment: (savedValues?.includeSegment || []).join(","),
       exclude_segment: (savedValues?.excludeSegment || []).join(","),
       segment_date_diff: savedValues?.segmentDateDiff,
+
+      selected_activity_metric: savedValues?.selectedActivityMetric || "ads_impression",
+      metric_options: (savedValues?.metricOptions || []).join(",")
     };
     return values;
   };
@@ -107,6 +119,7 @@ function AbTestItemOverview() {
       if (!selectedGame) return
       try {
         setFetchingChartData(true);
+        setChartData({});
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/overview-charts?`;
         const filterId = localStorage.getItem("overviewFilterValuesID");
@@ -131,13 +144,13 @@ function AbTestItemOverview() {
           setChartData(data);
           console.log("AB test overview sql:");
           console.log(data.sql);
-          setFetchingChartData(false);
         } else {
           setError(data);
-          setFetchingChartData(false);
         }
       } catch (error) {
         console.error("Error fetching projects:", error);
+      } finally {
+        setFetchingChartData(false);
       }
     };
     const fetchFilterValues = async () => {
@@ -168,19 +181,11 @@ function AbTestItemOverview() {
     dispatch(selectExperiment(id));
   }, [refreshCount, selectedGame]);
 
-  const setMetrics = (e) => {
-    // console.log(e);
-    setSelectedActivityMetric(e.value);
-    const selectedChartMetric = metricOptions[e.value].map(
-      (item) => item.value
-    );
-    setSelectedMetricOptions(selectedChartMetric);
-  };
 
   // Helper: get line style based on p-value
   const getLineStyle = (pValue) => {
     if (pValue == null) return { dash: "dot", width: 3 };
-    return pValue < 0.05
+    return pValue
       ? { dash: "solid", width: 4 }
       : { dash: "dot", width: 3 };
   };
@@ -204,52 +209,34 @@ function AbTestItemOverview() {
     paper_bgcolor: "#f9fafb",
     hovermode: "x unified",
   }
+  const sam = savedValues?.selectedActivityMetric
+  const metric_name = sam == "ads_impression" ? "total_imp" :
+    sam == "revenue" ? "total_rev" :
+      sam == "retention" ? "retention" :
+        sam == "iap" ? "iap_count" : ""
+
   // Enhanced: calculateByDateChartData with p-value based line style
   const calculateByDateChartDataEnhanced = (chart, x_value) => {
     return {
       data: Object.keys(chart).map(key => {
         let x = [];
         try {
-          x = chart[key][selectedMetricOptions[0]].map((item) => item[x_value]);
+          x = chart[key][metric_name].map((item) => item[x_value]);
         } catch { }
-        const y = x.map(() => 0);
-        const pValues = [];
-        for (let index = 0; index < x.length; index++) {
-          let pValue = null;
-          selectedMetricOptions.forEach((metric) => {
-            if (!chart[key][metric]) return;
-            const data = chart[key][metric][index];
-            if (data[x_value] == x[index]) {
-              y[index] += data.metric_value || 0;
-              if (data.p_value !== undefined) pValue = data.p_value;
-            }
-          });
-          pValues.push(pValue); // Store p-value for line style
-        }
-        // Compare mode logic
-        if (compareMode) {
-          const y_bottom = y.map(() => 0);
-          for (let index = 0; index < x.length; index++) {
-            selectedMetricOptions.forEach((metric) => {
-              if (!chart[key][metric]) return;
-              const data = chart[key][metric][index];
-              if (data[x_value] == x[index]) {
-                let value = 0;
-                try {
-                  value = chart[baseline][metric][index].metric_value;
-                } catch { }
-                y_bottom[index] += value;
-              }
-            });
-            if (y_bottom[index] !== 0) {
-              y[index] = y[index] / y_bottom[index] - 1;
-            } else {
-              y[index] = null;
-            }
-          }
-        }
-        // Use p-value for line style
-        const pValue = pValues.find((v) => v != null);
+        const y = compareMode ?
+          (chart[key][metric_name] || []).map((item, index) => {
+            let value = null
+            try {
+              value = item["metric_value"] / chart[baseline][metric_name][index]["metric_value"] - 1
+            } catch { }
+            return value
+          })
+          : (chart[key][metric_name] || []).map((item) => item["metric_value"])
+        let pValue = false
+        try {
+          pValue = chartData.variant_compare[metric_name][key].is_significant
+        } catch { }
+
         return {
           x,
           y,
@@ -312,7 +299,7 @@ function AbTestItemOverview() {
   };
 
   // Use enhanced chart data
-  const metricByDateChartData = selectedActivityMetric == "retention" ?
+  const metricByDateChartData = savedValues?.selectedActivityMetric == "retention" ?
     calculateMetricByDateRetention() : calculateByDateChartDataEnhanced(
       chartData?.metrics_by_date || {},
       "date"
@@ -639,12 +626,15 @@ function AbTestItemOverview() {
       <div className="mt-3 sm:mt-4">
         <div className="flex flex-col md:flex-row mb-2 md:mb-3 items-center w-full relative gap-2 md:gap-0">
           {/* Date range filter và Source filter */}
-          <AbTestOverviewFilterPanel onClose={handleOnFilterBoardClose} />
+          <AbTestOverviewFilterPanel
+            onClose={handleOnFilterBoardClose}
+            localKey={savedKey}
+          />
           {/* Nút Edit Filters float nổi, nằm giữa Source và Save */}
-          <div className="absolute left-1/2 md:left-[680px] -translate-x-1/2 md:translate-x-0 z-10 top-2 md:top-0">
+          <div className="absolute left-1/2 md:left-[680px] -translate-x-1/2 md:translate-x-0 z-10 top-3">
             <Button
               icon="pi pi-filter"
-              label="Edit Filters"
+              label="Filter"
               outlined
               className="flex items-center ml-auto"
               onClick={() => setOpenFilterBoard(true)}
@@ -655,55 +645,28 @@ function AbTestItemOverview() {
         {openFilterBoard && (
           <div className='fixed inset-0 bg-gray-900/50 z-[999] flex items-center justify-center'>
             <div className='absolute z-[-1] w-full h-full' onClick={() => setOpenFilterBoard(false)}></div>
-            <div className="w-[800px]">
+            <div className="w-[900px]">
               <AbTestOverviewFilterBoard
                 onClose={handleOnFilterBoardClose}
                 filters={filters}
                 fetchingFilters={fetchingFilters}
-                localKey={{
-                  filterValue: "savedOverviewFilterValues",
-                  filterId: "overviewFilterValuesID"
-                }}
+                localKey={savedKey}
               />
             </div>
           </div>
         )}
 
         <div className="flex flex-col md:flex-row justify-between items-center gap-3 md:gap-4">
-          <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 flex-wrap w-full sm:w-auto">
-            <span className="font-medium text-gray-700 dark:text-gray-200 text-base sm:text-base md:text-lg">
-              Activity metrics
-            </span>
+          {savedValues?.selectedActivityMetric == "retention" &&
             <Dropdown
-              value={selectedActivityMetric}
-              onChange={setMetrics}
-              options={activityMetricOptions}
-              optionLabel="name"
-              placeholder="Select a metric type"
-              className="w-full xs:w-[180px] sm:w-[220px]"
-              panelClassName="z-50"
-            />
-            {selectedActivityMetric == "retention" ?
-              <Dropdown
-                options={retentionOptions}
-                value={retentionDateDiff}
-                onChange={e => setRetentionDateDiff(e.value)}
-                placeholder="Date Diff"
-                className="w-full xs:w-[120px] sm:w-[180px]"
-              />
-              : <MultiSelect
-                value={selectedMetricOptions}
-                onChange={(e) => setSelectedMetricOptions(e.value)}
-                options={metricOptions[selectedActivityMetric]}
-                optionLabel="name"
-                placeholder="Select metrics"
-                maxSelectedLabels={2}
-                className="w-full xs:w-[180px] sm:w-[220px]"
-                panelClassName="z-50"
-              />
-            }
-          </div>
-          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+              options={retentionOptions}
+              value={retentionDateDiff}
+              onChange={e => setRetentionDateDiff(e.value)}
+              placeholder="Date Diff"
+              className="w-full xs:w-[120px] sm:w-[180px]"
+            />}
+          <div></div>
+          <div className="flex items-center gap-2 sm:w-auto justify-end">
             <Checkbox
               inputId="compare-mode"
               onChange={() => setCompareMode(!compareMode)}
@@ -797,6 +760,9 @@ function AbTestItemOverview() {
             </div>
           </div>
         </div>
+        <PvalueViewer
+          pValueData={((chartData?.variant_compare || {})[metric_name] || [])}
+        />
       </div>
 
     </div>

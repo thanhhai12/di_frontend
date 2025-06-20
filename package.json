@@ -27,6 +27,7 @@
     "react-date-range": "^2.0.1",
     "react-day-picker": "^9.4.1",
     "react-dom": "^19.0.0",
+    "react-ga4": "^2.1.0",
     "react-icons": "^4.6.0",
     "react-plotly.js": "^2.6.0",
     "react-redux": "^9.2.0",

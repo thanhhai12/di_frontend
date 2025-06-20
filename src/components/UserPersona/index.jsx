@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
@@ -15,6 +15,7 @@ function UserPersonaUserList() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const selectedGame = useSelector((state) => state.game.selectedGame);
+  const prevGameIdRef = useRef();
 
   const [itemList, setItemList] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
@@ -127,8 +128,12 @@ function UserPersonaUserList() {
     };
 
     fetchTickets(page, ticketPerPage);
-    if (Object.keys(filters).length == 0) {
-      fetchFilterValues();
+    if (selectedGame?.id !== prevGameIdRef.current) {
+      prevGameIdRef.current = selectedGame?.id;
+      if (selectedGame?.id) {
+        fetchFilterValues();
+        navigate(`/${selectedGame.app_id}/user-persona`)
+      }
     }
     dispatch(selectUserPersona(null));
   }, [page, ticketPerPage, selectedGame, refreshCount, fetchTickets, dispatch]);
@@ -199,7 +204,7 @@ function UserPersonaUserList() {
             onClick={() => setShowFilter(true)}
             tooltip="Edit filter"
             tooltipOptions={{ position: 'bottom' }}
-            aria-label="Filter"
+            label="Filter"
           />
           <Button
             icon="pi pi-refresh"
@@ -207,7 +212,7 @@ function UserPersonaUserList() {
             onClick={() => setRefreshCount(c => c + 1)}
             tooltip="Refresh"
             tooltipOptions={{ position: 'bottom' }}
-            aria-label="Refresh"
+            label="Refresh"
           />
         </div>
       </div>
@@ -216,7 +221,7 @@ function UserPersonaUserList() {
       {showFilter &&
         <div className='fixed inset-0 bg-gray-900/50 z-[999] flex items-center justify-center'>
           <div className='absolute z-[-1] w-full h-full' onClick={closeFilterBoard}></div>
-          <div className="w-[800px]">
+          <div className="w-[900px]">
             <UserPersonaFilterBoard
               localKey={saveFilterKey}
               onClose={closeFilterBoard}
@@ -302,13 +307,13 @@ function UserPersonaUserList() {
             )}
           />
           <Column
-            field="total_ad_revenue"
+            field="total_revenue"
             header="Revenue"
             sortable
             style={{ minWidth: 100, textAlign: 'center', justifyItems: 'center' }}
             body={rowData => (
               <span className="text-green-700 flex">
-                {rowData.total_ad_revenue?.toLocaleString() ?? 0}
+                {rowData.total_revenue}
               </span>
             )}
           />
