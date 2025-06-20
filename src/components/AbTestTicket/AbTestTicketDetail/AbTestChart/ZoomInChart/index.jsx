@@ -32,6 +32,11 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       treatment_mean: item.treatment_mean.toFixed(4),
       baseline_mean: item.baseline_mean.toFixed(4),
       diff: item.diff.toFixed(4),
+      t_stat: item.t_stat.toFixed(4),
+      p_value: item.p_value.toFixed(4),
+      ci_95_pct: [item.ci_95_pct[0].toFixed(4), item.ci_95_pct[1].toFixed(4)],
+      ci_99_pct: [item.ci_99_pct[0].toFixed(4), item.ci_99_pct[1].toFixed(4)],
+      is_significant: item.is_significant,
     }
   })
 
@@ -568,57 +573,6 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         </div>
       )}
 
-      {/* Metric Cards: Informative Display */}
-      <div className="flex flex-wrap gap-4 mb-6 ">
-        {metricCards.map((card) => (
-          <div
-            key={card.label}
-            className={`flex flex-col items-start justify-center rounded-xl shadow bg-gray-50 dark:bg-gray-800 px-4 py-3 min-w-[140px] max-w-[200px] border-l-4`}
-            style={{
-              borderColor: card.color?.startsWith("text-")
-                ? "#e5e7eb"
-                : card.color || "#e5e7eb",
-              opacity: fetchingChartData ? 0.7 : 1,
-            }}
-          >
-            <span className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">
-              {card.label}
-            </span>
-            <div className="flex items-center gap-1">
-              <span
-                className={`text-lg font-semibold ${
-                  card.color?.startsWith("text-") ? card.color : ""
-                }`}
-              >
-                {card.value}
-              </span>
-              {card.icon}
-            </div>
-            {card.label === "Diff vs Baseline" && (
-              <span
-                className={`mt-1 text-xs rounded px-2 py-0.5 ${
-                  parseFloat(card.value) > 0
-                    ? "bg-green-100 text-green-700"
-                    : parseFloat(card.value) < 0
-                    ? "bg-red-100 text-red-700"
-                    : "bg-gray-100 text-gray-700"
-                }`}
-              >
-                {parseFloat(card.value) > 0
-                  ? "Positive"
-                  : parseFloat(card.value) < 0
-                  ? "Negative"
-                  : "Neutral"}
-              </span>
-            )}
-            {card.label === "Impact" && (
-              <span className={`mt-1 text-xs rounded px-2 py-0.5 ${card.color}`}>
-                {card.value}
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
 
 
       <div className={`grid grid-cols-1 md:grid-cols-2 gap-4`}>
@@ -770,6 +724,58 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
             }}
           />
         </div>
+      </div>
+      
+      {/* Metric Cards: Informative Display */}
+      <div className="flex flex-wrap gap-4 mb-6 bg-blue-200 justify-center p-5 rounded-xl mt-3">
+        {metricCards.map((card) => (
+          <div
+            key={card.label}
+            className={`flex flex-col items-start justify-center rounded-xl shadow bg-gray-50 dark:bg-gray-800 px-4 py-3 min-w-[140px] max-w-[200px] border-l-4`}
+            style={{
+              borderColor: card.color?.startsWith("text-")
+                ? "#e5e7eb"
+                : card.color || "#e5e7eb",
+              opacity: fetchingChartData ? 0.7 : 1,
+            }}
+          >
+            <span className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">
+              {card.label}
+            </span>
+            <div className="flex items-center gap-1">
+              <span
+                className={`text-lg font-semibold ${
+                  card.color?.startsWith("text-") ? card.color : ""
+                }`}
+              >
+                {card.value}
+              </span>
+              {card.icon}
+            </div>
+            {card.label === "Diff vs Baseline" && (
+              <span
+                className={`mt-1 text-xs rounded px-2 py-0.5 ${
+                  parseFloat(card.value) > 0
+                    ? "bg-green-100 text-green-700"
+                    : parseFloat(card.value) < 0
+                    ? "bg-red-100 text-red-700"
+                    : "bg-gray-100 text-gray-700"
+                }`}
+              >
+                {parseFloat(card.value) > 0
+                  ? "Positive"
+                  : parseFloat(card.value) < 0
+                  ? "Negative"
+                  : "Neutral"}
+              </span>
+            )}
+            {card.label === "Impact" && (
+              <span className={`mt-1 text-xs rounded px-2 py-0.5 ${card.color}`}>
+                {card.value}
+              </span>
+            )}
+          </div>
+        ))}
       </div>
 
       {/* Tables: Fit in one row, no scroll */}
