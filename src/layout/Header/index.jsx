@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLocation, NavLink } from 'react-router-dom';
 
 // import SearchModal from '../lib/ModalSearch';
 // import Notifications from '../lib/DropdownNotifications';
@@ -7,15 +8,15 @@ import React, { useState } from 'react';
 import UserMenu from './DropdownProfile';
 import GameSelector from './GameSelector';
 import logo from '../../images/logo.png'
-import { NavLink } from 'react-router-dom';
 
 function Header({
   sidebarOpen,
   setSidebarOpen,
   variant = 'default',
 }) {
-
   const [searchModalOpen, setSearchModalOpen] = useState(false)
+  const location = useLocation();
+  const isProjectListPage = location.pathname === '/project-list';
 
   return (
     <header className={`fixed w-full top-0 before:absolute before:inset-0 before:backdrop-blur-md max-lg:before:bg-white/90 dark:max-lg:before:bg-gray-800/90 before:-z-10 z-30 `}>
@@ -26,7 +27,7 @@ function Header({
           <div className="flex items-center">
 
             {/* Hamburger button */}
-            {/* <button
+            <button
               className="text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 lg:hidden"
               aria-controls="sidebar"
               aria-expanded={sidebarOpen}
@@ -38,14 +39,14 @@ function Header({
                 <rect x="4" y="11" width="16" height="2" />
                 <rect x="4" y="17" width="16" height="2" />
               </svg>
-            </button> */}
+            </button>
             <div className='w-[80px] h-[50px]'>
               <NavLink to='/project-list' >
                 <img src={logo} />
               </NavLink>
             </div>
-            <GameSelector />
-
+            {/* Chỉ render GameSelector nếu không phải trang project-list */}
+            {!isProjectListPage && <GameSelector />}
           </div>
 
 

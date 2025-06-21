@@ -44,8 +44,9 @@ const Tabs = () => {
   if (!visible) return null
 
   return (
-    <div className='relative'>
-      <div className="flex items-center gap-x-2 bg-sky-600 ml-5 mr-5 pl-5 rounded-xl p-2">
+    <>
+      <div className="tabs-spacer" />
+      <div className="sticky-tabs flex items-center gap-x-2 bg-sky-500 ml-5 mr-5 pl-5 rounded-xl p-2">
         {navItems.map((item) => (
           <div
             key={item.label}
@@ -55,7 +56,7 @@ const Tabs = () => {
           >
             <NavLink to={item.to} className="block">
               <div className={`text-white flex items-center justify-center rounded-xl
-              ${pathname.includes(item.glow) ? "bg-sky-900" : ""} hover:bg-sky-900 
+              ${pathname.includes(item.glow) ? "bg-blue-500" : ""} hover:bg-blue-600
               transition-colors duration-200 px-4 py-2
               `}
               >
@@ -92,7 +93,7 @@ const Tabs = () => {
         </div>
 
       </div>
-    </div>
+    </>
   );
 };
 

@@ -72,7 +72,7 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose, localKey, filters, 
   const [filterValues, setFilterValues] = useState(() => {
     const { startDate, endDate } = getDefaultDates();
     return {
-      dateDiff: savedFilterValues?.dateDiff || [],
+      dateDiff: savedFilterValues?.dateDiff && savedFilterValues.dateDiff.length > 0 ? savedFilterValues.dateDiff : [1],
       session: savedFilterValues?.session || [],
       experiment: savedFilterValues?.experiment || null,
       variant: savedFilterValues?.variant || [],

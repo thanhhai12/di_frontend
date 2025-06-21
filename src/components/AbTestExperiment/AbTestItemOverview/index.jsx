@@ -109,6 +109,10 @@ function AbTestItemOverview() {
   };
   const handleOnFilterBoardClose = (e) => {
     console.log(e);
+    if (e.status === "MORE_FILTERS") {
+      setOpenFilterBoard(true);
+      return;
+    }
     setOpenFilterBoard(false);
     if (e.status == "CANCEL") return;
     setRefreshCount(refreshCount + 1);
@@ -383,6 +387,25 @@ function AbTestItemOverview() {
   // Annotation example (stretch)
   const annotations = chartData?.annotations || [];
 
+  // Đếm số filter nâng cao được áp dụng
+  const getAppliedAdvancedFilterCount = () => {
+    const saved = JSON.parse(localStorage.getItem(savedKey.filterValue)) || {};
+    // Các key filter nâng cao (không tính date, source, metric)
+    const advancedKeys = [
+      'dateDiff', 'session', 'variant', 'version', 'country',
+      'channel', 'campaign', 'adgroup', 'creative',
+      'includeSegment', 'excludeSegment', 'segmentDateDiff'
+    ];
+    let count = 0;
+    advancedKeys.forEach(key => {
+      const val = saved[key];
+      if (Array.isArray(val) && val.length > 0) count++;
+      else if (val && !Array.isArray(val)) count++;
+    });
+    return count;
+  };
+  const appliedAdvancedFilterCount = getAppliedAdvancedFilterCount();
+
   return (
     <div>
       {/* Alerts */}
@@ -629,17 +652,9 @@ function AbTestItemOverview() {
           <AbTestOverviewFilterPanel
             onClose={handleOnFilterBoardClose}
             localKey={savedKey}
+            chartData={chartData}
+            appliedAdvancedFilterCount={appliedAdvancedFilterCount}
           />
-          {/* Nút Edit Filters float nổi, nằm giữa Source và Save */}
-          <div className="absolute left-1/2 md:left-[680px] -translate-x-1/2 md:translate-x-0 z-10 top-3">
-            <Button
-              icon="pi pi-filter"
-              label="Filter"
-              outlined
-              className="flex items-center ml-auto"
-              onClick={() => setOpenFilterBoard(true)}
-            />
-          </div>
         </div>
         {/* Filter Board Modal */}
         {openFilterBoard && (
@@ -657,14 +672,7 @@ function AbTestItemOverview() {
         )}
 
         <div className="flex flex-col md:flex-row justify-between items-center gap-3 md:gap-4">
-          {savedValues?.selectedActivityMetric == "retention" &&
-            <Dropdown
-              options={retentionOptions}
-              value={retentionDateDiff}
-              onChange={e => setRetentionDateDiff(e.value)}
-              placeholder="Date Diff"
-              className="w-full xs:w-[120px] sm:w-[180px]"
-            />}
+          {/* Đã gộp Date diff vào filter panel, không render menu Date diff ở ngoài nữa */}
           <div></div>
           <div className="flex items-center gap-2 sm:w-auto justify-end">
             <Checkbox
@@ -697,7 +705,7 @@ function AbTestItemOverview() {
             <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-l p-2 sm:p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow min-w-0 max-w-full">
               <InsetSpinner loading={fetchingChartData} />
               <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center gap-2 text-base sm:text-lg">
-                Metric by Date Diff
+                Metric cohort
                 <Tooltip text="Shows metric change by days since user entered test.">
                   <i className="pi pi-info-circle text-gray-400" />
                 </Tooltip>
@@ -730,7 +738,7 @@ function AbTestItemOverview() {
             <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-l p-2 sm:p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow min-w-0 max-w-full">
               <InsetSpinner loading={fetchingChartData} />
               <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center gap-2 text-base sm:text-lg">
-                Metric by Date
+                Metric acv
                 <Tooltip text="Shows metric trend by calendar date.">
                   <i className="pi pi-info-circle text-gray-400" />
                 </Tooltip>

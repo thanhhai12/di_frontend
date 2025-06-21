@@ -148,6 +148,16 @@ function UserPersonaDetail() {
   }, [selectedGame]);
 
   // User info display
+  // Helper to format seconds to hh:mm:ss
+  const formatSeconds = (seconds) => {
+    if (seconds == null || isNaN(seconds)) return seconds;
+    const sec = Math.floor(Number(seconds));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+  };
+
   const displayUserValues = {
     "Overview": [
       { label: "Install date UTC0", value: user?.install_date_utc_0 },
@@ -159,7 +169,7 @@ function UserPersonaDetail() {
       { label: "Total active days since install", value: user?.total_active_days_since_install_utc_0 },
       { label: "Session count", value: user?.session_count },
       { label: "Uninstall status", value: user?.uninstall_status },
-      { label: "Total engagement time", value: user?.total_engagement_time },
+      { label: "Total engagement time", value: formatSeconds(user?.total_engagement_time / 1000) + " s" },
     ],
     "Impressions and revenue": [
       { label: "Reward ads count", value: user?.reward_ad_impression_count },

@@ -4,19 +4,30 @@ import { Dropdown } from 'primereact/dropdown';
 import { Button } from 'primereact/button';
 import { MultiSelect } from "primereact/multiselect";
 
-function AbTestOverviewFilterPanel({ onClose, chartData }) {
+function AbTestOverviewFilterPanel({ onClose, chartData, appliedAdvancedFilterCount }) {
   const savedFilterValues = JSON.parse(localStorage.getItem('savedOverviewFilterValues'))
 
   const sourceDataOptions = [
-    { label: 'MMP source data', value: 'mmp' },
-    { label: 'Ingame source data', value: 'ingame' },
+    { label: 'MMP', value: 'mmp' },
+    { label: 'Ingame', value: 'ingame' },
   ]
-  const currentSourceData = savedFilterValues?.sourceData
+  // Default: Ingame source data
+  const currentSourceData = savedFilterValues?.sourceData ?? 'ingame';
   const [sourceData, setSourceData] = useState(currentSourceData)
 
-  const currentStartDate = savedFilterValues?.startDate ? new Date(savedFilterValues.startDate) : new Date();
+  // Default: 7 ngày gần nhất, không tính hôm nay
+  function getDefaultDateRange() {
+    const today = new Date();
+    const end = new Date(today);
+    end.setDate(end.getDate() - 1); // hôm qua
+    const start = new Date(end);
+    start.setDate(start.getDate() - 6); // 7 ngày trước (bao gồm end)
+    return { start, end };
+  }
+  const defaultRange = getDefaultDateRange();
+  const currentStartDate = savedFilterValues?.startDate ? new Date(savedFilterValues.startDate) : defaultRange.start;
   const [startDate, setStartDate] = useState(currentStartDate);
-  const currentEndDate = savedFilterValues?.endDate ? new Date(savedFilterValues.endDate) : new Date();
+  const currentEndDate = savedFilterValues?.endDate ? new Date(savedFilterValues.endDate) : defaultRange.end;
   const [endDate, setEndDate] = useState(currentEndDate);
 
 
@@ -26,7 +37,14 @@ function AbTestOverviewFilterPanel({ onClose, chartData }) {
     { name: "Retention", value: "retention" },
     { name: "IAP", value: "iap" },
   ];
-  const [selectedActivityMetric, setSelectedActivityMetric] = useState(savedFilterValues?.selectedActivityMetric);
+  // Default: Retention
+  const [selectedActivityMetric, setSelectedActivityMetric] = useState(savedFilterValues?.selectedActivityMetric ?? 'retention');
+  // Nếu là retention thì metrics mặc định là ['retention']
+  const defaultMetricOptions = (savedFilterValues?.selectedActivityMetric ?? 'retention') === 'retention'
+    ? ['retention']
+    : (savedFilterValues?.metricOptions || []);
+  const [selectedMetricOptions, setSelectedMetricOptions] = useState(defaultMetricOptions);
+
   const metricOptions = {
     ads_impression: [
       { name: "banner_imp", value: "banner_imp" },
@@ -44,7 +62,17 @@ function AbTestOverviewFilterPanel({ onClose, chartData }) {
       { name: "appopen_rev", value: "appopen_rev" },
     ],
   };
-  const [selectedMetricOptions, setSelectedMetricOptions] = useState(savedFilterValues?.metricOptions || []);
+
+  // Lấy retentionOptions từ chartData nếu có, nếu không thì mặc định [1,2,3,4,5,6,7]
+  const retentionOptions = useMemo(() => {
+    if (!chartData || !chartData.metric_by_date_retention) return [1, 2, 3, 4, 5, 6, 7];
+    const chartRetentionData = chartData.metric_by_date_retention;
+    const variant = Object.keys(chartRetentionData)[0];
+    const arr = Object.keys(chartRetentionData[variant] || {}).filter(x => x != null);
+    return arr.length > 0 ? arr : [1, 2, 3, 4, 5, 6, 7];
+  }, [chartData]);
+  // Default value cho date diff là '1'
+  const [retentionDateDiff, setRetentionDateDiff] = useState('1');
 
   const setMetrics = (e) => {
     // console.log(e);
@@ -108,60 +136,156 @@ function AbTestOverviewFilterPanel({ onClose, chartData }) {
 
 
   return (
-    <div className="w-full bg-white p-3 rounded-xl">
-      <div className="flex mr-3 w-full justify-between items-center">
-        <div className="flex items-center">
-          <h5 className='mr-3 font-semibold'>Date range</h5>
-          <MyDateRangePicker
-            startDate={startDate}
-            endDate={endDate}
-            onStartDateChange={setStartDate}
-            onEndDateChange={setEndDate}
-          />
+    <div className="w-full bg-white p-5 rounded-2xl shadow ring-1 ring-gray-200 text-xs">
+      <div className="mb-4">
+        <h2 className="text-base font-bold text-gray-700">Filter panel</h2>
+      </div>
+      <div className="flex flex-wrap gap-4 w-full mb-3">
+        {/* Date range */}
+        <div className="flex min-w-[220px]">
+          <div className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs">
+            <i className="pi pi-calendar text-indigo-500 text-lg mr-2" />
+            <div className="text-xs">
+              <div className="text-[10px] text-gray-500 font-semibold mb-1">Date range</div>
+              <MyDateRangePicker
+                startDate={startDate}
+                endDate={endDate}
+                onStartDateChange={setStartDate}
+                onEndDateChange={setEndDate}
+                className="text-xs"
+              />
+            </div>
+          </div>
         </div>
-        <div className="flex items-center ml-5 mr-5">
-          <h5 className='mr-3 font-semibold'>Source</h5>
-          <Dropdown
-            className="w-[230px]"
-            options={sourceDataOptions}
-            value={sourceData}
-            onChange={e => { setSourceData(e.value) }}
-            placeholder="Select..."
-          />
+        {/* Source */}
+        <div className="flex min-w-[180px]">
+          <div className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs">
+            <i className="pi pi-database text-indigo-500 text-lg mr-2" />
+            <div className="text-xs">
+              <div className="text-[10px] text-gray-500 font-semibold mb-1">Source</div>
+              <Dropdown
+                className="flex items-center gap-2 px-2 bg-white rounded-lg shadow border border-gray-300 hover:border-blue-400 transition min-w-[200px] text-xs"
+                options={sourceDataOptions}
+                value={sourceData}
+                valueTemplate={(option) => (
+                  <div className="flex items-center gap-2 text-sm">
+                    <span className="text-gray-700 text-sm">{option.label}</span>
+                  </div>
+                )}
+                itemTemplate={(option) => (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="text-gray-700 text-sm">{option.label}</span>
+                  </div>
+                )}
+                onChange={e => { setSourceData(e.value) }}
+                placeholder="Select..."
+                panelClassName="z-50 text-sm"
+              />
+            </div>
+          </div>
         </div>
-        <div className="flex items-center ml-auto">
-          <Button
-            label="Refresh"
-            icon="pi pi-refresh"
-            className="p-button-outlined p-button-sm"
-            onClick={onRefresh}
-          />
+        {/* Metrics */}
+        <div className="flex min-w-[180px]">
+          <div className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs">
+            <i className="pi pi-chart-bar text-indigo-500 text-lg mr-2" />
+            <div>
+              <div className="text-[10px] text-gray-500 font-semibold mb-1">Metrics</div>
+              <Dropdown
+                value={selectedActivityMetric}
+                valueTemplate={(option) => (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="text-gray-700 text-sm">{option.name}</span>
+                  </div>
+                )}
+                itemTemplate={(option) => (
+                  <div className="flex items-center gap-2 text-xs"> 
+                    <span className="text-gray-700 text-sm">{option.name}</span>
+                  </div>
+                )}
+                onChange={setMetrics}
+                options={activityMetricOptions}
+                optionLabel="name"
+                placeholder="Select a metric type"
+                className="flex items-center gap-2 px-2 bg-white rounded-lg shadow border border-gray-300 hover:border-blue-400 transition min-w-[200px] text-xs"
+                panelClassName="z-50 text-xs"
+              />
+            </div>
+          </div>
+        </div>
+        {/* Breakdown by */}
+        <div className="flex min-w-[180px]">
+          <div className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs">
+            <i className="pi pi-sliders-h text-indigo-500 text-lg mr-2" />
+            <div>
+              <div className="text-[10px] text-gray-500 font-semibold mb-1">Breakdown by</div>
+              {selectedActivityMetric === 'retention' ? (
+                <Dropdown
+                  options={retentionOptions}
+                  value={retentionDateDiff}
+                  valueTemplate={(option) => (
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-gray-700 text-sm">date_diff={option}</span>
+                    </div>
+                  )}
+                  itemTemplate={(option) => (
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-gray-700 text-sm">{option}</span>
+                    </div>
+                  )}
+                  onChange={e => setRetentionDateDiff(e.value)}
+                  placeholder="Date Diff"
+                  className="flex items-center gap-2 px-2 bg-white rounded-lg shadow border border-gray-300 hover:border-blue-400 transition min-w-[200px] text-xs"
+                  panelClassName="z-50 text-xs"
+                />
+              ) : (
+                <MultiSelect
+                  value={selectedMetricOptions}
+                  valueTemplate={(options) => (
+                    <div className="flex flex-wrap gap-1 text-sm">
+                      {(Array.isArray(options) ? options : []).map((option, idx) => (
+                        <span key={option.value || idx} className="text-gray-800 text-sm">{option.name}</span>
+                      ))}
+                    </div>
+                  )}
+                  itemTemplate={(option) => (
+                    <div className="flex items-center gap-2 text-xs"> 
+                      <span className="text-gray-700 text-sm">{option.name}</span>
+                    </div>
+                  )}
+                  onChange={(e) => setSelectedMetricOptions(e.value)}
+                  options={metricOptions[selectedActivityMetric] || []}
+                  optionLabel="name"
+                  placeholder="Breakdown by"
+                  maxSelectedLabels={2}
+                  className="w-full xs:w-[140px] sm:w-[180px] text-xs"
+                  panelClassName="z-50 text-xs"
+                  style={{ fontSize: '0.875rem' }}
+                  display="chip"
+                />
+              )}
+            </div>
+          </div>
         </div>
       </div>
-
-      <div className="mt-2">
-        <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 flex-wrap w-full sm:w-auto">
-          <h5 className='mr-3 font-semibold'>Activity metrics</h5>
-          <Dropdown
-            value={selectedActivityMetric}
-            onChange={setMetrics}
-            options={activityMetricOptions}
-            optionLabel="name"
-            placeholder="Select a metric type"
-            className="w-full xs:w-[180px] sm:w-[220px]"
-            panelClassName="z-50"
+      <div className="flex justify-between items-center mt-2">
+        <div className="flex items-center">
+          <Button
+            icon="pi pi-filter"
+            label="More filters"
+            outlined
+            className="flex items-center"
+            onClick={() => onClose({ status: 'MORE_FILTERS' })}
           />
-          <MultiSelect
-            value={selectedMetricOptions}
-            onChange={(e) => setSelectedMetricOptions(e.value)}
-            options={metricOptions[selectedActivityMetric] || []}
-            optionLabel="name"
-            placeholder="Select metrics"
-            maxSelectedLabels={2}
-            className="w-full xs:w-[180px] sm:w-[220px]"
-            panelClassName="z-50"
-          />
+          {appliedAdvancedFilterCount > 0 && (
+            <span className="ml-2 text-xs text-grey-600 whitespace-nowrap">{appliedAdvancedFilterCount} filters applied</span>
+          )}
         </div>
+        <Button
+          label="Refresh"
+          icon="pi pi-refresh"
+          className="p-button-outlined p-button-sm rounded-lg shadow-sm text-sm"
+          onClick={onRefresh}
+        />
       </div>
     </div>
   )
