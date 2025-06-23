@@ -116,11 +116,11 @@ function AbTestTicket() {
 
     fetchTickets(page, ticketPerPage);
     if (selectedGame?.id !== prevGameIdRef.current) {
-      prevGameIdRef.current = selectedGame?.id;
-      if (selectedGame?.id) {
+      if (prevGameIdRef.current && selectedGame?.id) {
         fetchFilterValues();
         navigate(`/${selectedGame.app_id}/ab-test-custom-report`)
       }
+      prevGameIdRef.current = selectedGame?.id;
     }
     dispatch(selectTicket(null))
   }, [page, ticketPerPage, selectedExperiment, selectedGame, refreshCount]);
@@ -197,7 +197,7 @@ function AbTestTicket() {
             className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-5 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
           />
           <Button
-            label="Create Custom Metric" 
+            label="Create Custom Metric"
             onClick={toggleCustomMetricTicket}
             outlined
             className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-5 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"

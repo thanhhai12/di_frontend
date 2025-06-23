@@ -86,10 +86,8 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
 
     if (currentTicket) {
       editTicket(data.ticket);
-      onClose({ status: "SAVED" })
     } else {
       createTicket(data.ticket);
-      onClose({ status: "SAVED" })
     }
   }
   const createTicket = async (data) => {
@@ -107,7 +105,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       });
       if (response.ok) {
         const result = await response.json();
-        navigate(`/${selectedGame.app_id}/user-flow/${result.id}`);
+        onClose({ status: "SAVED" })
       } else {
         const errorData = await response.json();
         setError(errorData);
@@ -131,6 +129,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
         body: JSON.stringify(data),
       });
       if (response.ok) {
+        onClose({ status: "SAVED" })
       } else {
         const errorData = await response.json();
         setError(errorData);
