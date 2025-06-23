@@ -172,8 +172,8 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       { key: "segmentDateDiff", type: "number", label: "Segment date diff", icon: <FaCalendarAlt className="text-gray-400" /> }
     ],
     [
-      { key: "selectFirstOrLast", type: "single", label: "Select first or last", icon: <MdOutlineSegment className="text-blue-400" /> },
-      { key: "firstOrLastEvent", type: "single", label: "First or last event", icon: <MdOutlineSegment className="text-red-400" /> },
+      // { key: "selectFirstOrLast", type: "single", label: "Select first or last", icon: <MdOutlineSegment className="text-blue-400" /> },
+      // { key: "firstOrLastEvent", type: "single", label: "First or last event", icon: <MdOutlineSegment className="text-red-400" /> },
       { key: "event", label: "Events", icon: <MdOutlineSegment className="text-gray-400" /> }
     ]
   ];
@@ -512,6 +512,37 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
             {renderValueSelector(activeTab)}
             {renderSelectedValues(activeTab)}
           </div>
+          {activeTab == 3 && (
+            <div className="flex justify-center gap-4 mt-8">
+              {!filterValues.selectFirstOrLast ?
+                <>
+                  <Button label='Add first event'
+                    className="p-button-outlined p-button-sm"
+                    onClick={() => handleValueChange("selectFirstOrLast", "first")}
+                  />
+                  <Button label='Add last event'
+                    className="p-button-outlined p-button-sm"
+                    onClick={() => handleValueChange("selectFirstOrLast", "last")}
+                  />
+                </>
+                : <div className='flex items-center gap-3'>
+                  <div>{filterValues.selectFirstOrLast == "first" ? "First event" : "Last event"}</div>
+                  <Dropdown
+                    className='w-[250px]'
+                    options={getOptions("firstOrLastEvent")}
+                    value={filterValues.firstOrLastEvent}
+                    onChange={e => handleValueChange("firstOrLastEvent", e.value)}
+                    placeholder='Select event...'
+                    filter
+                  />
+                  <Button label='╳'
+                    className="p-button-text p-button-sm"
+                    onClick={() => handleValueChange("selectFirstOrLast", null)}
+                  />
+                </div>
+              }
+            </div>
+          )}
         </div>
         <div className="flex flex-col sm:flex-row justify-end gap-1 px-4 pb-3 ">
           <Button label='Cancel'

@@ -17,6 +17,7 @@ import { Dropdown } from 'primereact/dropdown';
 
 function UserPath() {
   const selectedGame = useSelector((state) => state.game.selectedGame);
+  const prevGameIdRef = useRef();
   const [filters, setFilters] = useState({});
   const [fetchingFilters, setFetchingFilters] = useState(false);
 
@@ -29,6 +30,7 @@ function UserPath() {
   const [chartDataComparative, setChartDataComparative] = useState(null);
 
   const [refreshCount, setRefreshCount] = useState(0);
+  const isFirstRun = useRef(true);
 
   const currentAdditionalCohort = JSON.parse(localStorage.getItem("additionalCohort"))
   const [additionalCohort, setAdditionalCohort] = useState(currentAdditionalCohort);
@@ -363,14 +365,12 @@ function UserPath() {
         if (!selectedGame) return
         setLoading(true)
         const [payload, filterId, setTimeChart, setClassicChart] = getFilters();
-        setTimeChart(null)
-        setClassicChart(null)
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/user-path/chart?`
         if (filterId) {
           url_builder += `filter_id=${filterId}`;
         }
-        if (refreshCount > 0) {
+        if (!isFirstRun.current) {
           url_builder += `&refresh=true`;
         }
         const token = localStorage.getItem("userToken");
@@ -390,13 +390,14 @@ function UserPath() {
           const errorData = await response.json();
           setError(errorData);
         }
+      } catch (error) {
+        setError(error);
+        console.error(error);
+      } finally {
         if (isSetLoading) {
           setLoading(false)
         }
-      } catch (error) {
-        setError(error);
-        setLoading(false)
-        console.error(error);
+          isFirstRun.current = false;
       }
     };
     const fetchFilterValues = async () => {
@@ -429,8 +430,11 @@ function UserPath() {
       setChartDataComparative(null)
       fetchUserPathChart(getFilterValuesPrimary);
     }
-    if (Object.keys(filters).length == 0) {
-      fetchFilterValues();
+    if (selectedGame?.id !== prevGameIdRef.current) {
+      if (selectedGame?.id) {
+        fetchFilterValues();
+      }
+      prevGameIdRef.current = selectedGame?.id;
     }
   }, [refreshCount, selectedGame]);
 
@@ -456,7 +460,7 @@ function UserPath() {
           icon="pi pi-refresh"
           label="Refresh"
           onClick={() => setRefreshCount(refreshCount + 1)}
-            className="p-button-outlined p-button-sm"
+          className="p-button-outlined p-button-sm"
         />
         <Button
           icon="pi pi-download"
@@ -687,14 +691,20 @@ function UserPath() {
 
         <div className='w-full flex justify-between'>
           <div></div>
-          <span className='text-xl'>Primary Cohort</span>
+          <span className='text-xl font-bold text-blue-600'>
+            <i className="pi pi-chart-bar text-blue-500 mr-3"></i>
+            Primary Cohort
+          </span>
           {chartDataWithTimeComparative &&
             <>
               <div></div>
-              <span className='text-xl'>Comparative Cohort</span>
-              <div></div>
+              <span className='text-xl font-bold text-red-600'>
+                <i className="pi pi-chart-line text-red-500 mr-3"></i>
+                Comparative Cohort
+              </span>
             </>
           }
+          <div></div>
         </div>
 
         <div className="p-0 md:p-4">

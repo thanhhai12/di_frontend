@@ -1,22 +1,22 @@
 import ReactGA from 'react-ga4';
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useSelector } from "react-redux";
 
-const TRACKING_ID = 'your-ga4-measurement-id'; // Replace with your GA4 ID
+const TRACKING_ID = window.env.GA4_TRACKING_ID;
 ReactGA.initialize(TRACKING_ID);
 
 function GATracker() {
   const location = useLocation();
+  const userProfile = useSelector((state) => state.user.userProfile);
 
   useEffect(() => {
-    // Get user info from localStorage
-    const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
-
     // Send pageview event with user info as parameters
+    // console.log("GA4 log");
     ReactGA.send({
       hitType: 'pageview',
       page: location.pathname + location.search,
-      ...userInfo, // Spread user info as custom params
+      ...(userProfile || {})
     });
   }, [location]);
 

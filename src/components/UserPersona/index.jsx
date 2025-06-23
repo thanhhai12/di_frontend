@@ -28,6 +28,7 @@ function UserPersonaUserList() {
 
   const [showFilter, setShowFilter] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
+  const isFirstRun = useRef(true);
   const [search, setSearch] = useState('');
 
   const [filters, setFilters] = useState({});
@@ -78,7 +79,7 @@ function UserPersonaUserList() {
       const [body, filterId] = getFilterValues();
       let url_builder = `${base_url}/api/user-persona/user-list?page=${page}&limit=${ticketPerPage}`;
       if (filterId) url_builder += `&filterId=${filterId}`;
-      if (refreshCount > 0) {
+      if (!isFirstRun.current) {
         url_builder += `&refresh=true`;
       }
       const token = localStorage.getItem('userToken');
@@ -94,6 +95,7 @@ function UserPersonaUserList() {
         const data = await response.json();
         setItemList(data.results || []);
         setTotalItems(data.total || 0);
+        isFirstRun.current = false;
       } else {
         const errorData = await response.json();
         setError(errorData);
@@ -129,9 +131,11 @@ function UserPersonaUserList() {
 
     fetchTickets(page, ticketPerPage);
     if (selectedGame?.id !== prevGameIdRef.current) {
-      if (prevGameIdRef.current && selectedGame?.id) {
+      if (selectedGame?.id) {
         fetchFilterValues();
-        navigate(`/${selectedGame.app_id}/user-persona`)
+        if (prevGameIdRef.current) {
+          navigate(`/${selectedGame.app_id}/user-persona`)
+        }
       }
       prevGameIdRef.current = selectedGame?.id;
     }

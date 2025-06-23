@@ -152,7 +152,8 @@ function AbTestChart({ ticketInfo, refreshCount }) {
             }],
             annotations: annotations,
             margin: { l: 20, r: 20, t: 20, b: 40 },
-            // width removed for responsive
+            // not adding width will make height glitchy
+            width: 280,
             height: 80 + labels.length * 30,
             paper_bgcolor: '#f8fafc',
             plot_bgcolor: '#f8fafc',
@@ -207,7 +208,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
               </span>
             }
           >
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
+            <div className="flex flex-wrap gap-6">
               {Object.entries(value).map(([metricName, value]) => (
                 <div
                   key={metricName}
@@ -216,8 +217,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                   hover:shadow-2xl relative flex flex-col items-center overflow-hidden"
                 >
                   <InsetSpinner loading={fetchingChartData} />
-                  <div className="w-full flex mb-3 items-center justify-between"
-                  >
+                  <div className="w-[280px] flex mb-3 items-center justify-between">
                     <h3 className="text-sm font-semibold text-gray-800 dark:text-white overflow-hidden">{value.metric_name}</h3>
                     <button
                       className="pi pi-search-plus mr-2 rounded-full transition-all duration-200 hover:bg-indigo-100 dark:hover:bg-indigo-900 hover:scale-125 active:scale-95 focus:outline-none focus:ring-2 focus:ring-indigo-400"

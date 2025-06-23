@@ -99,10 +99,18 @@ function UserFlowTicketList() {
       }
     };
 
+    console.log('prevGameIdRef.current');
+    console.log(prevGameIdRef.current);
+    console.log('selectedGame?.id');
+    console.log(selectedGame?.id);
+
+
     if (selectedGame?.id !== prevGameIdRef.current) {
-      if (prevGameIdRef.current && selectedGame?.id) {
+      if (selectedGame?.id) {
         fetchFilterValues();
-        navigate(`/${selectedGame.app_id}/user-flow`)
+        if (prevGameIdRef.current) {
+          navigate(`/${selectedGame.app_id}/user-flow`)
+        }
       }
       prevGameIdRef.current = selectedGame?.id;
     }

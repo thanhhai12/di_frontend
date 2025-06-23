@@ -9,12 +9,9 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey }) {
     })
   }, [filters])
   const savedEventsLocal = JSON.parse(localStorage.getItem(saveEventsKey))
-  const savedEvents = useMemo(() => {
-    return savedEventsLocal
-  }, [savedEventsLocal])
-  const [selectedEvents, setSelectedEvents] = useState(savedEvents)
+  const [selectedEvents, setSelectedEvents] = useState(savedEventsLocal)
 
-  const saveFilters = () => {
+  const saveFilters = (selectedEvents) => {
     localStorage.setItem(saveEventsKey, JSON.stringify(selectedEvents))
   }
   // Helper to get up to 10 selected events for display
@@ -42,8 +39,8 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey }) {
             loading={fetchingFilters}
             options={eventOptions}
             value={selectedEvents}
-            onChange={e => setSelectedEvents(e.value)}
-            onBlur={saveFilters}
+            onChange={e => {setSelectedEvents(e.value); saveFilters(e.value)}}
+            // onBlur={saveFilters}
             virtualScrollerOptions={{ itemSize: 43 }}
             className="w-full pr-5" // space for the x button
             maxSelectedLabels={0}
