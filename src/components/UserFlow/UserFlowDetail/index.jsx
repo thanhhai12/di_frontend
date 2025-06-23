@@ -9,7 +9,7 @@ import { useSelector } from 'react-redux';
 function UserFlowDetail() {
   const { id } = useParams();  // Get ticket ID from URL
   const refreshCount = useSelector((state) => state.sankey.refreshcount);
-  const prev = useRef({ refreshCount, id });
+  const prev = useRef({ refreshCount });
 
   const [chartData, setChartData] = useState([])
   const [loading, setLoading] = useState(null)
