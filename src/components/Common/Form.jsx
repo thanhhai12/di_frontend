@@ -170,13 +170,12 @@ const Form = ({
       });
     }
     return child;
-  }); const formContent = (
-    <Card
+  }); const formContent = (    <Card
       className={`
         ${isModal ? sizeClasses[size] : "w-full"} 
         ${isModal ? "mx-4 my-4" : ""} 
         relative
-        ${isModal ? "z-[10000]" : ""} 
+        ${isModal ? "z-[100000]" : ""} 
         rounded-xl lg:rounded-2xl 
         shadow-2xl
         bg-white dark:bg-gray-800 
@@ -305,11 +304,10 @@ const Form = ({
         </div>
       </form>
     </Card>
-  );
-  if (isModal) {
+  );  if (isModal) {
     return (
       <div
-        className={`fixed inset-0 bg-black/50 backdrop-blur-sm flex ${positionClasses[position]} justify-center z-[9999] animate-${animation} overflow-y-auto`}
+        className={`fixed inset-0 bg-black/50 backdrop-blur-sm flex ${positionClasses[position]} justify-center z-[99999] animate-${animation} overflow-y-auto`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? "form-title" : undefined}

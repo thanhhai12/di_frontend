@@ -16,10 +16,9 @@ import 'primeicons/primeicons.css';
 
 // Import pages
 import Dashboard from './pages/Dashboard';
-import ProjectManagement from './components/ProjectManagement';
 import CustomReport from './pages/CustomReport';
 import CustomReportItem from './pages/CustomReport/ItemView';
-import CustomMetricStatusPage from './pages/CustomMetricStatus';
+// import CustomMetricStatusPage from './pages/CustomMetricStatus';
 import AbTestOverview from './pages/AbTestOverview';
 import BlankPage from './pages/Blank';
 import AbTestItemOverviewPage from './pages/AbTestOverview/ItemOverview';

@@ -1,6 +1,6 @@
 import { Routes, Route } from "react-router-dom";
 import { ProjectList, ProjectCreate, ProjectUpdate, ProjectDetail, ProjectPlatformsProvider } from "../../components/ProjectManagement";
-import IntegrationStatus from "./IntegrationStatus";
+import IntegrationStatus from "../IntegrationStatus";
 
 const ProjectManagement = () => {
   return (

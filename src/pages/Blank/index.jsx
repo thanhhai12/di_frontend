@@ -1,7 +1,6 @@
-
 function BlankPage() {
   return (
-    <div className="flex h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+    <div className="flex p-4 h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
       <div className="container mx-auto px-4 h-full">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-full items-center">
           {/* Text Content - Left Column */}

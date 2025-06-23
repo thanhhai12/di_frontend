@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 
 const JsonBlock = ({ 
@@ -16,8 +16,8 @@ const JsonBlock = ({
   const [isFormatted, setIsFormatted] = useState(false);
   const [localError, setLocalError] = useState(null);
   const [isFocused, setIsFocused] = useState(false);
-
-  // Validate JSON
+  const [isTyping, setIsTyping] = useState(false);
+  const typingTimeoutRef = useRef(null);  // Validate JSON
   const validateJson = useCallback((jsonString) => {
     if (!jsonString.trim()) {
       setLocalError(null);
@@ -60,13 +60,24 @@ const JsonBlock = ({
       onChange(newValue);
       setIsFormatted(!isFormatted);
     }
-  };
-
-  const handleValueChange = (newValue) => {
-    onChange(newValue);
-    if (autoFormat) {
-      validateJson(newValue);
+  };  const handleValueChange = (newValue) => {
+    // Set typing state and clear any previous timeout
+    setIsTyping(true);
+    setLocalError(null); // Clear any existing errors while typing
+    
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
     }
+    
+    // Update the value
+    onChange(newValue);
+    
+    // Set a timeout to validate after user stops typing
+    typingTimeoutRef.current = setTimeout(() => {
+      setIsTyping(false);
+      // Only validate after user stops typing
+      validateJson(newValue);
+    }, 1500); // 1.5 second debounce to give user more time
   };
 
   const handleKeyDown = (e) => {
@@ -106,22 +117,32 @@ const JsonBlock = ({
       }, 0);
     }
   };
-
   // Auto-format on mount if value is valid JSON
   useEffect(() => {
-    if (value && autoFormat && validateJson(value)) {
+    if (value && autoFormat) {
       try {
+        JSON.parse(value); // Just check if valid without showing errors
         const formatted = formatJson(value);
         if (formatted !== value) {
           setIsFormatted(true);
         }
       } catch (e) {
-        // Ignore formatting errors
+        // Ignore formatting errors but don't show error on initial mount
+        setIsFormatted(false);
       }
     }
   }, []);
-
-  const displayError = error || localError;
+  
+  // Clean up timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+    };
+  }, []);
+  // Only display errors if we're not actively typing
+  const displayError = isTyping ? null : (error || localError);
 
   return (
     <div className={`space-y-3 ${className}`}>
@@ -202,9 +223,20 @@ const JsonBlock = ({
         {/* Textarea */}
         <textarea
           value={value}
-          onChange={(e) => handleValueChange(e.target.value)}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
+          onChange={(e) => handleValueChange(e.target.value)}          onFocus={() => {
+            setIsFocused(true);
+            // Clear error when focusing to give user a fresh start
+            setLocalError(null);
+          }}
+          onBlur={() => {
+            setIsFocused(false);
+            setIsTyping(false);
+            // Clear timeout and validate when user leaves the field
+            if (typingTimeoutRef.current) {
+              clearTimeout(typingTimeoutRef.current);
+            }
+            if (value) validateJson(value);
+          }}
           onKeyDown={handleKeyDown}
           className={`w-full font-mono text-sm p-3 bg-transparent text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none resize-none rounded-lg ${
             showLineNumbers && value ? 'pl-16' : ''
@@ -250,15 +282,16 @@ const JsonBlock = ({
             </div>
           </div>
         )}
-      </div>
-
-      {/* Footer Info */}
+      </div>        {/* Footer Info */}
       <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
         <div className="flex items-center space-x-4">
           {value && (
             <>
               <span>{value.split('\n').length} lines</span>
               <span>{value.length} characters</span>
+              {isTyping && (
+                <span className="text-indigo-500 animate-pulse">Typing...</span>
+              )}
             </>
           )}
         </div>

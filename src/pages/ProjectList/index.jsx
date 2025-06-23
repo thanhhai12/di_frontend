@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import GameList from '../../components/ProjectManagement'
+import { GameList } from '../../components/ProjectManagement';
 import { ProjectPlatformsProvider } from '../../context/ProjectPlatformsContext';
 
 function ProjectList() {
