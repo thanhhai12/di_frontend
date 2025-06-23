@@ -81,7 +81,7 @@ function AbTestItemOverview() {
     const values = {
       source_data: savedValues?.sourceData || "mmp",
       ab_test: id,
-      project: selectedGame.id,
+      project: gameId,
 
       start_date: formatLocalDate(savedValues?.startDate || new Date()),
       end_date: formatLocalDate(savedValues?.endDate || new Date()),
@@ -118,9 +118,15 @@ function AbTestItemOverview() {
     setRefreshCount(refreshCount + 1);
   };
 
+  const [gameId, setGameId] = useState(null)
+  useEffect(() => {
+    if (gameId == null && selectedGame != null) {
+      setGameId(selectedGame.id);
+    }
+  }, [selectedGame]);
   useEffect(() => {
     const fetchChartData = async () => {
-      if (!selectedGame) return
+      if (!gameId) return
       try {
         setFetchingChartData(true);
         setChartData({});
@@ -159,11 +165,11 @@ function AbTestItemOverview() {
     };
     const fetchFilterValues = async () => {
       try {
-        if (!selectedGame) return
+        if (!gameId) return
         setFetchingFilters(true);
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/filter-values`
-        url_builder += `?project_id=${selectedGame.id}`;
+        url_builder += `?project_id=${gameId}`;
         const response = await fetch(url_builder);
         if (response.ok) {
           const data = await response.json();
@@ -183,7 +189,7 @@ function AbTestItemOverview() {
       fetchFilterValues();
     }
     dispatch(selectExperiment(id));
-  }, [refreshCount, selectedGame]);
+  }, [refreshCount, gameId]);
 
 
   // Helper: get line style based on p-value
@@ -666,6 +672,7 @@ function AbTestItemOverview() {
                 filters={filters}
                 fetchingFilters={fetchingFilters}
                 localKey={savedKey}
+                hideDateRange
               />
             </div>
           </div>

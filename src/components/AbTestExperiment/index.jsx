@@ -56,11 +56,11 @@ function AbTestExperiment() {
     };
 
     if (selectedGame?.id !== prevGameIdRef.current) {
-      prevGameIdRef.current = selectedGame?.id;
-      if (selectedGame?.id) {
+      if (prevGameIdRef.current && selectedGame?.id) {
         fetchExperiments(page, ticketPerPage);
         navigate(`/${selectedGame.app_id}/ab-test-overview`)
       }
+      prevGameIdRef.current = selectedGame?.id;
     }
   }, [page, ticketPerPage, selectedGame]);
 

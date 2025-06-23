@@ -14,7 +14,7 @@ import { MdOutlineSegment } from "react-icons/md";
 import { InputText } from "primereact/inputtext";
 import { VirtualScroller } from 'primereact/virtualscroller';
 
-function AbTestOverviewFilterBoard({ currentTicket, onClose, localKey, filters, fetchingFilters }) {
+function AbTestOverviewFilterBoard({ currentTicket, onClose, localKey, filters, fetchingFilters, hideDateRange }) {
   const [search, setSearch] = useState("")
   const [error, setError] = useState(null);
   const savedFilterValues = useMemo(() => {
@@ -429,7 +429,7 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose, localKey, filters, 
         </div>
         <div className="p-6  h-[500px]">
           {/* Date range only for General filters */}
-          {activeTab === 0 && (
+          {activeTab === 0 && !hideDateRange && (
             <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
               <div style={{ position: "relative", zIndex: 1050 }}>
                 <label className="block text-sm font-semibold mb-1 flex items-center gap-2 text-gray-700">

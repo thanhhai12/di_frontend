@@ -78,14 +78,21 @@ function UserPersonaDetail() {
     return sortedDates.reduce((acc, k) => ({ ...acc, [k]: grouped[k] }), {});
   }, [userTimelineData, sort]);
 
+  const [gameId, setGameId] = useState(null)
+  useEffect(() => {
+    if (gameId == null && selectedGame != null) {
+      setGameId(selectedGame.id);
+    }
+  }, [selectedGame]);
+
   // Fetch timeline data
   useEffect(() => {
     const fetchUserDetail = async () => {
-      if (!selectedGame) return;
+      if (!gameId) return;
       setLoading(true);
       try {
         const payload = {
-          project: selectedGame.id,
+          project: gameId,
           user_pseudo_id: searchParams.get('user_pseudo_id'),
           install_date: searchParams.get('install_date'),
         };
@@ -112,11 +119,11 @@ function UserPersonaDetail() {
       }
     };
     const fetchUserTimeline = async () => {
-      if (!selectedGame) return;
+      if (!gameId) return;
       setLoading(true);
       try {
         const payload = {
-          project: selectedGame.id,
+          project: gameId,
           user_pseudo_id: searchParams.get('user_pseudo_id'),
           install_date: searchParams.get('install_date'),
           event_name: null
@@ -145,7 +152,7 @@ function UserPersonaDetail() {
     };
     fetchUserDetail()
     fetchUserTimeline();
-  }, [selectedGame]);
+  }, [gameId]);
 
   // User info display
   // Helper to format seconds to hh:mm:ss

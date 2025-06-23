@@ -116,11 +116,11 @@ function AbTestTicket() {
 
     fetchTickets(page, ticketPerPage);
     if (selectedGame?.id !== prevGameIdRef.current) {
-      prevGameIdRef.current = selectedGame?.id;
-      if (selectedGame?.id) {
+      if (prevGameIdRef.current && selectedGame?.id) {
         fetchFilterValues();
         navigate(`/${selectedGame.app_id}/ab-test-custom-report`)
       }
+      prevGameIdRef.current = selectedGame?.id;
     }
     dispatch(selectTicket(null))
   }, [page, ticketPerPage, selectedExperiment, selectedGame, refreshCount]);
