@@ -75,13 +75,24 @@
   }
 }
 
+@keyframes slideOutRight {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}
+
 /* Animation classes */
 .animate-slideInLeft {
   animation: slideInLeft 0.4s ease-out;
 }
 
 .animate-slideInRight {
-  animation: slideInRight 0.4s ease-out;
+  animation: slideInRight 0.3s ease-out forwards;
 }
 
 .animate-slideInUp {

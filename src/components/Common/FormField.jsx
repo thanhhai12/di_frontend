@@ -111,10 +111,22 @@ const FormField = ({
       return value || null;
     }
     return value || '';
-  }, [value, type]);
-
-  // Memoize input rendering to prevent unnecessary re-renders
+  }, [value, type]);  // Memoize input rendering to prevent unnecessary re-renders
   const renderInput = React.useCallback(() => {
+    // Filter out props that shouldn't be passed to DOM elements
+    const { 
+      placeholder, 
+      autoComplete, 
+      rows, 
+      maxLength, 
+      minLength, 
+      pattern,
+      step,
+      min,
+      max,
+      ...filteredRest 
+    } = rest;
+
     const commonProps = {
       id: name,
       name,
@@ -124,12 +136,26 @@ const FormField = ({
       "aria-label": label,
       "aria-required": required,
       "aria-invalid": !!error,
-      ...rest,
+      placeholder,
+      autoComplete,
+      maxLength,
+      minLength,
+      pattern,
+      step,
+      min,
+      max,
+    };
+
+    // For PrimeReact components, we need inputId for proper label association
+    const primeReactProps = {
+      ...commonProps,
+      inputId: name, // PrimeReact components use inputId instead of id for the actual input element
+      // Don't spread filteredRest here to avoid passing unknown props to PrimeReact components
     };switch (type) {      case "dropdown":
         return (
           <div className={inputWrapperClasses}>
             <Dropdown 
-              {...commonProps} 
+              {...primeReactProps} 
               options={options} 
               onChange={handleDropdownChange}
               filter={filter}
@@ -166,7 +192,7 @@ const FormField = ({
         return (
           <div className={inputWrapperClasses}>
             <MultiSelect 
-              {...commonProps} 
+              {...primeReactProps} 
               options={options} 
               onChange={handleMultiSelectChange}
               filter
@@ -198,7 +224,7 @@ const FormField = ({
         return (
           <div className={inputWrapperClasses}>
             <Calendar 
-              {...commonProps} 
+              {...primeReactProps} 
               onChange={handleDateChange}
               className={classNames(
                 "w-full",
@@ -224,22 +250,22 @@ const FormField = ({
               showIcon
             />
           </div>
-        );case "textarea":
+        );      case "textarea":
         return (
           <div className={inputWrapperClasses}>
             <textarea
               {...commonProps}
               onChange={handleTextChange}
-              rows={rest.rows || 3}
+              rows={rows || 3}
               className={`${inputClasses} resize-y min-h-[80px]`}
               style={{ resize: 'vertical' }}
             />
           </div>
-        );      default:
+        );default:
         return (
           <div className={inputWrapperClasses}>
             <InputText 
-              {...commonProps} 
+              {...primeReactProps} 
               onChange={handleTextChange}
               className={classNames(
                 "w-full text-base px-4 py-3 rounded-lg border transition-all duration-200",

@@ -1,0 +1,800 @@
+import React, { useState, useMemo, useEffect } from "react";
+import { useSelector } from "react-redux";
+import { Dialog } from "primereact/dialog";
+import { MultiSelect } from "primereact/multiselect";
+import { InputText } from "primereact/inputtext";
+import { Dropdown } from "primereact/dropdown";
+import { Calendar } from "primereact/calendar";
+import { Button } from "primereact/button";
+import SectionHeader from "../../../Common/SectionHeader";
+import AlertMessage from "../../../Common/AlertMessage";
+import ProgressDialog from "../../../Common/ProgressDialog";
+import SqlPreview from "../../../Common/SqlPreview";
+import { classNames } from "primereact/utils";
+import {
+  fetchAllEventData,
+  createCustomMetric,
+  fetchAirflowToken,
+  triggerCustomMetricDag,
+  validateSqlQuery,
+} from "../api/customMetricApi";
+
+const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
+  const selectedApp = useSelector((state) => state.game.selectedGame);
+
+
+
+  const [formData, setFormData] = useState({
+    metricName: "",
+    startDate: new Date(),
+    aggregationMethod: null, // Use null for Dropdown controlled state
+    eventName: null, // Use null for Dropdown controlled state
+    eventParameters: [], // Ensure this is always an array
+    eventParamValues: {}, // Ensure this is always an object
+  });
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [submitMessage, setSubmitMessage] = useState({ type: "", text: "" });
+  const [progress, setProgress] = useState(0);
+  const [currentStep, setCurrentStep] = useState("");
+  const [availableEvents, setAvailableEvents] = useState([]);
+  const [availableParameters, setAvailableParameters] = useState([]);
+  const [parameterValues, setParameterValues] = useState({}); // { paramName: [values] }
+  const [loadingEvents, setLoadingEvents] = useState(false);
+  const [allEventData, setAllEventData] = useState([]); // Store all data from single API call
+  const [validationState, setValidationState] = useState({ isValidated: false, isValid: false, message: "" });
+  const [validatingQuery, setValidatingQuery] = useState(false);
+  const [validationTimeoutId, setValidationTimeoutId] = useState(null);
+  const aggregationOptions = [
+    { label: "Event Count", value: "event_count" },
+    { label: "User Count", value: "user_count" },
+  ];
+
+  // Fetch all event data when component mounts or selectedGame changes
+  useEffect(() => {
+    const loadAllEventData = async () => {
+      if (!selectedApp?.firebase_app_id) {
+        setAllEventData([]);
+        setAvailableEvents([]);
+        setAvailableParameters([]);
+        setParameterValues({});
+        return;
+      }
+
+      setLoadingEvents(true);
+      try {
+        const eventData = await fetchAllEventData(selectedApp.firebase_app_id);
+        setAllEventData(eventData);
+
+        // Extract unique event names
+        const uniqueEvents = [...new Set(eventData.map((item) => item.event_name))];
+        const eventOptions = uniqueEvents.map((eventName) => ({
+          label: eventName,
+          value: eventName,
+        }));
+        setAvailableEvents(eventOptions);
+      } catch (error) {
+        setErrors((prev) => ({
+          ...prev,
+          eventName: "Failed to load events. Please try again.",
+        }));
+      } finally {
+        setLoadingEvents(false);
+      }
+    };
+
+    loadAllEventData();
+  }, [selectedApp?.firebase_app_id]);
+
+  // Filter event parameters when event name changes (using local data)
+  useEffect(() => {
+    if (!formData.eventName || allEventData.length === 0) {
+      setAvailableParameters([]);
+      setParameterValues({});
+      return;
+    }
+
+    // Filter data for the selected event
+    const eventParams = allEventData.filter((item) => item.event_name === formData.eventName);
+
+    // Extract unique parameter keys
+    const uniqueParams = [...new Set(eventParams.map((item) => item.event_params_key))];
+    const paramOptions = uniqueParams.map((paramKey) => ({
+      label: paramKey,
+      value: paramKey,
+    }));
+    setAvailableParameters(paramOptions);
+
+    // Pre-populate parameter values for all parameters
+    const paramValueMap = {};
+    uniqueParams.forEach((paramKey) => {
+      const values = eventParams
+        .filter((item) => item.event_params_key === paramKey)
+        .map((item) => item.event_params_value);
+      const uniqueValues = [...new Set(values)];
+      paramValueMap[paramKey] = uniqueValues.map((value) => ({
+        label: value,
+        value: value,
+      }));
+    });
+    setParameterValues(paramValueMap);
+
+    // Clear selected parameters when event changes
+    setFormData((prev) => ({
+      ...prev,
+      eventParameters: [], // Always array
+      eventParamValues: {}, // Always object
+    }));
+    // Reset validation state when event changes
+    setValidationState({ isValidated: false, isValid: false, message: "" });
+  }, [formData.eventName, allEventData]);
+  const generatedSQL = useMemo(() => {
+    if (!formData.aggregationMethod || !formData.eventName) {
+      return "";
+    }
+
+    switch (formData.aggregationMethod) {
+      case "event_count":
+        return `COUNT(*)`;
+      case "user_count":
+        return `COUNT(DISTINCT user_pseudo_id)`;
+      default:
+        return "";
+    }
+  }, [formData.aggregationMethod, formData.eventName]);
+
+  // Reset validation state when form data changes
+  useEffect(() => {
+    if (validationState.isValidated) {
+      setValidationState({ isValidated: false, isValid: false, message: "" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    formData.aggregationMethod,
+    formData.eventName,
+    formData.startDate,
+    selectedApp?.project?.app_project_id,
+    selectedApp?.firebase_app_id,
+  ]);
+
+  // Cleanup validation timeout on component unmount
+  useEffect(() => {
+    return () => {
+      if (validationTimeoutId) {
+        clearTimeout(validationTimeoutId);
+      }
+    };
+  }, [validationTimeoutId]);
+
+  const validateForm = () => {
+    const newErrors = {};
+
+    if (!formData.metricName.trim()) {
+      newErrors.metricName = "Metric name is required";
+    }
+
+    if (!formData.startDate) {
+      newErrors.startDate = "Start date is required";
+    }
+
+    if (!formData.aggregationMethod) {
+      newErrors.aggregationMethod = "Aggregation method is required";
+    }
+
+    if (!formData.eventName) {
+      newErrors.eventName = "Event name is required";
+    }
+
+    if (!selectedApp?.firebase_app_id) {
+      newErrors.app = "Please select an app with a valid Firebase ID";
+    }
+
+    if (!selectedApp?.id) {
+      newErrors.app = "Please select an app with a valid ID";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+  const handleInputChange = (e) => {
+    const { name, value } = e.target || e;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+    if (errors[name]) {
+      setErrors((prev) => ({
+        ...prev,
+        [name]: "",
+      }));
+    }
+  };
+  const handleFieldChange = ({ name, value }) => {
+    setFormData((prev) => {
+      if (!prev) {
+        return {
+          metricName: "",
+          startDate: new Date(),
+          aggregationMethod: null,
+          eventName: null,
+          eventParameters: [],
+          eventParamValues: {},
+          [name]: value !== undefined ? value : name === "eventParameters" ? [] : null,
+        };
+      }
+
+      const updatedData = {
+        ...prev,
+        [name]: value !== undefined ? value : name === "eventParameters" ? [] : null,
+      };
+
+      if (name === "eventParameters") {
+        // Ensure eventParamValues is always an object and only contains keys that exist in eventParameters
+        const newEventParamValues = Array.isArray(value)
+          ? Object.fromEntries(Object.entries(prev.eventParamValues || {}).filter(([k]) => value.includes(k)))
+          : {};
+        updatedData.eventParamValues = newEventParamValues;
+      }
+
+      return updatedData;
+    });
+    if (errors[name]) {
+      setErrors((prev) => ({
+        ...prev,
+        [name]: "",
+      }));
+    }
+  };
+  const handleParamValueChange = (param, values) => {
+    setFormData((prev) => ({
+      ...prev,
+      eventParamValues: {
+        ...prev.eventParamValues,
+        [param]: Array.isArray(values) ? values : [], // Ensure it's always an array
+      },
+    }));
+  };
+
+  // Helper function to format parameter names
+  const formatParamName = (paramName) => {
+    return paramName.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
+  };
+
+  // Helper function to set validation state with auto-clear timeout
+  const setValidationStateWithTimeout = (state) => {
+    // Clear any existing timeout
+    if (validationTimeoutId) {
+      clearTimeout(validationTimeoutId);
+    }
+    
+    setValidationState(state);
+    
+    // Set new timeout to clear the message after 30 seconds
+    if (state.isValidated) {
+      const timeoutId = setTimeout(() => {
+        setValidationState({ isValidated: false, isValid: false, message: "" });
+        setValidationTimeoutId(null);
+      }, 30000); // 30 seconds
+      
+      setValidationTimeoutId(timeoutId);
+    }
+  };
+
+  // Component for individual parameter value selection
+  const ParameterValueSelector = ({ param, selectedValues, availableValues, onValueChange }) => {
+    const inputId = `param-${param}`;
+
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-start">
+        <div className="md:flex md:items-center">
+          <label htmlFor={inputId} className="text-sm font-medium text-blue-700 dark:text-blue-300 block md:inline">
+            {formatParamName(param)}:
+          </label>
+          {selectedValues.length > 0 && (
+            <span className="ml-2 text-xs text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-800 px-1.5 py-0.5 rounded">
+              {selectedValues.length}
+            </span>
+          )}
+        </div>
+
+        <div className="md:col-span-3">
+          <MultiSelect
+            inputId={inputId}
+            name={inputId}
+            value={selectedValues || []}
+            options={availableValues || []}
+            onChange={(e) => onValueChange(e.value || [])}
+            placeholder={`Select ${formatParamName(param).toLowerCase()} values`}
+            className="w-full"
+            display="chip"
+            emptyMessage="No values found"
+            filter
+            filterPlaceholder={`Search ${formatParamName(param).toLowerCase()} values...`}
+            showClear
+            maxSelectedLabels={3}
+            showSelectAll={(availableValues || []).length > 5}
+            virtualScrollerOptions={{ itemSize: 38 }}
+            panelClassName="max-h-60"
+            itemTemplate={(option) => (
+              <div className="flex items-center py-1 px-2 text-sm">
+                <span className="truncate" title={option.label}>
+                  {option.label}
+                </span>
+              </div>
+            )}
+          />
+        </div>
+      </div>
+    );
+  };
+
+  // Component for parameter values section
+  const ParameterValuesSection = () => (
+    <div className="mt-4 space-y-3 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+      <div className="flex items-center justify-between">
+        <h4 className="text-sm font-medium text-blue-800 dark:text-blue-200 flex items-center">
+          <i className="pi pi-filter mr-2" />
+          Parameter Values
+        </h4>
+        <span className="text-xs text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-800 px-2 py-1 rounded">
+          {formData.eventParameters.length} parameter{formData.eventParameters.length !== 1 ? "s" : ""} selected
+        </span>
+      </div>
+
+      <p className="text-xs text-blue-600 dark:text-blue-300 mb-3">
+        Select specific values for each parameter to filter your events
+      </p>
+
+      <div className="space-y-3">
+        {formData.eventParameters.map((param) => (
+          <ParameterValueSelector
+            key={param}
+            param={param}
+            selectedValues={formData.eventParamValues[param] || []}
+            availableValues={parameterValues[param] || []}
+            onValueChange={(values) => handleParamValueChange(param, values)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+
+  const handleValidateQuery = async () => {
+    if (
+      !generatedSQL ||
+      !formData.eventName ||
+      !formData.startDate ||
+      !selectedApp?.project?.app_project_id ||
+      !selectedApp?.firebase_app_id
+    ) {
+      setValidationStateWithTimeout({
+        isValidated: true,
+        isValid: false,
+        message: "Please fill in all required fields before validating the query.",
+      });
+      return;
+    }
+
+    setValidatingQuery(true);
+    setValidationState({ isValidated: false, isValid: false, message: "" });
+
+    try {
+      const startDateString = formData.startDate.toISOString().split("T")[0];
+
+      const result = await validateSqlQuery(
+        generatedSQL,
+        selectedApp.project.app_project_id,
+        selectedApp.firebase_app_id,
+        formData.eventName,
+        startDateString
+      );
+
+      setValidationStateWithTimeout({
+        isValidated: true,
+        isValid: result.valid,
+        message: result.message,
+      });
+    } catch (error) {
+      setValidationStateWithTimeout({
+        isValidated: true,
+        isValid: false,
+        message: `Validation failed: ${error.message}`,
+      });
+    } finally {
+      setValidatingQuery(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!validateForm()) {
+      return;
+    }
+
+    setLoading(true);
+    setSubmitMessage({ type: "", text: "" });
+    setProgress(0);
+    setCurrentStep("Creating metric...");
+
+    try {
+      // Build event_params array from selected parameters and their values
+      const eventParams = formData.eventParameters
+        .map((paramKey) => ({
+          event_params_key: paramKey,
+          event_params_value: formData.eventParamValues[paramKey] || [],
+        }))
+        .filter((param) => param.event_params_value.length > 0); // Only include params with selected values
+
+      // Prepare the data for the API
+      const submissionData = {
+        metric_name: formData.metricName,
+        event_name: formData.eventName,
+        event_params: eventParams.length > 0 ? eventParams : null, // Send as array of objects
+        sql: generatedSQL,
+        start_date: formData.startDate,
+        // Additional data for context
+        aggregation_method: formData.aggregationMethod,
+        event_parameters: formData.eventParameters,
+        event_param_values: formData.eventParamValues,
+        selectedApp: selectedApp, // Pass the entire selectedApp object
+      };
+
+      // Call the actual API to create the custom metric
+      const metricResponse = await createCustomMetric(submissionData);
+      setProgress(50);
+      setCurrentStep("Metric created! Starting data processing...");
+
+      // After successfully creating the metric, trigger the Airflow DAG
+      try {
+        setSubmitMessage({
+          type: "success",
+          text: "Custom metric created successfully! Starting data processing...",
+        });
+
+        // Get Airflow token
+        const airflowToken = await fetchAirflowToken();
+        setProgress(70);
+        setCurrentStep("Got Airflow token, triggering DAG...");
+
+        // Prepare DAG trigger parameters
+        const dagParams = {
+          metric_id: metricResponse.metric_id,
+          metric_name: metricResponse.metric_name,
+          metric_category: metricResponse.metric_category,
+          event_name: metricResponse.event_name,
+          event_params: metricResponse.event_params,
+          sql: metricResponse.sql,
+          start_date: metricResponse.start_date,
+          app: selectedApp?.id || null, // Use selectedApp.id directly to ensure we have the correct app ID
+        };
+
+        // Safety check to ensure we have a valid app ID
+        if (!dagParams.app) {
+          throw new Error("No valid app ID available for DAG trigger");
+        }
+
+        // Trigger the DAG
+        await triggerCustomMetricDag("ingame_ab_test_custom_metric", dagParams, airflowToken);
+
+        setProgress(100);
+        setCurrentStep("Completed!");
+        setSubmitMessage({
+          type: "success",
+          text: "Custom metric created and data processing started successfully! Your report will be ready within a few hours. You can create another metric or close this dialog.",
+        });
+      } catch (dagError) {
+        setProgress(100);
+        setCurrentStep("Metric created, DAG trigger failed");
+        setSubmitMessage({
+          type: "success",
+          text: "Custom metric created successfully! However, automatic data processing failed. You can manually trigger the report generation later. You can create another metric or close this dialog.",
+        });
+      }
+
+      if (onSubmit) {
+        onSubmit({
+          ...formData,
+          appInfo: selectedApp,
+          generatedSQL,
+          createdAt: new Date().toISOString(),
+          metricResponse,
+        });
+      }
+
+      // Don't auto-close the dialog - let user manually close it
+    } catch (error) {
+      setProgress(0);
+      setCurrentStep("");
+      setSubmitMessage({
+        type: "error",
+        text: `Failed to create custom metric: ${error.message}`,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+  const isFormValid =
+    formData.metricName.trim() &&
+    formData.startDate &&
+    formData.aggregationMethod &&
+    formData.eventName &&
+    selectedApp?.firebase_app_id &&
+    selectedApp?.id;
+
+  const renderHeader = () => (
+    <div className="flex items-center">
+      <i
+        className={classNames("text-2xl mr-3", {
+          "pi pi-chart-line text-indigo-600": progress !== 100,
+          "pi pi-check-circle text-green-600": progress === 100,
+        })}
+      />
+      <span className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+        {progress === 100 ? "Custom Metric Created Successfully" : "Create Custom Metric"}
+      </span>
+    </div>
+  );
+
+  const handleCreateAnother = () => {
+    // Reset form for creating another metric
+    setFormData({
+      metricName: "",
+      startDate: new Date(),
+      aggregationMethod: null, // Use null for controlled state
+      eventName: null, // Use null for controlled state
+      eventParameters: [], // Always array
+      eventParamValues: {}, // Always object
+    });
+    setSubmitMessage({ type: "", text: "" });
+    setProgress(0);
+    setCurrentStep("");
+    setErrors({}); // Also reset errors
+    setValidationState({ isValidated: false, isValid: false, message: "" }); // Reset validation state
+  };
+
+  const renderFooter = () => (
+    <ProgressDialog
+      loading={loading}
+      progress={progress}
+      currentStep={currentStep}
+      submitMessage={submitMessage}
+      isFormValid={isFormValid}
+      showCreateAnother={progress === 100}
+      onSubmit={handleSubmit}
+      onCreateAnother={handleCreateAnother}
+      onClose={onClose}
+      submitLabel="Create Custom Metric"
+      submitIcon="pi pi-check"
+      createAnotherLabel="Create Another Metric"
+      closeLabel="Close"
+    />
+  );
+
+  return (
+    <Dialog
+      header={renderHeader}
+      visible={visible}
+      onHide={onClose}
+      footer={renderFooter}
+      modal
+      className="w-full max-w-4xl"
+      breakpoints={{ "960px": "75vw", "641px": "100vw" }}
+      style={{ minHeight: "60vh" }}
+    >
+      <div className="p-4 space-y-2">
+        {/* Basic Configuration Section */}
+        <div className="space-y-4">
+          <SectionHeader title="Basic Configuration" icon="pi pi-info-circle" />
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* App Name Field */}
+            <div className="field">
+              <label htmlFor="appName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                App Name
+              </label>
+              <InputText
+                id="appName"
+                name="appName"
+                value={selectedApp?.app_full_name || ""}
+                onChange={() => {}}
+                placeholder="Select an app to load events"
+                disabled
+                className="w-full"
+              />
+              <small className="text-gray-500 dark:text-gray-400 mt-1 block">
+                Select an app to load available events
+              </small>
+            </div>
+
+            {/* Metric Name Field */}
+            <div className="field">
+              <label htmlFor="metricName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Metric Name <span className="text-red-500">*</span>
+              </label>
+              <InputText
+                id="metricName"
+                name="metricName"
+                value={formData.metricName}
+                onChange={handleInputChange}
+                placeholder="e.g., users_reached_level_1, ad_impressions_banner"
+                className={classNames("w-full", {
+                  "p-invalid": errors.metricName,
+                })}
+              />
+              {errors.metricName && <small className="text-red-500 mt-1 block">{errors.metricName}</small>}
+            </div>
+
+            {/* Start Date Field */}
+            <div className="field">
+              <label htmlFor="startDate" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Start Date <span className="text-red-500">*</span>
+              </label>
+              <Calendar
+                inputId="startDate"
+                name="startDate"
+                value={formData.startDate || new Date()}
+                onChange={(e) => handleFieldChange({ name: "startDate", value: e.value })}
+                placeholder="Select start date"
+                className={classNames("w-full", {
+                  "p-invalid": errors.startDate,
+                })}
+                showIcon
+                dateFormat="yy-mm-dd"
+              />
+              {errors.startDate && <small className="text-red-500 mt-1 block">{errors.startDate}</small>}
+              <small className="text-gray-500 dark:text-gray-400 mt-1 block">
+                Data will be collected from this date onwards
+              </small>
+            </div>
+
+            {/* Aggregation Method Field */}
+            <div className="field">
+              <label
+                htmlFor="aggregationMethod"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+              >
+                Aggregation Method <span className="text-red-500">*</span>
+              </label>
+              <Dropdown
+                inputId="aggregationMethod"
+                name="aggregationMethod"
+                value={formData.aggregationMethod || null}
+                options={aggregationOptions || []}
+                onChange={(e) => handleFieldChange({ name: "aggregationMethod", value: e.value })}
+                placeholder="Select aggregation method"
+                className={classNames("w-full", {
+                  "p-invalid": errors.aggregationMethod,
+                })}
+              />
+              {errors.aggregationMethod && (
+                <small className="text-red-500 mt-1 block">{errors.aggregationMethod}</small>
+              )}
+              <small className="text-gray-500 dark:text-gray-400 mt-1 block">Choose how to count the events</small>
+            </div>
+          </div>
+        </div>
+
+        {/* Event Configuration Section */}
+        <div className="space-y-4 border-t border-gray-200 dark:border-gray-700 pt-6">
+          <SectionHeader title="Event Configuration" icon="pi pi-cog" />
+
+          <div className="space-y-4">
+            {!selectedApp?.firebase_app_id ? (
+              <AlertMessage type="warning" message="Please select an app to load available events" centered={false} />
+            ) : (
+              <>
+                <div className="field">
+                  <label
+                    htmlFor="eventName"
+                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                  >
+                    Event Name <span className="text-red-500">*</span>
+                  </label>
+                  <Dropdown
+                    inputId="eventName"
+                    name="eventName"
+                    value={formData.eventName || null}
+                    options={availableEvents || []}
+                    onChange={(e) => handleFieldChange({ name: "eventName", value: e.value })}
+                    placeholder={loadingEvents ? "Loading events..." : "Search and select an event"}
+                    disabled={loadingEvents || !selectedApp?.firebase_app_id}
+                    className={classNames("w-full", {
+                      "p-invalid": errors.eventName,
+                    })}
+                    filter={true}
+                    filterPlaceholder="Search events..."
+                    showClear={true}
+                  />
+                  {errors.eventName && <small className="text-red-500 mt-1 block">{errors.eventName}</small>}
+                </div>
+
+                <div className="field">
+                  <label
+                    htmlFor="eventParameters"
+                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+                  >
+                    Event Parameters (Optional)
+                  </label>
+                  <MultiSelect
+                    inputId="eventParameters"
+                    name="eventParameters"
+                    value={formData.eventParameters || []}
+                    options={availableParameters || []}
+                    onChange={(e) => handleFieldChange({ name: "eventParameters", value: e.value || [] })}
+                    placeholder="Select parameters to filter events"
+                    disabled={!formData.eventName}
+                    className="w-full"
+                    display="chip"
+                  />
+                  <small className="text-gray-500 dark:text-gray-400 mt-1 block">
+                    Add filters to narrow down which events to count
+                  </small>
+                </div>
+              </>
+            )}
+
+            {formData.eventParameters.length > 0 && <ParameterValuesSection />}
+          </div>
+        </div>
+
+        {/* SQL Preview Section */}
+        {generatedSQL && (
+          <div className="space-y-4 border-t border-gray-200 dark:border-gray-700 pt-6">
+            <div className="flex items-center justify-between">
+              <SectionHeader title="Generated SQL Preview" />
+              <Button
+                type="button"
+                label="Validate Query"
+                icon={validatingQuery ? "pi pi-spin pi-spinner" : "pi pi-check-circle"}
+                onClick={handleValidateQuery}
+                disabled={
+                  validatingQuery ||
+                  !generatedSQL ||
+                  !formData.eventName ||
+                  !formData.startDate ||
+                  !selectedApp?.project?.app_project_id ||
+                  !selectedApp?.firebase_app_id ||
+                  !selectedApp?.id
+                }
+                className="p-button-sm p-button-outlined"
+                loading={validatingQuery}
+              />
+            </div>
+
+            {/* Validation Status */}
+            {validationState.isValidated && (
+              <div
+                className={`p-3 rounded-lg border ${
+                  validationState.isValid
+                    ? "bg-green-50 border-green-200 text-green-800 dark:bg-green-900/20 dark:border-green-800 dark:text-green-200"
+                    : "bg-red-50 border-red-200 text-red-800 dark:bg-red-900/20 dark:border-red-800 dark:text-red-200"
+                }`}
+              >
+                <div className="flex items-center">
+                  <i
+                    className={`mr-2 ${
+                      validationState.isValid ? "pi pi-check-circle text-green-600" : "pi pi-times-circle text-red-600"
+                    }`}
+                  />
+                  <span className="text-sm font-medium">
+                    {validationState.isValid ? "Query Valid" : "Query Invalid"}
+                  </span>
+                </div>
+                <p className="text-sm mt-1">{validationState.message}</p>
+              </div>
+            )}
+
+            <SqlPreview
+              sql={generatedSQL}
+              title=""
+              validated={validationState.isValidated && validationState.isValid}
+              helpText="This SQL aggregation will be applied to pre-filtered event data when generating report."
+            />
+          </div>
+        )}
+      </div>
+    </Dialog>
+  );
+};
+
+export default CustomMetricCreateForm;
