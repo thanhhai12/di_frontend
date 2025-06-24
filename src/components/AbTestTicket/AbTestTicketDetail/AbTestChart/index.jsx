@@ -6,6 +6,9 @@ import Plot from 'react-plotly.js';
 import ErrorMessage from '../../../ErrorMessage';
 import ZoomInChart from './ZoomInChart';
 import InsetSpinner from '../../../InsetSpinner'
+import { Checkbox } from "primereact/checkbox";
+import { DataTable } from 'primereact/datatable';
+import { Column } from 'primereact/column';
 
 function AbTestChart({ ticketInfo, refreshCount }) {
   const placeholderChartData = [
@@ -31,6 +34,8 @@ function AbTestChart({ ticketInfo, refreshCount }) {
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [error, setError] = useState(null);
   const [selectedChartZoomIn, setSelectedChartZoomIn] = useState(null);
+
+  const [tableMode, setTableMode] = useState(false)
 
   // Calculate chart data for Plotly
   const calculatedChartData = useMemo(() => {
@@ -122,8 +127,28 @@ function AbTestChart({ ticketInfo, refreshCount }) {
           });
         }
 
+
+        const formatted = chartData[metricType][metricName].variants.map(item => {
+          try {
+            return {
+              variant: item.variant,
+              treatment_mean: item.treatment_mean.toFixed(4),
+              baseline_mean: item.baseline_mean.toFixed(4),
+              diff: item.diff.toFixed(4),
+              t_stat: item.t_stat?.toFixed(4),
+              p_value: item.p_value.toFixed(4),
+              ci_95_pct: [item.ci_95_pct[0].toFixed(4), item.ci_95_pct[1].toFixed(4)],
+              ci_99_pct: [item.ci_99_pct[0].toFixed(4), item.ci_99_pct[1].toFixed(4)],
+              is_significant: item.is_significant,
+            }
+          } catch (error) {
+            return {
+            }
+          }
+        })
+
         calculatedData[metricType][metricName] = {
-          raw_data: chartData[metricType][metricName],
+          raw_data: { variants: formatted },
           metric_name: chartData[metricType][metricName].metric_name,
           labels: labels,
           data: [bar_left, bar_right],
@@ -153,7 +178,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
             annotations: annotations,
             margin: { l: 20, r: 20, t: 20, b: 40 },
             // not adding width will make height glitchy
-            width: 280,
+            width: 250,
             height: 80 + labels.length * 30,
             paper_bgcolor: '#f8fafc',
             plot_bgcolor: '#f8fafc',
@@ -196,8 +221,30 @@ function AbTestChart({ ticketInfo, refreshCount }) {
     // eslint-disable-next-line
   }, [ticketInfo, refreshCount]);
 
+  const tableCommonProps = {
+    style: { fontSize: "13px" },
+    className: "p-datatable-sm sticky-header",
+    scrollable: true,
+    scrollHeight: "220px",
+    sortMode: "multiple",
+    removableSort: true,
+  };
+
   return (
     <div className="flex flex-col gap-y-4 animate-fade">
+      <div className='flex justify-end items-center'>
+        <Checkbox
+          inputId="table-mode"
+          onChange={() => setTableMode(!tableMode)}
+          checked={tableMode}
+        />
+        <label
+          htmlFor="table-mode"
+          className="ml-2"
+        >
+          Table mode
+        </label>
+      </div>
       <Accordion multiple activeIndex={[0, 1, 2, 3, 4]}>
         {Object.entries(calculatedChartData).map(([metricType, value]) => (
           <AccordionTab
@@ -217,7 +264,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                   hover:shadow-2xl relative flex flex-col items-center overflow-hidden"
                 >
                   <InsetSpinner loading={fetchingChartData} />
-                  <div className="w-[280px] flex mb-3 items-center justify-between">
+                  <div className="w-[250px] flex mb-3 items-center justify-between">
                     <h3 className="text-sm font-semibold text-gray-800 dark:text-white overflow-hidden">{value.metric_name}</h3>
                     <button
                       className="pi pi-search-plus mr-2 rounded-full transition-all duration-200 hover:bg-indigo-100 dark:hover:bg-indigo-900 hover:scale-125 active:scale-95 focus:outline-none focus:ring-2 focus:ring-indigo-400"
@@ -239,38 +286,59 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                       <div
                         style={{
                           width: '100%',
-                          maxWidth: 380,
                           minWidth: 0,
                           margin: '0 auto',
                           display: 'flex',
                           justifyContent: 'center',
                         }}
                       >
-                        <Plot
-                          data={value.data.map((trace, idx) => ({
-                            ...trace,
-                            // Add custom hovertemplate for all bars
-                            hoverinfo: 'x+y+text',
-                            hovertemplate:
-                              idx === 0
-                                ? 'Variant: %{y}<br>Left: %{base:.2%} → %{x:.2%}<extra></extra>'
-                                : 'Variant: %{y}<br>Right: %{base:.2%} → %{x:.2%}<extra></extra>',
-                          }))}
-                          layout={value.layout}
-                          useResizeHandler={true}
-                          config={{
-                            displaylogo: false,
-                            responsive: true,
-                            modeBarButtonsToRemove: [
-                              'sendDataToCloud', 'autoScale2d', 'resetScale2d', 'select2d', 'lasso2d'
-                            ]
-                          }}
-                          style={{
-                            width: '100%', height: value.layout.height, minWidth: 0,
-                            minHeight: value.layout.height,
-                            maxHeight: value.layout.height
-                          }}
-                        />
+                        {tableMode ? <>
+                          <DataTable
+                            value={value.raw_data.variants}
+                            {...tableCommonProps}
+                          >
+                            <Column field="variant" header="Variant" sortable />
+                            <Column field="treatment_mean" header="Treatment Mean" sortable />
+                            <Column field="baseline_mean" header="Baseline Mean" sortable />
+                            <Column field="diff" header="Diff" sortable />
+                            <Column field="t_stat" header="T Stat" sortable />
+                            <Column field="p_value" header="P Value" sortable />
+                            <Column field="ci_95_pct" header="CI 95%" />
+                            <Column field="ci_99_pct" header="CI 99%" />
+                            <Column
+                              field="is_significant"
+                              header="Significant"
+                              sortable
+                            />
+                          </DataTable>
+                        </>
+                          :
+                          <Plot
+                            data={value.data.map((trace, idx) => ({
+                              ...trace,
+                              // Add custom hovertemplate for all bars
+                              hoverinfo: 'x+y+text',
+                              hovertemplate:
+                                idx === 0
+                                  ? 'Variant: %{y}<br>Left: %{base:.2%} → %{x:.2%}<extra></extra>'
+                                  : 'Variant: %{y}<br>Right: %{base:.2%} → %{x:.2%}<extra></extra>',
+                            }))}
+                            layout={value.layout}
+                            useResizeHandler={true}
+                            config={{
+                              displaylogo: false,
+                              responsive: true,
+                              modeBarButtonsToRemove: [
+                                'sendDataToCloud', 'autoScale2d', 'resetScale2d', 'select2d', 'lasso2d'
+                              ]
+                            }}
+                            style={{
+                              width: '100%', height: value.layout.height, minWidth: 0,
+                              minHeight: value.layout.height,
+                              maxHeight: value.layout.height
+                            }}
+                          />
+                        }
                       </div>
                     </div>
                   )}

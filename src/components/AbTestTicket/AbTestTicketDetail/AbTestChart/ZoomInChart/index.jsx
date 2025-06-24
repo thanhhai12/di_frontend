@@ -17,7 +17,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   const [chartData, setChartData] = useState({});
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [fetchingDChartData, setFetchingDChartData] = useState(false);
-  const [compareMetricByDate, setCompareMetricByDate] = useState(false);
+  const [compareMode, setCompareMode] = useState(false);
   const [distributionInterval, setDistributionInterval] = useState(1.0)
   const [distributionChartDataRaw, setDistributionChartDataRaw] = useState(null)
 
@@ -26,19 +26,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   const [insightLoading, setInsightLoading] = useState(false);
   const [insightText, setInsightText] = useState('');
 
-  const formattedRawChartData = rawChartData?.variants.map(item => {
-    return {
-      variant: item.variant,
-      treatment_mean: item.treatment_mean.toFixed(4),
-      baseline_mean: item.baseline_mean.toFixed(4),
-      diff: item.diff.toFixed(4),
-      t_stat: item.t_stat?.toFixed(4),
-      p_value: item.p_value.toFixed(4),
-      ci_95_pct: [item.ci_95_pct[0].toFixed(4), item.ci_95_pct[1].toFixed(4)],
-      ci_99_pct: [item.ci_99_pct[0].toFixed(4), item.ci_99_pct[1].toFixed(4)],
-      is_significant: item.is_significant,
-    }
-  })
+  const formattedRawChartData = rawChartData?.variants
 
   const metricByDateChartDataByVariant = (chartData?.metric_by_date || []).reduce((o, item) => {
     const variant = item.variant;
@@ -54,7 +42,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       Object.keys(metricByDateChartDataByVariant).map((key) => {
         return {
           x: metricByDateChartDataByVariant[key].map(item => item.event_date),
-          y: compareMetricByDate ?
+          y: compareMode ?
             metricByDateChartDataByVariant[key].map((item, index) => {
               let value = null
               try {
@@ -71,7 +59,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       }),
     layout: {
       yaxis: {
-        tickformat: compareMetricByDate ? '.0%' : null,
+        tickformat: compareMode ? '.0%' : null,
       },
       legend: {
         x: 0.5,
@@ -97,7 +85,15 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       Object.keys(metricByDateDiffChartDataByVariant).map((key) => {
         return {
           x: metricByDateDiffChartDataByVariant[key].map(item => item.date_diff),
-          y: metricByDateDiffChartDataByVariant[key].map(item => item.chart_value),
+          y: compareMode ?
+            metricByDateDiffChartDataByVariant[key].map((item, index) => {
+              let value = null
+              try {
+                value = item.chart_value / metricByDateDiffChartDataByVariant[ticketInfo.baseline || '0'][index].chart_value - 1
+              } catch { }
+              return value
+            })
+            : metricByDateDiffChartDataByVariant[key].map(item => item.chart_value),
           name: key,
           type: 'scatter',
           mode: 'lines+markers',
@@ -105,6 +101,9 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         }
       }),
     layout: {
+      yaxis: {
+        tickformat: compareMode ? '.0%' : null,
+      },
       legend: {
         x: 0.5,
         xanchor: 'center',
@@ -130,7 +129,15 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       Object.keys(metricByDateDiffCumsumChartDataByVariant).map((key) => {
         return {
           x: metricByDateDiffCumsumChartDataByVariant[key].map(item => item.date_diff),
-          y: metricByDateDiffCumsumChartDataByVariant[key].map(item => item.chart_value),
+          y: compareMode ?
+            metricByDateDiffCumsumChartDataByVariant[key].map((item, index) => {
+              let value = null
+              try {
+                value = item.chart_value / metricByDateDiffCumsumChartDataByVariant[ticketInfo.baseline || '0'][index].chart_value - 1
+              } catch { }
+              return value
+            })
+            : metricByDateDiffCumsumChartDataByVariant[key].map(item => item.chart_value),
           name: key,
           type: 'scatter',
           mode: 'lines+markers',
@@ -138,6 +145,9 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         }
       }),
     layout: {
+      yaxis: {
+        tickformat: compareMode ? '.0%' : null,
+      },
       legend: {
         x: 0.5,
         xanchor: 'center',
@@ -262,7 +272,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     formattedRawChartData &&
     formattedRawChartData
       .filter((v) => v.variant !== (ticketInfo?.baseline || "0"))
-      .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0];
+      .sort((a, b) => Math.abs(Number(b.diff)) - Math.abs(Number(a.diff)))[0];
 
   // --- Metric Cards Data ---
   const baselineVariant =
@@ -286,10 +296,18 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
               : "text-gray-600",
       },
       {
+        label: "T-stat",
+        value: impactfulVariant.t_stat,
+      },
+      {
+        label: "CI 95%",
+        value: impactfulVariant.ci_95_pct,
+      },
+      {
         label: "p-value",
-        value: impactfulVariant.p_value,
+        value: impactfulVariant.is_significant ? "Potential" : "Optimal",
         icon:
-          impactfulVariant.is_significant === "Yes" ? (
+          impactfulVariant.is_significant ? (
             <span className="ml-1 text-green-600" title="Statistically Significant">
               ✔
             </span>
@@ -299,32 +317,9 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
             </span>
           ),
         color:
-          impactfulVariant.is_significant === "Yes"
+          impactfulVariant.is_significant
             ? "text-green-600"
             : "text-gray-600",
-      },
-      {
-        label: "T-stat",
-        value: impactfulVariant.t_stat,
-      },
-      {
-        label: "CI 95%",
-        value: impactfulVariant.ci_95_pct,
-      },
-      {
-        label: "Impact",
-        value:
-          impactfulVariant.diff > 0
-            ? "Positive"
-            : impactfulVariant.diff < 0
-              ? "Negative"
-              : "Neutral",
-        color:
-          impactfulVariant.diff > 0
-            ? "bg-green-100 text-green-700"
-            : impactfulVariant.diff < 0
-              ? "bg-red-100 text-red-700"
-              : "bg-gray-100 text-gray-700",
       },
     ]
     : [];
@@ -339,7 +334,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         width: 2,
         dash:
           formattedRawChartData?.find((v) => v.variant === trace.name)
-            ?.is_significant === "Yes"
+            ?.is_significant
             ? "solid"
             : "dot",
       },
@@ -370,7 +365,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
 
   // --- Table: Significance badge ---
   const significanceBodyTemplate = (rowData) =>
-    rowData.is_significant === "Yes" ? (
+    rowData.is_significant ? (
       <span className="inline-flex items-center px-2 py-0.5 rounded bg-green-100 text-green-700 text-xs font-semibold">
         ✔ Significant
       </span>
@@ -574,6 +569,30 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       )}
 
 
+      <div className='flex justify-center mb-2'>
+        <div className="flex bg-gray-200 dark:bg-gray-700 rounded-lg overflow-hidden shadow">
+          <button
+            className={`px-2 py-0.5 text-xs font-medium transition ${!compareMode
+              ? "bg-white dark:bg-gray-900 text-blue-600"
+              : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+              }`}
+            onClick={() => setCompareMode(false)}
+            disabled={fetchingChartData}
+          >
+            Default
+          </button>
+          <button
+            className={`px-2 py-0.5 text-xs font-medium transition ${compareMode
+              ? "bg-white dark:bg-gray-900 text-blue-600"
+              : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+              }`}
+            onClick={() => setCompareMode(true)}
+            disabled={fetchingChartData}
+          >
+            Compare
+          </button>
+        </div>
+      </div>
 
       <div className={`grid grid-cols-1 md:grid-cols-2 gap-4`}>
         {/* Metric by Date */}
@@ -583,28 +602,6 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
 
 
             <h4 className="text-base font-semibold text-gray-700 dark:text-gray-200">Metric by Date</h4>
-            <div className="flex bg-gray-200 dark:bg-gray-700 rounded-lg overflow-hidden shadow">
-              <button
-                className={`px-2 py-0.5 text-xs font-medium transition ${!compareMetricByDate
-                  ? "bg-white dark:bg-gray-900 text-blue-600"
-                  : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                  }`}
-                onClick={() => setCompareMetricByDate(false)}
-                disabled={fetchingChartData}
-              >
-                Default
-              </button>
-              <button
-                className={`px-2 py-0.5 text-xs font-medium transition ${compareMetricByDate
-                  ? "bg-white dark:bg-gray-900 text-blue-600"
-                  : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                  }`}
-                onClick={() => setCompareMetricByDate(true)}
-                disabled={fetchingChartData}
-              >
-                Compare
-              </button>
-            </div>
           </div>
           <Plot
             data={addChartColors(metricByDateChartData.data)}
@@ -637,6 +634,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
               ...unifiedLayout,
               ...metricByDateDiffChartData.layout,
               yaxis: {
+                ...metricByDateDiffChartData.layout.yaxis,
                 gridcolor: "#e5e7eb",
                 zeroline: true,
                 zerolinecolor: "#d1d5db",
@@ -710,6 +708,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
               ...unifiedLayout,
               ...metricByDateDiffCumsumChartData.layout,
               yaxis: {
+                ...metricByDateDiffCumsumChartData.layout.yaxis,
                 gridcolor: "#e5e7eb",
                 zeroline: true,
                 zerolinecolor: "#d1d5db",
@@ -725,57 +724,60 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
           />
         </div>
       </div>
-      
+
       {/* Metric Cards: Informative Display */}
-      <div className="flex flex-wrap gap-4 mb-6 bg-blue-200 justify-center p-5 rounded-xl mt-3">
-        {metricCards.map((card) => (
-          <div
-            key={card.label}
-            className={`flex flex-col items-start justify-center rounded-xl shadow bg-gray-50 dark:bg-gray-800 px-4 py-3 min-w-[140px] max-w-[200px] border-l-4`}
-            style={{
-              borderColor: card.color?.startsWith("text-")
-                ? "#e5e7eb"
-                : card.color || "#e5e7eb",
-              opacity: fetchingChartData ? 0.7 : 1,
-            }}
-          >
-            <span className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">
-              {card.label}
-            </span>
-            <div className="flex items-center gap-1">
-              <span
-                className={`text-lg font-semibold ${
-                  card.color?.startsWith("text-") ? card.color : ""
-                }`}
-              >
-                {card.value}
+      <div className="flex flex-col items-center mt-5 bg-blue-100 rounded-xl">
+        <div className='font-bold text-xl'>
+          Greatest diff variant
+        </div>
+        <div className='flex flex-wrap gap-4 mb-3 justify-center mt-3'>
+          {metricCards.map((card) => (
+            <div
+              key={card.label}
+              className={`flex flex-col items-start justify-center rounded-xl shadow bg-gray-50 dark:bg-gray-800 px-4 py-3 min-w-[140px] max-w-[200px] border-l-4`}
+              style={{
+                borderColor: card.color?.startsWith("text-")
+                  ? "#e5e7eb"
+                  : card.color || "#e5e7eb",
+                opacity: fetchingChartData ? 0.7 : 1,
+              }}
+            >
+              <span className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">
+                {card.label}
               </span>
-              {card.icon}
-            </div>
-            {card.label === "Diff vs Baseline" && (
-              <span
-                className={`mt-1 text-xs rounded px-2 py-0.5 ${
-                  parseFloat(card.value) > 0
+              <div className="flex items-center gap-1">
+                <span
+                  className={`text-lg font-semibold ${card.color?.startsWith("text-") ? card.color : ""
+                    }`}
+                >
+                  {card.value}
+                </span>
+                {card.icon}
+              </div>
+              {card.label === "Diff vs Baseline" && (
+                <span
+                  className={`mt-1 text-xs rounded px-2 py-0.5 ${parseFloat(card.value) > 0
                     ? "bg-green-100 text-green-700"
                     : parseFloat(card.value) < 0
-                    ? "bg-red-100 text-red-700"
-                    : "bg-gray-100 text-gray-700"
-                }`}
-              >
-                {parseFloat(card.value) > 0
-                  ? "Positive"
-                  : parseFloat(card.value) < 0
-                  ? "Negative"
-                  : "Neutral"}
-              </span>
-            )}
-            {card.label === "Impact" && (
-              <span className={`mt-1 text-xs rounded px-2 py-0.5 ${card.color}`}>
-                {card.value}
-              </span>
-            )}
-          </div>
-        ))}
+                      ? "bg-red-100 text-red-700"
+                      : "bg-gray-100 text-gray-700"
+                    }`}
+                >
+                  {parseFloat(card.value) > 0
+                    ? "Positive"
+                    : parseFloat(card.value) < 0
+                      ? "Negative"
+                      : "Neutral"}
+                </span>
+              )}
+              {card.label === "Impact" && (
+                <span className={`mt-1 text-xs rounded px-2 py-0.5 ${card.color}`}>
+                  {card.value}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Tables: Fit in one row, no scroll */}
