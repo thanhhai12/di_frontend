@@ -1,27 +1,28 @@
+import { Button } from "primereact/button";
+
 function BlankPage() {
   return (
     <div className="flex p-4 h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
       <div className="container mx-auto px-4 h-full">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-full items-center">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-full items-center p-4">
           {/* Text Content - Left Column */}
-          <div className="flex flex-col justify-center">
-            <h1 className="text-5xl font-bold text-gray-900 dark:text-white mb-4">
+          <div className="flex flex-col justify-center space-y-6">
+            <h1 className="text-5xl font-bold text-gray-900 dark:text-white">
               404: Pipeline Broken
             </h1>
-            <p className="text-xl text-gray-600 dark:text-gray-400 mb-8">
+            <p className="text-xl text-gray-600 dark:text-gray-400">
               Oops! Looks like our data pipeline hit a snag. The page you're looking for might have been moved, deleted, or temporarily disconnected.
             </p>
 
-            {/* Home Button */}
-            <a
-              href="/project-list"
-              className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-md transition-colors duration-200 flex items-center gap-2 w-fit"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-              </svg>
-              Back to Home
-            </a>
+            <div className="w-fit">
+              <Button
+                label="Return Home"
+                icon="pi pi-home"
+                className="p-button-primary p-button-rounded transition-all duration-200 hover:scale-105"
+                onClick={() => (window.location.href = "/")}
+              />
+            </div>
+
           </div>
 
           {/* Creative Pipeline Illustration - Right Column */}
@@ -44,10 +45,10 @@ function BlankPage() {
                     <stop offset="100%" stopColor="#F59E0B" />
                   </linearGradient>
                   <filter id="glow">
-                    <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
-                    <feMerge> 
-                      <feMergeNode in="coloredBlur"/>
-                      <feMergeNode in="SourceGraphic"/>
+                    <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+                    <feMerge>
+                      <feMergeNode in="coloredBlur" />
+                      <feMergeNode in="SourceGraphic" />
                     </feMerge>
                   </filter>
                 </defs>
@@ -61,7 +62,7 @@ function BlankPage() {
                     {/* Pipe joints */}
                     <circle cx="15" cy="52" r="18" fill="#374151" stroke="#6B7280" strokeWidth="2" />
                     <circle cx="105" cy="52" r="12" fill="#4B5563" />
-                    
+
                     {/* Data flow indicators inside pipe */}
                     <g className="animate-pulse">
                       <circle cx="30" cy="52" r="4" fill="url(#dataGradient)" opacity="0.8" />
@@ -74,15 +75,30 @@ function BlankPage() {
                   {/* Break/Explosion Area */}
                   <g transform="translate(120, 30)">
                     {/* Jagged break */}
-                    <path d="M 0,22 L 8,15 L 15,25 L 22,12 L 30,20 L 38,8 L 45,18 L 50,22 L 50,46 L 45,50 L 38,42 L 30,55 L 22,45 L 15,52 L 8,42 L 0,46 Z" 
-                          fill="#EF4444" stroke="#DC2626" strokeWidth="2" filter="url(#glow)" />
-                    
+                    <path
+                      d="M 0,22 L 8,15 L 15,25 L 22,12 L 30,20 L 38,8 L 45,18 L 50,22 L 50,46 L 45,50 L 38,42 L 30,55 L 22,45 L 15,52 L 8,42 L 0,46 Z"
+                      fill="#EF4444"
+                      stroke="#DC2626"
+                      strokeWidth="2"
+                      filter="url(#glow)"
+                    />
+
                     {/* Sparks and electrical effects */}
                     <g className="animate-bounce">
-                      <path d="M 10,20 L 15,10 L 12,15 L 18,8 L 13,12 L 20,5" 
-                            stroke="url(#sparkGradient)" strokeWidth="2" strokeLinecap="round" fill="none" />
-                      <path d="M 35,15 L 40,5 L 37,10 L 43,3 L 38,7 L 45,0" 
-                            stroke="url(#sparkGradient)" strokeWidth="2" strokeLinecap="round" fill="none" />
+                      <path
+                        d="M 10,20 L 15,10 L 12,15 L 18,8 L 13,12 L 20,5"
+                        stroke="url(#sparkGradient)"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        fill="none"
+                      />
+                      <path
+                        d="M 35,15 L 40,5 L 37,10 L 43,3 L 38,7 L 45,0"
+                        stroke="url(#sparkGradient)"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        fill="none"
+                      />
                     </g>
 
                     {/* Spilling data particles */}
@@ -95,7 +111,7 @@ function BlankPage() {
                     </g>
 
                     {/* Data stream effect */}
-                    <g className="animate-bounce" style={{animationDelay: "0.2s"}}>
+                    <g className="animate-bounce" style={{ animationDelay: "0.2s" }}>
                       <circle cx="10" cy="105" r="3" fill="url(#dataGradient)" opacity="0.8" />
                       <circle cx="20" cy="110" r="3" fill="url(#dataGradient)" opacity="0.6" />
                       <circle cx="30" cy="115" r="3" fill="url(#dataGradient)" opacity="0.4" />
@@ -110,9 +126,11 @@ function BlankPage() {
                     {/* Pipe joints */}
                     <circle cx="15" cy="52" r="12" fill="#6B7280" opacity="0.7" />
                     <circle cx="105" cy="52" r="18" fill="#374151" stroke="#6B7280" strokeWidth="2" opacity="0.7" />
-                    
+
                     {/* Empty pipe indication */}
-                    <text x="60" y="58" textAnchor="middle" fill="#9CA3AF" fontSize="12" fontFamily="monospace">EMPTY</text>
+                    <text x="60" y="58" textAnchor="middle" fill="#9CA3AF" fontSize="12" fontFamily="monospace">
+                      EMPTY
+                    </text>
                   </g>
 
                   {/* Warning Sign */}
@@ -127,17 +145,35 @@ function BlankPage() {
                   {/* Error Code Display */}
                   <g transform="translate(150, 140)">
                     <rect x="0" y="0" width="80" height="40" rx="8" fill="#1F2937" stroke="#374151" strokeWidth="2" />
-                    <text x="40" y="20" textAnchor="middle" fill="#EF4444" fontSize="14" fontFamily="monospace" fontWeight="bold">404</text>
-                    <text x="40" y="35" textAnchor="middle" fill="#60A5FA" fontSize="10" fontFamily="monospace">ERROR</text>
+                    <text
+                      x="40"
+                      y="20"
+                      textAnchor="middle"
+                      fill="#EF4444"
+                      fontSize="14"
+                      fontFamily="monospace"
+                      fontWeight="bold"
+                    >
+                      404
+                    </text>
+                    <text x="40" y="35" textAnchor="middle" fill="#60A5FA" fontSize="10" fontFamily="monospace">
+                      ERROR
+                    </text>
                     {/* Blinking cursor */}
                     <rect x="65" y="30" width="2" height="8" fill="#60A5FA" className="animate-pulse" />
                   </g>
 
                   {/* Floating data symbols */}
-                  <g className="animate-bounce" style={{animationDelay: "0.5s"}}>
-                    <text x="80" y="150" fill="#6B7280" fontSize="16" fontFamily="monospace" opacity="0.5">010101</text>
-                    <text x="280" y="170" fill="#6B7280" fontSize="16" fontFamily="monospace" opacity="0.3">110010</text>
-                    <text x="50" y="180" fill="#6B7280" fontSize="16" fontFamily="monospace" opacity="0.4">101110</text>
+                  <g className="animate-bounce" style={{ animationDelay: "0.5s" }}>
+                    <text x="80" y="150" fill="#6B7280" fontSize="16" fontFamily="monospace" opacity="0.5">
+                      010101
+                    </text>
+                    <text x="280" y="170" fill="#6B7280" fontSize="16" fontFamily="monospace" opacity="0.3">
+                      110010
+                    </text>
+                    <text x="50" y="180" fill="#6B7280" fontSize="16" fontFamily="monospace" opacity="0.4">
+                      101110
+                    </text>
                   </g>
                 </g>
               </svg>
@@ -150,4 +186,3 @@ function BlankPage() {
 }
 
 export default BlankPage;
-

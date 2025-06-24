@@ -5,5 +5,5 @@
 
 export { default as IntegrationBadge } from './IntegrationBadge';
 export { default as IntegrationConfig } from './IntegrationConfig';
-export { default as IntegrationOverview } from './IntegrationOverview';
+export { default as IntegrationList } from './IntegrationList';
 export { default as IntegrationStatusCard } from './IntegrationStatusCard';

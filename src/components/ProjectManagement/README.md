@@ -40,7 +40,7 @@ ProjectManagement/
 │       ├── index.js         # Integration exports
 │       ├── IntegrationBadge.jsx
 │       ├── IntegrationConfig.jsx
-│       ├── IntegrationOverview.jsx
+│       ├── IntegrationList.jsx
 │       └── IntegrationStatusCard.jsx
 └── README.md               # This file
 ```
@@ -79,7 +79,7 @@ import { PlatformBadge, ProjectList } from './ProjectManagement';
 ### Components
 - **Platform**: `PlatformManager`, `PlatformForm`, `PlatformList`, `PlatformBadge`, `PlatformCard`
 - **Project**: `ProjectCreate`, `ProjectDetail`, `ProjectList`, `ProjectUpdate`
-- **Integration**: `IntegrationBadge`, `IntegrationConfig`, `IntegrationOverview`, `IntegrationStatusCard`
+- **Integration**: `IntegrationBadge`, `IntegrationConfig`, `IntegrationList`, `IntegrationStatusCard`
 
 ### Hooks
 - `usePlatform` - Platform CRUD operations

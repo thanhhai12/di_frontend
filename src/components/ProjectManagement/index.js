@@ -7,7 +7,7 @@
 export { default as ProjectManagement } from './ProjectManagement';
 
 // Individual exports from ProjectManagement.jsx
-export { ProjectList, ProjectCreate, ProjectUpdate, ProjectDetail, GameList, ProjectPlatformsProvider } from './ProjectManagement';
+export { ProjectListTable, ProjectCreateForm, ProjectUpdateForm, ProjectDetail, GameList, ProjectPlatformsProvider } from './ProjectManagement';
 
 // Components
 export * from './components';

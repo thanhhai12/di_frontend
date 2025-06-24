@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { NavLink } from 'react-router-dom';
 import ExperimentSelector from './ExperimentSelector'
@@ -10,7 +10,48 @@ const Tabs = () => {
   const location = useLocation();
   const { pathname } = location;
   const [hoveredItem, setHoveredItem] = useState(null);
-  const selectedGame = useSelector((state) => state.game.selectedGame);
+  const [isTabsVisible, setIsTabsVisible] = useState(true);
+  const lastScrollY = useRef(0);
+  const ticking = useRef(false);
+  const selectedGame = useSelector((state) => state.game.selectedGame);  // Scroll handler for auto-hide functionality with throttling
+  const handleScroll = () => {
+    if (!ticking.current) {
+      requestAnimationFrame(() => {
+        const currentScrollY = window.scrollY;
+        const scrollDirection = currentScrollY > lastScrollY.current ? 'down' : 'up';
+        
+        // Show tabs when scrolling up, at the top, or scrolling direction changes
+        if (scrollDirection === 'up' || currentScrollY <= 50) {
+          setIsTabsVisible(true);
+        } 
+        // Hide tabs when scrolling down past threshold
+        else if (scrollDirection === 'down' && currentScrollY > 150) {
+          setIsTabsVisible(false);
+          // Close any open dropdowns when tabs are hidden
+          setHoveredItem(null);
+        }
+        
+        lastScrollY.current = currentScrollY;
+        ticking.current = false;
+      });
+      ticking.current = true;
+    }
+  };
+
+  // Add scroll event listener
+  useEffect(() => {
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, []);
+
+  // Reset tabs visibility when route changes
+  useEffect(() => {
+    setIsTabsVisible(true);
+    lastScrollY.current = 0;
+  }, [pathname]);
 
   const navItems = [
     {
@@ -41,57 +82,56 @@ const Tabs = () => {
 
   const visible = !(["/login", "/invitation"].includes(pathname))
 
-  if (!visible) return null
-
-  return (
+  if (!visible) return null;  return (
     <>
-      <div className="tabs-spacer" />
-      <div className="sticky-tabs flex items-center gap-x-2 bg-sky-500 ml-5 mr-5 pl-5 rounded-xl p-2">
-        {navItems.map((item) => (
+      <div className={`fixed top-16 left-0 right-0 z-30 bg-indigo-500 shadow-sm transition-transform duration-300 ease-in-out ${
+        isTabsVisible ? 'translate-y-0' : '-translate-y-full'
+      }`}>
+        <div className="flex items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center space-x-0">            {navItems.map((item) => (
           <div
             key={item.label}
-            className="relative"
+            className="relative tab-item"
             onMouseEnter={() => setHoveredItem(item.label)}
             onMouseLeave={() => setHoveredItem(null)}
-          >
-            <NavLink to={item.to} className="block">
-              <div className={`text-white flex items-center justify-center rounded-xl
-              ${pathname.includes(item.glow) ? "bg-blue-500" : ""} hover:bg-blue-600
-              transition-colors duration-200 px-4 py-2
-              `}
-              >
+          >            <NavLink to={item.to} className="block">
+              <div className={`px-6 py-3 text-sm font-medium transition-all duration-200 border-b-2 
+                ${pathname.includes(item.glow) 
+                  ? "text-white bg-indigo-600 border-white" 
+                  : "text-indigo-100 hover:text-white hover:bg-indigo-400 border-transparent"
+                }
+              `}>
                 {item.label}
               </div>
-            </NavLink>
-
-            {/* Dropdown Menu */}
-            {hoveredItem === item.label && item.subItems && (
-              <div className="absolute top-9 left-0 w-48 bg-white dark:bg-gray-800 shadow-lg rounded-lg mt-1 py-2 z-50 animate-fadeIn">
+            </NavLink>{/* Dropdown Menu */}
+            {hoveredItem === item.label && item.subItems && (              <div className="absolute top-full left-0 w-48 bg-white dark:bg-gray-800 shadow-lg rounded-lg border border-gray-200 dark:border-gray-700 py-2 z-50 animate-fadeIn">
                 {item.subItems.map((subItem) => (
                   <NavLink
                     key={subItem.label}
                     to={subItem.to}
-                    className="block px-4 py-2 text-gray-800 dark:text-white hover:bg-sky-100
-                    dark:hover:bg-sky-900 transition-colors duration-200
-                    "
+                    className="block px-4 py-2 text-gray-800 dark:text-gray-200 hover:bg-indigo-50 dark:hover:bg-gray-700 transition-colors duration-200"
                   >
                     {subItem.label}
                   </NavLink>
                 ))}
               </div>
+            )}          </div>
+        ))}
+          </div>
+
+          <div className='flex items-center gap-x-3 tab-selectors'>            {pathname.includes("/ab-test-custom-report/") && (
+              <div className="bg-indigo-400/30 rounded px-3 py-1">
+                <TicketSelector />
+              </div>
+            )}
+            {(pathname.includes("/ab-test")) && (
+              <div className="bg-indigo-400/30 rounded px-3 py-1">
+                <ExperimentSelector />
+              </div>
             )}
           </div>
-        ))}
 
-        <div className='ml-auto flex items-center gap-x-3 mr-3 tab-selectors'>
-          {pathname.includes("/ab-test-custom-report/") && (
-            <TicketSelector />
-          )}
-          {(pathname.includes("/ab-test")) && (
-            <ExperimentSelector />
-          )}
         </div>
-
       </div>
     </>
   );

@@ -1,16 +1,15 @@
 import { useState, useEffect } from "react";
 import PropTypes from "prop-types";
 import { Button } from "primereact/button";
+import { ProgressBar } from "primereact/progressbar";
 import { platformApi } from "../../api";
 import PlatformBadge from "../Platform/PlatformBadge";
 import IntegrationStatusCard from "./IntegrationStatusCard";
-import ProgressBar from "../../../Common/ProgressBar";
 
-const IntegrationOverview = ({ platform, isOpen, onClose, window = 1, highlightedCheckName = null }) => {
+const IntegrationList = ({ platform, isOpen, onClose, window = 1, highlightedCheckName = null }) => {
   const [checks, setChecks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [runningChecks, setRunningChecks] = useState(false);
-  const [error, setError] = useState(null);
+  const [runningChecks, setRunningChecks] = useState(false);  const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [highlightedCheck, setHighlightedCheck] = useState(null);
   const fetchIntegrationStatus = async () => {
@@ -26,8 +25,7 @@ const IntegrationOverview = ({ platform, isOpen, onClose, window = 1, highlighte
     } finally {
       setLoading(false);
     }
-  };
-  const runAllChecks = async () => {
+  };  const runAllChecks = async () => {
     setRunningChecks(true);
     setError(null);
 
@@ -40,7 +38,9 @@ const IntegrationOverview = ({ platform, isOpen, onClose, window = 1, highlighte
     } finally {
       setRunningChecks(false);
     }
-  };  useEffect(() => {
+  };
+
+  useEffect(() => {
     if (platform && isOpen) {
       fetchIntegrationStatus();
     }
@@ -97,29 +97,45 @@ const IntegrationOverview = ({ platform, isOpen, onClose, window = 1, highlighte
       className={`fixed inset-y-0 right-0 z-[100] w-full sm:w-4/5 md:w-96 lg:w-[450px] xl:w-[550px] bg-white dark:bg-gray-900 shadow-2xl transform transition-all duration-500 ease-out ${
         isOpen ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"
       }`}
-    >
-      <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 sticky top-0 z-10">
-        <div className="animate-slideInLeft">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Integration Status Details</h2>
+    >      <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 sticky top-0 z-10 integration-list-header">
+        <div className="animate-slideInLeft flex-1 min-w-0">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-3">Integration Status Details</h2>
+          
           {platform && (
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-              <div className="flex items-center space-x-2">
-                <PlatformBadge platform={platform.platform} />
-                <span className="text-sm text-gray-500 dark:text-gray-400 font-medium">{platform.app_full_name}</span>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Platform Column */}
+              <div className="flex flex-col">
+                <span className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Platform</span>
+                <div className="flex items-center">
+                  <PlatformBadge platform={platform.platform} />
+                </div>
               </div>
-              <span className="text-sm text-gray-500 dark:text-gray-400">
-                Project: <span className="font-medium">{platform.project.app_project_id}</span>
-              </span>
+              
+              {/* App Name Column */}
+              <div className="flex flex-col">
+                <span className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">App Name</span>
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate" title={platform.app_full_name}>
+                    {platform.app_full_name}
+                  </span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">
+                    Project: {platform.project.app_project_id}
+                  </span>
+                </div>
+              </div>
             </div>
           )}
-        </div>{" "}
-        <Button
-          onClick={onClose}
-          icon="pi pi-times"
-          size="small"
-          className="p-button-text text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:scale-110 transition-all duration-200 animate-slideInRight"
-          aria-label="Close integration status details"
-        />
+        </div>
+        
+        <div className="flex items-center space-x-2 ml-4">
+          <Button
+            onClick={onClose}
+            icon="pi pi-times"
+            size="small"
+            className="p-button-text text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:scale-110 transition-all duration-200 animate-slideInRight"
+            aria-label="Close integration status details"
+          />
+        </div>
       </div>
       <div className="p-6 overflow-y-auto h-[calc(100%-95px)]">
         {loading ? (
@@ -163,16 +179,19 @@ const IntegrationOverview = ({ platform, isOpen, onClose, window = 1, highlighte
                   size="small"
                 />
               </div>
-            </div>
-            <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+            </div>            <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Overall Progress</span>
                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                   {passedChecks}/{totalChecks} Checks Passed
                 </span>
-              </div>
-              <ProgressBar value={progress} showValue={false} className="h-2.5" />
-            </div>            <div className="space-y-4">
+              </div>              <ProgressBar 
+                value={progress} 
+                showValue={false} 
+                className="integration-progress"
+                color={progress === 100 ? '#10B981' : progress > 50 ? '#F59E0B' : '#EF4444'}
+              />
+            </div><div className="space-y-4">
               {checks.map((check, index) => {
                 const isHighlighted = highlightedCheck === check.name;
                 const checkId = `check-${check.name.replace(/\s+/g, '-').toLowerCase()}`;
@@ -199,15 +218,14 @@ const IntegrationOverview = ({ platform, isOpen, onClose, window = 1, highlighte
                   </div>
                 );
               })}
-            </div>
-          </div>
+            </div>          </div>
         )}
       </div>
     </div>
   );
 };
 
-IntegrationOverview.propTypes = {
+IntegrationList.propTypes = {
   platform: PropTypes.shape({
     id: PropTypes.number.isRequired,
     platform: PropTypes.string.isRequired,
@@ -222,4 +240,4 @@ IntegrationOverview.propTypes = {
   highlightedCheckName: PropTypes.string,
 };
 
-export default IntegrationOverview;
+export default IntegrationList;

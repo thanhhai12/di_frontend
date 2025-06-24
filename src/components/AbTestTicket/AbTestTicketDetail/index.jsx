@@ -66,7 +66,7 @@ function AbTestTicketDetail() {
       setTicketInfo(data);
       dispatch(selectTicket(data))
       dispatch(selectExperiment(data.experiment))
-      // dispatch(selectGame(data.project))
+      // dispatch(selectApp(data.project))
       const gameId = data.project?.id
       if (gameId != prevGameIdRef.current) {
         prevGameIdRef.current = gameId;

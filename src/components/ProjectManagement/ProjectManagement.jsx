@@ -1,11 +1,10 @@
 import React from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { selectGame } from "../../action/GameSelect";
+import { selectApp } from "../../action/AppSelect";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import InsetSpinner from '../InsetSpinner'
-import { ProjectPlatformsProvider, useProjectPlatforms } from '../../context/ProjectPlatformsContext';
-
-import { ProjectList, ProjectCreate, ProjectUpdate, ProjectDetail } from "./components/Project";
+import InsetSpinner from "../InsetSpinner";
+import { ProjectPlatformsProvider, useProjectPlatforms } from "../../context/ProjectPlatformsContext";
+import { ProjectListTable, ProjectCreateForm, ProjectUpdateForm, ProjectDetail} from "./components/Project";
 
 function GameList() {
   const navigate = useNavigate();
@@ -17,7 +16,7 @@ function GameList() {
 
   const selectAGame = (game) => {
     localStorage.setItem("selectedGame", JSON.stringify(game));
-    dispatch(selectGame(game));
+    dispatch(selectApp(game));
     navigate(redirect || `/${game.app_id}`);
   };
 
@@ -41,13 +40,16 @@ function GameList() {
       return (
         <span title="Android" className="inline-block align-middle mr-1">
           <svg width="24" height="24" viewBox="0 0 512 512" fill="none">
-            <circle cx="256" cy="256" r="208" fill="#8BC34A"/>
+            <circle cx="256" cy="256" r="208" fill="#8BC34A" />
             <g>
-              <path d="M337.6 176.7l38.7-66.9c2.1-3.6.8-8.2-2.8-10.3-3.6-2.1-8.2-.8-10.3 2.8l-39.1 67.6c-21.1-8.2-44.3-12.8-68.1-12.8s-47 4.6-68.1 12.8l-39.1-67.6c-2.1-3.6-6.7-4.9-10.3-2.8-3.6 2.1-4.9 6.7-2.8 10.3l38.7 66.9C120.2 210.7 104 236.7 104 266.7V352c0 44.2 35.8 80 80 80h144c44.2 0 80-35.8 80-80v-85.3c0-30-16.2-56-41.3-70.7zM192 224c8.8 0 16 7.2 16 16s-7.2 16-16 16-16-7.2-16-16 7.2-16 16-16zm128 0c8.8 0 16 7.2 16 16s-7.2 16-16 16-16-7.2-16-16 7.2-16 16-16z" fill="#fff"/>
+              <path
+                d="M337.6 176.7l38.7-66.9c2.1-3.6.8-8.2-2.8-10.3-3.6-2.1-8.2-.8-10.3 2.8l-39.1 67.6c-21.1-8.2-44.3-12.8-68.1-12.8s-47 4.6-68.1 12.8l-39.1-67.6c-2.1-3.6-6.7-4.9-10.3-2.8-3.6 2.1-4.9 6.7-2.8 10.3l38.7 66.9C120.2 210.7 104 236.7 104 266.7V352c0 44.2 35.8 80 80 80h144c44.2 0 80-35.8 80-80v-85.3c0-30-16.2-56-41.3-70.7zM192 224c8.8 0 16 7.2 16 16s-7.2 16-16 16-16-7.2-16-16 7.2-16 16-16zm128 0c8.8 0 16 7.2 16 16s-7.2 16-16 16-16-7.2-16-16 7.2-16 16-16z"
+                fill="#fff"
+              />
             </g>
             <g>
-              <circle cx="180" cy="140" r="10" fill="#fff"/>
-              <circle cx="332" cy="140" r="10" fill="#fff"/>
+              <circle cx="180" cy="140" r="10" fill="#fff" />
+              <circle cx="332" cy="140" r="10" fill="#fff" />
             </g>
           </svg>
         </span>
@@ -57,7 +59,7 @@ function GameList() {
       return (
         <span title="iOS" className="inline-block align-middle mr-1">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="#000">
-            <path d="M17.05 20.28c-.98.95-2.05.88-3.08.41-1.09-.47-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.41C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.19 2.31-.89 3.51-.84 1.54.07 2.7.61 3.44 1.57-3.14 1.88-2.29 5.13.22 6.41-.65 1.29-1.52 2.58-2.25 4.03zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
+            <path d="M17.05 20.28c-.98.95-2.05.88-3.08.41-1.09-.47-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.41C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.19 2.31-.89 3.51-.84 1.54.07 2.7.61 3.44 1.57-3.14 1.88-2.29 5.13.22 6.41-.65 1.29-1.52 2.58-2.25 4.03zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
           </svg>
         </span>
       );
@@ -109,16 +111,18 @@ function GameList() {
               tabIndex={0}
               role="button"
               aria-pressed={isSelected}
-              onKeyPress={e => (e.key === "Enter" || e.key === " ") && selectAGame(projectPlatform)}
+              onKeyPress={(e) => (e.key === "Enter" || e.key === " ") && selectAGame(projectPlatform)}
             >
               {/* Avatar */}
               <div className="flex justify-center -mt-8">
-                <div className={`
+                <div
+                  className={`
                   w-20 h-20 rounded-full border-4
                   ${isSelected ? "border-blue-400" : "border-gray-200"}
                   bg-white shadow-md overflow-hidden transition-all duration-300
                   group-hover:scale-105
-                `}>
+                `}
+                >
                   <img
                     src={project?.icon_url || "/default-avatar.png"}
                     alt={app_full_name}
@@ -150,20 +154,16 @@ function GameList() {
                 {/* Card Info */}
                 <div className="text-sm text-gray-700 w-full mt-2">
                   <div className="mb-1">
-                    <span className="font-semibold">Project ID:</span>{" "}
-                    {appProjectId || "N/A"}
+                    <span className="font-semibold">Project ID:</span> {appProjectId || "N/A"}
                   </div>
                   <div className="mb-1">
-                    <span className="font-semibold">Platform:</span>{" "}
-                    {platform || "N/A"}
+                    <span className="font-semibold">Platform:</span> {platform || "N/A"}
                   </div>
                   <div className="mb-1">
-                    <span className="font-semibold">App ID:</span>{" "}
-                    {app_id || "N/A"}
+                    <span className="font-semibold">App ID:</span> {app_id || "N/A"}
                   </div>
                   <div className="mb-1">
-                    <span className="font-semibold">App Property ID:</span>{" "}
-                    {appPropertyId || "N/A"}
+                    <span className="font-semibold">App Property ID:</span> {appPropertyId || "N/A"}
                   </div>
                   {storeLink && (
                     <div className="mb-1">
@@ -173,11 +173,9 @@ function GameList() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-block text-blue-500 hover:underline text-xs"
-                        onClick={e => e.stopPropagation()}
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        {platform?.toLowerCase() === "android"
-                          ? "Open Google Play"
-                          : "Open Apple Store"}
+                        {platform?.toLowerCase() === "android" ? "Open Google Play" : "Open Apple Store"}
                       </a>
                     </div>
                   )}
@@ -189,7 +187,7 @@ function GameList() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-block text-orange-500 hover:underline text-xs"
-                        onClick={e => e.stopPropagation()}
+                        onClick={(e) => e.stopPropagation()}
                       >
                         Open Firebase
                       </a>
@@ -203,7 +201,7 @@ function GameList() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-block text-green-600 hover:underline text-xs"
-                        onClick={e => e.stopPropagation()}
+                        onClick={(e) => e.stopPropagation()}
                       >
                         Open GA
                       </a>
@@ -216,7 +214,7 @@ function GameList() {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-block text-purple-600 hover:underline text-xs"
-                      onClick={e => e.stopPropagation()}
+                      onClick={(e) => e.stopPropagation()}
                     >
                       Open Metabase
                     </a>
@@ -235,4 +233,4 @@ function GameList() {
 
 export default GameList;
 
-export { ProjectList, ProjectCreate, ProjectUpdate, ProjectDetail, GameList, ProjectPlatformsProvider };
+export { ProjectListTable, ProjectCreateForm, ProjectUpdateForm, ProjectDetail, GameList, ProjectPlatformsProvider };

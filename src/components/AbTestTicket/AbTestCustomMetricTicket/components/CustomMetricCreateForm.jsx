@@ -22,8 +22,6 @@ import {
 const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
   const selectedApp = useSelector((state) => state.game.selectedGame);
 
-
-
   const [formData, setFormData] = useState({
     metricName: "",
     startDate: new Date(),
@@ -266,16 +264,16 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
     if (validationTimeoutId) {
       clearTimeout(validationTimeoutId);
     }
-    
+
     setValidationState(state);
-    
+
     // Set new timeout to clear the message after 30 seconds
     if (state.isValidated) {
       const timeoutId = setTimeout(() => {
         setValidationState({ isValidated: false, isValid: false, message: "" });
         setValidationTimeoutId(null);
       }, 30000); // 30 seconds
-      
+
       setValidationTimeoutId(timeoutId);
     }
   };

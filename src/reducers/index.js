@@ -1,7 +1,7 @@
 import { combineReducers } from "redux";
 
 import counter from "./counter";
-import gameSelectReducer from "./GameSelect";
+import appSelectReducer from "./AppSelect";
 import experimentReducer from './ExperimentSelect';
 import { ticketSelectReducer } from './TicketSelect';
 import userProfileReducer from './UserProfileReduce'
@@ -10,7 +10,7 @@ import sankeyReducer from "./UserFlowReduce";
 
 const allReducers = combineReducers({
   counter,
-  game: gameSelectReducer,
+  game: appSelectReducer,
   experiment: experimentReducer,
   ticket: ticketSelectReducer,
   user: userProfileReducer,

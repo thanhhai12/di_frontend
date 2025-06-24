@@ -2,7 +2,7 @@ const initialState = {
   selectedGame: null
 };
 
-export const gameSelectReducer = (state = initialState, action) => {
+export const AppSelectReducer = (state = initialState, action) => {
   switch (action.type) {
     case "REGISTER":
       return {
@@ -19,4 +19,4 @@ export const gameSelectReducer = (state = initialState, action) => {
   }
 };
 
-export default gameSelectReducer;
+export default AppSelectReducer;

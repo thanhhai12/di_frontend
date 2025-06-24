@@ -5,12 +5,9 @@ import { Dialog } from "primereact/dialog";
 import { Button } from "primereact/button";
 import { InputText } from "primereact/inputtext";
 import { InputTextarea } from "primereact/inputtextarea";
-import { Card } from "primereact/card";
-import { Divider } from "primereact/divider";
 import { ProgressBar } from "primereact/progressbar";
 import { Toast } from "primereact/toast";
 import { Badge } from "primereact/badge";
-import { Accordion, AccordionTab } from "primereact/accordion";
 import JsonBlock from "../../../Common/JsonBlock";
 
 const PlatformRow = memo(
@@ -105,9 +102,9 @@ const PlatformRow = memo(
           </div>
         </div>        {isExpanded && (
           <div className="p-3 border-t border-gray-200 bg-white">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
-              <div className="p-field">
-                <label htmlFor={`${platform}-app-name`} className="block text-sm font-medium text-gray-700 mb-1">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">              <div className="p-field">
+                <label htmlFor={`${platform}-app-name`} className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                  <i className="pi pi-mobile mr-1 text-indigo-500"></i>
                   App Name <span className="text-red-500">*</span>
                 </label>
                 <InputText
@@ -123,10 +120,9 @@ const PlatformRow = memo(
                 {errors[`platforms.${platform}.app_name`] && (
                   <small className="p-error">{errors[`platforms.${platform}.app_name`]}</small>
                 )}
-              </div>
-
-              <div className="p-field">
-                <label htmlFor={`${platform}-app-id`} className="block text-sm font-medium text-gray-700 mb-1">
+              </div>              <div className="p-field">
+                <label htmlFor={`${platform}-app-id`} className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                  <i className="pi pi-tag mr-1 text-indigo-500"></i>
                   App ID <span className="text-red-500">*</span>
                 </label>
                 <InputText
@@ -142,10 +138,9 @@ const PlatformRow = memo(
                 {errors[`platforms.${platform}.app_id`] && (
                   <small className="p-error">{errors[`platforms.${platform}.app_id`]}</small>
                 )}
-              </div>
-
-              <div className="p-field">
-                <label htmlFor={`${platform}-bundle-id`} className="block text-sm font-medium text-gray-700 mb-1">
+              </div>              <div className="p-field">
+                <label htmlFor={`${platform}-bundle-id`} className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                  <i className="pi pi-box mr-1 text-indigo-500"></i>
                   Bundle ID <span className="text-red-500">*</span>
                 </label>
                 <InputText
@@ -161,10 +156,9 @@ const PlatformRow = memo(
                 {errors[`platforms.${platform}.app_bundle_id`] && (
                   <small className="p-error">{errors[`platforms.${platform}.app_bundle_id`]}</small>
                 )}
-              </div>
-
-              <div className="p-field">
-                <label htmlFor={`${platform}-firebase-id`} className="block text-sm font-medium text-gray-700 mb-1">
+              </div>              <div className="p-field">
+                <label htmlFor={`${platform}-firebase-id`} className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                  <i className="pi pi-fire mr-1 text-indigo-500"></i>
                   Firebase App ID
                 </label>
                 <InputText
@@ -177,10 +171,9 @@ const PlatformRow = memo(
                   disabled={isPlatformConfigured}
                   className="w-full"
                 />
-              </div>
-
-              <div className="p-field">
-                <label htmlFor={`${platform}-bundle-id-v2`} className="block text-sm font-medium text-gray-700 mb-1">
+              </div>              <div className="p-field">
+                <label htmlFor={`${platform}-bundle-id-v2`} className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                  <i className="pi pi-box mr-1 text-indigo-500"></i>
                   Bundle ID V2 <span className="text-red-500">*</span>
                 </label>
                 <InputText
@@ -196,10 +189,9 @@ const PlatformRow = memo(
                 {errors[`platforms.${platform}.app_bundle_id_v2`] && (
                   <small className="p-error">{errors[`platforms.${platform}.app_bundle_id_v2`]}</small>
                 )}
-              </div>
-
-              <div className="p-field">
-                <label htmlFor={`${platform}-network-ids`} className="block text-sm font-medium text-gray-700 mb-1">
+              </div>              <div className="p-field">
+                <label htmlFor={`${platform}-network-ids`} className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                  <i className="pi pi-sitemap mr-1 text-indigo-500"></i>
                   Network IDs
                 </label>
                 <InputText
@@ -623,9 +615,9 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
             <div className="col-span-2">
               <div className="mb-2">
                 <h3 className="text-base font-semibold mb-2 text-gray-700 dark:text-gray-300">Project Information</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="p-field">
-                    <label htmlFor="app_project_id" className="block text-sm font-medium text-gray-700 mb-1">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">                  <div className="p-field">
+                    <label htmlFor="app_project_id" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                      <i className="pi pi-id-card mr-1 text-indigo-500"></i>
                       Project ID <span className="text-red-500">*</span>
                     </label>
                     <InputText
@@ -639,10 +631,9 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
                     {errors.app_project_id && (
                       <small className="p-error">{errors.app_project_id}</small>
                     )}
-                  </div>
-
-                  <div className="p-field">
-                    <label htmlFor="app_property_id" className="block text-sm font-medium text-gray-700 mb-1">
+                  </div>                  <div className="p-field">
+                    <label htmlFor="app_property_id" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                      <i className="pi pi-key mr-1 text-indigo-500"></i>
                       Property ID <span className="text-red-500">*</span>
                     </label>
                     <InputText
@@ -656,10 +647,9 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
                     {errors.app_property_id && (
                       <small className="p-error">{errors.app_property_id}</small>
                     )}
-                  </div>
-
-                  <div className="p-field">
-                    <label htmlFor="icon_url" className="block text-sm font-medium text-gray-700 mb-1">
+                  </div>                  <div className="p-field">
+                    <label htmlFor="icon_url" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                      <i className="pi pi-image mr-1 text-indigo-500"></i>
                       Icon URL
                     </label>
                     <InputText
@@ -671,10 +661,9 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
                       className="w-full"
                     />
                     <small className="text-gray-500">Optional. Enter a URL for your application icon.</small>
-                  </div>
-
-                  <div className="p-field">
-                    <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
+                  </div>                  <div className="p-field">
+                    <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                      <i className="pi pi-file-edit mr-1 text-indigo-500"></i>
                       Description
                     </label>
                     <InputTextarea
@@ -858,6 +847,7 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
                   iconPos="right"
                   onClick={handleNextStep}
                   disabled={loading}
+                  outlined
                 />
               )}
               <Button
@@ -865,7 +855,6 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
                 icon={loading ? "pi pi-spin pi-spinner" : "pi pi-check"}
                 onClick={handleSubmit}
                 disabled={loading}
-                severity="success"
               />
             </div>
           </div>

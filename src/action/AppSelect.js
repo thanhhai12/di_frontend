@@ -1,10 +1,10 @@
-export const selectGame = (game) => {
+export const selectApp = (game) => {
   return {
     type: "REGISTER",
     payload: game,
   };
 };
-export const deselectGame = () => {
+export const deselectApp = () => {
   return {
     type: "DELETE",
     payload: null,

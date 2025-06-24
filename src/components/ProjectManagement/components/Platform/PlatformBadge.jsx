@@ -5,7 +5,7 @@
 
 import React from 'react';
 import PropTypes from 'prop-types';
-import { getPlatformColor, getPlatformIcon, getPlatformDisplayName } from '../../utils';
+import { getPlatformColor, getPlatformDisplayName } from '../../utils';
 
 const PlatformBadge = ({ platform, size = 'medium', showIcon = true, className = '' }) => {
   const sizeClasses = {
@@ -15,9 +15,26 @@ const PlatformBadge = ({ platform, size = 'medium', showIcon = true, className =
   };
 
   const iconSizeClasses = {
-    small: 'w-3 h-3 mr-1',
-    medium: 'w-4 h-4 mr-1',
-    large: 'w-5 h-5 mr-1.5'
+    small: 'text-xs mr-1',
+    medium: 'text-sm mr-1',
+    large: 'text-base mr-1.5'
+  };
+
+  // Get PrimeIcon class based on platform
+  const getPlatformIcon = (platformName) => {
+    if (!platformName) return null;
+    
+    const normalizedPlatform = platformName.toLowerCase();
+    
+    switch (normalizedPlatform) {
+      case 'android':
+        return 'pi pi-android';
+      case 'ios':
+      case 'apple':
+        return 'pi pi-apple';
+      default:
+        return 'pi pi-desktop'; // fallback for web/desktop platforms
+    }
   };
 
   if (!platform) {
@@ -28,17 +45,16 @@ const PlatformBadge = ({ platform, size = 'medium', showIcon = true, className =
     );
   }
 
-  const icon = showIcon ? getPlatformIcon(platform) : null;
-  const modifiedIcon = icon && React.cloneElement(icon, {
-    className: iconSizeClasses[size]
-  });
+  const iconClass = showIcon ? getPlatformIcon(platform) : null;
 
   return (
     <span
       className={`inline-flex items-center rounded-full font-medium ${getPlatformColor(platform)} ${sizeClasses[size]} ${className}`}
       title={`${getPlatformDisplayName(platform)} Platform`}
     >
-      {modifiedIcon}
+      {iconClass && (
+        <i className={`${iconClass} ${iconSizeClasses[size]}`} />
+      )}
       {getPlatformDisplayName(platform)}
     </span>
   );

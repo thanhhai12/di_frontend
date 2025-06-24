@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import IntegrationBadge from './IntegrationBadge';
-import IntegrationOverview from './IntegrationOverview';
+import IntegrationList from './IntegrationList';
 
 /**
  * Example component showing integration badges that can highlight corresponding checks
- * in the IntegrationOverview when clicked
+ * in the IntegrationList when clicked
  */
 const IntegrationSummary = ({ platform, checks = [] }) => {
   const [isOverviewOpen, setIsOverviewOpen] = useState(false);
@@ -52,7 +52,7 @@ const IntegrationSummary = ({ platform, checks = [] }) => {
       </div>
 
       {/* Integration Overview Panel */}
-      <IntegrationOverview
+      <IntegrationList
         platform={platform}
         isOpen={isOverviewOpen}
         onClose={handleCloseOverview}
