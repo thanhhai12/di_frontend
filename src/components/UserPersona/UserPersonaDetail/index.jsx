@@ -17,6 +17,7 @@ function UserPersonaDetail() {
   const selectedGame = useSelector((state) => state.game.selectedGame);
 
   const [loading, setLoading] = useState(false);
+  const [fetchingUserDetail, setFetchingUserDetail] = useState(false);
   const [userTimelineData, setUserTimelineData] = useState(null);
   const [, setError] = useState(null);
 
@@ -89,7 +90,7 @@ function UserPersonaDetail() {
   useEffect(() => {
     const fetchUserDetail = async () => {
       if (!gameId) return;
-      setLoading(true);
+      setFetchingUserDetail(true);
       try {
         const payload = {
           project: gameId,
@@ -115,7 +116,7 @@ function UserPersonaDetail() {
       } catch (error) {
         setError('Error fetching timeline');
       } finally {
-        // setLoading(false);
+        setFetchingUserDetail(false);
       }
     };
     const fetchUserTimeline = async () => {
@@ -243,7 +244,8 @@ function UserPersonaDetail() {
   return (
     <div className="flex justify-center items-start w-full gap-x-4 px-4 py-6 min-h-screen">
       {/* User Info Card */}
-      <div className="rounded-2xl bg-white p-4 w-[320px] shadow-md sticky top-8 self-start">
+      <div className="relative rounded-2xl bg-white p-4 w-[320px] shadow-md sticky top-8 self-start">
+        <InsetSpinner loading={fetchingUserDetail} />
         <div className="flex flex-col items-center mb-6 relative">
           <div className="w-[64px] h-[64px] bg-gray-200 rounded-full mb-2 flex items-center justify-center text-2xl text-gray-400">
             <i className="pi pi-user" />

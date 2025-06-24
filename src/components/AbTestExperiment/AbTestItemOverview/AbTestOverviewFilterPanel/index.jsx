@@ -120,7 +120,7 @@ function AbTestOverviewFilterPanel({ onClose, chartData, appliedAdvancedFilterCo
       return
     }
     if (data.message == "CANCEL") {
-      onClose({ status: "CANCEL" })
+      onClose({ status: "SAVED" })
       return
     }
     // console.log('data:', data);
@@ -129,8 +129,6 @@ function AbTestOverviewFilterPanel({ onClose, chartData, appliedAdvancedFilterCo
     localStorage.setItem('overviewFilterValuesID', JSON.stringify(timestamp))
     onClose({ status: "SAVED" })
   }
-
-  console.log(selectedMetricOptions);
 
 
   return (

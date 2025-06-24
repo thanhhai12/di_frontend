@@ -32,7 +32,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       treatment_mean: item.treatment_mean.toFixed(4),
       baseline_mean: item.baseline_mean.toFixed(4),
       diff: item.diff.toFixed(4),
-      t_stat: item.t_stat.toFixed(4),
+      t_stat: item.t_stat?.toFixed(4),
       p_value: item.p_value.toFixed(4),
       ci_95_pct: [item.ci_95_pct[0].toFixed(4), item.ci_95_pct[1].toFixed(4)],
       ci_99_pct: [item.ci_99_pct[0].toFixed(4), item.ci_99_pct[1].toFixed(4)],
@@ -781,7 +781,8 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       {/* Tables: Fit in one row, no scroll */}
       <div className="flex flex-row gap-4 justify-between mt-4">
         {/* Distribution Table */}
-        <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow w-[260px] max-h-[180px] overflow-auto">
+        <div className="relative bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow w-[260px] max-h-[180px] overflow-auto">
+          <InsetSpinner loading={fetchingChartData} />
           <h5 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1">
             Distribution Summary
           </h5>

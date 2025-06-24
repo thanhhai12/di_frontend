@@ -17,38 +17,8 @@ function AbTestItemOverview() {
   const { id } = useParams(); // Get ticket ID from URL
   const selectedGame = useSelector((state) => state.game.selectedGame);
 
-
-  const activityMetricOptions = [
-    { name: "Ads impression", value: "ads_impression" },
-    { name: "Revenue", value: "revenue" },
-    { name: "Retention", value: "retention" },
-    { name: "IAP", value: "iap" },
-  ];
-  const [selectedActivityMetric, setSelectedActivityMetric] = useState(activityMetricOptions[0].value);
-  const metricOptions = {
-    ads_impression: [
-      { name: "banner_imp", value: "banner_imp" },
-      { name: "inter_imp", value: "inter_imp" },
-      { name: "appopen_imp", value: "appopen_imp" },
-      { name: "reward_imp", value: "reward_imp" },
-    ],
-    retention: [{ name: "retention", value: "retention" }],
-    iap: [{ name: "iap_rate", value: "iap_count" }],
-    revenue: [
-      { name: "iap_rev", value: "iap_rev" },
-      { name: "ad_rev", value: "ad_rev" },
-    ],
-  };
-  const [selectedMetricOptions, setSelectedMetricOptions] = useState(metricOptions[selectedActivityMetric].map(item => item.value));
-
   const [chartData, setChartData] = useState({});
 
-  const retentionOptions = useMemo(() => {
-    const chartRetentionData = chartData?.metric_by_date_retention || {}
-    const variant = Object.keys(chartRetentionData)[0]
-    const dateDiff = Object.keys(chartRetentionData[variant] || {}).filter(x => x != null)
-    return dateDiff
-  }, [chartData]);
   const [retentionDateDiff, setRetentionDateDiff] = useState('1');
 
 
@@ -265,7 +235,7 @@ function AbTestItemOverview() {
       }),
       layout: layout,
     };
-  };  
+  };
   const calculateMetricByDateRetention = () => {
     const chart = chartData?.metric_by_date_retention || {}
     return {
@@ -778,9 +748,12 @@ function AbTestItemOverview() {
             </div>
           </div>
         </div>
-        <PvalueViewer
-          pValueData={((chartData?.variant_compare || {})[metric_name] || [])}
-        />
+        <div className="relative">
+          <InsetSpinner loading={fetchingChartData} />
+          <PvalueViewer
+            pValueData={((chartData?.variant_compare || {})[metric_name] || [])}
+          />
+        </div>
       </div>
 
     </div>
