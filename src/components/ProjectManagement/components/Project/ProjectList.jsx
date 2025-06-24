@@ -15,7 +15,7 @@ import ProjectUpdateForm from "../Project/ProjectUpdateForm";
 import PlatformBadge from "../Platform/PlatformBadge";
 import PlatformDetails from "../Platform/PlatformDetails";
 import { projectApi } from "../../api";
-import PlatformCreate from "../Platform/PlatformCreate";
+import PlatformCreateForm from "../Platform/PlatformCreateForm";
 import { useProjectPlatforms } from "../../../../context/ProjectPlatformsContext";
 
 const ProjectListTable = () => {

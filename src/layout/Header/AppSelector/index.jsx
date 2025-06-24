@@ -69,8 +69,8 @@ function AppSelector() {
       <div className="flex items-center px-2 py-0">
         <img src={option.icon} className="w-8 h-8 mr-2 rounded-full" alt="" />
         <div>
-          <div className="text-[14px] text-gray-800 leading-tight">{option.name}</div>
-          <div className="text-[12px] text-gray-800 leading-tight">
+          <div className="text-[12px]">{option.name}</div>
+          <div className="text-[10px] text-gray-800 leading-tight">
             {option.app_id} | {option.platform}
           </div>
         </div>
@@ -84,7 +84,7 @@ function AppSelector() {
       <img src={option.icon} className="w-[24px] h-[24px] mr-2 rounded-full" alt="" />
       <div>
         <div>{option.name}</div>
-        <div className="text-[12px] text-gray-500">
+        <div className="text-[12px] text-gray-800">
           {option.app_id} | {option.platform}
         </div>
       </div>

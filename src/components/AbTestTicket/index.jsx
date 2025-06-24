@@ -193,16 +193,13 @@ function AbTestTicket() {
       <div className="flex flex-wrap gap-4 items-center mb-4 justify-between">
         <div className="flex gap-4">
           <Button
-            label="Create ticket"
+            label="Create Ticket"
             onClick={toggleCreateNew}
-            outlined
-            className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-5 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
           />
           <Button
             label="Create Custom Metric"
             onClick={toggleAbTestCustomMetric}
             outlined
-            className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-5 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
           />
         </div>
       </div>

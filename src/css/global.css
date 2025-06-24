@@ -37,12 +37,6 @@
   font-size: 0.75rem !important;
 }
 
-/* Filter dropdown panel items */
-.p-dropdown-panel .p-dropdown-item,
-.p-multiselect-panel .p-multiselect-item {
-  font-size: 0.75rem !important;
-}
-
 /* --- DataTable Footer/Pagination Styling --- */
 .p-datatable .p-paginator,
 .p-datatable .p-paginator .p-paginator-current,

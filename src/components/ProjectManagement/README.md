@@ -135,7 +135,7 @@ import { PlatformBadge, ProjectList } from './ProjectManagement';
 ```jsx
 // Old way
 import PlatformBadge from './Platform/PlatformBadge';
-import PlatformCreate from './Platform/PlatformCreate';
+import PlatformCreateForm from './Platform/PlatformCreateForm';
 
 // New way
 import { PlatformBadge, PlatformManager } from './ProjectManagement';

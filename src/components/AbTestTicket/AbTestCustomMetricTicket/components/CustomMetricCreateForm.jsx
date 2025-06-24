@@ -12,7 +12,9 @@ import ProgressDialog from "../../../Common/ProgressDialog";
 import SqlPreview from "../../../Common/SqlPreview";
 import { classNames } from "primereact/utils";
 import {
-  fetchAllEventData,
+  fetchEventNames,
+  fetchEventParameters,
+  fetchParameterValues,
   createCustomMetric,
   fetchAirflowToken,
   triggerCustomMetricDag,
@@ -39,7 +41,8 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
   const [availableParameters, setAvailableParameters] = useState([]);
   const [parameterValues, setParameterValues] = useState({}); // { paramName: [values] }
   const [loadingEvents, setLoadingEvents] = useState(false);
-  const [allEventData, setAllEventData] = useState([]); // Store all data from single API call
+  const [loadingParameters, setLoadingParameters] = useState(false);
+  const [allEventData, setAllEventData] = useState([]); // Store event params data for selected event
   const [validationState, setValidationState] = useState({ isValidated: false, isValid: false, message: "" });
   const [validatingQuery, setValidatingQuery] = useState(false);
   const [validationTimeoutId, setValidationTimeoutId] = useState(null);
@@ -48,84 +51,217 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
     { label: "User Count", value: "user_count" },
   ];
 
-  // Fetch all event data when component mounts or selectedGame changes
+  // Fetch event names when component mounts or selectedGame changes
   useEffect(() => {
-    const loadAllEventData = async () => {
+    const loadEventNames = async () => {
       if (!selectedApp?.firebase_app_id) {
-        setAllEventData([]);
         setAvailableEvents([]);
         setAvailableParameters([]);
         setParameterValues({});
+        setAllEventData([]);
         return;
       }
 
       setLoadingEvents(true);
       try {
-        const eventData = await fetchAllEventData(selectedApp.firebase_app_id);
-        setAllEventData(eventData);
-
-        // Extract unique event names
-        const uniqueEvents = [...new Set(eventData.map((item) => item.event_name))];
-        const eventOptions = uniqueEvents.map((eventName) => ({
-          label: eventName,
-          value: eventName,
-        }));
-        setAvailableEvents(eventOptions);
+        const eventNames = await fetchEventNames(selectedApp.firebase_app_id);
+        setAvailableEvents(eventNames);
+        
+        // Check if no events were returned
+        if (!eventNames || eventNames.length === 0) {
+          setErrors((prev) => ({
+            ...prev,
+            eventName: "No events found for this app. Please make sure the app has event data.",
+          }));
+        } else {
+          // Clear any previous errors
+          setErrors((prev) => {
+            const newErrors = { ...prev };
+            delete newErrors.eventName;
+            return newErrors;
+          });
+        }
       } catch (error) {
         setErrors((prev) => ({
           ...prev,
-          eventName: "Failed to load events. Please try again.",
+          eventName: `Failed to load events: ${error.message}. Please try again.`,
         }));
+        setAvailableEvents([]);
       } finally {
         setLoadingEvents(false);
       }
     };
 
-    loadAllEventData();
+    loadEventNames();
   }, [selectedApp?.firebase_app_id]);
 
-  // Filter event parameters when event name changes (using local data)
+  // Fetch event parameters when event name changes
   useEffect(() => {
-    if (!formData.eventName || allEventData.length === 0) {
-      setAvailableParameters([]);
-      setParameterValues({});
-      return;
-    }
+    const loadEventParameters = async () => {
+      // Only fetch parameters if we have both a valid event name and firebase app id
+      const hasValidEventName =
+        formData.eventName &&
+        formData.eventName !== null &&
+        formData.eventName !== undefined &&
+        formData.eventName !== "" &&
+        typeof formData.eventName === "string" &&
+        formData.eventName.trim().length > 0;
 
-    // Filter data for the selected event
-    const eventParams = allEventData.filter((item) => item.event_name === formData.eventName);
+      const hasValidFirebaseAppId =
+        selectedApp?.firebase_app_id &&
+        selectedApp.firebase_app_id !== null &&
+        selectedApp.firebase_app_id !== undefined &&
+        selectedApp.firebase_app_id !== "";
 
-    // Extract unique parameter keys
-    const uniqueParams = [...new Set(eventParams.map((item) => item.event_params_key))];
-    const paramOptions = uniqueParams.map((paramKey) => ({
-      label: paramKey,
-      value: paramKey,
-    }));
-    setAvailableParameters(paramOptions);
+      if (!hasValidEventName || !hasValidFirebaseAppId) {
+        setAllEventData([]);
+        setAvailableParameters([]);
+        setParameterValues({});
+        return;
+      }
 
-    // Pre-populate parameter values for all parameters
-    const paramValueMap = {};
-    uniqueParams.forEach((paramKey) => {
-      const values = eventParams
-        .filter((item) => item.event_params_key === paramKey)
-        .map((item) => item.event_params_value);
-      const uniqueValues = [...new Set(values)];
-      paramValueMap[paramKey] = uniqueValues.map((value) => ({
-        label: value,
-        value: value,
-      }));
-    });
-    setParameterValues(paramValueMap);
+      setLoadingParameters(true);
+      try {
+        const eventParams = await fetchEventParameters(selectedApp.firebase_app_id, formData.eventName);
+        setAllEventData(eventParams);
 
-    // Clear selected parameters when event changes
-    setFormData((prev) => ({
-      ...prev,
-      eventParameters: [], // Always array
-      eventParamValues: {}, // Always object
-    }));
-    // Reset validation state when event changes
-    setValidationState({ isValidated: false, isValid: false, message: "" });
-  }, [formData.eventName, allEventData]);
+        // Convert the eventParams to the format expected by the rest of the component
+        const eventData = eventParams.map((param) => ({
+          firebase_app_id: selectedApp.firebase_app_id,
+          event_name: formData.eventName,
+          event_params_key: param.value,
+          event_params_value: "", // This will be populated when we fetch parameter values
+        }));
+
+        // Extract unique parameter keys and sort alphabetically
+        const uniqueParams = [...new Set(eventParams.map((param) => param.value))];
+        const paramOptions = uniqueParams
+          .sort((a, b) => a.localeCompare(b)) // Sort alphabetically
+          .map((paramKey) => ({
+            label: paramKey,
+            value: paramKey,
+          }));
+        setAvailableParameters(paramOptions);
+
+        // For each parameter, we'll fetch values when the user selects it
+        // Initialize empty parameter values
+        const paramValueMap = {};
+        uniqueParams.forEach((paramKey) => {
+          paramValueMap[paramKey] = [];
+        });
+        setParameterValues(paramValueMap);
+
+        // Clear selected parameters when event changes
+        setFormData((prev) => ({
+          ...prev,
+          eventParameters: [], // Always array
+          eventParamValues: {}, // Always object with empty arrays for each param
+        }));
+        
+        // Initialize eventParamValues with empty arrays for each parameter
+        const initialParamValues = {};
+        uniqueParams.forEach((paramKey) => {
+          initialParamValues[paramKey] = [];
+        });
+        
+        // Update form data with initialized parameter values
+        setFormData((prev) => ({
+          ...prev,
+          eventParamValues: initialParamValues,
+        }));
+        
+        // Reset validation state when event changes
+        setValidationState({ isValidated: false, isValid: false, message: "" });
+      } catch (error) {
+        setErrors((prev) => ({
+          ...prev,
+          eventName: "Failed to load event parameters. Please try again.",
+        }));
+      } finally {
+        setLoadingParameters(false);
+      }
+    };
+
+    loadEventParameters();
+  }, [formData.eventName, selectedApp?.firebase_app_id]);
+
+  // Fetch parameter values when event parameters are selected
+  useEffect(() => {
+    const loadParameterValues = async () => {
+      // Only fetch parameter values if we have a valid event name, firebase app id, and selected parameters
+      const hasValidEventName =
+        formData.eventName &&
+        formData.eventName !== null &&
+        formData.eventName !== undefined &&
+        formData.eventName !== "" &&
+        typeof formData.eventName === "string" &&
+        formData.eventName.trim().length > 0;
+
+      const hasValidFirebaseAppId =
+        selectedApp?.firebase_app_id &&
+        selectedApp.firebase_app_id !== null &&
+        selectedApp.firebase_app_id !== undefined &&
+        selectedApp.firebase_app_id !== "";
+
+      const hasSelectedParameters =
+        formData.eventParameters && Array.isArray(formData.eventParameters) && formData.eventParameters.length > 0;
+
+      if (!hasValidEventName || !hasValidFirebaseAppId || !hasSelectedParameters) {
+        return;
+      }
+
+      try {
+        const paramValueMap = { ...parameterValues };
+
+        // Fetch values for each selected parameter that doesn't have values yet
+        for (const paramKey of formData.eventParameters) {
+          if (!parameterValues[paramKey] || parameterValues[paramKey].length === 0) {
+            try {
+              const values = await fetchParameterValues(selectedApp.firebase_app_id, formData.eventName, paramKey);
+
+              // Sort values: numeric values in ascending order, then non-numeric alphabetically
+              const sortedValues = values.sort((a, b) => {
+                const numA = parseFloat(a.value);
+                const numB = parseFloat(b.value);
+                const isNumA = !isNaN(numA) && isFinite(numA) && a.value.toString().trim() !== "";
+                const isNumB = !isNaN(numB) && isFinite(numB) && b.value.toString().trim() !== "";
+
+                // Both are numeric - sort numerically ascending
+                if (isNumA && isNumB) {
+                  return numA - numB;
+                }
+
+                // Only a is numeric - a comes first
+                if (isNumA && !isNumB) {
+                  return -1;
+                }
+
+                // Only b is numeric - b comes first
+                if (!isNumA && isNumB) {
+                  return 1;
+                }
+
+                // Both are non-numeric - sort alphabetically
+                return a.value.localeCompare(b.value);
+              });
+
+              paramValueMap[paramKey] = sortedValues;
+            } catch (error) {
+              console.error(`Failed to fetch values for parameter ${paramKey}:`, error);
+              paramValueMap[paramKey] = [];
+            }
+          }
+        }
+
+        setParameterValues(paramValueMap);
+      } catch (error) {
+        console.error("Failed to load parameter values:", error);
+      }
+    };
+
+    loadParameterValues();
+  }, [formData.eventParameters, formData.eventName, selectedApp?.firebase_app_id]);
+
   const generatedSQL = useMemo(() => {
     if (!formData.aggregationMethod || !formData.eventName) {
       return "";
@@ -221,9 +357,22 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
         };
       }
 
+      // For dropdown fields (eventName, aggregationMethod), treat empty string as null
+      let processedValue = value;
+      if (
+        (name === "eventName" || name === "aggregationMethod") &&
+        (value === undefined || value === null || value === "")
+      ) {
+        processedValue = null;
+      } else if (name === "eventParameters" && (value === undefined || value === null)) {
+        processedValue = [];
+      } else {
+        processedValue = value !== undefined ? value : name === "eventParameters" ? [] : null;
+      }
+
       const updatedData = {
         ...prev,
-        [name]: value !== undefined ? value : name === "eventParameters" ? [] : null,
+        [name]: processedValue,
       };
 
       if (name === "eventParameters") {
@@ -244,18 +393,21 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
     }
   };
   const handleParamValueChange = (param, values) => {
+    // Ensure values is always an array
+    const safeValues = Array.isArray(values) ? values : [];
+    
     setFormData((prev) => ({
       ...prev,
       eventParamValues: {
         ...prev.eventParamValues,
-        [param]: Array.isArray(values) ? values : [], // Ensure it's always an array
+        [param]: safeValues,
       },
     }));
   };
 
   // Helper function to format parameter names
   const formatParamName = (paramName) => {
-    return paramName.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
+    return paramName.trim().replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
   };
 
   // Helper function to set validation state with auto-clear timeout
@@ -281,6 +433,58 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
   // Component for individual parameter value selection
   const ParameterValueSelector = ({ param, selectedValues, availableValues, onValueChange }) => {
     const inputId = `param-${param}`;
+    const [filteredOptions, setFilteredOptions] = useState(availableValues || []);
+    const [filterValue, setFilterValue] = useState("");
+
+    // Ensure selectedValues is always an array to prevent controlled/uncontrolled issues
+    const safeSelectedValues = Array.isArray(selectedValues) ? selectedValues : [];
+
+    // Update filtered options when available values change
+    useEffect(() => {
+      setFilteredOptions(availableValues || []);
+    }, [availableValues]);
+
+    // Handle custom filtering with option to add new values
+    const handleFilter = (event) => {
+      const query = event.filter.toLowerCase().trim();
+      setFilterValue(query);
+
+      if (!query) {
+        setFilteredOptions(availableValues || []);
+        return;
+      }
+
+      // Filter existing options
+      const filtered = (availableValues || []).filter((option) => option.label.toLowerCase().includes(query));
+
+      // If no matches found and query is not empty, add option to create new value
+      if (filtered.length === 0 && query) {
+        filtered.push({
+          label: `Add "${query}" as new value`,
+          value: query,
+          isCustom: true,
+        });
+      }
+
+      setFilteredOptions(filtered);
+    };
+
+    // Handle selection change - process custom values
+    const handleSelectionChange = (selectedOptions) => {
+      const processedValues = selectedOptions.map((option) => {
+        if (option.isCustom) {
+          // Add the custom value to available options for future use
+          const newOption = { label: option.value, value: option.value };
+          if (!availableValues.find((av) => av.value === option.value)) {
+            setFilteredOptions((prev) => [...prev.filter((p) => !p.isCustom), newOption]);
+          }
+          return option.value;
+        }
+        return option;
+      });
+
+      onValueChange(processedValues);
+    };
 
     return (
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-start">
@@ -288,9 +492,9 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
           <label htmlFor={inputId} className="text-sm font-medium text-blue-700 dark:text-blue-300 block md:inline">
             {formatParamName(param)}:
           </label>
-          {selectedValues.length > 0 && (
+          {safeSelectedValues.length > 0 && (
             <span className="ml-2 text-xs text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-800 px-1.5 py-0.5 rounded">
-              {selectedValues.length}
+              {safeSelectedValues.length}
             </span>
           )}
         </div>
@@ -299,15 +503,16 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
           <MultiSelect
             inputId={inputId}
             name={inputId}
-            value={selectedValues || []}
-            options={availableValues || []}
-            onChange={(e) => onValueChange(e.value || [])}
-            placeholder={`Select ${formatParamName(param).toLowerCase()} values`}
+            value={safeSelectedValues}
+            options={filteredOptions}
+            onChange={(e) => handleSelectionChange(e.value || [])}
+            placeholder={`Select or type ${formatParamName(param).toLowerCase()} values`}
             className="w-full"
             display="chip"
-            emptyMessage="No values found"
+            emptyMessage="Type to add a custom value"
             filter
-            filterPlaceholder={`Search ${formatParamName(param).toLowerCase()} values...`}
+            onFilter={handleFilter}
+            filterPlaceholder={`Search or type new ${formatParamName(param).toLowerCase()} value...`}
             showClear
             maxSelectedLabels={3}
             showSelectAll={(availableValues || []).length > 5}
@@ -315,12 +520,22 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
             panelClassName="max-h-60"
             itemTemplate={(option) => (
               <div className="flex items-center py-1 px-2 text-sm">
-                <span className="truncate" title={option.label}>
-                  {option.label}
-                </span>
+                {option.isCustom ? (
+                  <div className="flex items-center w-full">
+                    <i className="pi pi-plus-circle text-green-600 mr-2" />
+                    <span className="text-green-700 font-medium">{option.label}</span>
+                  </div>
+                ) : (
+                  <span className="truncate" title={option.label}>
+                    {option.label}
+                  </span>
+                )}
               </div>
             )}
           />
+          <small className="text-gray-500 dark:text-gray-400 mt-1 block">
+            You can type custom values if not found in the list
+          </small>
         </div>
       </div>
     );
@@ -667,14 +882,14 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
               {errors.aggregationMethod && (
                 <small className="text-red-500 mt-1 block">{errors.aggregationMethod}</small>
               )}
-              <small className="text-gray-500 dark:text-gray-400 mt-1 block">Choose how to count the events</small>
+              <small className="text-gray-500 dark:text-gray-400 mt-1 block">Choose how to calculate metric</small>
             </div>
           </div>
         </div>
 
         {/* Event Configuration Section */}
         <div className="space-y-4 border-t border-gray-200 dark:border-gray-700 pt-6">
-          <SectionHeader title="Event Configuration" icon="pi pi-cog" />
+          <SectionHeader title="Event Configuration" icon="pi pi-bolt" />
 
           <div className="space-y-4">
             {!selectedApp?.firebase_app_id ? (
@@ -712,6 +927,12 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
                     className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
                   >
                     Event Parameters (Optional)
+                    {loadingParameters && (
+                      <span className="ml-2 text-sm text-blue-600">
+                        <i className="pi pi-spin pi-spinner mr-1"></i>
+                        Loading parameters...
+                      </span>
+                    )}
                   </label>
                   <MultiSelect
                     inputId="eventParameters"
@@ -719,13 +940,25 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
                     value={formData.eventParameters || []}
                     options={availableParameters || []}
                     onChange={(e) => handleFieldChange({ name: "eventParameters", value: e.value || [] })}
-                    placeholder="Select parameters to filter events"
-                    disabled={!formData.eventName}
+                    placeholder={
+                      loadingParameters
+                        ? "Loading parameters..."
+                        : !formData.eventName
+                        ? "Select an event first"
+                        : "Search and select parameters to filter events"
+                    }
+                    disabled={!formData.eventName || loadingParameters}
                     className="w-full"
                     display="chip"
+                    filter={true}
+                    filterPlaceholder="Search parameters..."
+                    showClear={true}
+                    maxSelectedLabels={5}
+                    showSelectAll={availableParameters.length > 3}
+                    emptyFilterMessage="No parameters found"
                   />
                   <small className="text-gray-500 dark:text-gray-400 mt-1 block">
-                    Add filters to narrow down which events to count
+                    Add filters to narrow down which events to count (parameters are sorted alphabetically)
                   </small>
                 </div>
               </>

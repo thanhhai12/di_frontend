@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import PropTypes from "prop-types";
 import PlatformBadge from "./PlatformBadge";
 import { platformApi } from "../../api";
-import PlatformCreate from './PlatformCreate';
+import PlatformCreateForm from './PlatformCreateForm';
 import ConfirmDialog from '../../../Common/ConfirmDialog';
 import JsonBlock from '../../../Common/JsonBlock';
 
@@ -106,7 +106,8 @@ const PlatformDetail = ({
   };
 
   const renderEditableField = (platform, field, value) => {
-    const isEditing = editingPlatform?.id === platform.id;    if (field === "app_network_ids") {
+    const isEditing = editingPlatform?.id === platform.id;    
+    if (field === "app_network_ids") {
       if (isEditing) {
         return (
           <JsonBlock
@@ -237,7 +238,7 @@ const PlatformDetail = ({
         {showCreateForm && projectId && (
           <div className="mt-4 p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Add New Platform</h3>
-            <PlatformCreate
+            <PlatformCreateForm
               projectId={projectId}
               onClose={handleCloseCreate}
               onSuccess={handleCreateSuccess}
@@ -287,7 +288,7 @@ const PlatformDetail = ({
       {showCreateForm && projectId && (
         <div className="mt-4 p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Add New Platform</h3>
-          <PlatformCreate
+          <PlatformCreateForm
             projectId={projectId}
             onClose={handleCloseCreate}
             onSuccess={handleCreateSuccess}

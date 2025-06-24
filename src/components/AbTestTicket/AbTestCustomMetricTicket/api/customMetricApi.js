@@ -140,11 +140,11 @@ export const createCustomMetric = async (data) => {
       metric_name: data.metric_name,
       metric_category: "custom",
       event_name: data.event_name,
-      event_params: data.event_params || null, // Array of {event_params_key, event_params_value} objects
+      event_params: data.event_params || null,
       sql: data.sql,
       start_date: data.start_date ? data.start_date.toISOString().split("T")[0] : null,
-      app: data.selectedApp.id, // Send the app ID
-      // agg: data.aggregation_method
+      app: data.selectedApp.id,
+      agg: data.aggregation_method
     };
 
     const response = await fetch(`${base_url}/api/ab-test/metrics/`, {
@@ -167,41 +167,13 @@ export const createCustomMetric = async (data) => {
   }
 };
 
-export const fetchAllEventData = async (firebaseAppId) => {
-  try {
-    const base_url = window.env.API_URL;
-    const token = localStorage.getItem("userToken");
-
-    const response = await fetch(
-      `${base_url}/api/ab-test/event_params?firebase_app_id=${encodeURIComponent(firebaseAppId)}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Token ${token}`,
-        },
-      }
-    );
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.detail || "Failed to fetch event data");
-    }
-
-    return await response.json();
-  } catch (error) {
-    throw new Error(`Failed to fetch all event data: ${error.message}`);
-  }
-};
-
 export const fetchEventNames = async (firebaseAppId) => {
   try {
     const base_url = window.env.API_URL;
     const token = localStorage.getItem("userToken");
+    const url = `${base_url}/api/ab-test/event-names/?firebase_app_id=${encodeURIComponent(firebaseAppId)}`;
 
-    const response = await fetch(
-      `${base_url}/api/ab-test/event_params?firebase_app_id=${encodeURIComponent(firebaseAppId)}`,
-      {
+    const response = await fetch(url, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -212,14 +184,23 @@ export const fetchEventNames = async (firebaseAppId) => {
 
     if (!response.ok) {
       const errorData = await response.json();
-      throw new Error(errorData.detail || "Failed to fetch event data");
-    }
-
-    const data = await response.json();
+      throw new Error(errorData.detail || "Failed to fetch event names");
+    }    const data = await response.json();
     
-    // Extract unique event names
-    const uniqueEvents = [...new Set(data.map(item => item.event_name))];
-    return uniqueEvents.map(eventName => ({
+    // The new API returns {"event_names": [...]} format
+    if (!data || typeof data !== 'object') {
+      throw new Error('Invalid response format: expected object');
+    }
+    
+    if (!data.hasOwnProperty('event_names')) {
+      throw new Error('Invalid response format: missing event_names property');
+    }
+    
+    if (!Array.isArray(data.event_names)) {
+      throw new Error('Invalid response format: event_names is not an array');
+    }
+    
+    return data.event_names.map(eventName => ({
       label: eventName,
       value: eventName,
     }));
@@ -230,11 +211,19 @@ export const fetchEventNames = async (firebaseAppId) => {
 
 export const fetchEventParameters = async (firebaseAppId, eventName) => {
   try {
+    // Validate required parameters
+    if (!firebaseAppId || !eventName || 
+        firebaseAppId === null || firebaseAppId === undefined || firebaseAppId === '' ||
+        eventName === null || eventName === undefined || eventName === '' ||
+        (typeof eventName === 'string' && eventName.trim() === '')) {
+      throw new Error('Both firebaseAppId and eventName are required and cannot be empty');
+    }
+
     const base_url = window.env.API_URL;
     const token = localStorage.getItem("userToken");
 
     const response = await fetch(
-      `${base_url}/api/ab-test/event_params?firebase_app_id=${encodeURIComponent(firebaseAppId)}`,
+      `${base_url}/api/ab-test/event-params/?firebase_app_id=${encodeURIComponent(firebaseAppId)}&event_name=${encodeURIComponent(eventName)}`,
       {
         method: "GET",
         headers: {
@@ -246,14 +235,13 @@ export const fetchEventParameters = async (firebaseAppId, eventName) => {
 
     if (!response.ok) {
       const errorData = await response.json();
-      throw new Error(errorData.detail || "Failed to fetch event data");
+      throw new Error(errorData.detail || "Failed to fetch event parameters");
     }
 
     const data = await response.json();
     
-    // Filter by event name and extract unique parameter keys
-    const eventParams = data.filter(item => item.event_name === eventName);
-    const uniqueParams = [...new Set(eventParams.map(item => item.event_params_key))];
+    // Extract unique parameter keys from the event parameters
+    const uniqueParams = [...new Set(data.map(item => item.event_params_key))];
     
     return uniqueParams.map(paramKey => ({
       label: paramKey,
@@ -266,11 +254,21 @@ export const fetchEventParameters = async (firebaseAppId, eventName) => {
 
 export const fetchParameterValues = async (firebaseAppId, eventName, parameterKey) => {
   try {
+    // Validate required parameters
+    if (!firebaseAppId || !eventName || !parameterKey ||
+        firebaseAppId === null || firebaseAppId === undefined || firebaseAppId === '' ||
+        eventName === null || eventName === undefined || eventName === '' ||
+        parameterKey === null || parameterKey === undefined || parameterKey === '' ||
+        (typeof eventName === 'string' && eventName.trim() === '') ||
+        (typeof parameterKey === 'string' && parameterKey.trim() === '')) {
+      throw new Error('firebaseAppId, eventName, and parameterKey are all required and cannot be empty');
+    }
+
     const base_url = window.env.API_URL;
     const token = localStorage.getItem("userToken");
 
     const response = await fetch(
-      `${base_url}/api/ab-test/event_params?firebase_app_id=${encodeURIComponent(firebaseAppId)}`,
+      `${base_url}/api/ab-test/event-params/?firebase_app_id=${encodeURIComponent(firebaseAppId)}&event_name=${encodeURIComponent(eventName)}`,
       {
         method: "GET",
         headers: {
@@ -282,15 +280,13 @@ export const fetchParameterValues = async (firebaseAppId, eventName, parameterKe
 
     if (!response.ok) {
       const errorData = await response.json();
-      throw new Error(errorData.detail || "Failed to fetch event data");
+      throw new Error(errorData.detail || "Failed to fetch parameter values");
     }
 
     const data = await response.json();
     
-    // Filter by event name and parameter key, then extract unique values
-    const paramValues = data.filter(item => 
-      item.event_name === eventName && item.event_params_key === parameterKey
-    );
+    // Filter by parameter key and extract unique values
+    const paramValues = data.filter(item => item.event_params_key === parameterKey);
     const uniqueValues = [...new Set(paramValues.map(item => item.event_params_value))];
     
     return uniqueValues.map(value => ({
@@ -307,7 +303,7 @@ export const validateSqlQuery = async (sqlQuery, projectId, firebaseAppId, event
     const base_url = window.env.API_URL;
     const token = localStorage.getItem("userToken");
 
-    const response = await fetch(`${base_url}/api/ab-test/validate-sql-query`, {
+    const response = await fetch(`${base_url}/api/ab-test/validate-sql/`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -328,8 +324,17 @@ export const validateSqlQuery = async (sqlQuery, projectId, firebaseAppId, event
     }
 
     const data = await response.json();
-    return data;
-  } catch (error) {
+    return data;  } catch (error) {
     throw new Error(`Failed to validate SQL query: ${error.message}`);
   }
 };
+
+// Updated API Functions for separate event endpoints
+// 
+// API Endpoints:
+// GET /api/ab-test/event-names/?firebase_app_id=xxx - Returns {"event_names": ["event1", "event2", ...]} for the app
+// GET /api/ab-test/event-params/?firebase_app_id=xxx&event_name=yyy - Returns event parameters for specific event
+// POST /api/ab-test/validate-sql/ - Validates SQL queries using BigQuery dry run
+//
+// All endpoints require IsAuthenticated permission
+

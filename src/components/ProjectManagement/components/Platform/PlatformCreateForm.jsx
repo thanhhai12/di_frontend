@@ -4,7 +4,7 @@ import Form from "../../../Common/Form";
 import FormField from "../../../Common/FormField";
 import { platformApi } from "../../api";
 
-const PlatformCreate = ({ projectId, onClose, onSuccess }) => {
+const PlatformCreateForm = ({ projectId, onClose, onSuccess }) => {
   const [formData, setFormData] = useState({
     project: projectId,
     platform: "ANDROID",
@@ -237,10 +237,10 @@ const PlatformCreate = ({ projectId, onClose, onSuccess }) => {
   );
 };
 
-PlatformCreate.propTypes = {
+PlatformCreateForm.propTypes = {
   projectId: PropTypes.number.isRequired,
   onClose: PropTypes.func.isRequired,
   onSuccess: PropTypes.func,
 };
 
-export default PlatformCreate;
+export default PlatformCreateForm;
