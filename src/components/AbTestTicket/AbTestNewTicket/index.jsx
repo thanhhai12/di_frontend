@@ -199,7 +199,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
   const editTicket = async (data) => {
     try {
       const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/ab-test/custom-report-ticket/${currentTicket.id}/`;
+      let url_builder = `${base_url}/api/ab-test/custom-report-ticket/${currentTicket.id}`;
       const token = localStorage.getItem('userToken');
       const response = await fetch(url_builder, {
         method: "PUT",

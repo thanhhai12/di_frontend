@@ -32,7 +32,7 @@ function Header({ sidebarOpen = false, setSidebarOpen = () => {}, variant = "def
 
             {/* Game Selector - only show if not on project-list page */}
             {!isProjectListPage && (
-              <div className="hidden md:block">
+              <div className="md:block">
                 <AppSelector />
               </div>
             )}

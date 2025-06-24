@@ -11,6 +11,16 @@ import { selectUserPersona } from '../../action/UserPersonaSelect';
 import UserPersonaFilterBoard from './UserPersonaFilterBoard';
 import { InputText } from 'primereact/inputtext';
 
+
+function useDebounce(value, delay = 300) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const handler = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(handler);
+  }, [value, delay]);
+  return debounced;
+}
+
 function UserPersonaUserList() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -30,6 +40,7 @@ function UserPersonaUserList() {
   const [refreshCount, setRefreshCount] = useState(0);
   const isFirstRun = useRef(true);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 1500);
 
   const [filters, setFilters] = useState({});
   const [fetchingFilters, setFetchingFilters] = useState(false);
@@ -69,43 +80,49 @@ function UserPersonaUserList() {
     }, filterId];
   }, [saveFilterKey, selectedGame, formatLocalDate]);
 
-  const fetchTickets = useCallback(async (page, ticketPerPage) => {
-    console.log("selectedGame");
-    console.log(selectedGame);
-    if (!selectedGame) return;
-    setFetchingList(true);
-    try {
-      const base_url = window.env.API_URL;
-      const [body, filterId] = getFilterValues();
-      let url_builder = `${base_url}/api/user-persona/user-list?page=${page}&limit=${ticketPerPage}`;
-      if (filterId) url_builder += `&filterId=${filterId}`;
-      if (!isFirstRun.current) {
-        url_builder += `&refresh=true`;
+  useEffect(() => {
+    const fetchTickets = async (page, ticketPerPage) => {
+      if (!selectedGame) return;
+      setFetchingList(true);
+      try {
+        const base_url = window.env.API_URL;
+        const [body, filterId] = getFilterValues();
+        let url_builder = `${base_url}/api/user-persona/user-list?page=${page}&limit=${ticketPerPage}`;
+        if (filterId) url_builder += `&filterId=${filterId}`;
+        if (!isFirstRun.current) {
+          url_builder += `&refresh=true`;
+        }
+        if (debouncedSearch) {
+          url_builder += `&search=${encodeURIComponent(debouncedSearch)}`;
+        }
+        const token = localStorage.getItem('userToken');
+        const response = await fetch(url_builder, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            "Authorization": `Token ${token}`,
+          },
+          body: JSON.stringify(body)
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setItemList(data.results || []);
+          setTotalItems(data.total || 0);
+          isFirstRun.current = false;
+        } else {
+          const errorData = await response.json();
+          setError(errorData);
+        }
+      } catch (error) {
+        setError(error);
+      } finally {
+        setFetchingList(false);
       }
-      const token = localStorage.getItem('userToken');
-      const response = await fetch(url_builder, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          "Authorization": `Token ${token}`,
-        },
-        body: JSON.stringify(body)
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setItemList(data.results || []);
-        setTotalItems(data.total || 0);
-        isFirstRun.current = false;
-      } else {
-        const errorData = await response.json();
-        setError(errorData);
-      }
-    } catch (error) {
-      setError('Error fetching user persona list.');
-    } finally {
-      setFetchingList(false);
     }
-  }, [selectedGame, getFilterValues, refreshCount]);
+
+    fetchTickets(page, ticketPerPage);
+    dispatch(selectUserPersona(null));
+  }, [page, ticketPerPage, selectedGame, refreshCount, debouncedSearch]);
 
   useEffect(() => {
     const fetchFilterValues = async () => {
@@ -129,7 +146,6 @@ function UserPersonaUserList() {
       }
     };
 
-    fetchTickets(page, ticketPerPage);
     if (selectedGame?.id !== prevGameIdRef.current) {
       if (selectedGame?.id) {
         fetchFilterValues();
@@ -139,8 +155,7 @@ function UserPersonaUserList() {
       }
       prevGameIdRef.current = selectedGame?.id;
     }
-    dispatch(selectUserPersona(null));
-  }, [page, ticketPerPage, selectedGame, refreshCount, fetchTickets, dispatch]);
+  }, [selectedGame]);
 
   const onPageChange = useCallback((e) => {
     setFirst(e.first);
@@ -158,25 +173,25 @@ function UserPersonaUserList() {
     navigate(`/${selectedGame.app_id}/user-persona/detail?user_pseudo_id=${e.value.user_pseudo_id}&install_date=${e.value.install_date}`);
   }, [dispatch, navigate, selectedGame]);
 
-  // Search filter
-  const filteredList = useMemo(() => {
-    if (!search) return itemList;
-    return itemList.filter(item =>
-      item?.user_pseudo_id?.toLowerCase().includes(search.toLowerCase())
-    );
-  }, [itemList, search]);
 
-  // Calculate yesterday (default install date)
-  const getYesterday = () => {
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
-    return d;
-  };
+  const savedValues = JSON.parse(localStorage.getItem(saveFilterKey.filterValue));
+  useEffect(() => {
+    if (!savedValues) {
+      const getDefaultDates = () => {
+        const end = new Date();
+        end.setDate(end.getDate() - 0); // yesterday
+        const start = new Date(end);
+        start.setDate(start.getDate() - 1); // 7 days before yesterday
+        return { startDate: start, endDate: end };
+      };
+      const init = getDefaultDates();
+      localStorage.setItem(saveFilterKey.filterValue, JSON.stringify(init))
+    }
+  }, []);
   // Get startDate and endDate from localStorage or use yesterday
   const getInstalledAtRange = useCallback(() => {
-    const savedValues = JSON.parse(localStorage.getItem(saveFilterKey.filterValue));
-    let startDateObj = savedValues?.startDate ? new Date(savedValues.startDate) : getYesterday();
-    let endDateObj = savedValues?.endDate ? new Date(savedValues.endDate) : getYesterday();
+    let startDateObj = savedValues?.startDate ? new Date(savedValues.startDate) : new Date();
+    let endDateObj = savedValues?.endDate ? new Date(savedValues.endDate) : new Date();
     // Format yyyy-mm-dd
     const start = savedValues?.startDate
       ? formatLocalDate(savedValues.startDate)
@@ -185,7 +200,7 @@ function UserPersonaUserList() {
       ? formatLocalDate(savedValues.endDate)
       : formatLocalDate(endDateObj);
     return start === end ? start : `${start} - ${end}`;
-  }, [saveFilterKey, formatLocalDate]);
+  }, [savedValues]);
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
@@ -253,6 +268,13 @@ function UserPersonaUserList() {
                 aria-label="Search by User ID"
                 style={{ fontSize: 14 }}
               />
+              {search && (
+                <span className="absolute inset-y-0 right-7 flex items-center cursor-pointer"
+                  onClick={() => setSearch("")}
+                >
+                  <i className="pi pi-times text-gray-800" />
+                </span>
+              )}
               <span className="absolute inset-y-0 right-2 flex items-center pointer-events-none">
                 <i className="pi pi-search text-gray-400" />
               </span>
@@ -260,7 +282,7 @@ function UserPersonaUserList() {
           </div>
         </div>
         <DataTable
-          value={filteredList}
+          value={itemList}
           selectionMode="single"
           onSelectionChange={rowSelected}
           size="small"

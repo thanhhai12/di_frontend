@@ -105,7 +105,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       });
       if (response.ok) {
         const result = await response.json();
-        onClose({ status: "SAVED" })
+        onClose({ status: "CREATED", item: result })
       } else {
         const errorData = await response.json();
         setError(errorData);
@@ -225,8 +225,8 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       segmentDateDiff: currentTicket?.segment_date_diff,
 
       reportName: currentTicket?.name,
-      selectFirstOrLast: currentTicket?.select_first_or_last || null,
-      firstOrLastEvent: currentTicket?.first_or_last_event || null,
+      selectFirstOrLast: currentTicket?.select_first_or_last || "first",
+      firstOrLastEvent: currentTicket?.first_or_last_event || "first_open",
       event: (currentTicket?.event_id || "").split(",").filter(x => x != ""),
     };
   });
@@ -492,7 +492,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
           {/* Date range only for General filters */}
           {activeTab === 0 && (
             <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-              <div style={{ position: "relative", zIndex: 1050 }}>
+              <div className='flex gap-4' style={{ position: "relative", zIndex: 1050 }}>
                 <label className="block text-sm font-semibold mb-1 flex items-center gap-2 text-gray-700">
                   Date range
                 </label>
@@ -512,7 +512,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
             {renderValueSelector(activeTab)}
             {renderSelectedValues(activeTab)}
           </div>
-          {activeTab == 3 && (
+          {(
             <div className="flex justify-center gap-4 mt-8">
               {!filterValues.selectFirstOrLast ?
                 <>

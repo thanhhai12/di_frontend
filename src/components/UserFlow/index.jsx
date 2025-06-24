@@ -127,10 +127,11 @@ function UserFlowTicketList() {
   const closeFilterBoard = e => {
     setEditFilterId(null);
     if (e.status == "SAVED") {
-      console.log("closeFilterBoard");
-
       setRefreshCount(refreshCount + 1)
       dispatch(incrementSankeyRefreshCount())
+    } else if (e.status == "CREATED") {
+      setRefreshCount(refreshCount + 1)
+      navigateToSankey(e.item)
     }
   }
 

@@ -4,7 +4,7 @@ import { Dropdown } from 'primereact/dropdown';
 import { Button } from 'primereact/button';
 import { MultiSelect } from "primereact/multiselect";
 
-function AbTestOverviewFilterPanel({ onClose, chartData, appliedAdvancedFilterCount }) {
+function AbTestOverviewFilterPanel({ onClose, chartData, appliedAdvancedFilterCount, retentionDateDiff, setRetentionDateDiff }) {
   const savedFilterValues = JSON.parse(localStorage.getItem('savedOverviewFilterValues'))
 
   const sourceDataOptions = [
@@ -71,8 +71,6 @@ function AbTestOverviewFilterPanel({ onClose, chartData, appliedAdvancedFilterCo
     const arr = Object.keys(chartRetentionData[variant] || {}).filter(x => x != null);
     return arr.length > 0 ? arr : [1, 2, 3, 4, 5, 6, 7];
   }, [chartData]);
-  // Default value cho date diff là '1'
-  const [retentionDateDiff, setRetentionDateDiff] = useState('1');
 
   const setMetrics = (e) => {
     // console.log(e);

@@ -49,7 +49,7 @@ function AbTestItemOverview() {
     const dateDiff = Object.keys(chartRetentionData[variant] || {}).filter(x => x != null)
     return dateDiff
   }, [chartData]);
-  const [retentionDateDiff, setRetentionDateDiff] = useState(null);
+  const [retentionDateDiff, setRetentionDateDiff] = useState('1');
 
 
   const baseline = "0";
@@ -265,7 +265,7 @@ function AbTestItemOverview() {
       }),
       layout: layout,
     };
-  };
+  };  
   const calculateMetricByDateRetention = () => {
     const chart = chartData?.metric_by_date_retention || {}
     return {
@@ -660,6 +660,9 @@ function AbTestItemOverview() {
             localKey={savedKey}
             chartData={chartData}
             appliedAdvancedFilterCount={appliedAdvancedFilterCount}
+
+            retentionDateDiff={retentionDateDiff}
+            setRetentionDateDiff={setRetentionDateDiff}
           />
         </div>
         {/* Filter Board Modal */}
