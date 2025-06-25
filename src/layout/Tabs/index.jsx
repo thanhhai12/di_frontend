@@ -121,7 +121,7 @@ const Tabs = () => {
                       <NavLink
                         key={subItem.label}
                         to={subItem.to}
-                        className="block px-4 py-2 text-gray-800 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors duration-200"
+                        className="block px-4 py-2 text-gray-800 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors duration-200 text-sm"
                       >
                         {subItem.label}
                       </NavLink>
@@ -135,12 +135,12 @@ const Tabs = () => {
           <div className="flex items-center gap-x-3 tab-selectors">
             {" "}
             {pathname.includes("/ab-test-custom-report/") && (
-              <div className="rounded px-3 py-1">
+              <div className="rounded py-1">
                 <TicketSelector />
               </div>
             )}
             {pathname.includes("/ab-test") && (
-              <div className="rounded px-3 py-1">
+              <div className="rounded py-1">
                 <ExperimentSelector />
               </div>
             )}
