@@ -12,7 +12,7 @@ import { InputText } from "primereact/inputtext";
 // import ThemeToggle from '../lib/ThemeToggle';
 import UserMenu from "./DropdownProfile";
 import AppSelector from "./AppSelector";
-import logo from "../../images/logo.png";
+import logo from "../../images/Logo.png";
 
 function Header({ sidebarOpen = false, setSidebarOpen = () => {}, variant = "default" }) {
   const [searchModalOpen, setSearchModalOpen] = useState(false);
@@ -26,7 +26,7 @@ function Header({ sidebarOpen = false, setSidebarOpen = () => {}, variant = "def
             {/* Logo */}
             <div className="flex items-center">
               <NavLink to="/project-list" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                <img src={logo} alt="Logo" className="h-10 w-auto" />
+                <img src={logo} alt="Logo" className="h-12 w-auto" />
               </NavLink>
             </div>
 
