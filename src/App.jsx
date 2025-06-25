@@ -61,11 +61,13 @@ function App() {
           },
         });
         const data = await response.json();
-        if (!response.ok) {
-          onLaunchNotLoggedIn();
-          return;
-        } else {
+        if (response.ok) {
           dispatch(setUserProfile(data));
+          if (response.user.role == "Guest") {
+            navigate('/lack-permissions');
+          }
+        } else {
+          onLaunchNotLoggedIn();
         }
       } catch (error) {
         console.error("Error fetching projects:", error);
