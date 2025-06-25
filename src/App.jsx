@@ -28,6 +28,7 @@ import UserFlowPage from "./pages/UserFlow";
 import UserFlowDetailPage from "./pages/UserFlow/UserFlowChart";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import GeneralLayout from "./layout";
+import ContactAdminPage from "./pages/Blank/ContactAdmin";
 
 function App() {
   const location = useLocation();
@@ -80,10 +81,12 @@ function App() {
     <>
       <GoogleOAuthProvider clientId={oauth_google_client_id}>
         <Routes>
+          <Route exact path="/login" element={<LoginPage />} />
+          <Route exact path="/invitation" element={<InvitationPage />} />
+          <Route exact path="/lack-permissions" element={<ContactAdminPage />} />
+
           <Route path="/" element={<GeneralLayout />}>
             <Route exact path="" element={<BlankPage />} />
-            <Route exact path="login" element={<LoginPage />} />
-            <Route exact path="invitation" element={<InvitationPage />} />
             <Route exact path="admin" element={<AdminPage />} />
             <Route exact path="project-list" element={<ProjectListPage />} />
             {/* Project Management Routes */}

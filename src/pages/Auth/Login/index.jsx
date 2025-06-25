@@ -17,6 +17,16 @@ function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const onSuccessfulLogin = (response) => {
+    localStorage.setItem('userToken', data.token);
+    dispatch(setUserProfile(data.user))
+    if (data.user.role == "guest") {
+      navigate('/lack-permissions');
+    } else {
+      navigate('/project-list');
+    }
+  }
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -33,9 +43,7 @@ function LoginPage() {
 
       if (response.ok) {
         const data = await response.json();
-        localStorage.setItem('userToken', data.token);
-        dispatch(setUserProfile(data.user))
-        navigate('/project-list');
+        onSuccessfulLogin(data)
       } else {
         setError('Invalid credentials');
       }
@@ -64,9 +72,7 @@ function LoginPage() {
 
         if (response.ok) {
           const data = await response.json();
-          localStorage.setItem('userToken', data.token);
-          dispatch(setUserProfile(data.user))
-          navigate('/project-list');
+          onSuccessfulLogin(data)
         } else {
           const data = await response.json();
           setError(data);
