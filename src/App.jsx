@@ -34,9 +34,9 @@ function App() {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const guestViews = ["/login", "/invitation"];
 
   const onLaunchNotLoggedIn = () => {
-    const guestViews = ["/login", "/invitation"];
     if (guestViews.includes(location.pathname)) {
       return;
     } else {
@@ -61,11 +61,13 @@ function App() {
           },
         });
         const data = await response.json();
-        if (!response.ok) {
-          onLaunchNotLoggedIn();
-          return;
-        } else {
+        if (response.ok) {
           dispatch(setUserProfile(data));
+          if (data.role == "Guest" && !guestViews.includes(location.pathname)) {
+            navigate('/lack-permissions');
+          }
+        } else {
+          onLaunchNotLoggedIn();
         }
       } catch (error) {
         console.error("Error fetching projects:", error);
