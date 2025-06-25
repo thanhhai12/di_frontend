@@ -8,10 +8,10 @@ function BlankPage() {
           {/* Text Content - Left Column */}
           <div className="flex flex-col justify-center space-y-6">
             <h1 className="text-5xl font-bold text-gray-900 dark:text-white">
-              404: Pipeline Broken
+              404: Not Found
             </h1>
             <p className="text-xl text-gray-600 dark:text-gray-400">
-              Oops! Looks like our data pipeline hit a snag. The page you're looking for might have been moved, deleted, or temporarily disconnected.
+              Oops! Not found.
             </p>
 
             <div className="w-fit">

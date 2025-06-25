@@ -382,6 +382,17 @@ function AbTestItemOverview() {
   };
   const appliedAdvancedFilterCount = getAppliedAdvancedFilterCount();
 
+  const getPvalueData = () => {
+    let data = []
+    if (sam == "retention") {
+      data = ((chartData?.variant_compare_retention || {})[retentionDateDiff] || [])
+    } else {
+      data = ((chartData?.variant_compare || {})[metric_name] || [])
+    }
+    data = data?.error ? [] : data
+    return data
+  }
+
   return (
     <div>
       {/* Alerts */}
@@ -751,7 +762,7 @@ function AbTestItemOverview() {
         <div className="relative">
           <InsetSpinner loading={fetchingChartData} />
           <PvalueViewer
-            pValueData={((chartData?.variant_compare || {})[metric_name] || [])}
+            pValueData={getPvalueData()}
           />
         </div>
       </div>

@@ -705,6 +705,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
                       items={options.activityMetric}
                       selectedItems={activityMetric}
                       onChange={setActivityMetric}
+                      id="acv"
                     />
                   </div>
                   <div className="flex-1 mt-3 md:mt-0">
@@ -736,6 +737,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
                       items={options.eventMetric}
                       selectedItems={avgActionMetric}
                       onChange={setAvgActionMetric}
+                      id="avg"
                     />
                   </div>
                   <div className="flex-1 mt-3 md:mt-0">
@@ -747,6 +749,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
                       items={options.eventMetric}
                       selectedItems={conversionMetric}
                       onChange={setConversionMetric}
+                      id="cvr"
                     />
                   </div>
                 </div>
@@ -764,6 +767,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
                     items={options.customMetric}
                     selectedItems={customMetric}
                     onChange={setCustomMetric}
+                    id="cm"
                   />
                 </div>
               </div>

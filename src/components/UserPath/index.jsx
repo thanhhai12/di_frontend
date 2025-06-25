@@ -397,7 +397,7 @@ function UserPath() {
         if (isSetLoading) {
           setLoading(false)
         }
-          isFirstRun.current = false;
+        isFirstRun.current = false;
       }
     };
     const fetchFilterValues = async () => {
@@ -454,22 +454,6 @@ function UserPath() {
       <div>
         <h1 className="text-3xl font-bold text-gray-900 mb-2">User Path Analysis</h1>
         <p className="text-gray-600">Analyze user behavior and conversion paths across different cohorts</p>
-      </div>
-      <div className="flex gap-3">
-        <Button
-          icon="pi pi-refresh"
-          label="Refresh"
-          onClick={() => setRefreshCount(refreshCount + 1)}
-          className="p-button-outlined p-button-sm"
-        />
-        <Button
-          icon="pi pi-download"
-          label="Export Report"
-          className="p-button-primary p-button-sm"
-          onClick={() => {
-            // Add export functionality here
-          }}
-        />
       </div>
     </div>
   );
@@ -714,7 +698,7 @@ function UserPath() {
               {Object.keys(chartDataPrimaryByMin).map((mins, i) => (
                 <div key={mins} className="w-full flex flex-col items-end mb-2">
                   {/* Event + Active User (Primary) */}
-                  <div className="flex flex-row items-center mb-1">
+                  <div className="relative flex flex-row items-center mb-1">
                     <div className="flex items-center bg-white rounded-lg px-4 py-1 ring-1 ring-blue-200 shadow-sm text-blue-700 font-medium gap-2">
                       <span className="font-semibold text-blue-600">Active:</span>
                       <span>{chartDataPrimaryByMin[mins][0].active_users}</span>
@@ -722,32 +706,38 @@ function UserPath() {
                         ({(chartDataPrimaryByMin[mins][0].pct_active_users * 100).toFixed(2)}%)
                       </span>
                     </div>
+                    <div className='absolute right-[-112px] bg-white z-2 shadow rounded p-1'>
+                      {i}min
+                    </div>
                   </div>
-                  {chartDataPrimaryByMin[mins]
-                    .slice(0, topActionCount)
+                  {[...Array(topActionCount)]
                     .map((event, idx) => (
                       <div
                         key={idx}
-                        className={`relative flex flex-col md:flex-row justify-end items-center hover:bg-gray-50 rounded-lg w-full px-2 md:px-10 py-1 transition ${highlightedEvents.includes(event.event_name) ? 'ring-2 ring-yellow-400 bg-yellow-50' : ''}`}
+                        className={`h-[50px] relative flex flex-col md:flex-row justify-end items-center hover:bg-gray-50 rounded-lg w-full px-2 md:px-10 py-1 transition ${highlightedEvents.includes(chartDataPrimaryByMin[mins][idx]?.event_name) ? 'ring-2 ring-yellow-400 bg-yellow-50' : ''}`}
                       >
-                        <div
-                          className="min-w-[120px] md:min-w-[200px] mr-0 md:mr-6 flex-0 relative overflow-hidden flex items-center"
-                          style={{ marginRight: 'auto', zIndex: 2, fontFamily: 'monospace', fontWeight: 500, color: '#374151', fontSize: 15 }}
-                        >
-                          <span className="truncate">{event.event_name}</span>
-                          <span className="ml-2 px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-xs font-semibold shadow-sm">
-                            {event.user_triggered} users
-                          </span>
-                        </div>
-                        <div className="flex justify-end items-center w-full gap-0 pointer-events-none mt-1 md:mt-0" style={{ zIndex: 1 }}>
-                          <div className="w-[120px] md:w-[300px] flex justify-end items-center pr-0 md:pr-4 pointer-events-auto">
-                            <div className="relative h-[18px] bg-gradient-to-r from-blue-400 to-blue-600 rounded-lg shadow-inner" style={{ width: `${(event.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
-                              <div className="absolute left-[100%] ml-2 text-xs font-semibold text-blue-700 drop-shadow">
-                                {(event.user_rate * 100).toFixed(2)}%
+                        {chartDataPrimaryByMin[mins][idx] &&
+                          <>
+                            <div
+                              className="min-w-[280px] mr-0 md:mr-6 flex-0 relative overflow-hidden flex items-center"
+                              style={{ marginRight: 'auto', zIndex: 2, fontFamily: 'monospace', fontWeight: 500, color: '#374151', fontSize: 15 }}
+                            >
+                              <span className="truncate">{chartDataPrimaryByMin[mins][idx]?.event_name}</span>
+                              <span className="ml-2 px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-xs font-semibold shadow-sm">
+                                {chartDataPrimaryByMin[mins][idx]?.user_triggered} users
+                              </span>
+                            </div>
+                            <div className="flex justify-end items-center w-full gap-0 pointer-events-none mt-1 md:mt-0" style={{ zIndex: 1 }}>
+                              <div className="w-[120px] md:w-[300px] flex justify-end items-center pr-0 md:pr-4 pointer-events-auto">
+                                <div className="relative h-[18px] bg-gradient-to-r from-blue-400 to-blue-600 rounded-lg shadow-inner" style={{ width: `${(chartDataPrimaryByMin[mins][idx]?.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
+                                  <div className="absolute left-[100%] ml-2 text-xs font-semibold text-blue-700 drop-shadow">
+                                    {(chartDataPrimaryByMin[mins][idx]?.user_rate * 100).toFixed(2)}%
+                                  </div>
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        </div>
+                          </>
+                        }
                       </div>
                     ))}
                 </div>
@@ -757,13 +747,6 @@ function UserPath() {
             <div className="w-full md:w-1/11 flex flex-col items-center justify-between gap-2 relative min-w-[60px] md:min-w-[80px]">
               {/* Solid vertical line */}
               <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1.5, background: '#4DA8DA', zIndex: 0, transform: 'translateX(-50%)' }}></div>
-              {Object.keys(chartDataPrimaryByMin).map((mins, i) => (
-                <div key={mins} className="flex flex-col items-center mb-2 relative" style={{ zIndex: 1 }}>
-                  <span className="block text-center px-1 py-1 rounded bg-gray-100 text-gray-700 border border-gray-200 shadow-sm text-xs md:text-base" style={{ minWidth: 40, background: '#fff', position: 'relative', zIndex: 2 }}>
-                    {chartDataPrimaryByMin[mins][0].floor_mins}min
-                  </span>
-                </div>
-              ))}
             </div>
             {/* Comparative Cohort Column (Right) */}
             {chartDataWithTimeComparative && (
@@ -780,31 +763,34 @@ function UserPath() {
                         </span>
                       </div>
                     </div>
-                    {chartDataComparativeByMin[mins]
-                      .slice(0, topActionCount)
+                    {[...Array(topActionCount)]
                       .map((event, idx) => (
                         <div
                           key={idx}
-                          className={`relative flex flex-col md:flex-row justify-start items-center hover:bg-gray-50 rounded-lg w-full px-2 md:px-10 py-1 transition ${highlightedEvents.includes(event.event_name) ? 'ring-2 ring-yellow-400 bg-yellow-50' : ''}`}
+                          className={`h-[50px] relative flex flex-col md:flex-row justify-start items-center hover:bg-gray-50 rounded-lg w-full px-2 md:px-10 py-1 transition ${highlightedEvents.includes(chartDataComparativeByMin[mins][idx]?.event_name) ? 'ring-2 ring-yellow-400 bg-yellow-50' : ''}`}
                         >
-                          <div className="flex justify-start items-center w-full gap-0 pointer-events-none mt-1 md:mt-0" style={{ zIndex: 1 }}>
-                            <div className="w-[120px] md:w-[300px] flex justify-start items-center pl-0 md:pl-4 pointer-events-auto">
-                              <div className="relative h-[18px] bg-gradient-to-l from-red-400 to-red-600 rounded-lg shadow-inner" style={{ width: `${(event.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
-                                <div className="absolute right-[103%] ml-2 text-xs font-semibold text-red-700 drop-shadow">
-                                  {(event.user_rate * 100).toFixed(2)}%
+                          {chartDataComparativeByMin[mins][idx] &&
+                            <>
+                              <div className="flex justify-start items-center w-full gap-0 pointer-events-none mt-1 md:mt-0" style={{ zIndex: 1 }}>
+                                <div className="w-[120px] md:w-[300px] flex justify-start items-center pl-0 md:pl-4 pointer-events-auto">
+                                  <div className="relative h-[18px] bg-gradient-to-l from-red-400 to-red-600 rounded-lg shadow-inner" style={{ width: `${(chartDataComparativeByMin[mins][idx]?.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
+                                    <div className="absolute right-[103%] ml-2 text-xs font-semibold text-red-700 drop-shadow">
+                                      {(chartDataComparativeByMin[mins][idx]?.user_rate * 100).toFixed(2)}%
+                                    </div>
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          </div>
-                          <div
-                            className="min-w-[120px] md:min-w-[200px] mr-0 md:mr-6 flex-0 relative overflow-hidden flex items-center"
-                            style={{ marginRight: 'auto', zIndex: 2, fontFamily: 'monospace', fontWeight: 500, color: '#374151', fontSize: 15 }}
-                          >
-                            <span className="truncate">{event.event_name}</span>
-                            <span className="ml-2 px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-xs font-semibold shadow-sm">
-                              {event.user_triggered} users
-                            </span>
-                          </div>
+                              <div
+                                className="min-w-[250px] ml-8 md:mr-6 flex-0 relative overflow-hidden flex items-center"
+                                style={{ marginRight: 'auto', zIndex: 2, fontFamily: 'monospace', fontWeight: 500, color: '#374151', fontSize: 15 }}
+                              >
+                                <span className="truncate">{chartDataComparativeByMin[mins][idx]?.event_name}</span>
+                                <span className="ml-2 px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-xs font-semibold shadow-sm">
+                                  {chartDataComparativeByMin[mins][idx]?.user_triggered} users
+                                </span>
+                              </div>
+                            </>
+                          }
                         </div>
                       ))}
                   </div>
@@ -823,6 +809,22 @@ function UserPath() {
       {renderHeader()}
       {renderCohortSection()}
       {renderEventSelector()}
+      <div className="flex justify-end gap-3 mb-4">
+        <Button
+          icon="pi pi-refresh"
+          label="Refresh"
+          onClick={() => setRefreshCount(refreshCount + 1)}
+          className="p-button-outlined p-button-sm"
+        />
+        <Button
+          icon="pi pi-download"
+          label="Export Report"
+          className="p-button-primary p-button-sm"
+          onClick={() => {
+            // Add export functionality here
+          }}
+        />
+      </div>
       {renderFTUEAnalysis()}
       {renderTimelineAnalysis()}
       <ErrorMessage
