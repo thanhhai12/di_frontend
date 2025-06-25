@@ -29,14 +29,15 @@ import UserFlowPage from "./pages/UserFlow";
 import UserFlowDetailPage from "./pages/UserFlow/UserFlowChart";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import GeneralLayout from "./layout";
+import ContactAdminPage from "./pages/Blank/ContactAdmin";
 
 function App() {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const guestViews = ["/login", "/invitation"];
 
   const onLaunchNotLoggedIn = () => {
-    const guestViews = ["/login", "/invitation"];
     if (guestViews.includes(location.pathname)) {
       return;
     } else {
@@ -61,11 +62,13 @@ function App() {
           },
         });
         const data = await response.json();
-        if (!response.ok) {
-          onLaunchNotLoggedIn();
-          return;
-        } else {
+        if (response.ok) {
           dispatch(setUserProfile(data));
+          if (data.role == "Guest" && !guestViews.includes(location.pathname)) {
+            navigate('/lack-permissions');
+          }
+        } else {
+          onLaunchNotLoggedIn();
         }
       } catch (error) {
         console.error("Error fetching projects:", error);
@@ -81,10 +84,12 @@ function App() {
     <>
       <GoogleOAuthProvider clientId={oauth_google_client_id}>
         <Routes>
+          <Route exact path="/login" element={<LoginPage />} />
+          <Route exact path="/invitation" element={<InvitationPage />} />
+          <Route exact path="/lack-permissions" element={<ContactAdminPage />} />
+
           <Route path="/" element={<GeneralLayout />}>
             <Route exact path="" element={<BlankPage />} />
-            <Route exact path="login" element={<LoginPage />} />
-            <Route exact path="invitation" element={<InvitationPage />} />
             <Route exact path="admin" element={<AdminPage />} />
             <Route exact path="project-list" element={<ProjectListPage />} />
             {/* Project Management Routes */}

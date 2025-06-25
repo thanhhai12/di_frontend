@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 
 const TRACKING_ID = window.env.GA4_TRACKING_ID;
 ReactGA.initialize(TRACKING_ID);
+const ENVIRONMENT = window.env.ENVIRONMENT;
 
 function GATracker() {
   const location = useLocation();
@@ -16,6 +17,7 @@ function GATracker() {
     ReactGA.send({
       hitType: 'pageview',
       page: location.pathname + location.search,
+      environment: ENVIRONMENT,
       ...(userProfile || {})
     });
   }, [location]);

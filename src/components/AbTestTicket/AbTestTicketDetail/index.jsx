@@ -169,17 +169,17 @@ function AbTestTicketDetail() {
               </h2>
               {[
                 { label: "Date Range", value: `${ticketInfo.start_date} to ${ticketInfo.end_date}`, icon: "pi-calendar-plus" },
-                { label: "Experiment", value: ticketInfo.experiment, icon: "pi-flask" },
+                { label: "Experiment", value: ticketInfo.experiment, icon: "pi-filter" },
                 { label: "Countries", value: shorten(ticketInfo.country), icon: "pi-globe" },
                 { label: "Version", value: ticketInfo.version, icon: "pi-tag" },
                 { label: "Baseline", value: ticketInfo.baseline || "0", icon: "pi-compass" },
                 { label: "Significance", value: `${ticketInfo.significant_interval}%`, icon: "pi-chart-pie" }
               ].filter(item => item.value).map(item => (
-                <div key={item.label} className="mb-4 last:mb-0 flex items-center gap-2">
+                <div key={item.label} className="mb-2 last:mb-0 flex items-center gap-3">
                   <i className={`pi ${item.icon} text-blue-400`} />
                   <div>
                     <dt className="text-sm font-medium text-slate-600 dark:text-slate-300">{item.label}</dt>
-                    <dd className="mt-1 text-sm text-slate-900 dark:text-white">{item.value}</dd>
+                    <dd className="text-sm text-slate-900 dark:text-white">{item.value}</dd>
                   </div>
                 </div>
               ))}

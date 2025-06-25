@@ -272,7 +272,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     formattedRawChartData &&
     formattedRawChartData
       .filter((v) => v.variant !== (ticketInfo?.baseline || "0"))
-      .sort((a, b) => Math.abs(Number(b.diff)) - Math.abs(Number(a.diff)))[0];
+      .sort((a, b) => Number(b.diff) - Number(a.diff))[0];
 
   // --- Metric Cards Data ---
   const baselineVariant =
