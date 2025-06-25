@@ -18,9 +18,9 @@ function LoginPage() {
   const [error, setError] = useState('');
 
   const onSuccessfulLogin = (response) => {
-    localStorage.setItem('userToken', data.token);
-    dispatch(setUserProfile(data.user))
-    if (data.user.role == "guest") {
+    localStorage.setItem('userToken', response.token);
+    dispatch(setUserProfile(response.user))
+    if (response.user.role == "guest") {
       navigate('/lack-permissions');
     } else {
       navigate('/project-list');
