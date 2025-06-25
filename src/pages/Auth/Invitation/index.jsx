@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSelector, useDispatch } from "react-redux";
 import { setUserProfile } from '../../../action/UserProfile';
-import { GoogleLogin } from '@react-oauth/google';
-import { useGoogleLogin } from '@react-oauth/google';
+import GoogleAuthCode from '../../../components/GoogleLogin';
 
 function InvitationPage() {
   const navigate = useNavigate();
@@ -46,43 +45,45 @@ function InvitationPage() {
       setLoading(false);
     }
   };
+  
+  const onSuccessfulLogin = (response) => {
+    localStorage.setItem('userToken', response.token);
+    dispatch(setUserProfile(response.user))
+    if (response.user.role == "Guest") {
+      navigate('/lack-permissions');
+    } else {
+      navigate('/project-list');
+    }
+  }
 
-  const loginWithGoogle = useGoogleLogin({
-    onSuccess: async codeResponse => {
-      console.log(codeResponse)
-      try {
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/auth/google-login/`
-        const response = await fetch(url_builder, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            code: codeResponse.code,
-            redirect_uri: "http://localhost:5173"
-          })
-        });
+  const loginWithGoogle = async (code) => {
+    try {
+      const base_url = window.env.API_URL;
+      let url_builder = `${base_url}/api/auth/google-login/`
+      const REDIRECT_URI = window.location.origin + "/google-callback";
+      const response = await fetch(url_builder, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: code,
+          redirect_uri: REDIRECT_URI
+        })
+      });
 
-        if (response.ok) {
-          const data = await response.json();
-          localStorage.setItem('userToken', data.token);
-          dispatch(setUserProfile(data.user))
-          navigate('/project-list');
-        } else {
-          const data = await response.json();
-          setError(data);
-        }
-      } catch (err) {
-        console.error(err);
-        setError('Something went wrong');
-      } finally {
-        setLoading(false);
+      if (response.ok) {
+        const data = await response.json();
+        onSuccessfulLogin(data)
+      } else {
+        const data = await response.json();
+        setError(data);
       }
-    },
-    onError: res => {
-      console.log(res);
-    },
-    flow: 'auth-code',
-  });
+    } catch (err) {
+      console.error(err);
+      setError('Something went wrong');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <div className="bg-gray-100 dark:bg-gray-900 flex flex-col items-center justify-center">
@@ -149,13 +150,12 @@ function InvitationPage() {
             className="w-full"
           />
           <div className='w-full flex justify-center mt-5 mb-6'>or</div>
-          <GoogleLogin
-            onSuccess={loginWithGoogle}
-            onError={() => {
-              setError('Sign in with Google failed!')
-            }}
-          />
         </form>
+        <div className='mt-5'>
+          <GoogleAuthCode
+            onAuthCode={loginWithGoogle}
+          />
+        </div>
       </div>
     </div>
   );

@@ -1,5 +1,4 @@
 import { useSelector, useDispatch } from "react-redux";
-import Select from 'react-select';
 import React, { useState, useEffect } from 'react';
 import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
 import { Dropdown } from 'primereact/dropdown';

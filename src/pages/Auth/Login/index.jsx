@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from "react-redux";
 import { setUserProfile } from '../../../action/UserProfile';
-import { GoogleLogin } from '@react-oauth/google';
-import { useGoogleLogin } from '@react-oauth/google';
+import GoogleAuthCode from '../../../components/GoogleLogin';
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -55,39 +54,34 @@ function LoginPage() {
     }
   };
 
-  const loginWithGoogle = useGoogleLogin({
-    flow: 'auth-code',
-    onSuccess: async codeResponse => {
-      try {
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/auth/google-login/`
-        const response = await fetch(url_builder, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            code: codeResponse.code,
-            redirect_uri: window.location.origin
-          })
-        });
+  const loginWithGoogle = async (code) => {
+    try {
+      const base_url = window.env.API_URL;
+      let url_builder = `${base_url}/api/auth/google-login/`
+      const REDIRECT_URI = window.location.origin + "/google-callback";
+      const response = await fetch(url_builder, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: code,
+          redirect_uri: REDIRECT_URI
+        })
+      });
 
-        if (response.ok) {
-          const data = await response.json();
-          onSuccessfulLogin(data)
-        } else {
-          const data = await response.json();
-          setError(data);
-        }
-      } catch (err) {
-        console.error(err);
-        setError('Something went wrong');
-      } finally {
-        setLoading(false);
+      if (response.ok) {
+        const data = await response.json();
+        onSuccessfulLogin(data)
+      } else {
+        const data = await response.json();
+        setError(data);
       }
-    },
-    onError: res => {
-      console.log(res);
+    } catch (err) {
+      console.error(err);
+      setError('Something went wrong');
+    } finally {
+      setLoading(false);
     }
-  });
+  }
 
   return (
     <div className="bg-gray-100 dark:bg-gray-900 flex flex-col items-center justify-center">
@@ -142,15 +136,13 @@ function LoginPage() {
             disabled={loading}
             className="w-full"
           />
-          <div className='w-full flex justify-center mt-5'>or</div>
-          <GoogleLogin
-            ux_mode='popup'
-            onSuccess={loginWithGoogle}
-            onError={() => {
-              setError('Sign in with Google failed!')
-            }}
-          />
         </form>
+        <div className='w-full flex justify-center mt-5'>or</div>
+        <div className='mt-5'>
+          <GoogleAuthCode
+            onAuthCode={loginWithGoogle}
+          />
+        </div>
       </div>
     </div>
   );

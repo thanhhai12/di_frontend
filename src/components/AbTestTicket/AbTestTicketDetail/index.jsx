@@ -65,6 +65,7 @@ function AbTestTicketDetail() {
       const data = await response.json();
       setTicketInfo(data);
       dispatch(selectTicket(data))
+      
       dispatch(selectExperiment(data.experiment))
       // dispatch(selectApp(data.project))
       const gameId = data.project?.id

@@ -27,9 +27,9 @@ import UserPersona from "./pages/UserPersona";
 import UserPersonaDetailPage from "./pages/UserPersona/UserDetail";
 import UserFlowPage from "./pages/UserFlow";
 import UserFlowDetailPage from "./pages/UserFlow/UserFlowChart";
-import { GoogleOAuthProvider } from "@react-oauth/google";
 import GeneralLayout from "./layout";
 import ContactAdminPage from "./pages/Blank/ContactAdmin";
+import GoogleAuthCallback from "./components/GoogleLogin/GoogleAuthCallback";
 
 function App() {
   const location = useLocation();
@@ -75,51 +75,50 @@ function App() {
       }
     };
 
-    fetchAccountInfo();
+    if ("/google-callback" != location.pathname) {
+      fetchAccountInfo();
+    }
   }, []);
-
-  const oauth_google_client_id = window.env.OAUTH_GOOGLE_CLIENT_ID;
 
   return (
     <>
-      <GoogleOAuthProvider clientId={oauth_google_client_id}>
-        <Routes>
-          <Route exact path="/login" element={<LoginPage />} />
-          <Route exact path="/invitation" element={<InvitationPage />} />
-          <Route exact path="/lack-permissions" element={<ContactAdminPage />} />
+      <Routes>
+        <Route exact path="/login" element={<LoginPage />} />
+        <Route exact path="/invitation" element={<InvitationPage />} />
+        <Route exact path="/lack-permissions" element={<ContactAdminPage />} />
+        <Route exact path="/google-callback" element={<GoogleAuthCallback />} />
 
-          <Route path="/" element={<GeneralLayout />}>
-            <Route exact path="" element={<BlankPage />} />
-            <Route exact path="admin" element={<AdminPage />} />
-            <Route exact path="project-list" element={<ProjectListPage />} />
-            {/* Project Management Routes */}
-            <Route path="projects/*" element={<ProjectManagementPage />} />
-            {/* Custom Metrics List Route */}
-            <Route path="/ab-test/custom-metrics" element={<CustomMetricMngmtPage />} />
-          </Route>
+        <Route path="/" element={<GeneralLayout />}>
+          <Route exact path="" element={<BlankPage />} />
+          <Route exact path="admin" element={<AdminPage />} />
+          <Route exact path="project-list" element={<ProjectListPage />} />
+          {/* Project Management Routes */}
+          <Route path="projects/*" element={<ProjectManagementPage />} />
+          {/* Custom Metrics List Route */}
+          <Route path="/ab-test/custom-metrics" element={<CustomMetricMngmtPage />} />
+        </Route>
 
-          <Route path="/:projectId" element={<GeneralLayout />}>
-            <Route index element={<BlankPage />} />
-            <Route exact path="user-path" element={<UserPathPage />} />
-            <Route path="user-persona" element={<UserPersona />}>
-              <Route index element={<></>} />
-              <Route path="detail" element={<UserPersonaDetailPage />} />
-            </Route>
-            <Route path="user-flow" element={<UserFlowPage />}>
-              <Route index element={<></>} />
-              <Route path=":id" element={<UserFlowDetailPage />} />
-            </Route>
-            <Route path="ab-test-overview" element={<AbTestOverview />}>
-              <Route index element={<></>} />
-              <Route path=":id" element={<AbTestItemOverviewPage />} />
-            </Route>
-            <Route path="ab-test-custom-report" element={<CustomReport />}>
-              <Route index element={<></>} />
-              <Route path=":id" element={<CustomReportItem />} />
-            </Route>
+        <Route path="/:projectId" element={<GeneralLayout />}>
+          <Route index element={<BlankPage />} />
+          <Route exact path="user-path" element={<UserPathPage />} />
+          <Route path="user-persona" element={<UserPersona />}>
+            <Route index element={<></>} />
+            <Route path="detail" element={<UserPersonaDetailPage />} />
           </Route>
-        </Routes>
-      </GoogleOAuthProvider>
+          <Route path="user-flow" element={<UserFlowPage />}>
+            <Route index element={<></>} />
+            <Route path=":id" element={<UserFlowDetailPage />} />
+          </Route>
+          <Route path="ab-test-overview" element={<AbTestOverview />}>
+            <Route index element={<></>} />
+            <Route path=":id" element={<AbTestItemOverviewPage />} />
+          </Route>
+          <Route path="ab-test-custom-report" element={<CustomReport />}>
+            <Route index element={<></>} />
+            <Route path=":id" element={<CustomReportItem />} />
+          </Route>
+        </Route>
+      </Routes>
     </>
   );
 }

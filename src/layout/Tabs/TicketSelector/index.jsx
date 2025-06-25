@@ -21,7 +21,7 @@ function TicketSelector() {
 
   const setTicket = (e) => {
     const ticket = ticketList.find((item) => item.id == e.value);
-    // dispatch(selectTicket(ticket))
+    dispatch(selectTicket(ticket))
     // dispatch(selectExperiment(ticket.experiment))
     navigate(`/${selectedGame.app_id}/ab-test-custom-report/${ticket.id}`);
   }
