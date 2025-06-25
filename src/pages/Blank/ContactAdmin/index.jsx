@@ -9,7 +9,7 @@ function ContactAdminPage() {
   const navigate = useNavigate();
   
   useEffect(() => {
-    if (userProfile && userProfile.role == "Guest") {
+    if (userProfile && userProfile.role != "Guest") {
       navigate('/project-list');
     }
   }, [userProfile]);
