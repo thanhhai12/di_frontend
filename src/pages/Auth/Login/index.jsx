@@ -20,7 +20,7 @@ function LoginPage() {
   const onSuccessfulLogin = (response) => {
     localStorage.setItem('userToken', response.token);
     dispatch(setUserProfile(response.user))
-    if (response.user.role == "guest") {
+    if (response.user.role == "Guest") {
       navigate('/lack-permissions');
     } else {
       navigate('/project-list');

@@ -35,9 +35,7 @@ function InvitationPage() {
 
       if (response.ok) {
         const data = await response.json();
-        localStorage.setItem('userToken', data.token);
-        dispatch(setUserProfile(data.user))
-        navigate('/project-list');
+        navigate('/login');
       } else {
         setError('Invalid credentials');
       }
