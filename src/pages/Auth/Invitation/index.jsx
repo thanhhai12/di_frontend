@@ -26,7 +26,7 @@ function InvitationPage() {
 
     try {
       const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/auth/login/`
+      let url_builder = `${base_url}/api/auth/set-password/${email}`
       const response = await fetch(url_builder, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
