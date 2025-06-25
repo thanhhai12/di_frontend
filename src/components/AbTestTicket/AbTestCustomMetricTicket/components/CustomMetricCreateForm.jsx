@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import { Dialog } from "primereact/dialog";
 import { MultiSelect } from "primereact/multiselect";
@@ -6,11 +6,9 @@ import { InputText } from "primereact/inputtext";
 import { Dropdown } from "primereact/dropdown";
 import { Calendar } from "primereact/calendar";
 import { Button } from "primereact/button";
-import SectionHeader from "../../../Common/SectionHeader";
-import AlertMessage from "../../../Common/AlertMessage";
-import ProgressDialog from "../../../Common/ProgressDialog";
+import { Toast } from "primereact/toast";
+import { ProgressBar } from "primereact/progressbar";
 import SqlPreview from "../../../Common/SqlPreview";
-import { classNames } from "primereact/utils";
 import {
   fetchEventNames,
   fetchEventParameters,
@@ -20,6 +18,7 @@ import {
   triggerCustomMetricDag,
   validateSqlQuery,
 } from "../api/customMetricApi";
+import { classNames } from "primereact/utils";
 
 const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
   const selectedApp = useSelector((state) => state.game.selectedGame);
@@ -27,10 +26,10 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
   const [formData, setFormData] = useState({
     metricName: "",
     startDate: new Date(),
-    aggregationMethod: null, // Use null for Dropdown controlled state
-    eventName: null, // Use null for Dropdown controlled state
-    eventParameters: [], // Ensure this is always an array
-    eventParamValues: {}, // Ensure this is always an object
+    aggregationMethod: null,
+    eventName: null,
+    eventParameters: [],
+    eventParamValues: {},
   });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
@@ -46,10 +45,13 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
   const [validationState, setValidationState] = useState({ isValidated: false, isValid: false, message: "" });
   const [validatingQuery, setValidatingQuery] = useState(false);
   const [validationTimeoutId, setValidationTimeoutId] = useState(null);
+  const [overlayVisible, setOverlayVisible] = useState(false);
+
   const aggregationOptions = [
     { label: "Event Count", value: "event_count" },
     { label: "User Count", value: "user_count" },
   ];
+  const toastRef = React.useRef(null);
 
   // Fetch event names when component mounts or selectedGame changes
   useEffect(() => {
@@ -66,7 +68,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
       try {
         const eventNames = await fetchEventNames(selectedApp.firebase_app_id);
         setAvailableEvents(eventNames);
-        
+
         // Check if no events were returned
         if (!eventNames || eventNames.length === 0) {
           setErrors((prev) => ({
@@ -157,19 +159,19 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
           eventParameters: [], // Always array
           eventParamValues: {}, // Always object with empty arrays for each param
         }));
-        
+
         // Initialize eventParamValues with empty arrays for each parameter
         const initialParamValues = {};
         uniqueParams.forEach((paramKey) => {
           initialParamValues[paramKey] = [];
         });
-        
+
         // Update form data with initialized parameter values
         setFormData((prev) => ({
           ...prev,
           eventParamValues: initialParamValues,
         }));
-        
+
         // Reset validation state when event changes
         setValidationState({ isValidated: false, isValid: false, message: "" });
       } catch (error) {
@@ -395,7 +397,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
   const handleParamValueChange = (param, values) => {
     // Ensure values is always an array
     const safeValues = Array.isArray(values) ? values : [];
-    
+
     setFormData((prev) => ({
       ...prev,
       eventParamValues: {
@@ -407,7 +409,10 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
 
   // Helper function to format parameter names
   const formatParamName = (paramName) => {
-    return paramName.trim().replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
+    return paramName
+      .trim()
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, (l) => l.toUpperCase());
   };
 
   // Helper function to set validation state with auto-clear timeout
@@ -432,6 +437,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
 
   // Component for individual parameter value selection
   const ParameterValueSelector = ({ param, selectedValues, availableValues, onValueChange }) => {
+    const multiSelectRef = useRef(null);
     const inputId = `param-${param}`;
     const [filteredOptions, setFilteredOptions] = useState(availableValues || []);
     const [filterValue, setFilterValue] = useState("");
@@ -473,7 +479,6 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
     const handleSelectionChange = (selectedOptions) => {
       const processedValues = selectedOptions.map((option) => {
         if (option.isCustom) {
-          // Add the custom value to available options for future use
           const newOption = { label: option.value, value: option.value };
           if (!availableValues.find((av) => av.value === option.value)) {
             setFilteredOptions((prev) => [...prev.filter((p) => !p.isCustom), newOption]);
@@ -484,6 +489,11 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
       });
 
       onValueChange(processedValues);
+
+      // Delay reopening the dropdown to let the internal close finish
+      setTimeout(() => {
+        multiSelectRef.current?.show();
+      }, 0);
     };
 
     return (
@@ -501,6 +511,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
 
         <div className="md:col-span-3">
           <MultiSelect
+            ref={multiSelectRef}
             inputId={inputId}
             name={inputId}
             value={safeSelectedValues}
@@ -518,6 +529,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
             showSelectAll={(availableValues || []).length > 5}
             virtualScrollerOptions={{ itemSize: 38 }}
             panelClassName="max-h-60"
+            overlayVisible={overlayVisible}
             itemTemplate={(option) => (
               <div className="flex items-center py-1 px-2 text-sm">
                 {option.isCustom ? (
@@ -765,22 +777,41 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
     setValidationState({ isValidated: false, isValid: false, message: "" }); // Reset validation state
   };
 
+  useEffect(() => {
+    if (submitMessage.type === "success" && submitMessage.text) {
+      toastRef.current?.show({ severity: "success", summary: "Success", detail: submitMessage.text, life: 5000 });
+    } else if (submitMessage.type === "error" && submitMessage.text) {
+      toastRef.current?.show({ severity: "error", summary: "Error", detail: submitMessage.text, life: 7000 });
+    }
+  }, [submitMessage]);
+
   const renderFooter = () => (
-    <ProgressDialog
-      loading={loading}
-      progress={progress}
-      currentStep={currentStep}
-      submitMessage={submitMessage}
-      isFormValid={isFormValid}
-      showCreateAnother={progress === 100}
-      onSubmit={handleSubmit}
-      onCreateAnother={handleCreateAnother}
-      onClose={onClose}
-      submitLabel="Create Custom Metric"
-      submitIcon="pi pi-check"
-      createAnotherLabel="Create Another Metric"
-      closeLabel="Close"
-    />
+    <div className="flex flex-col gap-4">
+      {loading && (
+        <div className="w-full">
+          <ProgressBar value={progress} showValue={false} className="h-3 rounded-full" />
+          <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">{currentStep}</div>
+        </div>
+      )}
+      <div className="flex flex-row gap-2 justify-end">
+        {progress === 100 && (
+          <Button
+            label="Create Another Metric"
+            icon="pi pi-plus"
+            className="p-button-success p-button-outlined"
+            onClick={handleCreateAnother}
+            disabled={loading}
+          />
+        )}
+        <Button
+          label={progress === 100 ? "Close" : "Create Custom Metric"}
+          icon={progress === 100 ? "pi pi-times" : "pi pi-check"}
+          className="p-button-primary"
+          onClick={progress === 100 ? onClose : handleSubmit}
+          disabled={loading || (progress !== 100 && !isFormValid)}
+        />
+      </div>
+    </div>
   );
 
   return (
@@ -794,10 +825,14 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
       breakpoints={{ "960px": "75vw", "641px": "100vw" }}
       style={{ minHeight: "60vh" }}
     >
+      <Toast ref={toastRef} position="top-right" />
       <div className="p-4 space-y-2">
         {/* Basic Configuration Section */}
         <div className="space-y-4">
-          <SectionHeader title="Basic Configuration" icon="pi pi-info-circle" />
+          <div className="flex items-center gap-2 mb-2">
+            <i className="pi pi-info-circle text-blue-500 dark:text-blue-300" />
+            <span className="font-semibold text-base text-gray-800 dark:text-gray-200">Basic Configuration</span>
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* App Name Field */}
@@ -889,11 +924,16 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
 
         {/* Event Configuration Section */}
         <div className="space-y-4 border-t border-gray-200 dark:border-gray-700 pt-6">
-          <SectionHeader title="Event Configuration" icon="pi pi-bolt" />
+          <div className="flex items-center gap-2 mb-2">
+            <i className="pi pi-bolt text-yellow-500 dark:text-yellow-300" />
+            <span className="font-semibold text-base text-gray-800 dark:text-gray-200">Event Configuration</span>
+          </div>
 
           <div className="space-y-4">
             {!selectedApp?.firebase_app_id ? (
-              <AlertMessage type="warning" message="Please select an app to load available events" centered={false} />
+              <div className="p-3 rounded bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 text-yellow-800 dark:text-yellow-200">
+                Please select an app to load available events
+              </div>
             ) : (
               <>
                 <div className="field">
@@ -937,9 +977,11 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
                   <MultiSelect
                     inputId="eventParameters"
                     name="eventParameters"
-                    value={formData.eventParameters || []}
+                    value={Array.isArray(formData.eventParameters) ? formData.eventParameters : []}
                     options={availableParameters || []}
-                    onChange={(e) => handleFieldChange({ name: "eventParameters", value: e.value || [] })}
+                    onChange={(e) =>
+                      handleFieldChange({ name: "eventParameters", value: Array.isArray(e.value) ? e.value : [] })
+                    }
                     placeholder={
                       loadingParameters
                         ? "Loading parameters..."
@@ -958,7 +1000,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
                     emptyFilterMessage="No parameters found"
                   />
                   <small className="text-gray-500 dark:text-gray-400 mt-1 block">
-                    Add filters to narrow down which events to count (parameters are sorted alphabetically)
+                    Add filters to narrow down which event param's values to be calculated
                   </small>
                 </div>
               </>
@@ -972,7 +1014,10 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
         {generatedSQL && (
           <div className="space-y-4 border-t border-gray-200 dark:border-gray-700 pt-6">
             <div className="flex items-center justify-between">
-              <SectionHeader title="Generated SQL Preview" />
+              <div className="flex items-center gap-2">
+                <i className="pi pi-database text-indigo-500 dark:text-indigo-300" />
+                <span className="font-semibold text-base text-gray-800 dark:text-gray-200">Generated SQL Preview</span>
+              </div>
               <Button
                 type="button"
                 label="Validate Query"

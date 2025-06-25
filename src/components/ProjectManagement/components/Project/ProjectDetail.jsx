@@ -11,135 +11,165 @@ import { Dropdown } from 'primereact/dropdown';
 import { Toast } from 'primereact/toast';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { Accordion, AccordionTab } from 'primereact/accordion';
-import { Fieldset } from 'primereact/fieldset';
 import { TabView, TabPanel } from 'primereact/tabview';
-import PlatformBadge from "../Platform/PlatformBadge";
-import PlatformDelete from '../Platform/PlatformDelete';
-import PlatformUpdate from '../Platform/PlatformUpdate';
+import PlatformForm from '../Platform/PlatformForm';
 import JsonBlock from "../../../Common/JsonBlock";
 import ConfirmDialog from "../../../Common/ConfirmDialog";
+import { Dialog } from 'primereact/dialog';
 
-// Reusable Platform Row Component
-const PlatformRow = ({ platform, onEdit, onDelete, isEditing, onSave, onCancel, formData, isSubmitting, error }) => {
-  const getPlatformSeverity = (platformName) => {
-    switch (platformName?.toLowerCase()) {
-      case 'android': return 'success';
-      case 'ios': return 'info';
-      case 'web': return 'warning';
-      default: return 'secondary';
-    }
-  };
-
-  if (isEditing) {
-    return (
-      <div className="border border-gray-200 rounded-lg p-4 mb-4 bg-white">
-        <PlatformUpdate
-          platformData={formData}
-          onSave={onSave}
-          onCancel={onCancel}
-          error={error}
-          loading={isSubmitting}
-        />
+// Sidebar summary panel
+const ProjectSidebar = ({ project }) => (
+  <aside className="w-full md:w-80 bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 p-6 flex flex-col items-center md:items-start gap-6">
+    <div className="flex flex-col items-center w-full">
+      <img
+        src={project.icon_url || 'https://img.icons8.com/?size=100&id=63788&format=png&color=000000'}
+        alt={project.app_name}
+        className="h-24 w-24 rounded-full border border-gray-200 dark:border-gray-700 object-cover mb-2"
+      />
+      <div className="text-lg font-bold text-gray-900 dark:text-gray-100 text-center">{project.app_name}</div>
+      <div className="text-sm text-gray-500 dark:text-gray-400 text-center mb-2">{project.app_project_id}</div>
+    </div>
+    <Divider className="!my-2" />
+    <div className="w-full space-y-2">
+      <div className="flex items-center gap-2 text-sm">
+        <i className="pi pi-hashtag text-gray-400" />
+        <span className="font-medium text-gray-700 dark:text-gray-300">App Property ID:</span>
+        <span className="text-gray-900 dark:text-gray-100">{project.app_property_id}</span>
       </div>
-    );
-  }
+      <div className="flex items-center gap-2 text-sm">
+        <i className="pi pi-database text-gray-400" />
+        <span className="font-medium text-gray-700 dark:text-gray-300">Firebase App ID:</span>
+        <span className="text-gray-900 dark:text-gray-100">{project.firebase_app_id || '-'}</span>
+      </div>
+      <div className="flex items-center gap-2 text-sm">
+        <i className="pi pi-mobile text-gray-400" />
+        <span className="font-medium text-gray-700 dark:text-gray-300">App Bundle ID:</span>
+        <span className="text-gray-900 dark:text-gray-100">{project.app_bundle_id || '-'}</span>
+      </div>
+      <div className="flex items-center gap-2 text-sm">
+        <i className="pi pi-map-marker text-gray-400" />
+        <span className="font-medium text-gray-700 dark:text-gray-300">Location:</span>
+        <span className="text-gray-900 dark:text-gray-100">{project.location || 'N/A'}</span>
+      </div>
+    </div>
+    <Divider className="!my-2" />
+    <div className="w-full flex flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
+      <div>Created: <span className="text-gray-900 dark:text-gray-100">{project.created_at ? new Date(project.created_at).toLocaleString() : '-'}</span></div>
+      <div>Updated: <span className="text-gray-900 dark:text-gray-100">{project.updated_at ? new Date(project.updated_at).toLocaleString() : '-'}</span></div>
+    </div>
+  </aside>
+);
 
-  return (
-    <div className="border border-gray-200 rounded-lg p-4 mb-4 bg-white hover:bg-gray-50">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-center">
-        <div className="flex items-center gap-3">
-          <Tag 
-            value={platform.platform} 
-            severity={getPlatformSeverity(platform.platform)}
-            icon="pi pi-mobile"
-          />
-          <div>
-            <div className="font-medium text-gray-900">{platform.app_name || '-'}</div>
-            <div className="text-sm text-gray-500">{platform.app_id || '-'}</div>
+// Main content tabs
+const ProjectMainTabs = ({
+  project,
+  platforms,
+  onEditPlatform,
+  onDeletePlatform,
+  onAddPlatform,
+  onEditProject,
+  onIntegrationStatus,
+  dagConfigs,
+  tableIds,
+  showPlatformDialog,
+  editingPlatform,
+  handleClosePlatformDialog,
+  handleSavePlatform,
+}) => (
+  <div className="flex-1 w-full">
+    <div className="flex justify-between items-center mb-6">
+      <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">{project.app_name}</div>
+      <div className="flex gap-2">
+        <Button label="Integration Status" icon="pi pi-check-circle" className="p-button-outlined p-button-sm" onClick={onIntegrationStatus} />
+        <Button label="Add Platform" icon="pi pi-plus" className="p-button-outlined p-button-sm" onClick={onAddPlatform} />
+        <Button label="Edit Project" icon="pi pi-pencil" className="p-button-sm" onClick={onEditProject} />
+      </div>
+    </div>
+    <TabView className="w-full">
+      <TabPanel header="Basic Info">
+        <Card className="mb-4">
+          <div className="flex flex-col md:flex-row gap-6 items-center md:items-start">
+            <img
+              src={project.icon_url || 'https://img.icons8.com/?size=100&id=63788&format=png&color=000000'}
+              alt={project.app_name}
+              className="h-20 w-20 rounded-lg border border-gray-200 dark:border-gray-700 object-cover"
+            />
+            <div className="flex-1 space-y-2">
+              <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">{project.app_name}</div>
+              <div className="text-sm text-gray-500 dark:text-gray-400">{project.description || 'No description provided.'}</div>
+              <div className="flex flex-wrap gap-2 mt-2">
+                <Tag value={project.app_project_id} severity="info" />
+                <Tag value={project.app_property_id} severity="success" />
+              </div>
+            </div>
           </div>
+        </Card>
+      </TabPanel>
+      <TabPanel header="Platform Configuration">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {platforms.map((platform) => (
+            <Card key={platform.id} className="shadow-sm border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <Tag value={platform.platform} severity={platform.platform === 'ANDROID' ? 'success' : 'info'} icon="pi pi-mobile" />
+                  <span className="font-medium text-gray-900 dark:text-gray-100">{platform.app_name}</span>
+                </div>
+                <div className="text-xs text-gray-500 dark:text-gray-400">App ID: <span className="font-mono text-gray-900 dark:text-gray-100">{platform.app_id}</span></div>
+                <div className="text-xs text-gray-500 dark:text-gray-400">Bundle ID: <span className="font-mono text-gray-900 dark:text-gray-100">{platform.app_bundle_id}</span></div>
+                <div className="text-xs text-gray-500 dark:text-gray-400">Firebase App ID: <span className="font-mono text-gray-900 dark:text-gray-100">{platform.firebase_app_id}</span></div>
+                <div className="flex gap-2 mt-2">
+                  <Button icon="pi pi-pencil" className="p-button-sm p-button-outlined" onClick={() => onEditPlatform(platform)} tooltip="Edit" />
+                  <Button icon="pi pi-trash" className="p-button-sm p-button-outlined p-button-danger" onClick={() => onDeletePlatform(platform)} tooltip="Delete" />
+                </div>
+              </div>
+            </Card>
+          ))}
         </div>
-        
-        <div>
-          <div className="text-sm text-gray-600">Bundle ID</div>
-          <div className="text-sm text-gray-900 font-mono">{platform.app_bundle_id || '-'}</div>
-        </div>
-        
-        <div>
-          <div className="text-sm text-gray-600">Firebase App ID</div>
-          <div className="text-sm text-gray-900 font-mono">{platform.firebase_app_id || '-'}</div>
-        </div>
-          <div className="flex justify-end gap-x-2">
-          <Button
-            icon="pi pi-pencil"
-            onClick={() => onEdit(platform)}
-            className="p-button-sm p-button-outlined gap-x-2"
-            tooltip="Edit Configuration"
-            text
+        <Dialog
+          header={editingPlatform ? 'Edit Platform' : 'Add Platform'}
+          visible={showPlatformDialog}
+          style={{ width: '40vw', maxWidth: 600 }}
+          onHide={handleClosePlatformDialog}
+          className="dark:bg-gray-900"
+          breakpoints={{ '960px': '90vw', '640px': '100vw' }}
+          draggable={false}
+          resizable={false}
+          blockScroll
+          modal
+        >
+          <PlatformForm
+            mode={editingPlatform ? 'EDIT' : 'CREATE'}
+            platform={editingPlatform}
+            projectId={project.id}
+            onClose={handleClosePlatformDialog}
+            onSuccess={handleSavePlatform}
           />
-          <Button
-            icon="pi pi-trash"
-            onClick={() => onDelete(platform)}
-            className="p-button-sm p-button-outlined p-button-danger gap-x-2"
-            tooltip="Delete Configuration"
-            text
-          />
+        </Dialog>
+      </TabPanel>
+      <TabPanel header="DAG Configs">
+        <Accordion multiple>
+          {dagConfigs.map((config) => (
+            <AccordionTab key={config.id} header={config.dag_type?.name || 'DAG Config'}>
+              <pre className="bg-gray-100 dark:bg-gray-800 rounded p-4 text-xs overflow-x-auto text-gray-800 dark:text-gray-200">
+                {typeof config.config === 'string' ? config.config : JSON.stringify(config.config, null, 2)}
+              </pre>
+            </AccordionTab>
+          ))}
+        </Accordion>
+      </TabPanel>
+      <TabPanel header="Table IDs">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {Object.entries(tableIds).map(([label, value]) => (
+            <Card key={label} className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4">
+              <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">{label}</div>
+              <div className="font-mono text-gray-900 dark:text-gray-100 break-all">{value || '-'}</div>
+            </Card>
+          ))}
         </div>
-      </div>
-    </div>
-  );
-};
-
-const PlatformConfigList = ({ platforms, onUpdate, onDelete }) => {
-  const [editingPlatform, setEditingPlatform] = useState(null);
-  const [formData, setFormData] = useState({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState(null);
-
-  const handleEdit = (platform) => {
-    setEditingPlatform(platform);
-    setFormData(platform);
-    setError(null);
-  };
-
-  const handleCancel = () => {
-    setEditingPlatform(null);
-    setFormData({});
-    setError(null);
-  };
-
-  const handleSave = async (updatedData) => {
-    setIsSubmitting(true);
-    setError(null);
-    try {
-      await onUpdate(updatedData);
-      setEditingPlatform(null);
-      setFormData({});
-    } catch (error) {
-      setError(error.message || "Failed to update platform");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  return (
-    <div className="space-y-4">
-      {platforms.map((platform) => (
-        <PlatformRow
-          key={`${platform.id}-${platform.platform}`}
-          platform={platform}
-          onEdit={handleEdit}
-          onDelete={onDelete}
-          isEditing={editingPlatform?.id === platform.id}
-          onSave={handleSave}
-          onCancel={handleCancel}
-          formData={formData}
-          isSubmitting={isSubmitting}
-          error={error}
-        />
-      ))}
-    </div>
-  );
-};
+      </TabPanel>
+    </TabView>
+  </div>
+);
 
 const DagConfigForm = ({ dagType, config, onSubmit, onCancel }) => {
   const [formData, setFormData] = useState(config || {});
@@ -729,10 +759,11 @@ const ProjectDetail = () => {
   const [error, setError] = useState(null);
   const userProfile = useSelector((state) => state.user.userProfile);
   const [dagConfigs, setDagConfigs] = useState([]);
-  const [showConfirmDeletePlatform, setShowConfirmDeletePlatform] = useState(false);
+  const [showPlatformDialog, setShowPlatformDialog] = useState(false);
+  const [editingPlatform, setEditingPlatform] = useState(null);
+  const [toastRef, setToastRef] = useState(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [platformToDelete, setPlatformToDelete] = useState(null);
-  const [showAddPlatformForm, setShowAddPlatformForm] = useState(false);
-  const [newPlatformData, setNewPlatformData] = useState(null);
 
   useEffect(() => {
     if (!userProfile) {
@@ -862,19 +893,17 @@ const ProjectDetail = () => {
 
   const handleDeletePlatform = (platform) => {
     setPlatformToDelete(platform);
-    setShowConfirmDeletePlatform(true);
+    setShowDeleteConfirm(true);
   };
 
   const confirmDeletePlatform = async () => {
     if (!platformToDelete) return;
-
     try {
       const token = localStorage.getItem("userToken");
       if (!token) {
         navigate("/login");
         return;
       }
-
       const base_url = window.env.API_URL;
       const response = await fetch(`${base_url}/api/game-list/project-platforms/${platformToDelete.id}/`, {
         method: "DELETE",
@@ -883,38 +912,46 @@ const ProjectDetail = () => {
           "Content-Type": "application/json",
         },
       });
-
       if (!response.ok) {
         throw new Error("Failed to delete platform configuration");
       }
-
-      fetchProjectDetails();
-      setShowConfirmDeletePlatform(false);
+      await fetchProjectDetails();
+      setShowDeleteConfirm(false);
       setPlatformToDelete(null);
+      toastRef?.show({ severity: 'success', summary: 'Platform deleted', life: 2000 });
     } catch (error) {
-      setError(error.message);
-      setShowConfirmDeletePlatform(false);
+      setShowDeleteConfirm(false);
       setPlatformToDelete(null);
+      toastRef?.show({ severity: 'error', summary: error.message || 'Error deleting platform', life: 3000 });
+    }
+  };
+
+  const handleClosePlatformDialog = () => {
+    setShowPlatformDialog(false);
+    setEditingPlatform(null);
+  };
+
+  const handleSavePlatform = async (formData) => {
+    try {
+      if (editingPlatform) {
+        // Edit mode
+        await handleUpdatePlatformConfiguration({ ...formData, id: editingPlatform.id });
+        toastRef?.show({ severity: 'success', summary: 'Platform updated', life: 2000 });
+      } else {
+        // Add mode
+        await handleSaveNewPlatform(formData);
+        toastRef?.show({ severity: 'success', summary: 'Platform added', life: 2000 });
+      }
+      handleClosePlatformDialog();
+    } catch (error) {
+      toastRef?.show({ severity: 'error', summary: error.message || 'Error saving platform', life: 3000 });
+      throw error;
     }
   };
 
   const handleAddPlatform = () => {
-    setNewPlatformData({
-      project: id,
-      platform: "ANDROID", // Set a default value that exists in the options
-      app_full_name: "",
-      app_id: "",
-      app_bundle_id: "",
-      firebase_app_id: "",
-      adjust_app_token: "",
-      app_bundle_id_v2: "",
-    });
-    setShowAddPlatformForm(true);
-  };
-
-  const handleCloseAddPlatformForm = () => {
-    setShowAddPlatformForm(false);
-    setNewPlatformData(null);
+    setEditingPlatform(null);
+    setShowPlatformDialog(true);
   };
 
   const handleSaveNewPlatform = async (formData) => {
@@ -951,14 +988,20 @@ const ProjectDetail = () => {
       }
 
       await fetchProjectDetails();
-      setShowAddPlatformForm(false);
-      setNewPlatformData(null);
+      setShowPlatformDialog(false);
+      setEditingPlatform(null);
     } catch (error) {
       console.error("Error saving new platform:", error);
       setError(error.message);
       throw error;
     }
   };
+
+  const handleEditPlatform = (platform) => {
+    setEditingPlatform(platform);
+    setShowPlatformDialog(true);
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 px-4 sm:px-6 lg:px-8 py-8">
@@ -1027,197 +1070,40 @@ const ProjectDetail = () => {
       </div>
     );
   }  return (
-    <div className="min-h-screen bg-white">
-      <div className="max-w-7xl mx-auto">        {/* Header */}
-        <div className="border-b border-gray-200 bg-white px-6 py-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Button
-                icon="pi pi-arrow-left"
-                onClick={() => navigate("/projects")}
-                className="p-button-text p-button-sm"
-                tooltip="Back to Projects"
-              />
-              <div>
-                <h1 className="text-xl font-bold text-gray-900">{project?.app_name || 'Project Details'}</h1>
-                <p className="text-sm text-gray-500 mt-1">Manage your project configurations and platform settings</p>
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-x-3">
-              <Button
-                label="Integration Status"
-                icon="pi pi-check-circle"
-                onClick={() => navigate("/projects/integration-status")}
-                className="p-button-outlined p-button-sm gap-x-2"
-              />
-              
-              {userProfile?.role === "admin" && (
-                <>
-                  <Button
-                    label="Add Platform"
-                    icon="pi pi-plus"
-                    onClick={handleAddPlatform}
-                    className="p-button-outlined p-button-sm gap-x-2"
-                  />
-                  <Button
-                    label="Edit Project"
-                    icon="pi pi-pencil"
-                    onClick={() => navigate(`/project-platforms/${id}/edit`)}
-                    className="p-button-sm gap-x-2"
-                  />
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="px-6 py-6">
-          <TabView>
-            <TabPanel header="Basic Information">
-              <div className="py-4">
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                  {/* Project Icon */}
-                  {project.icon_url && (
-                    <div className="lg:col-span-1">
-                      <img
-                        className="h-32 w-32 rounded-lg object-cover border border-gray-200"
-                        src={project.icon_url}
-                        alt={project.app_name}
-                      />
-                    </div>
-                  )}
-                  
-                  {/* Project Information */}
-                  <div className="lg:col-span-2 space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div>
-                        <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-3">Project Information</h3>
-                        <div className="space-y-3">
-                          <div>
-                            <label className="text-sm text-gray-600">Project ID</label>
-                            <p className="text-lg font-semibold text-gray-900">{project.app_project_id}</p>
-                          </div>
-                          <div>
-                            <label className="text-sm text-gray-600">Property ID</label>
-                            <p className="text-sm text-gray-900">{project.app_property_id}</p>
-                          </div>
-                          <div>
-                            <label className="text-sm text-gray-600">Description</label>
-                            <p className="text-sm text-gray-700">{project.description || "-"}</p>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div>
-                        <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-3">Timestamps</h3>
-                        <div className="space-y-3">
-                          <div>
-                            <label className="text-sm text-gray-600">Created At</label>
-                            <p className="text-sm text-gray-900">
-                              {new Date(project.created_at).toLocaleDateString("en-US", {
-                                year: "numeric",
-                                month: "long",
-                                day: "numeric",
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
-                            </p>
-                          </div>
-                          <div>
-                            <label className="text-sm text-gray-600">Last Updated</label>
-                            <p className="text-sm text-gray-900">
-                              {new Date(project.updated_at).toLocaleDateString("en-US", {
-                                year: "numeric",
-                                month: "long",
-                                day: "numeric",
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </TabPanel>
-
-            <TabPanel header="Platform Configuration">
-              <div className="py-4">
-                <PlatformConfigList 
-                  platforms={platforms} 
-                  onUpdate={handleUpdatePlatformConfiguration}
-                  onDelete={handleDeletePlatform}
-                />
-              </div>
-            </TabPanel>
-
-            <TabPanel header="Table IDs">
-              <div className="py-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-4">
-                    <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Event Tables</h3>
-                    <div className="space-y-3">
-                      <div>
-                        <label className="text-sm text-gray-600">All Table Event</label>
-                        <p className="text-sm text-gray-900 font-mono bg-gray-50 p-2 rounded border">
-                          {project.all_table_event_tid || "-"}
-                        </p>
-                      </div>
-                      <div>
-                        <label className="text-sm text-gray-600">AB Event</label>
-                        <p className="text-sm text-gray-900 font-mono bg-gray-50 p-2 rounded border">
-                          {project.ab_event_tid || "-"}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-4">
-                    <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Metric Tables</h3>
-                    <div className="space-y-3">
-                      <div>
-                        <label className="text-sm text-gray-600">AB Date Metric</label>
-                        <p className="text-sm text-gray-900 font-mono bg-gray-50 p-2 rounded border">
-                          {project.ab_date_metric_tid || "-"}
-                        </p>
-                      </div>
-                      <div>
-                        <label className="text-sm text-gray-600">AB Cohort Metric</label>
-                        <p className="text-sm text-gray-900 font-mono bg-gray-50 p-2 rounded border">
-                          {project.ab_cohort_metric_tid || "-"}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </TabPanel>
-
-            <TabPanel header="DAG Configuration">
-              <div className="py-4">
-                <DagConfigSection projectId={id} />
-              </div>
-            </TabPanel>
-          </TabView>
-        </div>
-
-        {/* Delete Platform Confirmation Dialog */}
-        <PlatformDelete
-          visible={showConfirmDeletePlatform}
-          platform={platformToDelete}
-          onConfirm={confirmDeletePlatform}
-          onHide={() => {
-            setShowConfirmDeletePlatform(false);
-            setPlatformToDelete(null);
-          }}
-          loading={false}
-          type="warning"
-        />
-      </div>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col md:flex-row gap-8 p-6">
+      <Toast ref={setToastRef} position="top-right" />
+      <ProjectSidebar project={project} />
+      <ProjectMainTabs
+        project={project}
+        platforms={platforms}
+        onEditPlatform={handleEditPlatform}
+        onDeletePlatform={handleDeletePlatform}
+        onAddPlatform={handleAddPlatform}
+        onEditProject={() => navigate(`/project-platforms/${id}/edit`)}
+        onIntegrationStatus={() => navigate("/projects/integration-status")}
+        dagConfigs={dagConfigs}
+        tableIds={{
+          'All Table Event': project.all_table_event_tid,
+          'AB Event': project.ab_event_tid,
+          'AB Date Metric': project.ab_date_metric_tid,
+          'AB Cohort Metric': project.ab_cohort_metric_tid,
+        }}
+        showPlatformDialog={showPlatformDialog}
+        editingPlatform={editingPlatform}
+        handleClosePlatformDialog={handleClosePlatformDialog}
+        handleSavePlatform={handleSavePlatform}
+      />
+      <ConfirmDialog
+        visible={showDeleteConfirm}
+        onHide={() => {
+          setShowDeleteConfirm(false);
+          setPlatformToDelete(null);
+        }}
+        onConfirm={confirmDeletePlatform}
+        title="Delete Platform"
+        message={`Are you sure you want to delete the platform '${platformToDelete?.app_name || ''}'? This action cannot be undone.`}
+        type="danger"
+      />
     </div>
   );
 };

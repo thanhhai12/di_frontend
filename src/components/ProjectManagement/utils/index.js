@@ -3,7 +3,6 @@
  * Shared utility functions for all Project Management components
  */
 
-import React from 'react';
 import { 
   PLATFORM_VALIDATION_RULES, 
   PROJECT_VALIDATION_RULES,
@@ -11,7 +10,6 @@ import {
   PLATFORM_COLORS,
   INTEGRATION_STATUS_COLORS
 } from '../constants';
-import { PLATFORM_ICONS } from '../platformIcons';
 
 // Platform Utilities
 export const validatePlatformForm = (formData) => {
@@ -46,7 +44,19 @@ export const getPlatformColor = (platform) => {
 };
 
 export const getPlatformIcon = (platform) => {
-  return PLATFORM_ICONS[platform] || null;
+  switch (platform) {
+    case 'android':
+    case 'ANDROID':
+      return 'pi pi-android';
+    case 'ios':
+    case 'IOS':
+      return 'pi pi-apple';
+    case 'web':
+    case 'WEB':
+      return 'pi pi-globe';
+    default:
+      return 'pi pi-box'; // Default icon
+  }
 };
 
 export const getPlatformDisplayName = (platform) => {

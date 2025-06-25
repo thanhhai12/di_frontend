@@ -5,7 +5,7 @@ import ThemeProvider from './utils/ThemeContext';
 import App from './App';
 import { Provider } from 'react-redux';
 import { PrimeReactProvider } from "primereact/api";
-import "primereact/resources/themes/soho-light/theme.css";
+import "primereact/resources/themes/lara-light-blue/theme.css";
 import allReducers from "./reducers";
 import { configureStore } from "@reduxjs/toolkit";
 import { GoogleOAuthProvider } from '@react-oauth/google';

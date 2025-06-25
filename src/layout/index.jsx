@@ -13,7 +13,8 @@ function GeneralLayout() {
   return (
     <>
       <Header sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
-      {!hideTabs && <Tabs />}      <div className={`main-content ${hideTabs ? "pt-16" : "pt-[112px]"}`}>
+      {!hideTabs && <Tabs />}{" "}
+      <div className={`main-content ${hideTabs ? "pt-16" : "pt-[112px]"}`}>
         <Outlet />
       </div>
     </>

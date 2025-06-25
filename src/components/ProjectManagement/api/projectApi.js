@@ -87,4 +87,20 @@ export const projectApi = {
     });
     return handleApiResponse(response, `Failed to delete project with ID: ${id}`);
   },
+
+  /**
+   * Trigger Cloud Run job to sync Airflow config
+   * @returns {Promise<Object>} Result of the sync trigger
+   */
+  syncAirflowConfig: async () => {
+    const response = await fetch(`${API_BASE_URL}/api/game-list/projects/sync-airflow-config`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.detail || "Failed to trigger Airflow config sync");
+    }
+    return data;
+  },
 };

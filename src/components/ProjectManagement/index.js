@@ -4,25 +4,29 @@
  */
 
 // Main component
-export { default as ProjectManagement } from './ProjectManagement';
+export { default as ProjectManagement } from "./ProjectManagement";
 
 // Individual exports from ProjectManagement.jsx
-export { ProjectListTable, ProjectCreateForm, ProjectUpdateForm, ProjectDetail, GameList, ProjectPlatformsProvider } from './ProjectManagement';
+export {
+  ProjectListTable,
+  ProjectCreateForm,
+  ProjectUpdateForm,
+  ProjectDetail,
+  GameList,
+  ProjectPlatformsProvider,
+} from "./ProjectManagement";
 
 // Components
-export * from './components';
+export * from "./components";
 
 // Hooks
-export * from './hooks';
+export * from "./hooks";
 
 // API
-export * from './api';
+export * from "./api";
 
 // Utils
-export * from './utils';
+export * from "./utils";
 
 // Constants
-export * from './constants';
-
-// Platform Icons (JSX components)
-export * from './platformIcons';
+export * from "./constants";

@@ -11,6 +11,7 @@ import "primeicons/primeicons.css";
 // Import pages
 import Dashboard from "./pages/Dashboard";
 import CustomReport from "./pages/CustomReport";
+import CustomMetricMngmtPage from "./pages/CustomMetricManagement";
 import CustomReportItem from "./pages/CustomReport/ItemView";
 import IntegrationStatusPage from "./pages/IntegrationStatus";
 import AbTestOverview from "./pages/AbTestOverview";
@@ -34,9 +35,9 @@ function App() {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const guestViews = ["/login", "/invitation"];
 
   const onLaunchNotLoggedIn = () => {
-    const guestViews = ["/login", "/invitation"];
     if (guestViews.includes(location.pathname)) {
       return;
     } else {
@@ -63,7 +64,7 @@ function App() {
         const data = await response.json();
         if (response.ok) {
           dispatch(setUserProfile(data));
-          if (data.role == "Guest") {
+          if (data.role == "Guest" && !guestViews.includes(location.pathname)) {
             navigate('/lack-permissions');
           }
         } else {
@@ -93,6 +94,8 @@ function App() {
             <Route exact path="project-list" element={<ProjectListPage />} />
             {/* Project Management Routes */}
             <Route path="projects/*" element={<ProjectManagementPage />} />
+            {/* Custom Metrics List Route */}
+            <Route path="/ab-test/custom-metrics" element={<CustomMetricMngmtPage />} />
           </Route>
 
           <Route path="/:projectId" element={<GeneralLayout />}>
