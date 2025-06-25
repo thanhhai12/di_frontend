@@ -63,7 +63,7 @@ function App() {
         const data = await response.json();
         if (response.ok) {
           dispatch(setUserProfile(data));
-          if (response.user.role == "Guest") {
+          if (data.role == "Guest") {
             navigate('/lack-permissions');
           }
         } else {
