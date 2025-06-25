@@ -71,7 +71,7 @@ function ExperimentSelector() {
 
   if (visible) return (
     <div>
-      <div className="text-sm">
+      <div className="flex items-center h-10">
         <Dropdown
           loading={loading}
           value={selectedExperiment}
@@ -81,7 +81,16 @@ function ExperimentSelector() {
           placeholder="Select experiment"
           filter
           showClear
-          className="w-[200px]" />
+          className="w-[200px] text-center"
+          style={{
+            height: '2.75rem',
+            fontSize: '0.75rem',
+            borderRadius: '0.5rem',
+            display: 'flex',
+            alignItems: 'center',
+          }}
+          ariaLabel="Select experiment"
+        />
       </div>
     </div>
   );

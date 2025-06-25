@@ -4,7 +4,7 @@ import { selectApp } from "../../action/AppSelect";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import InsetSpinner from "../InsetSpinner";
 import { ProjectPlatformsProvider, useProjectPlatforms } from "../../context/ProjectPlatformsContext";
-import { ProjectListTable, ProjectCreateForm, ProjectUpdateForm, ProjectDetail} from "./components/Project";
+import { ProjectListTable, ProjectCreateForm, ProjectUpdateForm, ProjectDetail } from "./components/Project";
 
 function GameList() {
   const navigate = useNavigate();

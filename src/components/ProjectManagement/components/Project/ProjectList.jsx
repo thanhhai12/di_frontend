@@ -15,7 +15,6 @@ import ProjectUpdateForm from "../Project/ProjectUpdateForm";
 import PlatformBadge from "../Platform/PlatformBadge";
 import PlatformDetails from "../Platform/PlatformDetails";
 import { projectApi } from "../../api";
-import PlatformCreateForm from "../Platform/PlatformCreateForm";
 import { useProjectPlatforms } from "../../../../context/ProjectPlatformsContext";
 
 const ProjectListTable = () => {
@@ -33,6 +32,7 @@ const ProjectListTable = () => {
   const dt = useRef(null);
   const userProfile = useSelector((state) => state.user.userProfile);
   const navigate = useNavigate();
+  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     if (!userProfile) {
@@ -106,6 +106,28 @@ const ProjectListTable = () => {
         }
       },
     });
+  };
+
+  const handleSyncAirflowConfig = async () => {
+    setSyncing(true);
+    try {
+      const result = await projectApi.syncAirflowConfig();
+      toast.current.show({
+        severity: "success",
+        summary: "Sync Triggered",
+        detail: result.status === "success" ? "Cloud Run job started successfully." : result.detail,
+        life: 5000,
+      });
+    } catch (error) {
+      toast.current.show({
+        severity: "error",
+        summary: "Sync Failed",
+        detail: error.message,
+        life: 5000,
+      });
+    } finally {
+      setSyncing(false);
+    }
   };
 
   // Column body templates
@@ -209,6 +231,15 @@ const ProjectListTable = () => {
               aria-label="Global search for projects"
             />
           </span>
+          <Button
+            label="Sync Airflow Config"
+            icon="pi pi-refresh"
+            className="p-button-sm p-button-info"
+            onClick={handleSyncAirflowConfig}
+            loading={syncing}
+            disabled={syncing}
+            aria-label="Sync Airflow Config"
+          />
           <Button
             label="Integration Status"
             icon="pi pi-cog"

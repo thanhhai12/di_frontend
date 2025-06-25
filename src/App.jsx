@@ -11,6 +11,7 @@ import "primeicons/primeicons.css";
 // Import pages
 import Dashboard from "./pages/Dashboard";
 import CustomReport from "./pages/CustomReport";
+import CustomMetricMngmtPage from "./pages/CustomMetricManagement";
 import CustomReportItem from "./pages/CustomReport/ItemView";
 import IntegrationStatusPage from "./pages/IntegrationStatus";
 import AbTestOverview from "./pages/AbTestOverview";
@@ -88,6 +89,8 @@ function App() {
             <Route exact path="project-list" element={<ProjectListPage />} />
             {/* Project Management Routes */}
             <Route path="projects/*" element={<ProjectManagementPage />} />
+            {/* Custom Metrics List Route */}
+            <Route path="/ab-test/custom-metrics" element={<CustomMetricMngmtPage />} />
           </Route>
 
           <Route path="/:projectId" element={<GeneralLayout />}>

@@ -96,7 +96,9 @@ export const fetchCustomMetrics = async () => {
     }
 
     const data = await response.json();
-    return data.map((metric) => ({
+    // Support paginated response (with 'results') or direct array
+    const metrics = Array.isArray(data) ? data : (Array.isArray(data.results) ? data.results : []);
+    return metrics.map((metric) => ({
       ...metric,
       label: metric.metric_name,
       value: metric.metric_id,
@@ -337,4 +339,48 @@ export const validateSqlQuery = async (sqlQuery, projectId, firebaseAppId, event
 // POST /api/ab-test/validate-sql/ - Validates SQL queries using BigQuery dry run
 //
 // All endpoints require IsAuthenticated permission
+
+// Add update and delete API functions for custom metrics
+export const updateCustomMetric = async (metricId, data) => {
+  try {
+    const base_url = window.env.API_URL;
+    const token = localStorage.getItem("userToken");
+    const response = await fetch(`${base_url}/api/ab-test/metrics/${metricId}/`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Token ${token}`,
+      },
+      body: JSON.stringify(data),
+    });
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.detail || "Failed to update custom metric");
+    }
+    return response.json();
+  } catch (error) {
+    throw new Error(`Failed to update custom metric: ${error.message}`);
+  }
+};
+
+export const deleteCustomMetric = async (metricId) => {
+  try {
+    const base_url = window.env.API_URL;
+    const token = localStorage.getItem("userToken");
+    const response = await fetch(`${base_url}/api/ab-test/metrics/${metricId}/`, {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Token ${token}`,
+      },
+    });
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.detail || "Failed to delete custom metric");
+    }
+    return true;
+  } catch (error) {
+    throw new Error(`Failed to delete custom metric: ${error.message}`);
+  }
+};
 

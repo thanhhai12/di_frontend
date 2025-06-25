@@ -4,13 +4,20 @@
 
 /* --- Multi-select and Filter Board Components --- */
 .p-multiselect-filter {
-    padding: 3px;
+  padding: 3px;
 }
 
 .filter-board .p-multiselect-label,
 .filter-board .p-dropdown-label,
 .filter-board .p-inputtext {
-    padding: 6px;
+  padding: 6px;
+}
+
+.p-datepicker-trigger.p-button,
+.p-datepicker-trigger.p-button.p-component.p-button-icon-only {
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0rem 0.25rem 0.25rem 0rem !important;
 }
 
 /* --- Global PrimeReact Tooltip Styling --- */
@@ -88,9 +95,10 @@
 /* --- Global Button Styling --- */
 .p-button {
   padding: 0.75rem 0.75rem !important;
-  min-height: 2rem !important;
+  min-height: 1.75rem !important;
   height: auto !important;
-  font-size: 1rem !important;
+  font-size: 0.85rem !important;
+  border-radius: 0.75rem;
 }
 
 .p-button.p-button-sm {
@@ -103,6 +111,7 @@
   padding: 0.25rem !important;
   min-height: 2rem !important;
   width: 2rem !important;
+  border-radius: none;
 }
 
 /* Text buttons (icon-only with no background) */
@@ -141,6 +150,26 @@
   background-color: #fef2f2 !important;
 }
 
+/* --- Consistent Table Font Styling --- */
+table,
+th,
+td,
+.p-datatable .p-datatable-thead>tr>th,
+.p-datatable .p-datatable-tbody>tr>td {
+  font-size: 0.95rem !important;
+  font-family: inherit !important;
+  color: #222 !important;
+}
+
+/* Optional: For dark mode, adjust color */
+.dark table,
+.dark th,
+.dark td,
+.dark .p-datatable .p-datatable-thead>tr>th,
+.dark .p-datatable .p-datatable-tbody>tr>td {
+  color: #e5e7eb !important;
+}
+
 /* =================================================================
    ANIMATIONS AND KEYFRAMES
    ================================================================= */
@@ -150,6 +179,7 @@
     opacity: 0;
     transform: translateX(-20px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -161,6 +191,7 @@
     opacity: 0;
     transform: translateX(20px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -173,6 +204,7 @@
     transform: translateY(-10px);
     max-height: 0;
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -185,6 +217,7 @@
     opacity: 1;
     transform: translateX(0);
   }
+
   to {
     opacity: 0;
     transform: translateX(20px);
@@ -195,6 +228,7 @@
   0% {
     background-position: -200px 0;
   }
+
   100% {
     background-position: 200px 0;
   }
@@ -218,24 +252,14 @@
 }
 
 .loading-shimmer {
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.4),
-    transparent
-  );
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
   background-size: 200px 100%;
   background-repeat: no-repeat;
   animation: shimmer 1.5s infinite;
 }
 
 .dark .loading-shimmer {
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.1),
-    transparent
-  );
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
 }
 
 /* =================================================================
@@ -262,18 +286,21 @@
 
 /* --- Responsive Text Utilities --- */
 .text-responsive {
-  font-size: 0.875rem; /* 14px */
+  font-size: 0.875rem;
+  /* 14px */
 }
 
 @media (min-width: 640px) {
   .text-responsive {
-    font-size: 1rem; /* 16px */
+    font-size: 1rem;
+    /* 16px */
   }
 }
 
 @media (min-width: 1024px) {
   .text-responsive {
-    font-size: 1.125rem; /* 18px */
+    font-size: 1.125rem;
+    /* 18px */
   }
 }
 
@@ -283,50 +310,35 @@
 
 .focus-ring:focus {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(132, 112, 255, 0.5);
-}
-
-.dark .focus-ring:focus {
-  box-shadow: 0 0 0 2px rgba(132, 112, 255, 0.6);
+  box-shadow: 0 0 0 2px #2563eb;
 }
 
 .form-field-focus:focus {
   outline: none;
   border-color: transparent;
-  box-shadow: 0 0 0 2px rgba(132, 112, 255, 0.5);
+  box-shadow: 0 0 0 2px #2563eb;
 }
 
-.dark .form-field-focus:focus {
-  box-shadow: 0 0 0 2px rgba(132, 112, 255, 0.6);
-}
 
 /* =================================================================
    CARD COMPONENTS
    ================================================================= */
 
 .card-elevated {
-  box-shadow: 
-    0 1px 3px 0 rgba(0, 0, 0, 0.1),
-    0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
   transition: box-shadow 0.2s ease-in-out;
 }
 
 .card-elevated:hover {
-  box-shadow: 
-    0 10px 25px -3px rgba(0, 0, 0, 0.1),
-    0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
 }
 
 .dark .card-elevated {
-  box-shadow: 
-    0 1px 3px 0 rgba(0, 0, 0, 0.3),
-    0 1px 2px 0 rgba(0, 0, 0, 0.2);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.3), 0 1px 2px 0 rgba(0, 0, 0, 0.2);
 }
 
 .dark .card-elevated:hover {
-  box-shadow: 
-    0 10px 25px -3px rgba(0, 0, 0, 0.4),
-    0 4px 6px -2px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
 }
 
 /* =================================================================
@@ -365,7 +377,7 @@
 
 /* SQL Editor Textarea */
 .p-dialog-integration-config .p-inputtextarea {
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace !important;
+  font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace !important;
   line-height: 1.4 !important;
   tab-size: 2 !important;
 }
@@ -430,12 +442,67 @@
     grid-template-columns: 1fr !important;
     gap: 0.75rem;
   }
-  
+
   .integration-list-header .recent-checks-badge {
     max-width: 100px;
   }
 }
 
 /* =================================================================
-   END INTEGRATION LIST IMPROVEMENTS
+   END INTEGRATION LIST
    ================================================================= */
+
+/* Custom Menubar styles for Tabs navigation */
+.p-menubar {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+.p-menubar .p-menubar-root-list > .p-menuitem > .p-menuitem-content {
+  border-radius: 0.5rem 0.5rem 0 0;
+  transition: background 0.2s, color 0.2s;
+  position: relative;
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: #222;
+}
+.p-menubar .p-menubar-root-list > .p-menuitem > .p-menuitem-content:hover {
+  background: #f3f4f6;
+  color: #2563eb;
+}
+.p-menubar .p-menubar-root-list > .p-menuitem.p-focus > .p-menuitem-content,
+.p-menubar .p-menubar-root-list > .p-menuitem.p-menuitem-active > .p-menuitem-content {
+  background: #fff;
+  color: #2563eb;
+}
+.p-menubar .p-menubar-root-list > .p-menuitem.p-focus > .p-menuitem-content::after,
+.p-menubar .p-menubar-root-list > .p-menuitem.p-menuitem-active > .p-menuitem-content::after {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: 0;
+  height: 3px;
+  background: #fff;
+  border-radius: 2px 2px 0 0;
+}
+/* Dark mode adjustments */
+.dark .p-menubar .p-menubar-root-list > .p-menuitem > .p-menuitem-content {
+  color: #e5e7eb;
+  background: transparent;
+}
+.dark .p-menubar .p-menubar-root-list > .p-menuitem > .p-menuitem-content:hover {
+  background: #374151;
+  color: #60a5fa;
+}
+.dark .p-menubar .p-menubar-root-list > .p-menuitem.p-focus > .p-menuitem-content,
+.dark .p-menubar .p-menubar-root-list > .p-menuitem.p-menuitem-active > .p-menuitem-content {
+  background: #1f2937;
+  color: #60a5fa;
+}
+.dark .p-menubar .p-menubar-root-list > .p-menuitem.p-focus > .p-menuitem-content::after,
+.dark .p-menubar .p-menubar-root-list > .p-menuitem.p-menuitem-active > .p-menuitem-content::after {
+  background: #fff;
+}
