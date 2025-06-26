@@ -729,7 +729,7 @@ function AbTestItemOverview() {
             <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-l p-2 sm:p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow min-w-0 max-w-full">
               <InsetSpinner loading={fetchingChartData} />
               <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center gap-2 text-base sm:text-lg">
-                Metric acv
+                Metric activitiy
                 <Tooltip text="Shows metric trend by calendar date.">
                   <i className="pi pi-info-circle text-gray-400" />
                 </Tooltip>

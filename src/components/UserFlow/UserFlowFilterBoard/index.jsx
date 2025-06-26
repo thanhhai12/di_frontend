@@ -149,7 +149,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
     return { startDate: start, endDate: end };
   };
 
-  const tabs = ["General filters", "MKT filters", "User segment", "User Flow"]
+  const tabs = ["General filters", "MKT filters", "User segment", "Event"]
   // Define filter groups for each tab
   const tabFilterGroups = [
     [
