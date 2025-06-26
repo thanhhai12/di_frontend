@@ -4,6 +4,7 @@ import { NavLink } from "react-router-dom";
 import ExperimentSelector from "./ExperimentSelector";
 import TicketSelector from "./TicketSelector";
 import { useSelector } from "react-redux";
+import './tabs.css'
 
 const Tabs = () => {
   const location = useLocation();

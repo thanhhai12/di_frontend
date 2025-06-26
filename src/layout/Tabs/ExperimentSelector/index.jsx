@@ -80,14 +80,7 @@ function ExperimentSelector() {
           placeholder="Select experiment"
           filter
           showClear
-          className="w-[200px] text-center"
-          style={{
-            height: '2.75rem',
-            fontSize: '0.75rem',
-            borderRadius: '0.5rem',
-            display: 'flex',
-            alignItems: 'center',
-          }}
+          className="w-[200px]"
           ariaLabel="Select experiment"
         />
       </div>

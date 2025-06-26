@@ -30,6 +30,7 @@ import UserFlowDetailPage from "./pages/UserFlow/UserFlowChart";
 import GeneralLayout from "./layout";
 import ContactAdminPage from "./pages/Blank/ContactAdmin";
 import GoogleAuthCallback from "./components/GoogleLogin/GoogleAuthCallback";
+import ProjectDetailPage from "./pages/Blank/ProjectDetail";
 
 function App() {
   const location = useLocation();
@@ -64,7 +65,7 @@ function App() {
         const data = await response.json();
         if (response.ok) {
           dispatch(setUserProfile(data));
-          if (data.role == "Guest" && !guestViews.includes(location.pathname)) {
+          if (data.role == "Guest") {
             navigate('/lack-permissions');
           }
         } else {
@@ -89,7 +90,7 @@ function App() {
         <Route exact path="/google-callback" element={<GoogleAuthCallback />} />
 
         <Route path="/" element={<GeneralLayout />}>
-          <Route exact path="" element={<BlankPage />} />
+          <Route index element={<BlankPage />} />
           <Route exact path="admin" element={<AdminPage />} />
           <Route exact path="project-list" element={<ProjectListPage />} />
           {/* Project Management Routes */}

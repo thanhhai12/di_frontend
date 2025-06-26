@@ -65,11 +65,11 @@ function AbTestOverviewFilterPanel({ onClose, chartData, appliedAdvancedFilterCo
 
   // Lấy retentionOptions từ chartData nếu có, nếu không thì mặc định [1,2,3,4,5,6,7]
   const retentionOptions = useMemo(() => {
-    if (!chartData || !chartData.metric_by_date_retention) return [1, 2, 3, 4, 5, 6, 7];
+    if (!chartData || !chartData.metric_by_date_retention) return ["1", "2", "3", "4", "5", "6", "7"];
     const chartRetentionData = chartData.metric_by_date_retention;
     const variant = Object.keys(chartRetentionData)[0];
     const arr = Object.keys(chartRetentionData[variant] || {}).filter(x => x != null);
-    return arr.length > 0 ? arr : [1, 2, 3, 4, 5, 6, 7];
+    return arr.length > 0 ? arr : ["1", "2", "3", "4", "5", "6", "7"];
   }, [chartData]);
 
   const setMetrics = (e) => {
