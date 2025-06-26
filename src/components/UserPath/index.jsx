@@ -569,6 +569,9 @@ function UserPath() {
 
   const renderTimelineAnalysis = () => (
     <Card className="mb-6 shadow-2">
+      <TimelineSelector
+        saveKey={saveTimelineKey}
+      />
       <div className="flex flex-col gap-2 md:gap-4">
         <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4 mb-4">
           <i className="pi pi-clock text-orange-500"></i>
@@ -710,9 +713,9 @@ function UserPath() {
                         ({(chartDataPrimaryByMin[mins][0].pct_active_users * 100).toFixed(2)}%)
                       </span>
                     </div>
-                    <div className='absolute right-[-125px] bg-white z-2 shadow rounded p-1'>
+                    {/* <div className='absolute right-[-125px] bg-white z-2 shadow rounded p-1'>
                       {i}min
-                    </div>
+                    </div> */}
                   </div>
                   {[...Array(topActionCount)]
                     .map((event, idx) => (
@@ -748,16 +751,17 @@ function UserPath() {
               ))}
             </div>
             {/* Timeline (Center) */}
-            <div className="w-full md:w-1/11 flex flex-col items-center justify-between gap-2 relative min-w-[60px] md:min-w-[80px]">
+            <div className="w-full md:w-1/11 flex flex-col items-center gap-2 relative min-w-[60px] md:min-w-[80px]">
               {/* Solid vertical line */}
               <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1.5, background: '#4DA8DA', zIndex: 0, transform: 'translateX(-50%)' }}></div>
-              {/* {Object.keys(chartDataPrimaryByMin).map((mins, i) => (
-                <div key={mins} className="z-1" style={{marginBottom:"50px"}}>
-                  <span className="block text-center px-1 py-1 rounded bg-gray-100 text-gray-700 border border-gray-200 shadow-sm text-xs md:text-base" style={{ minWidth: 40, background: '#fff', position: 'relative', zIndex: 2 }}>
+              {Object.keys(chartDataPrimaryByMin).map((mins, i) => (
+                <div key={mins} className="z-1" style={{ height: `${50 * topActionCount + 36}px` }}>
+                  <span className="block text-center px-1 py-1 rounded bg-gray-100 text-gray-700 border border-gray-200 shadow-sm text-xs md:text-base"
+                    style={{ minWidth: 40, background: '#fff', position: 'relative', zIndex: 2 }}>
                     {chartDataPrimaryByMin[mins][0].floor_mins}min
                   </span>
                 </div>
-              ))} */}
+              ))}
             </div>
             {/* Comparative Cohort Column (Right) */}
             {chartDataWithTimeComparative && (
@@ -837,9 +841,6 @@ function UserPath() {
         />
       </div>
       {renderFTUEAnalysis()}
-      {/* <TimelineSelector
-        saveKey={saveTimelineKey}
-      /> */}
       {renderTimelineAnalysis()}
       <ErrorMessage
         message={error}
