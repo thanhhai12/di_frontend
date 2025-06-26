@@ -1,9 +1,9 @@
 import React from "react";
 import PropTypes from "prop-types";
-import { DataTable } from 'primereact/datatable';
-import { Column } from 'primereact/column';
-import PlatformBadge from "./PlatformBadge";
+import { DataTable } from "primereact/datatable";
+import { Column } from "primereact/column";
 import { Card } from "primereact/card";
+import PlatformBadge from "./PlatformBadge";
 
 const PlatformDetails = ({ platforms, emptyMessage, className = "" }) => {
   // If there are no platforms or all platforms are null, show a message
@@ -23,68 +23,76 @@ const PlatformDetails = ({ platforms, emptyMessage, className = "" }) => {
         className="bg-yellow-50 border-yellow-200"
       >
         <p className="text-sm text-yellow-700">
-          {emptyMessage || "This project has no platforms configured. Click the \"Add Platform\" button to configure a platform."}
+          {emptyMessage ||
+            'This project has no platforms configured. Click the "Add Platform" button to configure a platform.'}
         </p>
-        </Card>
+      </Card>
     );
   }
 
-  const validPlatforms = platforms.filter(p => p.platform);
+  const validPlatforms = platforms.filter((p) => p.platform);
 
-  const platformBodyTemplate = (rowData) => (
-    <PlatformBadge platform={rowData.platform} size="small" />
-  );
+  const platformBodyTemplate = (rowData) => <PlatformBadge platform={rowData.platform} size="small" />;
 
-  const bundleIdBodyTemplate = (rowData) => (
-    <span>{rowData.app_bundle_id || "-"}</span>
-  );
+  const bundleIdBodyTemplate = (rowData) => <span>{rowData.app_bundle_id || "-"}</span>;
 
-  const firebaseIdBodyTemplate = (rowData) => (
-    <span>{rowData.firebase_app_id || "-"}</span>
-  );
+  const bundleIdV2BodyTemplate = (rowData) => <span>{rowData.app_bundle_id_v2 || "-"}</span>;
+
+  const appNameBodyTemplate = (rowData) => <span>{rowData.app_name || "-"}</span>;
+
+  const firebaseIdBodyTemplate = (rowData) => <span>{rowData.firebase_app_id || "-"}</span>;
 
   return (
     <div className={`mt-4 ${className}`}>
-      <DataTable 
-        value={validPlatforms} 
+      <DataTable
+        value={validPlatforms}
         size="small"
         stripedRows
         emptyMessage="No platforms configured"
         className="p-datatable-sm"
-        headerStyle={{ fontSize: '0.75rem', fontWeight: 600 }}
+        headerStyle={{ fontSize: "0.75rem", fontWeight: 600 }}
       >
-        <Column 
-          field="platform" 
-          header="Platform" 
+        <Column
+          field="platform"
+          header="Platform"
           body={platformBodyTemplate}
-          style={{ width: '120px' }}
-          headerStyle={{ fontSize: '0.75rem' }}
+          style={{ width: "120px" }}
+          headerStyle={{ fontSize: "0.75rem" }}
         />
-        <Column 
-          field="app_full_name" 
-          header="App Full Name" 
+        <Column
+          field="app_name"
+          header="App Name"
+          body={appNameBodyTemplate}
+          sortable
+          headerStyle={{ fontSize: "0.75rem" }}
+        />
+        <Column
+          field="app_full_name"
+          header="App Full Name"
           sortable
           className="font-medium"
-          headerStyle={{ fontSize: '0.75rem' }}
+          headerStyle={{ fontSize: "0.75rem" }}
         />
-        <Column 
-          field="app_id" 
-          header="App ID" 
-          sortable
-          headerStyle={{ fontSize: '0.75rem' }}
-        />
-        <Column 
-          field="app_bundle_id" 
-          header="Bundle ID" 
+        <Column field="app_id" header="App ID" sortable headerStyle={{ fontSize: "0.75rem" }} />
+        <Column
+          field="app_bundle_id"
+          header="Bundle ID"
           body={bundleIdBodyTemplate}
-          headerStyle={{ fontSize: '0.75rem' }}
-          bodyStyle={{ fontSize: '0.75rem' }}
+          headerStyle={{ fontSize: "0.75rem" }}
+          bodyStyle={{ fontSize: "0.75rem" }}
         />
-        <Column 
-          field="firebase_app_id" 
-          header="Firebase App ID" 
+        <Column
+          field="app_bundle_id_v2"
+          header="Bundle ID V2"
+          body={bundleIdV2BodyTemplate}
+          headerStyle={{ fontSize: "0.75rem" }}
+          bodyStyle={{ fontSize: "0.75rem" }}
+        />
+        <Column
+          field="firebase_app_id"
+          header="Firebase App ID"
           body={firebaseIdBodyTemplate}
-          headerStyle={{ fontSize: '0.75rem' }}
+          headerStyle={{ fontSize: "0.75rem" }}
         />
       </DataTable>
     </div>
@@ -99,7 +107,9 @@ PlatformDetails.propTypes = {
       app_full_name: PropTypes.string,
       app_id: PropTypes.string,
       app_bundle_id: PropTypes.string,
+      app_bundle_id_v2: PropTypes.string,
       firebase_app_id: PropTypes.string,
+      app_name: PropTypes.string,
     })
   ).isRequired,
   emptyMessage: PropTypes.string,

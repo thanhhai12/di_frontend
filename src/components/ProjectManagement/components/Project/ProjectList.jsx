@@ -9,13 +9,13 @@ import { Tag } from "primereact/tag";
 import { Tooltip } from "primereact/tooltip";
 import { Toolbar } from "primereact/toolbar";
 import { Toast } from "primereact/toast";
-import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
 import ProjectCreateForm from "../Project/ProjectCreateForm";
 import ProjectUpdateForm from "../Project/ProjectUpdateForm";
 import PlatformBadge from "../Platform/PlatformBadge";
 import PlatformDetails from "../Platform/PlatformDetails";
 import { projectApi } from "../../api";
 import { useProjectPlatforms } from "../../../../context/ProjectPlatformsContext";
+import ConfirmDialog from "../../../Common/ConfirmDialog";
 
 const ProjectListTable = () => {
   const [projects, setProjects] = useState([]);
@@ -33,6 +33,7 @@ const ProjectListTable = () => {
   const userProfile = useSelector((state) => state.user.userProfile);
   const navigate = useNavigate();
   const [syncing, setSyncing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState({ visible: false, project: null });
 
   useEffect(() => {
     if (!userProfile) {
@@ -86,26 +87,25 @@ const ProjectListTable = () => {
   };
 
   const handleDeleteProject = (project) => {
-    confirmDialog({
-      message: `Are you sure you want to delete the project "${project.app_project_id}"? This action cannot be undone.`,
-      header: "Delete Project",
-      icon: "pi pi-exclamation-triangle",
-      acceptClassName: "p-button-danger",
-      accept: async () => {
-        try {
-          await projectApi.delete(project.id);
-          setSuccessMessage(`Project "${project.app_project_id}" has been successfully deleted.`);
-          fetchData();
-        } catch (error) {
-          toast.current.show({
-            severity: "error",
-            summary: "Error",
-            detail: error.message,
-            life: 3000,
-          });
-        }
-      },
-    });
+    setConfirmDelete({ visible: true, project });
+  };
+
+  const handleConfirmDelete = async () => {
+    const project = confirmDelete.project;
+    setConfirmDelete({ visible: false, project: null });
+    if (!project) return;
+    try {
+      await projectApi.delete(project.id);
+      setSuccessMessage(`Project "${project.app_project_id}" has been successfully deleted.`);
+      fetchData();
+    } catch (error) {
+      toast.current.show({
+        severity: "error",
+        summary: "Error",
+        detail: error.message,
+        life: 3000,
+      });
+    }
   };
 
   const handleSyncAirflowConfig = async () => {
@@ -172,7 +172,7 @@ const ProjectListTable = () => {
       {rowData.firebase_link && (
         <Button
           icon="pi pi-eye"
-          className="p-button-sm p-button-text p-button-plain"
+          className="p-button-sm p-button-text p-button-plain text-blue-600 hover:bg-blue-50"
           tooltip="Open Firebase Console"
           tooltipOptions={{ position: "top" }}
           onClick={() => window.open(rowData.firebase_link, "_blank")}
@@ -181,7 +181,7 @@ const ProjectListTable = () => {
       )}
       <Button
         icon="pi pi-pencil"
-        className="p-button-sm p-button-text p-button-plain"
+        className="p-button-sm p-button-text p-button-plain text-green-600 hover:bg-green-50"
         tooltip="Edit Project"
         tooltipOptions={{ position: "top" }}
         onClick={() => handleUpdateProject(rowData)}
@@ -189,7 +189,7 @@ const ProjectListTable = () => {
       />
       <Button
         icon="pi pi-trash"
-        className="p-button-sm p-button-text p-button-plain"
+        className="p-button-sm p-button-text p-button-plain text-red-600 hover:bg-red-50"
         tooltip="Delete Project"
         tooltipOptions={{ position: "top" }}
         onClick={() => handleDeleteProject(rowData)}
@@ -268,7 +268,20 @@ const ProjectListTable = () => {
   return (
     <div className="min-h-screen bg-gray-50 p-4">
       <Toast ref={toast} />
-      <ConfirmDialog />
+      <ConfirmDialog
+        visible={confirmDelete.visible}
+        onHide={() => setConfirmDelete({ visible: false, project: null })}
+        onConfirm={handleConfirmDelete}
+        title="Delete Project"
+        message={
+          confirmDelete.project
+            ? `Are you sure you want to delete the project "${confirmDelete.project.app_project_id}"? This action cannot be undone.`
+            : "Are you sure you want to delete this project? This action cannot be undone."
+        }
+        type="danger"
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+      />
 
       <div>
         {header}{" "}

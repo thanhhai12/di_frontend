@@ -95,7 +95,7 @@ function App() {
           {/* Project Management Routes */}
           <Route path="projects/*" element={<ProjectManagementPage />} />
           {/* Custom Metrics List Route */}
-          <Route path="/ab-test/custom-metrics" element={<CustomMetricMngmtPage />} />
+          <Route path="ab-test/custom-metrics" element={<CustomMetricMngmtPage />} />
         </Route>
 
         <Route path="/:projectId" element={<GeneralLayout />}>
@@ -117,6 +117,7 @@ function App() {
             <Route index element={<></>} />
             <Route path=":id" element={<CustomReportItem />} />
           </Route>
+          <Route path="ab-test/custom-metrics" element={<CustomMetricMngmtPage />} />
         </Route>
       </Routes>
     </>

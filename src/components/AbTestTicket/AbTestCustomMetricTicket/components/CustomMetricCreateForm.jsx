@@ -529,7 +529,6 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
             showSelectAll={(availableValues || []).length > 5}
             virtualScrollerOptions={{ itemSize: 38 }}
             panelClassName="max-h-60"
-            overlayVisible={overlayVisible}
             itemTemplate={(option) => (
               <div className="flex items-center py-1 px-2 text-sm">
                 {option.isCustom ? (

@@ -5,7 +5,6 @@ import { Button } from 'primereact/button';
 import { useSelector, useDispatch } from "react-redux";
 import AbTestNewTicket from './AbTestNewTicket';
 import { useNavigate, useLocation } from 'react-router-dom';
-import CustomMetricCreateForm from './AbTestCustomMetricTicket/components/CustomMetricCreateForm';
 import ErrorMessage from '../ErrorMessage';
 import { Paginator } from 'primereact/paginator';
 import { selectTicket, clearTicket } from '../../action/TicketSelect';
@@ -28,7 +27,6 @@ function AbTestTicket() {
   const [page, setPage] = useState(1);
   const [ticketPerPage, setTicketPerPage] = useState(10);
   const [createNew, setCreateNew] = useState(false);
-  const [ShowCustomMetricCreateForm, setShowAbTestCustomMetric] = useState(false);
   const [globalFilter, setGlobalFilter] = useState('');
 
   const [fetchingFilters, setFetchingFilters] = useState(false);
@@ -43,9 +41,6 @@ function AbTestTicket() {
   }
   const toggleCreateNew = () => {
     setCreateNew(!createNew);
-  }
-  const toggleAbTestCustomMetric = () => {
-    setShowAbTestCustomMetric(!ShowCustomMetricCreateForm);
   }
 
   const rowSelected = (e) => {
@@ -187,33 +182,35 @@ function AbTestTicket() {
           fetchingFilters={fetchingFilters}
         />
       }
-      {ShowCustomMetricCreateForm ?
-        <CustomMetricCreateForm visible={ShowCustomMetricCreateForm} onClose={toggleAbTestCustomMetric} /> : null}
 
       <div className="flex flex-wrap gap-4 items-center mb-4 justify-between">
         <div className="flex gap-4">
-          <Button
-            label="Create Ticket"
-            onClick={toggleCreateNew}
-          />
-          <Button
-            label="Create Custom Metric"
-            onClick={toggleAbTestCustomMetric}
-            outlined
-          />
+          <div className="flex gap-4">
+            <Button
+              label="Create Ticket"
+              onClick={toggleCreateNew}
+            />
+          </div>
+          <div className="flex gap-4">
+            <Button
+              label="View Custom Metrics"
+              onClick={() => navigate(`/${selectedGame.app_id}/ab-test/custom-metrics`)}
+              outlined
+            />
+          </div>
         </div>
-      </div>
-      <div className="mb-4 flex justify-start">
-        <span className="p-input-icon-right">
-          <i className="pi pi-search ml-4" />
-          <InputText
-            value={globalFilter}
-            onChange={e => setGlobalFilter(e.target.value)}
-            placeholder="Search..."
-            className="rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 shadow-sm"
-            style={{ minWidth: 220, paddingLeft: 40, height: '38px' }}
-          />
-        </span>
+        <div className="mb-4 flex justify-start">
+          <span className="p-input-icon-right">
+            <i className="pi pi-search ml-4" />
+            <InputText
+              value={globalFilter}
+              onChange={e => setGlobalFilter(e.target.value)}
+              placeholder="Search..."
+              className="rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 shadow-sm"
+              style={{ minWidth: 220, paddingLeft: 40, height: '38px' }}
+            />
+          </span>
+        </div>
       </div>
 
       <div className='relative rounded-xl overflow-hidden shadow-lg bg-white dark:bg-gray-900'>
