@@ -358,7 +358,7 @@ function UserPath() {
 
       event: (savedEvents || []).join(","),
       minute_group_by: saveTimeline?.minuteGroupBy || 1,
-      time_limit: saveTimeline?.timeLimit || 3600
+      time_limit: saveTimeline?.timeLimit ? saveTimeline.timeLimit * 3600 : 3600
     };
     return values;
   };
@@ -569,9 +569,6 @@ function UserPath() {
 
   const renderTimelineAnalysis = () => (
     <Card className="mb-6 shadow-2">
-      <TimelineSelector
-        saveKey={saveTimelineKey}
-      />
       <div className="flex flex-col gap-2 md:gap-4">
         <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4 mb-4">
           <i className="pi pi-clock text-orange-500"></i>
@@ -579,7 +576,10 @@ function UserPath() {
           <Badge value="Detailed" severity="warning" className="ml-2" />
           <div className="flex flex-col sm:flex-row gap-2 md:gap-4 w-full md:w-auto mt-2 md:mt-0 ml-0 md:ml-5">
             <div className="flex items-center gap-1 w-full sm:w-auto">
-              <span className="text-gray-700 text-sm whitespace-nowrap">Top Action:</span>
+              <TimelineSelector
+                saveKey={saveTimelineKey}
+              />
+              <span className="text-gray-700 text-sm whitespace-nowrap ml-3">Top Action:</span>
               <InputNumber
                 min={1}
                 max={30}
@@ -604,7 +604,8 @@ function UserPath() {
                 className="custom-inputnumber-no-bg"
               />
             </div>
-            <div className="flex items-center gap-1 w-full sm:w-auto ml-15 md:ml-15">
+            <div className="flex items-center gap-1 w-full sm:w-auto ml-10">
+              <span className='mr-3'>|</span>
               <span className="text-gray-700 text-sm whitespace-nowrap">Highlight:</span>
               <div className="relative sm:w-56 md:w-72">
                 <button
