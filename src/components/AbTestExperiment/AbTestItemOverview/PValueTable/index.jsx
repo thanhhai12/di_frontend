@@ -2,8 +2,7 @@ import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 
 function PvalueViewer({ pValueData }) {
-  const pValueData2 = pValueData?.error ? [] : pValueData
-  const formattedRawChartData = (pValueData2).map(item => {
+  const formattedRawChartData = (pValueData).map(item => {
     return {
       variant: item.variant,
       treatment_mean: item.treatment_mean.toFixed(4),

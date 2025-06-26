@@ -30,6 +30,7 @@ import UserFlowDetailPage from "./pages/UserFlow/UserFlowChart";
 import GeneralLayout from "./layout";
 import ContactAdminPage from "./pages/Blank/ContactAdmin";
 import GoogleAuthCallback from "./components/GoogleLogin/GoogleAuthCallback";
+import ProjectDetailPage from "./pages/Blank/ProjectDetail";
 
 function App() {
   const location = useLocation();
@@ -89,7 +90,7 @@ function App() {
         <Route exact path="/google-callback" element={<GoogleAuthCallback />} />
 
         <Route path="/" element={<GeneralLayout />}>
-          <Route exact path="" element={<BlankPage />} />
+          <Route index element={<BlankPage />} />
           <Route exact path="admin" element={<AdminPage />} />
           <Route exact path="project-list" element={<ProjectListPage />} />
           {/* Project Management Routes */}
@@ -99,7 +100,7 @@ function App() {
         </Route>
 
         <Route path="/:projectId" element={<GeneralLayout />}>
-          <Route index element={<BlankPage />} />
+          <Route index element={<ProjectDetailPage />} />
           <Route exact path="user-path" element={<UserPathPage />} />
           <Route path="user-persona" element={<UserPersona />}>
             <Route index element={<></>} />
