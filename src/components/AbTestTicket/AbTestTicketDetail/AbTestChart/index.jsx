@@ -13,10 +13,10 @@ import { Column } from 'primereact/column';
 function AbTestChart({ ticketInfo, refreshCount }) {
   const placeholderChartData = [
     "date_metrics",
-    "avg_action_metrics",
     "cohort_metrics",
+    "avg_action_metrics",
+    "conversion_metrics",
     "custom_metrics",
-    "conversion_metrics"
   ].reduce((o, item) => {
     const metric_ls = (ticketInfo[item] || "").split(",")
     o[item] = metric_ls.reduce((o, metric) => {
@@ -42,10 +42,15 @@ function AbTestChart({ ticketInfo, refreshCount }) {
     const calculatedData = {};
     for (const metricType in chartData) {
       calculatedData[metricType] = {};
-      for (const metricName in chartData[metricType]) {
-        const variants = chartData[metricType][metricName].variants;
+      const sortedMetricIds = Object.keys(chartData[metricType]).sort((a, b) => {
+        const nameA = (chartData[metricType][a]?.metric_name || '').toLowerCase();
+        const nameB = (chartData[metricType][b]?.metric_name || '').toLowerCase();
+        return nameA.localeCompare(nameB);
+      });
+      for (const metricId of sortedMetricIds) {
+        const variants = chartData[metricType][metricId].variants;
         if (!variants) {
-          calculatedData[metricType][metricName] = chartData[metricType][metricName];
+          calculatedData[metricType][metricId] = chartData[metricType][metricId];
           continue;
         }
         const diffs = variants.map((item) => item.diff);
@@ -128,7 +133,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
         }
 
 
-        const formatted = chartData[metricType][metricName].variants.map(item => {
+        const formatted = chartData[metricType][metricId].variants.map(item => {
           try {
             return {
               variant: item.variant,
@@ -147,9 +152,9 @@ function AbTestChart({ ticketInfo, refreshCount }) {
           }
         })
 
-        calculatedData[metricType][metricName] = {
+        calculatedData[metricType][metricId] = {
           raw_data: { variants: formatted },
-          metric_name: chartData[metricType][metricName].metric_name,
+          metric_name: chartData[metricType][metricId].metric_name,
           labels: labels,
           data: [bar_left, bar_right],
           layout: {
@@ -269,7 +274,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                     <button
                       className="pi pi-search-plus mr-2 rounded-full transition-all duration-200 hover:bg-indigo-100 dark:hover:bg-indigo-900 hover:scale-125 active:scale-95 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                       onClick={() => setSelectedChartZoomIn({
-                        label: metricType + " > " + metricName,
+                        label: metricType + " > " + value.metric_name,
                         rawData: value.raw_data,
                         metricType: metricType,
                         metricId: metricName,

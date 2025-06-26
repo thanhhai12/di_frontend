@@ -493,9 +493,9 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
           {activeTab === 0 && (
             <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
               <div className='flex gap-4' style={{ position: "relative", zIndex: 1050 }}>
-                <label className="block text-sm font-semibold mb-1 flex items-center gap-2 text-gray-700">
+                {/* <label className="block text-sm font-semibold mb-1 flex items-center gap-2 text-gray-700">
                   Date range
-                </label>
+                </label> */}
                 <MyDateRangePicker
                   startDate={filterValues.startDate}
                   endDate={filterValues.endDate}

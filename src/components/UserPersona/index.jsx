@@ -41,6 +41,8 @@ function UserPersonaUserList() {
   const isFirstRun = useRef(true);
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 1500);
+  const [sortField, setSortField] = useState(null);
+  const [sortOrder, setSortOrder] = useState(null);
 
   const [filters, setFilters] = useState({});
   const [fetchingFilters, setFetchingFilters] = useState(false);
@@ -95,6 +97,9 @@ function UserPersonaUserList() {
         if (debouncedSearch) {
           url_builder += `&search=${encodeURIComponent(debouncedSearch)}`;
         }
+        if (sortField && sortOrder) {
+          url_builder += `&sort_column=${sortField}&sort_direction=${sortOrder === 1 ? 'asc' : 'desc'}`;
+        }
         const token = localStorage.getItem('userToken');
         const response = await fetch(url_builder, {
           method: 'POST',
@@ -122,7 +127,7 @@ function UserPersonaUserList() {
 
     fetchTickets(page, ticketPerPage);
     dispatch(selectUserPersona(null));
-  }, [page, ticketPerPage, selectedGame, refreshCount, debouncedSearch]);
+  }, [page, ticketPerPage, selectedGame, refreshCount, debouncedSearch, sortField, sortOrder]);
 
   useEffect(() => {
     const fetchFilterValues = async () => {
@@ -162,6 +167,12 @@ function UserPersonaUserList() {
     setPage(e.page + 1);
     setTicketPerPage(e.rows);
   }, []);
+  const onSort = (e) => {
+    setSortField(e.sortField);
+    setSortOrder(e.sortOrder);
+    setFirst(0);
+    setPage(1);
+  };
 
   const closeFilterBoard = useCallback((e) => {
     setShowFilter(false);
@@ -291,10 +302,12 @@ function UserPersonaUserList() {
           className="p-datatable-sm border-0"
           scrollable
           scrollHeight="600px"
-          responsiveLayout="scroll"
           style={{ borderRadius: 0, border: 'none' }}
           tableStyle={{ minWidth: '900px' }}
           rowClassName={() => 'hover:bg-blue-500 transition'}
+          sortField={sortField}
+          sortOrder={sortOrder}
+          onSort={onSort}
         >
           <Column
             field="user_pseudo_id"
