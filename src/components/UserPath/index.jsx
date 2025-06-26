@@ -13,7 +13,7 @@ import { Tooltip } from 'primereact/tooltip';
 import { Badge } from 'primereact/badge';
 import { ProgressBar } from 'primereact/progressbar';
 import { InputNumber } from 'primereact/inputnumber';
-import { Dropdown } from 'primereact/dropdown';
+import TimelineSelector from './TimelineSelector';
 
 function UserPath() {
   const selectedGame = useSelector((state) => state.game.selectedGame);
@@ -303,7 +303,8 @@ function UserPath() {
     filterValue: "savedSecondaryCohortFilterVal",
     filterId: "savedSecondaryCohortFilterId"
   }
-  const saveEventsKey = "savedEventFilterVal"
+  const saveEventsKey = "userPath__savedEvents"
+  const saveTimelineKey = "userPath__savedTimeline"
   const getFilterValuesPrimary = () => {
     const savedValues = JSON.parse(
       localStorage.getItem(saveFilterKeyPrimary.filterValue)
@@ -331,6 +332,7 @@ function UserPath() {
     };
 
     const savedEvents = JSON.parse(localStorage.getItem(saveEventsKey));
+    const saveTimeline = JSON.parse(localStorage.getItem(saveTimelineKey));
     const values = {
       ab_test: savedValues?.experiment,
       project: selectedGame.id,
@@ -354,7 +356,9 @@ function UserPath() {
       exclude_segment: (savedValues?.excludeSegment || []).join(","),
       segment_date_diff: savedValues?.segmentDateDiff,
 
-      event: (savedEvents || []).join(",")
+      event: (savedEvents || []).join(","),
+      minute_group_by: saveTimeline?.minuteGroupBy || 1,
+      time_limit: saveTimeline?.timeLimit || 3600
     };
     return values;
   };
@@ -826,6 +830,9 @@ function UserPath() {
         />
       </div>
       {renderFTUEAnalysis()}
+      {/* <TimelineSelector
+        saveKey={saveTimelineKey}
+      /> */}
       {renderTimelineAnalysis()}
       <ErrorMessage
         message={error}
