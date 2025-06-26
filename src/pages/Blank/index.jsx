@@ -8,10 +8,10 @@ function BlankPage() {
           {/* Text Content - Left Column */}
           <div className="flex flex-col justify-center space-y-6">
             <h1 className="text-5xl font-bold text-gray-900 dark:text-white">
-              404: Pipeline Broken
+              Blank page
             </h1>
             <p className="text-xl text-gray-600 dark:text-gray-400">
-              Oops! Looks like our data pipeline hit a snag. The page you're looking for might have been moved, deleted, or temporarily disconnected.
+              Take a break, this page is intentionally left blank. Experience other features of our application or return to the home page.
             </p>
 
             <div className="w-fit">
@@ -19,7 +19,7 @@ function BlankPage() {
                 label="Return Home"
                 icon="pi pi-home"
                 className="p-button-primary p-button-rounded transition-all duration-200 hover:scale-105"
-                onClick={() => (window.location.href = "/")}
+                onClick={() => (window.location.href = "/project-list")}
               />
             </div>
 
