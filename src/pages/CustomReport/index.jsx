@@ -13,6 +13,9 @@ function CustomReport() {
     const { pathname } = useLocation();
     const isDetailView = pathname.includes('/ab-test-custom-report/');
 
+    useEffect(() => {
+        document.title = "A/B Test Custom Report";
+    }, []);
 
     useEffect(() => {
         // if (!selectedGame) {

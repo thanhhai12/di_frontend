@@ -181,8 +181,14 @@ function UserPersonaUserList() {
     setTicketPerPage(e.rows);
   }, []);
   const onSort = (e) => {
-    setSortField(e.sortField);
-    setSortOrder(e.sortOrder);
+    // If the user clicks a new column, default to descending (-1)
+    if (e.sortField !== sortField) {
+      setSortField(e.sortField);
+      setSortOrder(-1);
+    } else {
+      // Toggle sort order if the same column is clicked again
+      setSortOrder(prev => (prev === -1 ? 1 : -1));
+    }
     setFirst(0);
     setPage(1);
   };

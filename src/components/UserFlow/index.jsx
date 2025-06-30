@@ -99,11 +99,6 @@ function UserFlowTicketList() {
       }
     };
 
-    console.log('prevGameIdRef.current');
-    console.log(prevGameIdRef.current);
-    console.log('selectedGame?.id');
-    console.log(selectedGame?.id);
-
 
     if (selectedGame?.id !== prevGameIdRef.current) {
       if (selectedGame?.id) {

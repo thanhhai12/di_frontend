@@ -10,6 +10,9 @@ function UserPathPage() {
     const navigate = useNavigate();
     const selectedGame = useSelector((state) => state.game.selectedGame);
 
+    useEffect(() => {
+        document.title = "User Path";
+    }, []);
 
     return (
         <div className="flex h-screen">

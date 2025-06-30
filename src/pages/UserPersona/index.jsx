@@ -2,10 +2,15 @@
 import UserUserPrsonaUserListPath from '../../components/UserPersona';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Outlet } from 'react-router-dom';
+import { useEffect } from 'react';
 
 function UserPersonaPage() {
     const { pathname } = useLocation();
     const isDetailView = pathname.includes('/user-persona/');
+
+    useEffect(() => {
+        document.title = "User Persona";
+    }, []);
 
     return (
         <div className="flex h-screen">
