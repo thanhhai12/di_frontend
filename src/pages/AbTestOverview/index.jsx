@@ -16,6 +16,10 @@ function AbTestOverview() {
 
 
     useEffect(() => {
+        document.title = "A/B Test Overview";
+    }, []);
+    
+    useEffect(() => {
         if (!selectedGame) {
             // navigate('/project-list?redirect=/ab-test-overview');
         }

@@ -1,124 +1,124 @@
-import React, { useEffect } from 'react';
-import {
-  Routes,
-  Route,
-  useLocation,
-  useNavigate,
-  Navigate
-} from 'react-router-dom';
+import React, { useEffect } from "react";
+import { Routes, Route, useLocation, useNavigate, Navigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
-import { setUserProfile } from './action/UserProfile';
+import { setUserProfile } from "./action/UserProfile";
 
-import './css/style.css';
-import './css/global.css';
-import './lib/charts/ChartjsConfig';
-import 'primeicons/primeicons.css';
+import "./css/style.css";
+import "./css/global.css";
+import "./lib/charts/ChartjsConfig";
+import "primeicons/primeicons.css";
 
 // Import pages
-import Dashboard from './pages/Dashboard';
-import GameList from './components/GameList';
-import CustomReport from './pages/CustomReport';
-import CustomReportItem from './pages/CustomReport/ItemView';
-import CustomMetricStatus from './pages/CustomMetricStatus';
-import AbTestOverview from './pages/AbTestOverview';
-import BlankPage from './pages/Blank';
-import Header from './layout/Header';
-import Tabs from './layout/Tabs';
-import AbTestItemOverviewPage from './pages/AbTestOverview/ItemOverview';
-import LoginPage from './pages/Auth/Login';
-import ProjectList from './pages/ProjectList/index';
-import ProjectManagement from './pages/ProjectManagement';
-import InvitationPage from './pages/Auth/Invitation';
-import AdminPage from './pages/Admin';
-import UserPathPage from './pages/UserPath';
-import UserPersona from './pages/UserPersona';
-import UserPersonaDetailPage from './pages/UserPersona/UserDetail';
-import UserFlowPage from './pages/UserFlow';
-import UserFlowDetailPage from './pages/UserFlow/UserFlowChart';
+import Dashboard from "./pages/Dashboard";
+import CustomReport from "./pages/CustomReport";
+import CustomMetricMngmtPage from "./pages/CustomMetricManagement";
+import CustomReportItem from "./pages/CustomReport/ItemView";
+import IntegrationStatusPage from "./pages/IntegrationStatus";
+import AbTestOverview from "./pages/AbTestOverview";
+import BlankPage from "./pages/Blank";
+import AbTestItemOverviewPage from "./pages/AbTestOverview/ItemOverview";
+import LoginPage from "./pages/Auth/Login";
+import ProjectListPage from "./pages/ProjectList/index";
+import ProjectManagementPage from "./pages/ProjectManagement";
+import InvitationPage from "./pages/Auth/Invitation";
+import AdminPage from "./pages/Admin";
+import UserPathPage from "./pages/UserPath";
+import UserPersona from "./pages/UserPersona";
+import UserPersonaDetailPage from "./pages/UserPersona/UserDetail";
+import UserFlowPage from "./pages/UserFlow";
+import UserFlowDetailPage from "./pages/UserFlow/UserFlowChart";
+import GeneralLayout from "./layout";
+import ContactAdminPage from "./pages/Blank/ContactAdmin";
+import GoogleAuthCallback from "./components/GoogleLogin/GoogleAuthCallback";
+import ProjectDetailPage from "./pages/Blank/ProjectDetail";
 
 function App() {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const guestViews = ["/login", "/invitation"];
 
   const onLaunchNotLoggedIn = () => {
-    const guestViews = [
-      '/login',
-      '/invitation',
-    ];
     if (guestViews.includes(location.pathname)) {
       return;
     } else {
-      navigate('/login');
+      navigate("/login");
     }
-  }
+  };
 
   useEffect(() => {
     const fetchAccountInfo = async () => {
       try {
-        const token = localStorage.getItem("userToken")
+        const token = localStorage.getItem("userToken");
         if (!token) {
-          onLaunchNotLoggedIn()
+          onLaunchNotLoggedIn();
         }
         const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/auth/me/`
+        let url_builder = `${base_url}/api/auth/me/`;
         const response = await fetch(url_builder, {
-          method: 'GET',
+          method: "GET",
           headers: {
-            'Content-Type': 'application/json',
-            "Authorization": `Token ${token}`
-          }
+            "Content-Type": "application/json",
+            Authorization: `Token ${token}`,
+          },
         });
         const data = await response.json();
-        if (!response.ok) {
-          onLaunchNotLoggedIn()
-          return;
+        if (response.ok) {
+          dispatch(setUserProfile(data));
+          if (data.role == "Guest") {
+            navigate('/lack-permissions');
+          }
         } else {
-          dispatch(setUserProfile(data))
+          onLaunchNotLoggedIn();
         }
       } catch (error) {
-        console.error('Error fetching projects:', error);
+        console.error("Error fetching projects:", error);
       }
     };
 
-    fetchAccountInfo();
+    if ("/google-callback" != location.pathname) {
+      fetchAccountInfo();
+    }
   }, []);
 
   return (
     <>
-      <Header />
-      <div className='h-[70px]'></div>
-      <Tabs />
       <Routes>
-        <Route exact path="/" element={<BlankPage />} />
-
         <Route exact path="/login" element={<LoginPage />} />
         <Route exact path="/invitation" element={<InvitationPage />} />
+        <Route exact path="/lack-permissions" element={<ContactAdminPage />} />
+        <Route exact path="/google-callback" element={<GoogleAuthCallback />} />
 
-        <Route exact path="/admin" element={<AdminPage />} />
-
-        <Route exact path="/project-list" element={<ProjectList />} />
-
-        {/* Project Management Routes */}
-        <Route path="/projects/*" element={<ProjectManagement />} />
-
-        <Route exact path="/user-path" element={<UserPathPage />} />
-
-        <Route path="/user-persona" element={<UserPersona />}>
-          <Route index element={<></>} />
-          <Route path="detail" element={<UserPersonaDetailPage />} />
+        <Route path="/" element={<GeneralLayout />}>
+          <Route index element={<BlankPage />} />
+          <Route exact path="admin" element={<AdminPage />} />
+          <Route exact path="project-list" element={<ProjectListPage />} />
+          {/* Project Management Routes */}
+          <Route path="projects/*" element={<ProjectManagementPage />} />
+          {/* Custom Metrics List Route */}
+          <Route path="ab-test/custom-metrics" element={<CustomMetricMngmtPage />} />
         </Route>
-        <Route path="/user-flow" element={<UserFlowPage />}>
-          <Route index element={<></>} />
-          <Route path=":id" element={<UserFlowDetailPage />} />
-        </Route>
-        <Route path="/ab-test-overview" element={<AbTestOverview />}>
-          <Route index element={<></>} />
-          <Route path=":id" element={<AbTestItemOverviewPage />} />
-        </Route>
-        <Route path="/ab-test-custom-report" element={<CustomReport />}>
-          <Route index element={<></>} />
-          <Route path=":id" element={<CustomReportItem />} />
+
+        <Route path="/:projectId" element={<GeneralLayout />}>
+          <Route index element={<BlankPage />} />
+          <Route exact path="user-path" element={<UserPathPage />} />
+          <Route path="user-persona" element={<UserPersona />}>
+            <Route index element={<></>} />
+            <Route path="detail" element={<UserPersonaDetailPage />} />
+          </Route>
+          <Route path="user-flow" element={<UserFlowPage />}>
+            <Route index element={<></>} />
+            <Route path=":id" element={<UserFlowDetailPage />} />
+          </Route>
+          <Route path="ab-test-overview" element={<AbTestOverview />}>
+            <Route index element={<></>} />
+            <Route path=":id" element={<AbTestItemOverviewPage />} />
+          </Route>
+          <Route path="ab-test-custom-report" element={<CustomReport />}>
+            <Route index element={<></>} />
+            <Route path=":id" element={<CustomReportItem />} />
+          </Route>
+          <Route path="ab-test/custom-metrics" element={<CustomMetricMngmtPage />} />
         </Route>
       </Routes>
     </>

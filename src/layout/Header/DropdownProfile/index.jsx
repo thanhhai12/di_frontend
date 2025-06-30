@@ -104,6 +104,37 @@ function DropdownProfile({ align }) {
                 Sign Out
               </Link>
             </li>
+            {/* Clear Cache Button */}
+            <li>
+              <button
+                className="font-medium text-sm text-red-500 hover:text-red-600 dark:hover:text-red-400 flex items-center py-1 px-3 w-full text-left"
+                onClick={async () => {
+                  try {
+                    const base_url = window.env?.API_URL || '';
+                    const token = localStorage.getItem('userToken');
+                    const response = await fetch(`${base_url}/api/user-flow/clear-charts-cache/`, {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Token ${token}`,
+                      },
+                    });
+                    if (response.ok) {
+                      alert('Đã xóa cache chart thành công!');
+                      setDropdownOpen(false);
+                      window.location.reload();
+                    } else {
+                      const data = await response.json();
+                      alert('Lỗi xóa cache: ' + (data.detail || 'Unknown error'));
+                    }
+                  } catch (err) {
+                    alert('Lỗi kết nối server!');
+                  }
+                }}
+              >
+                Clear Cache
+              </button>
+            </li>
           </ul>
         </div>
       </Transition>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from 'primereact/button';
 import { useSelector, useDispatch } from "react-redux";
 import { useNavigate, useParams } from 'react-router-dom';
@@ -18,11 +18,15 @@ function AbTestTicketDetail() {
   const dispatch = useDispatch();
 
   const [ticketInfo, setTicketInfo] = useState({});
+  const prevGameIdRef = useRef();
   const [fetchingTicketInfo, setFetchingTicketInfo] = useState(false);
   const [chartRefreshCount, setChartRefreshCount] = useState(0)
   const [editingTicket, setEditingTicket] = useState(false);
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
   const [error, setError] = useState(null);
+
+  const [fetchingFilters, setFetchingFilters] = useState(false);
+  const [filters, setFilters] = useState({});
 
   const handleDelete = async () => {
     const base_url = window.env.API_URL;
@@ -37,7 +41,7 @@ function AbTestTicketDetail() {
     if (response.ok) {
       console.log('Item deleted!');
       setShowConfirmDelete(false);
-      navigate(`/ab-test-custom-report/`);
+      navigate(`/${ticketInfo.project.app_id}/ab-test-custom-report/`);
     } else {
       const errorData = await response.json()
       setError(errorData);
@@ -61,16 +65,45 @@ function AbTestTicketDetail() {
       const data = await response.json();
       setTicketInfo(data);
       dispatch(selectTicket(data))
+
       dispatch(selectExperiment(data.experiment))
-      // dispatch(selectGame(data.project))
+      // dispatch(selectApp(data.project))
+      const gameId = data.project?.id
+      if (gameId != prevGameIdRef.current) {
+        prevGameIdRef.current = gameId;
+        fetchFilterValues(gameId);
+      }
       setFetchingTicketInfo(false);
     } catch (error) {
       console.error('Error fetching projects:', error);
     }
   };
+  const fetchFilterValues = async (gameId) => {
+    try {
+      setFetchingFilters(true);
+      const base_url = window.env.API_URL;
+      let url_builder = `${base_url}/api/ab-test/custom-report-ticket/filter-list`;
+      url_builder += `?project_id=${gameId}`;
+      // url_builder += `&refresh=true`;
+      const response = await fetch(url_builder);
+      if (response.ok) {
+        const data = await response.json();
+        setFilters(data);
+        setFetchingFilters(false);
+      } else {
+        const errorData = await response.json();
+        setError(errorData);
+      }
+    } catch (error) {
+      console.error("Error fetching projects:", error);
+    }
+  };
 
   useEffect(() => {
     fetchTicketInfo();
+    return () => {
+      dispatch(selectTicket(null))
+    };
   }, [id]);
 
   const handleOnEditTicket = ({ status }) => {
@@ -115,8 +148,10 @@ function AbTestTicketDetail() {
                 className="p-button-text hover:scale-105 transition-transform"
                 tooltip="Back to List"
                 tooltipOptions={{ position: 'bottom' }}
-                onClick={() => navigate('/ab-test-custom-report')} />
-              <Button icon="pi pi-pencil" label="Edit"
+                onClick={() => navigate(`/${ticketInfo.project.app_id}/ab-test-custom-report`)} />
+              <Button
+                icon="pi pi-filter"
+                label="Filter"
                 className="p-button-outlined hover:scale-105 transition-transform"
                 tooltip="Edit Ticket"
                 tooltipOptions={{ position: 'bottom' }}
@@ -138,17 +173,17 @@ function AbTestTicketDetail() {
               </h2>
               {[
                 { label: "Date Range", value: `${ticketInfo.start_date} to ${ticketInfo.end_date}`, icon: "pi-calendar-plus" },
-                { label: "Experiment", value: ticketInfo.experiment, icon: "pi-flask" },
+                { label: "Experiment", value: ticketInfo.experiment, icon: "pi-filter" },
                 { label: "Countries", value: shorten(ticketInfo.country), icon: "pi-globe" },
                 { label: "Version", value: ticketInfo.version, icon: "pi-tag" },
                 { label: "Baseline", value: ticketInfo.baseline || "0", icon: "pi-compass" },
                 { label: "Significance", value: `${ticketInfo.significant_interval}%`, icon: "pi-chart-pie" }
               ].filter(item => item.value).map(item => (
-                <div key={item.label} className="mb-4 last:mb-0 flex items-center gap-2">
+                <div key={item.label} className="mb-2 last:mb-0 flex items-center gap-3">
                   <i className={`pi ${item.icon} text-blue-400`} />
                   <div>
                     <dt className="text-sm font-medium text-slate-600 dark:text-slate-300">{item.label}</dt>
-                    <dd className="mt-1 text-sm text-slate-900 dark:text-white">{item.value}</dd>
+                    <dd className="text-sm text-slate-900 dark:text-white">{item.value}</dd>
                   </div>
                 </div>
               ))}
@@ -255,7 +290,14 @@ function AbTestTicketDetail() {
         </div>
 
         {/* Modals */}
-        {editingTicket && <AbTestNewTicket currentTicket={ticketInfo} onClose={handleOnEditTicket} />}
+        {editingTicket &&
+          <AbTestNewTicket
+            currentTicket={ticketInfo}
+            onClose={handleOnEditTicket}
+            filters={filters}
+            fetchingFilters={fetchingFilters}
+          />
+        }
         <ConfirmDeletion
           visible={showConfirmDelete}
           onHide={() => setShowConfirmDelete(false)}

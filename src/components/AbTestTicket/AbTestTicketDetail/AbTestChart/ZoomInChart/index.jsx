@@ -6,7 +6,6 @@ import './zoom-in-chart.css';
 import Plot from 'react-plotly.js';
 import { InputNumber } from 'primereact/inputnumber';
 import InsetSpinner from '../../../../InsetSpinner';
-import env from "react-dotenv";
 
 function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   // Early return: If required props are missing, render nothing (prevents blank page on close)
@@ -17,8 +16,9 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   const [error, setError] = useState(null);
   const [chartData, setChartData] = useState({});
   const [fetchingChartData, setFetchingChartData] = useState(false);
-  const [compareMetricByDate, setCompareMetricByDate] = useState(false);
-  const [distributionInterval, setDistributionInterval] = useState(2)
+  const [fetchingDChartData, setFetchingDChartData] = useState(false);
+  const [compareMode, setCompareMode] = useState(false);
+  const [distributionInterval, setDistributionInterval] = useState(1.0)
   const [distributionChartDataRaw, setDistributionChartDataRaw] = useState(null)
 
   // AI Insights state
@@ -26,14 +26,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   const [insightLoading, setInsightLoading] = useState(false);
   const [insightText, setInsightText] = useState('');
 
-  const formattedRawChartData = rawChartData?.variants.map(item => {
-    return {
-      variant: item.variant,
-      treatment_mean: item.treatment_mean.toFixed(4),
-      baseline_mean: item.baseline_mean.toFixed(4),
-      diff: item.diff.toFixed(4),
-    }
-  })
+  const formattedRawChartData = rawChartData?.variants
 
   const metricByDateChartDataByVariant = (chartData?.metric_by_date || []).reduce((o, item) => {
     const variant = item.variant;
@@ -49,7 +42,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       Object.keys(metricByDateChartDataByVariant).map((key) => {
         return {
           x: metricByDateChartDataByVariant[key].map(item => item.event_date),
-          y: compareMetricByDate ?
+          y: compareMode ?
             metricByDateChartDataByVariant[key].map((item, index) => {
               let value = null
               try {
@@ -66,7 +59,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       }),
     layout: {
       yaxis: {
-        tickformat: compareMetricByDate ? '.0%' : null,
+        tickformat: compareMode ? '.0%' : null,
       },
       legend: {
         x: 0.5,
@@ -92,7 +85,15 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       Object.keys(metricByDateDiffChartDataByVariant).map((key) => {
         return {
           x: metricByDateDiffChartDataByVariant[key].map(item => item.date_diff),
-          y: metricByDateDiffChartDataByVariant[key].map(item => item.chart_value),
+          y: compareMode ?
+            metricByDateDiffChartDataByVariant[key].map((item, index) => {
+              let value = null
+              try {
+                value = item.chart_value / metricByDateDiffChartDataByVariant[ticketInfo.baseline || '0'][index].chart_value - 1
+              } catch { }
+              return value
+            })
+            : metricByDateDiffChartDataByVariant[key].map(item => item.chart_value),
           name: key,
           type: 'scatter',
           mode: 'lines+markers',
@@ -100,6 +101,9 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         }
       }),
     layout: {
+      yaxis: {
+        tickformat: compareMode ? '.0%' : null,
+      },
       legend: {
         x: 0.5,
         xanchor: 'center',
@@ -125,7 +129,15 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       Object.keys(metricByDateDiffCumsumChartDataByVariant).map((key) => {
         return {
           x: metricByDateDiffCumsumChartDataByVariant[key].map(item => item.date_diff),
-          y: metricByDateDiffCumsumChartDataByVariant[key].map(item => item.chart_value),
+          y: compareMode ?
+            metricByDateDiffCumsumChartDataByVariant[key].map((item, index) => {
+              let value = null
+              try {
+                value = item.chart_value / metricByDateDiffCumsumChartDataByVariant[ticketInfo.baseline || '0'][index].chart_value - 1
+              } catch { }
+              return value
+            })
+            : metricByDateDiffCumsumChartDataByVariant[key].map(item => item.chart_value),
           name: key,
           type: 'scatter',
           mode: 'lines+markers',
@@ -133,6 +145,9 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         }
       }),
     layout: {
+      yaxis: {
+        tickformat: compareMode ? '.0%' : null,
+      },
       legend: {
         x: 0.5,
         xanchor: 'center',
@@ -157,7 +172,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     data:
       Object.keys(distributionChartDataByVariant).map((key) => {
         return {
-          x: distributionChartDataByVariant[key].map(item => item.user_metric_value),
+          x: distributionChartDataByVariant[key].map(item => item.floor_value),
           y: distributionChartDataByVariant[key].map(item => item.distribution),
           name: key,
           type: 'scatter',
@@ -176,11 +191,12 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     }
   }
   const distributionAverage = Object.keys(distributionChartDataByVariant).map(key => {
+    const value = distributionChartDataByVariant[key][0]
     return {
       variant: key,
-      mean: distributionChartDataByVariant[key][0].mean.toFixed(4),
-      median: distributionChartDataByVariant[key][0].median.toFixed(4),
-      mode: distributionChartDataByVariant[key][0].mode.toFixed(4),
+      mean: value.mean.toFixed(4),
+      median: (value.median || value.approximate_median).toFixed(4),
+      // mode: value.mode.toFixed(4),
     }
   })
 
@@ -197,7 +213,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         url_builder += `?id=${ticketInfo.id}`
         url_builder += `&metric_type=${metricType}`
         url_builder += `&metric_id=${metricId}`
-        url_builder += `&refresh=true`
+        // url_builder += `&refresh=true`
 
         const response = await fetch(url_builder);
         const data = await response.json();
@@ -222,7 +238,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   const getDistributionChartDataRaw = async () => {
     if (fetchingChartData) return
     setDistributionChartDataRaw([]);
-    setFetchingChartData(true)
+    setFetchingDChartData(true)
     const base_url = window.env.API_URL;
     let url_builder = `${base_url}/api/ab-test/custom-report/distribution-chart`
     url_builder += `?id=${ticketInfo.id}`
@@ -232,14 +248,12 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
 
     const response = await fetch(url_builder);
     const data = await response.json();
-    if (!response.ok) {
-      setError(data);
-      setFetchingChartData(false)
-      return;
-    } else {
+    if (response.ok) {
       setDistributionChartDataRaw(data.data);
+    } else {
+      setError(data);
     }
-    setFetchingChartData(false)
+    setFetchingDChartData(false)
   }
 
 
@@ -258,7 +272,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     formattedRawChartData &&
     formattedRawChartData
       .filter((v) => v.variant !== (ticketInfo?.baseline || "0"))
-      .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0];
+      .sort((a, b) => Number(b.diff) - Number(a.diff))[0];
 
   // --- Metric Cards Data ---
   const baselineVariant =
@@ -282,10 +296,18 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
               : "text-gray-600",
       },
       {
+        label: "T-stat",
+        value: impactfulVariant.t_stat,
+      },
+      {
+        label: "CI 95%",
+        value: impactfulVariant.ci_95_pct,
+      },
+      {
         label: "p-value",
-        value: impactfulVariant.p_value,
+        value: impactfulVariant.is_significant ? "Potential" : "Optimal",
         icon:
-          impactfulVariant.is_significant === "Yes" ? (
+          impactfulVariant.is_significant ? (
             <span className="ml-1 text-green-600" title="Statistically Significant">
               ✔
             </span>
@@ -295,32 +317,9 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
             </span>
           ),
         color:
-          impactfulVariant.is_significant === "Yes"
+          impactfulVariant.is_significant
             ? "text-green-600"
             : "text-gray-600",
-      },
-      {
-        label: "T-stat",
-        value: impactfulVariant.t_stat,
-      },
-      {
-        label: "CI 95%",
-        value: impactfulVariant.ci_95_pct,
-      },
-      {
-        label: "Impact",
-        value:
-          impactfulVariant.diff > 0
-            ? "Positive"
-            : impactfulVariant.diff < 0
-              ? "Negative"
-              : "Neutral",
-        color:
-          impactfulVariant.diff > 0
-            ? "bg-green-100 text-green-700"
-            : impactfulVariant.diff < 0
-              ? "bg-red-100 text-red-700"
-              : "bg-gray-100 text-gray-700",
       },
     ]
     : [];
@@ -335,7 +334,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         width: 2,
         dash:
           formattedRawChartData?.find((v) => v.variant === trace.name)
-            ?.is_significant === "Yes"
+            ?.is_significant
             ? "solid"
             : "dot",
       },
@@ -366,7 +365,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
 
   // --- Table: Significance badge ---
   const significanceBodyTemplate = (rowData) =>
-    rowData.is_significant === "Yes" ? (
+    rowData.is_significant ? (
       <span className="inline-flex items-center px-2 py-0.5 rounded bg-green-100 text-green-700 text-xs font-semibold">
         ✔ Significant
       </span>
@@ -486,15 +485,74 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     }
   };
 
+  // --- Helper: Download all data as CSV ---
+  const downloadAllDataAsCSV = () => {
+    // Helper to convert array of objects to CSV
+    const toCSV = (arr) => {
+      if (!arr || !arr.length) return '';
+      const keys = Object.keys(arr[0]);
+      const csvRows = [
+        keys.join(','),
+        ...arr.map(row =>
+          keys.map(k => {
+            const val = row[k];
+            if (typeof val === 'string' && (val.includes(',') || val.includes('"'))) {
+              return `"${val.replace(/"/g, '""')}"`;
+            }
+            return val;
+          }).join(',')
+        )
+      ];
+      return csvRows.join('\n');
+    };
+
+    // Prepare all data
+    const allData = {
+      'raw_chart_data': formattedRawChartData,
+      'distribution_summary': distributionAverage,
+      'metric_by_date': chartData?.metric_by_date || [],
+      'metric_by_date_diff': chartData?.metrics_by_date_diff || [],
+      'metric_by_date_diff_cumsum': chartData?.metrics_by_date_diff_cumsum || [],
+      'distribution': (distributionChartDataRaw || chartData?.distribution || chartData?.metric_value || []),
+    };
+
+    // Create a single CSV string with section headers
+    let csvContent = '';
+    Object.entries(allData).forEach(([section, dataArr]) => {
+      csvContent += `### ${section}\n`;
+      csvContent += toCSV(dataArr) + '\n\n';
+    });
+
+    // Download as file
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ab_test_data_ticket_${ticketInfo?.id || 'unknown'}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="zoom-in-chart bg-white dark:bg-gray-900 rounded-2xl shadow-lg p-4 md:p-6 relative">
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
         <button
           className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
           onClick={getInsights}
           disabled={insightLoading || fetchingChartData}
         >
           {insightLoading ? <i className="pi pi-spin pi-spinner"></i> : 'Get Insights'}
+        </button>
+        <button
+          className="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-2 rounded flex items-center justify-center"
+          onClick={downloadAllDataAsCSV}
+          disabled={fetchingChartData}
+          title="Download all data as CSV"
+          style={{ width: 36, height: 36, minWidth: 0, padding: 0 }}
+        >
+          <i className="pi pi-download text-lg"></i>
         </button>
       </div>
 
@@ -510,40 +568,32 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         </div>
       )}
 
-      {/* Metric Cards */}
-      <div className="flex flex-wrap gap-4 mb-6">
-        {metricCards.map((card) => (
-          <div
-            key={card.label}
-            className={`flex flex-col items-start justify-center rounded-xl shadow bg-gray-50 dark:bg-gray-800 px-4 py-3 min-w-[120px] max-w-[180px]`}
-            style={{
-              borderLeft: `4px solid ${card.color?.startsWith("text-")
-                ? undefined
-                : card.color || "#e5e7eb"
-                }`,
-              opacity: fetchingChartData ? 0.9 : 1,
-            }}
+
+      <div className='flex justify-center mb-2'>
+        <div className="flex bg-gray-200 dark:bg-gray-700 rounded-lg overflow-hidden shadow">
+          <button
+            className={`px-2 py-0.5 text-xs font-medium transition ${!compareMode
+              ? "bg-white dark:bg-gray-900 text-blue-600"
+              : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+              }`}
+            onClick={() => setCompareMode(false)}
+            disabled={fetchingChartData}
           >
-            <span className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">
-              {card.label}
-            </span>
-            <span
-              className={`text-lg font-semibold ${card.color?.startsWith("text-") ? card.color : ""
-                }`}
-            >
-              {card.value}
-              {card.icon}
-            </span>
-            {card.label === "Impact" && (
-              <span className={`mt-1 text-xs rounded px-2 py-0.5 ${card.color}`}>
-                {card.value}
-              </span>
-            )}
-          </div>
-        ))}
+            Default
+          </button>
+          <button
+            className={`px-2 py-0.5 text-xs font-medium transition ${compareMode
+              ? "bg-white dark:bg-gray-900 text-blue-600"
+              : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+              }`}
+            onClick={() => setCompareMode(true)}
+            disabled={fetchingChartData}
+          >
+            Compare
+          </button>
+        </div>
       </div>
 
-      {/* Charts Grid */}
       <div className={`grid grid-cols-1 md:grid-cols-2 gap-4`}>
         {/* Metric by Date */}
         <div className={`${gridCol} relative flex flex-col bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow`}>
@@ -552,28 +602,6 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
 
 
             <h4 className="text-base font-semibold text-gray-700 dark:text-gray-200">Metric by Date</h4>
-            <div className="flex bg-gray-200 dark:bg-gray-700 rounded-lg overflow-hidden shadow">
-              <button
-                className={`px-2 py-0.5 text-xs font-medium transition ${!compareMetricByDate
-                  ? "bg-white dark:bg-gray-900 text-blue-600"
-                  : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                  }`}
-                onClick={() => setCompareMetricByDate(false)}
-                disabled={fetchingChartData}
-              >
-                Default
-              </button>
-              <button
-                className={`px-2 py-0.5 text-xs font-medium transition ${compareMetricByDate
-                  ? "bg-white dark:bg-gray-900 text-blue-600"
-                  : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                  }`}
-                onClick={() => setCompareMetricByDate(true)}
-                disabled={fetchingChartData}
-              >
-                Compare
-              </button>
-            </div>
           </div>
           <Plot
             data={addChartColors(metricByDateChartData.data)}
@@ -606,6 +634,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
               ...unifiedLayout,
               ...metricByDateDiffChartData.layout,
               yaxis: {
+                ...metricByDateDiffChartData.layout.yaxis,
                 gridcolor: "#e5e7eb",
                 zeroline: true,
                 zerolinecolor: "#d1d5db",
@@ -622,17 +651,17 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         </div>
         {/* Metric Distribution */}
         <div className={`${gridCol} relative flex flex-col bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow`}>
-          <InsetSpinner loading={fetchingChartData} />
+          <InsetSpinner loading={fetchingDChartData || fetchingChartData} />
           <div className="flex items-center mb-1 w-full justify-between">
             <h4 className="text-base font-semibold text-gray-700 dark:text-gray-200">Metric Distribution</h4>
             <div className="flex items-center gap-1">
               <span className="text-xs text-gray-500 dark:text-gray-400">Interval</span>
               <InputNumber
                 value={distributionInterval}
-                min={1}
+                min={0}
                 max={100}
                 onValueChange={(e) => setDistributionInterval(e.value)}
-                inputStyle={{ width: "40px", padding: "2px" }}
+                inputStyle={{ width: "70px", padding: "2px" }}
                 showButtons
                 buttonLayout="horizontal"
                 decrementButtonClassName="p-button-secondary"
@@ -679,6 +708,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
               ...unifiedLayout,
               ...metricByDateDiffCumsumChartData.layout,
               yaxis: {
+                ...metricByDateDiffCumsumChartData.layout.yaxis,
                 gridcolor: "#e5e7eb",
                 zeroline: true,
                 zerolinecolor: "#d1d5db",
@@ -695,10 +725,66 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         </div>
       </div>
 
+      {/* Metric Cards: Informative Display */}
+      <div className="flex flex-col items-center mt-5 bg-blue-100 rounded-xl">
+        <div className='font-bold text-xl'>
+          Greatest diff variant
+        </div>
+        <div className='flex flex-wrap gap-4 mb-3 justify-center mt-3'>
+          {metricCards.map((card) => (
+            <div
+              key={card.label}
+              className={`flex flex-col items-start justify-center rounded-xl shadow bg-gray-50 dark:bg-gray-800 px-4 py-3 min-w-[140px] max-w-[200px] border-l-4`}
+              style={{
+                borderColor: card.color?.startsWith("text-")
+                  ? "#e5e7eb"
+                  : card.color || "#e5e7eb",
+                opacity: fetchingChartData ? 0.7 : 1,
+              }}
+            >
+              <span className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">
+                {card.label}
+              </span>
+              <div className="flex items-center gap-1">
+                <span
+                  className={`text-lg font-semibold ${card.color?.startsWith("text-") ? card.color : ""
+                    }`}
+                >
+                  {card.value}
+                </span>
+                {card.icon}
+              </div>
+              {card.label === "Diff vs Baseline" && (
+                <span
+                  className={`mt-1 text-xs rounded px-2 py-0.5 ${parseFloat(card.value) > 0
+                    ? "bg-green-100 text-green-700"
+                    : parseFloat(card.value) < 0
+                      ? "bg-red-100 text-red-700"
+                      : "bg-gray-100 text-gray-700"
+                    }`}
+                >
+                  {parseFloat(card.value) > 0
+                    ? "Positive"
+                    : parseFloat(card.value) < 0
+                      ? "Negative"
+                      : "Neutral"}
+                </span>
+              )}
+              {card.label === "Impact" && (
+                <span className={`mt-1 text-xs rounded px-2 py-0.5 ${card.color}`}>
+                  {card.value}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Tables: Fit in one row, no scroll */}
       <div className="flex flex-row gap-4 justify-between mt-4">
         {/* Distribution Table */}
-        <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow w-[260px] max-h-[180px] overflow-auto">
+        <div className="relative bg-gray-50 dark:bg-gray-800 rounded-xl p-2 shadow w-[260px] max-h-[180px] overflow-auto">
+          <InsetSpinner loading={fetchingChartData} />
           <h5 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1">
             Distribution Summary
           </h5>
@@ -712,7 +798,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
             <Column field="variant" header="Variant" sortable />
             <Column field="mean" header="Mean" sortable />
             <Column field="median" header="Median" sortable />
-            <Column field="mode" header="Mode" sortable />
+            {/* <Column field="mode" header="Mode" sortable /> */}
           </DataTable>
         </div>
         {/* Raw Chart Data Table */}

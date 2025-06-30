@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
@@ -11,10 +11,21 @@ import { selectUserPersona } from '../../action/UserPersonaSelect';
 import UserPersonaFilterBoard from './UserPersonaFilterBoard';
 import { InputText } from 'primereact/inputtext';
 
+
+function useDebounce(value, delay = 300) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const handler = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(handler);
+  }, [value, delay]);
+  return debounced;
+}
+
 function UserPersonaUserList() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const selectedGame = useSelector((state) => state.game.selectedGame);
+  const prevGameIdRef = useRef();
 
   const [itemList, setItemList] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
@@ -27,12 +38,32 @@ function UserPersonaUserList() {
 
   const [showFilter, setShowFilter] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
+  const isFirstRun = useRef(true);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 1500);
+  const [sortField, setSortField] = useState(null);
+  const [sortOrder, setSortOrder] = useState(null);
 
-  const saveFilterKey = useMemo(() => ({
+  const [filters, setFilters] = useState({});
+  const [fetchingFilters, setFetchingFilters] = useState(false);
+
+  const saveFilterKey = {
     filterValue: "savedUserPersonaFilterValues",
     filterId: "savedUserPersonaFilterId"
-  }), []);
+  }
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const settingLs = [
+      saveFilterKey.filterValue,
+      saveFilterKey.filterId,
+    ]
+    for (const settingKey of settingLs) {
+      const settingVal = params.get(settingKey)
+      if (settingVal) {
+        localStorage.setItem(settingKey, settingVal);
+      }
+    }
+  }, []);
 
   const formatLocalDate = useCallback((date) => {
     const d = new Date(date);
@@ -48,8 +79,8 @@ function UserPersonaUserList() {
       project: selectedGame?.id,
       start_date: formatLocalDate(savedValues?.startDate || new Date()),
       end_date: formatLocalDate(savedValues?.endDate || new Date()),
-      date_diff_start: savedValues?.diffDateStart,
-      date_diff_end: savedValues?.diffDateEnd,
+      date_diff: (savedValues?.dateDiff || []).join(","),
+      session: (savedValues?.session || []).join(","),
       ab_test: savedValues?.experiment,
       variant: (savedValues?.variant || []).join(","),
       version: (savedValues?.version || []).join(","),
@@ -64,51 +95,103 @@ function UserPersonaUserList() {
     }, filterId];
   }, [saveFilterKey, selectedGame, formatLocalDate]);
 
-  const fetchTickets = useCallback(async (page, ticketPerPage) => {
-    if (!selectedGame) return;
-    setFetchingList(true);
-    try {
-      const base_url = window.env.API_URL;
-      const [body, filterId] = getFilterValues();
-      let url_builder = `${base_url}/api/user-persona/user-list?page=${page}&limit=${ticketPerPage}`;
-      if (filterId) url_builder += `&filterId=${filterId}`;
-      if (refreshCount > 0) {
-        url_builder += `&refresh=true`;
-      }
-      const token = localStorage.getItem('userToken');
-      const response = await fetch(url_builder, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          "Authorization": `Token ${token}`,
-        },
-        body: JSON.stringify(body)
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setItemList(data.results || []);
-        setTotalItems(data.total || 0);
-      } else {
-        const errorData = await response.json();
-        setError(errorData);
-      }
-    } catch (error) {
-      setError('Error fetching user persona list.');
-    } finally {
-      setFetchingList(false);
-    }
-  }, [selectedGame, getFilterValues, refreshCount]);
-
   useEffect(() => {
+    const fetchTickets = async (page, ticketPerPage) => {
+      if (!selectedGame) return;
+      setFetchingList(true);
+      try {
+        const base_url = window.env.API_URL;
+        const [body, filterId] = getFilterValues();
+        let url_builder = `${base_url}/api/user-persona/user-list?page=${page}&limit=${ticketPerPage}`;
+        if (filterId) url_builder += `&filterId=${filterId}`;
+        if (!isFirstRun.current) {
+          url_builder += `&refresh=true`;
+        }
+        if (debouncedSearch) {
+          url_builder += `&search=${encodeURIComponent(debouncedSearch)}`;
+        }
+        if (sortField && sortOrder) {
+          url_builder += `&sort_column=${sortField}&sort_direction=${sortOrder == 1 ? 'asc' : 'desc'}`;
+        }
+        const token = localStorage.getItem('userToken');
+        const response = await fetch(url_builder, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            "Authorization": `Token ${token}`,
+          },
+          body: JSON.stringify(body)
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setItemList(data.results || []);
+          setTotalItems(data.total || 0);
+          isFirstRun.current = false;
+        } else {
+          const errorData = await response.json();
+          setError(errorData);
+        }
+      } catch (error) {
+        setError(error);
+      } finally {
+        setFetchingList(false);
+      }
+    }
+
     fetchTickets(page, ticketPerPage);
     dispatch(selectUserPersona(null));
-  }, [page, ticketPerPage, selectedGame, refreshCount, fetchTickets, dispatch]);
+  }, [page, ticketPerPage, selectedGame, refreshCount, debouncedSearch, sortField, sortOrder]);
+
+  useEffect(() => {
+    const fetchFilterValues = async () => {
+      try {
+        if (!selectedGame) return
+        setFetchingFilters(true);
+        const base_url = window.env.API_URL;
+        let url_builder = `${base_url}/api/ab-test/filter-values`
+        url_builder += `?project_id=${selectedGame?.id}`;
+        const response = await fetch(url_builder);
+        if (response.ok) {
+          const data = await response.json();
+          setFilters(data);
+          setFetchingFilters(false);
+        } else {
+          const errorData = await response.json();
+          setError(errorData);
+        }
+      } catch (error) {
+        console.error("Error fetching projects:", error);
+      }
+    };
+
+    if (selectedGame?.id !== prevGameIdRef.current) {
+      if (selectedGame?.id) {
+        fetchFilterValues();
+        if (prevGameIdRef.current) {
+          navigate(`/${selectedGame.app_id}/user-persona`)
+        }
+      }
+      prevGameIdRef.current = selectedGame?.id;
+    }
+  }, [selectedGame]);
 
   const onPageChange = useCallback((e) => {
     setFirst(e.first);
     setPage(e.page + 1);
     setTicketPerPage(e.rows);
   }, []);
+  const onSort = (e) => {
+    // If the user clicks a new column, default to descending (-1)
+    if (e.sortField !== sortField) {
+      setSortField(e.sortField);
+      setSortOrder(-1);
+    } else {
+      // Toggle sort order if the same column is clicked again
+      setSortOrder(prev => (prev === -1 ? 1 : -1));
+    }
+    setFirst(0);
+    setPage(1);
+  };
 
   const closeFilterBoard = useCallback((e) => {
     setShowFilter(false);
@@ -117,51 +200,85 @@ function UserPersonaUserList() {
 
   const rowSelected = useCallback((e) => {
     dispatch(selectUserPersona(e.value));
-    navigate(`/user-persona/detail`);
-  }, [dispatch, navigate]);
+    navigate(`/${selectedGame.app_id}/user-persona/detail?user_pseudo_id=${e.value.user_pseudo_id}&install_date=${e.value.install_date}`);
+  }, [dispatch, navigate, selectedGame]);
 
-  // Search filter
-  const filteredList = useMemo(() => {
-    if (!search) return itemList;
-    return itemList.filter(item =>
-      item?.user_pseudo_id?.toLowerCase().includes(search.toLowerCase())
-    );
-  }, [itemList, search]);
+
+  const savedValues = JSON.parse(localStorage.getItem(saveFilterKey.filterValue));
+  useEffect(() => {
+    if (!savedValues) {
+      const getDefaultDates = () => {
+        const end = new Date();
+        end.setDate(end.getDate() - 0); // yesterday
+        const start = new Date(end);
+        start.setDate(start.getDate() - 1); // 7 days before yesterday
+        return { startDate: start, endDate: end };
+      };
+      const init = getDefaultDates();
+      localStorage.setItem(saveFilterKey.filterValue, JSON.stringify(init))
+    }
+  }, []);
+  // Get startDate and endDate from localStorage or use yesterday
+  const getInstalledAtRange = useCallback(() => {
+    let startDateObj = savedValues?.startDate ? new Date(savedValues.startDate) : new Date();
+    let endDateObj = savedValues?.endDate ? new Date(savedValues.endDate) : new Date();
+    // Format yyyy-mm-dd
+    const start = savedValues?.startDate
+      ? formatLocalDate(savedValues.startDate)
+      : formatLocalDate(startDateObj);
+    const end = savedValues?.endDate
+      ? formatLocalDate(savedValues.endDate)
+      : formatLocalDate(endDateObj);
+    return start === end ? start : `${start} - ${end}`;
+  }, [savedValues]);
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-800 mb-1">User Persona List</h2>
-          <span className="text-gray-500 text-sm">Manage and search user personas</span>
+        <div className="flex flex-col md:flex-row md:items-center gap-2">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-800 mb-1">User Persona List</h2>
+            <span className="text-gray-500 text-sm">Manage and search user personas</span>
+          </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
+          <div className="text-gray-700 text-sm mr-2 flex flex-col leading-tight text-right">
+            <span className='text-gray-700 text-xs'>Installed at:</span>
+            <span className='text-gray-700 text-sm font-semibold'>{getInstalledAtRange()}</span>
+          </div>
           <Button
             icon="pi pi-filter"
             className="p-button-outlined p-button-sm"
             onClick={() => setShowFilter(true)}
-            tooltip="Edit Filters"
+            tooltip="Edit filter"
             tooltipOptions={{ position: 'bottom' }}
-            aria-label="Filter"
+            label="Filter"
           />
           <Button
             icon="pi pi-refresh"
-            className="p-button-text p-button-sm"
+            className="p-button-outlined p-button-sm"
             onClick={() => setRefreshCount(c => c + 1)}
             tooltip="Refresh"
             tooltipOptions={{ position: 'bottom' }}
-            aria-label="Refresh"
+            label="Refresh"
           />
         </div>
       </div>
 
       {/* Filter Board */}
       {showFilter &&
-        <UserPersonaFilterBoard
-          localKey={saveFilterKey}
-          onClose={closeFilterBoard}
-        />
+        <div className='fixed inset-0 bg-gray-900/50 z-[999] flex items-center justify-center'>
+          <div className='absolute z-[-1] w-full h-full' onClick={closeFilterBoard}></div>
+          <div className="w-[900px]">
+            <UserPersonaFilterBoard
+              localKey={saveFilterKey}
+              onClose={closeFilterBoard}
+              filters={filters}
+              fetchingFilters={fetchingFilters}
+            />
+          </div>
+        </div>
       }
 
       {/* Data Table */}
@@ -181,6 +298,13 @@ function UserPersonaUserList() {
                 aria-label="Search by User ID"
                 style={{ fontSize: 14 }}
               />
+              {search && (
+                <span className="absolute inset-y-0 right-7 flex items-center cursor-pointer"
+                  onClick={() => setSearch("")}
+                >
+                  <i className="pi pi-times text-gray-800" />
+                </span>
+              )}
               <span className="absolute inset-y-0 right-2 flex items-center pointer-events-none">
                 <i className="pi pi-search text-gray-400" />
               </span>
@@ -188,7 +312,7 @@ function UserPersonaUserList() {
           </div>
         </div>
         <DataTable
-          value={filteredList}
+          value={itemList}
           selectionMode="single"
           onSelectionChange={rowSelected}
           size="small"
@@ -196,56 +320,58 @@ function UserPersonaUserList() {
           emptyMessage="No users to display"
           className="p-datatable-sm border-0"
           scrollable
-          scrollHeight="400px"
-          responsiveLayout="scroll"
+          scrollHeight="600px"
           style={{ borderRadius: 0, border: 'none' }}
           tableStyle={{ minWidth: '900px' }}
-          rowClassName={() => 'hover:bg-gray-50 transition'}
+          rowClassName={() => 'hover:bg-blue-500 transition'}
+          sortField={sortField}
+          sortOrder={sortOrder}
+          onSort={onSort}
         >
           <Column
             field="user_pseudo_id"
             header="User ID"
             sortable
-            style={{ minWidth: 120, fontWeight: 500 }}
+            style={{ minWidth: 100, justifyItems: 'left', paddingLeft: '2rem' }}
             body={rowData => (
-              <span className="text-blue-700 font-medium">{rowData.user_pseudo_id}</span>
+              <span className="text-grey-700 flex ">{rowData.user_pseudo_id}</span>
             )}
           />
           <Column
-            field="install_date_utc_0"
+            field="install_date"
             header="Install Date"
             sortable
-            style={{ minWidth: 110 }}
+            style={{ minWidth: 130, justifyItems: 'center' }}
             body={rowData => (
-              <span className="text-gray-700">{rowData.install_date_utc_0}</span>
+              <span className="text-gray-700 flex">{rowData.install_date}</span>
             )}
           />
           <Column
-            field="latest_active_date_utc_0"
+            field="last_online"
             header="Last Online"
             sortable
-            style={{ minWidth: 110 }}
+            style={{ minWidth: 130, justifyItems: 'center' }}
             body={rowData => (
-              <span className="text-gray-700">{rowData.latest_active_date_utc_0}</span>
+              <span className="text-gray-700 flex">{rowData.last_online}</span>
             )}
           />
           <Column
             field="iap_count"
             header="IAP"
             sortable
-            style={{ minWidth: 70, textAlign: 'center' }}
+            style={{ minWidth: 100, textAlign: 'center', justifyItems: 'center' }}
             body={rowData => (
-              <span className="text-gray-700">{rowData.iap_count}</span>
+              <span className="text-gray-700 flex">{rowData.iap_count}</span>
             )}
           />
           <Column
-            field="total_ad_revenue"
+            field="total_revenue"
             header="Revenue"
             sortable
-            style={{ minWidth: 100, textAlign: 'right' }}
+            style={{ minWidth: 100, textAlign: 'center', justifyItems: 'center' }}
             body={rowData => (
-              <span className="text-green-700 font-semibold">
-                {rowData.total_ad_revenue?.toLocaleString() ?? 0}
+              <span className="text-green-700 flex">
+                {rowData.total_revenue}
               </span>
             )}
           />
@@ -253,12 +379,12 @@ function UserPersonaUserList() {
             field="total_active_days_since_install"
             header="Active Days"
             sortable
-            style={{ minWidth: 90, textAlign: 'center' }}
+            style={{ minWidth: 100, textAlign: 'center', justifyItems: 'center' }}
             body={rowData => (
               <span className="text-gray-700">{rowData.total_active_days_since_install}</span>
             )}
           />
-          <Column
+          {/* <Column
             field="country"
             header="Country"
             sortable
@@ -266,7 +392,7 @@ function UserPersonaUserList() {
             body={rowData => (
               <span className="text-gray-700">{rowData.country}</span>
             )}
-          />
+          /> */}
         </DataTable>
 
         <div className="bg-gray-50 border-t border-gray-100 px-4 py-2">

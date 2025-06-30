@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
@@ -13,6 +13,7 @@ function AbTestExperiment() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const selectedGame = useSelector((state) => state.game.selectedGame);
+  const prevGameIdRef = useRef();
   const [experimentList, setExperimentList] = useState([null, null, null, null, null]);
   const [totalTickets, setTotalTickets] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -26,7 +27,7 @@ function AbTestExperiment() {
   const rowSelected = (e) => {
     console.log(e);
     dispatch(selectExperiment(e.value.ab_test))
-    navigate(`/ab-test-overview/${e.value.ab_test}`);
+    navigate(`/${selectedGame.app_id}/ab-test-overview/${e.value.ab_test}`);
   }
 
   useEffect(() => {
@@ -55,6 +56,12 @@ function AbTestExperiment() {
     };
 
     fetchExperiments(page, ticketPerPage);
+    if (selectedGame?.id !== prevGameIdRef.current) {
+      if (prevGameIdRef.current && selectedGame?.id) {
+        navigate(`/${selectedGame.app_id}/ab-test-overview`)
+      }
+      prevGameIdRef.current = selectedGame?.id;
+    }
   }, [page, ticketPerPage, selectedGame]);
 
   const test = () => {

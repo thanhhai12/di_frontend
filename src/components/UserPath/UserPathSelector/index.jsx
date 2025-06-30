@@ -2,9 +2,30 @@ import UserPathFilterBoard from "./UserPathFilterBoard"
 import { useState, useEffect } from 'react';
 import { Button } from 'primereact/button';
 
-function UserPathSelector({ isSecondary, saveFilterKey, onRemove, filters, fetchingFilters }) {
+function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters }) {
   const [openFilterBoard, setOpenFilterBoard] = useState(false)
   const savedFilterValues = JSON.parse(localStorage.getItem(saveFilterKey.filterValue))
+  useEffect(() => {
+    if (!savedFilterValues) {
+      const getDefaultDates = () => {
+        const end = new Date();
+        end.setDate(end.getDate() - 1); // yesterday
+        const start = new Date(end);
+        start.setDate(start.getDate() - 6); // 7 days before yesterday
+        return { startDate: start, endDate: end };
+      };
+      const init = getDefaultDates();
+      localStorage.setItem(saveFilterKey.filterValue, JSON.stringify(init))
+    }
+  }, []);
+
+
+  const formatLocalDate = (date) => {
+    const d = new Date(date);
+    return d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+  };
 
   return (
     <div className="w-full h-full flex items-start">
@@ -13,7 +34,7 @@ function UserPathSelector({ isSecondary, saveFilterKey, onRemove, filters, fetch
         shadow-sm hover:shadow-md rounded-xl p-4
         border border-gray-200 dark:border-gray-700 dark:bg-gray-800
         flex flex-col gap-2 w-full min-h-[120px]"
-        style={{ minWidth: 0 }}
+        style={{ minWidth: 0, position: "relative", overflow: "visible" }}
       >
         <div className="flex items-center justify-between h-[40px]">
           <h3 className="text-base font-semibold text-gray-800 dark:text-gray-200">
@@ -67,9 +88,7 @@ function UserPathSelector({ isSecondary, saveFilterKey, onRemove, filters, fetch
                 });
 
               // If both start_date and end_date exist, group them
-              const hasDateRange = savedFilterValues.start_date && savedFilterValues.end_date;
-              const filteredEntries = entries.filter(([key]) => key !== "start_date");
-
+              const hasDateRange = savedFilterValues.startDate && savedFilterValues.endDate;
               return (
                 <>
                   {hasDateRange && (
@@ -80,12 +99,14 @@ function UserPathSelector({ isSecondary, saveFilterKey, onRemove, filters, fetch
                       <i className="pi pi-calendar text-blue-500"></i>
                       <span className="font-semibold text-blue-700 dark:text-blue-200">Date</span>
                       <span className="text-gray-700 dark:text-gray-200 font-medium">
-                        {savedFilterValues.start_date} <span className="mx-1 text-gray-400">→</span> {savedFilterValues.end_date}
+                        {formatLocalDate(savedFilterValues.startDate)}
+                        <span className="mx-1 text-gray-400">→</span>
+                        {formatLocalDate(savedFilterValues.endDate)}
                       </span>
                     </div>
                   )}
                   {entries.map(([key, value]) => {
-                    if (key === "start_date" && hasDateRange) return null;
+                    if (key == "startDate" || key == "endDate") return null;
                     // Icon mapping for some common filters
                     const iconMap = {
                       country: "pi pi-globe",

@@ -4,5 +4,6 @@ dist
 dist-ssr
 *.local
 .env
+.env.dev
 .env.production
 env.js

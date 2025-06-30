@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { sankey as d3Sankey, sankeyLinkHorizontal } from 'd3-sankey';
 
-const SankeyDiagram = ({ data, steps }) => {
+const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
   const svgRef = useRef(null);
-  const stepWidth = 180
+  const stepWidth = 180;
   const width = stepWidth * steps;
-
   const height = 600;
-  const [maxY1, setMaxY1] = useState(0)
-  // const [heightRatio, setHeightRatio] = useState(1)
+  const containerRef = useRef(null);
+  const [activeNodeId, setActiveNodeId] = useState(null);
 
   const tooltipStyles = `
   .sankey-tooltip {
@@ -25,14 +24,33 @@ const SankeyDiagram = ({ data, steps }) => {
 `;
 
   useEffect(() => {
-    if (!data || data.nodes.length == 0) return
+    if (!data || data.nodes.length === 0) return;
+    console.log("rendering sankey");
     const svg = d3.select(svgRef.current);
-    svg.selectAll('*').remove(); // Clear previous renders
+    svg.selectAll('*').remove();
+
+    // Add glow filter definition
+    const defs = svg.append("defs");
+    const filter = defs.append("filter")
+      .attr("id", "glow")
+      .attr("height", "200%")
+      .attr("width", "200%")
+      .attr("x", "-50%")
+      .attr("y", "-50%");
+
+    filter.append("feGaussianBlur")
+      .attr("stdDeviation", "3")
+      .attr("result", "coloredBlur");
+
+    const feMerge = filter.append("feMerge");
+    feMerge.append("feMergeNode")
+      .attr("in", "coloredBlur");
+    feMerge.append("feMergeNode")
+      .attr("in", "SourceGraphic");
 
     const sankey = d3Sankey()
       .nodeWidth(15)
       .nodePadding(0)
-      .nodeSort((a, b) => b.value - a.value)
       .extent([[0, 0], [width, height]]);
 
     // Validate and clean data
@@ -54,11 +72,46 @@ const SankeyDiagram = ({ data, steps }) => {
 
     sankey(graph);
 
-    const maxStep = d3.max(graph.nodes, d => d.step);
-    // const stepWidth = 120 || (width - 40) / maxStep;
-
-    // Group nodes by step for vertical positioning
+    // --- Sort nodes by value at each step ---
     const nodesByStep = d3.group(graph.nodes, d => d.step);
+    for (const [, nodes] of nodesByStep) {
+      nodes.sort((a, b) => b.value - a.value);
+    }
+
+    // --- Sort links by value for each node (start node only) ---
+    graph.nodes.forEach(node => {
+      if (node.sourceLinks) {
+        node.sourceLinks.sort((a, b) => b.value - a.value);
+      }
+    });
+
+    // --- Custom sort: Sort end node theo thứ tự của start node tương ứng tại step trước ---
+    for (let step = 1; step < steps; step++) {
+      if (nodesByStep.has(step) && nodesByStep.has(step - 1)) {
+        const currStepNodes = nodesByStep.get(step) || [];
+        const prevStepNodes = nodesByStep.get(step - 1) || [];
+        // Map: end node id -> index of first start node (from prev step) that links to it
+        const prevOrder = new Map(prevStepNodes.map((n, i) => [n.id, i]));
+        currStepNodes.sort((a, b) => {
+          // Find all incoming links from prev step for a and b
+          const aSources = (a.targetLinks || [])
+            .map(l => l.source)
+            .filter(s => s.step === step - 1)
+            .map(s => prevOrder.get(s.id))
+            .filter(i => i !== undefined);
+          const bSources = (b.targetLinks || [])
+            .map(l => l.source)
+            .filter(s => s.step === step - 1)
+            .map(s => prevOrder.get(s.id))
+            .filter(i => i !== undefined);
+          const aMin = aSources.length > 0 ? Math.min(...aSources) : Infinity;
+          const bMin = bSources.length > 0 ? Math.min(...bSources) : Infinity;
+          if (aMin !== bMin) return aMin - bMin;
+          // If tie, sort by value descending
+          return b.value - a.value;
+        });
+      }
+    }
 
     let max_y1 = 0
     let heightRatio = 1
@@ -66,7 +119,6 @@ const SankeyDiagram = ({ data, steps }) => {
     graph.nodes.forEach(d => {
       d.x0 = d.step * stepWidth;
       d.x1 = d.x0 + sankey.nodeWidth();
-
 
       // Vertical position
       const stepNodes = nodesByStep.get(d.step);
@@ -83,24 +135,47 @@ const SankeyDiagram = ({ data, steps }) => {
 
       max_y1 = Math.max(max_y1, d.y1)
     });
-    // if (heightRatio == 1 && max_y1 != height) {
-    //   setHeightRatio(max_y1 / height)
-    // }
+
     heightRatio = max_y1 / height
     graph.nodes.forEach(d => {
       d.x0 = d.step * stepWidth;
       d.x1 = d.x0 + sankey.nodeWidth();
 
+      // Vertical position
+      const stepNodes = nodesByStep.get(d.step);
+      const nodeIndex = stepNodes.indexOf(d);
+
+      // Calculate y0 with 25px gaps
+      const dd = d.y1 - d.y0
+      d.y0 = nodeIndex === 0
+        ? 25 // First node starts
+        : stepNodes[nodeIndex - 1].y1 + 25; // Others start below previous node
+
+      // Calculate y1 based
+      d.y0 = nodeIndex === 0
+        ? 20 // First node starts at 20px
+        : stepNodes[nodeIndex - 1].y1 + 20; // Others start 20px below previous node
+
+      // Calculate y1 based on value
+      d.y1 = d.y0 + dd;
+
+      max_y1 = Math.max(max_y1, d.y1)
+    });
+
+    heightRatio = max_y1 / height
+    graph.nodes.forEach(d => {
+      d.x0 = d.step * stepWidth;
+      d.x1 = d.x0 + sankey.nodeWidth();
 
       // Vertical position
       const stepNodes = nodesByStep.get(d.step);
       const nodeIndex = stepNodes.indexOf(d);
 
-      // Calculate y0 with 20px gaps
+      // Calculate y0 with 25px gaps
       const dd = d.y1 - d.y0
       d.y0 = nodeIndex === 0
-        ? 20 // First node starts at 20px
-        : stepNodes[nodeIndex - 1].y1 + 20; // Others start 20px below previous node
+        ? 25 // First node starts
+        : stepNodes[nodeIndex - 1].y1 + 25; // Others start below previous node
 
       // Calculate y1 based on value
       d.y1 = d.y0 + dd / heightRatio;
@@ -112,17 +187,7 @@ const SankeyDiagram = ({ data, steps }) => {
 
     sankey.update(graph);
 
-    svg
-      .append("g")
-      .attr("fill", "none")
-      .attr("stroke", "#4682b4")
-      .attr("stroke-opacity", 0.2)
-      .selectAll("path")
-      .data(graph.links)
-      .join("path")
-      .attr("d", sankeyLinkHorizontal())
-      .attr("stroke-width", d => d.width);
-
+    // Tooltip
     const tooltip = d3.select("body")
       .append("div")
       .attr("class", "sankey-tooltip")
@@ -134,31 +199,195 @@ const SankeyDiagram = ({ data, steps }) => {
       .append("style")
       .text(tooltipStyles);
 
+    // Helper: get links for a node at a step
+    function getLinksForStep(node, step, direction = "out") {
+      if (direction === "out") {
+        return (node.sourceLinks || []).filter(l => l.target.step === step);
+      } else {
+        return (node.targetLinks || []).filter(l => l.source.step === step);
+      }
+    }
+
+    // Helper: get % value for end node compared to its start node(s)
+    function getBranchPercent(node) {
+      if (!node.targetLinks || node.targetLinks.length === 0) return "";
+      // Find all incoming links from previous step
+      const prevStep = node.step - 1;
+      const incoming = node.targetLinks.filter(l => l.source.step === prevStep);
+      if (incoming.length === 0) return "";
+      // For each incoming link, show % of link.value / source.value
+      return incoming.map(l => {
+        const percent = l.value && l.source.value ? (l.value / l.source.value * 100).toFixed(1) : "0";
+        return `<div>From <b>${l.source.name}</b>: <b>${percent}%</b> (${l.value}/${l.source.value})</div>`;
+      }).join("");
+    }
+
+    // Helper: get links for all steps for a node
+    function getStepLinksHtml(node) {
+      let html = "";
+      // Incoming links for each step before node.step
+      for (let s = 0; s < node.step; s++) {
+        const links = getLinksForStep(node, s, "in");
+        if (links.length > 0) {
+          html += `<div style="margin-top:4px;"><b>From Step ${s}:</b></div>`;
+          links.forEach(l => {
+            const percent = l.value && l.source.value ? (l.value / l.source.value * 100).toFixed(1) : "0";
+            html += `<div style="margin-left:8px;">← ${l.source.name}: <b>${l.value}</b> (${percent}%)</div>`;
+          });
+        }
+      }
+      // Outgoing links for each step after node.step (including the last step)
+      for (let s = node.step + 1; s <= steps; s++) {
+        const links = getLinksForStep(node, s, "out");
+        if (links.length > 0) {
+          html += `<div style="margin-top:4px;"><b>To Step ${s}:</b></div>`;
+          links.forEach(l => {
+            const percent = l.value && node.value ? (l.value / node.value * 100).toFixed(1) : "0";
+            html += `<div style="margin-left:8px;">→ ${l.target.name}: <b>${l.value}</b> (${percent}%)</div>`;
+          });
+        }
+      }
+
+      return html;
+    }
+
+    // --- Draw links as paths, make chúng hoverable/clickable ---
+    const link = svg
+      .append("g")
+      .attr("fill", "none")
+      .attr("stroke-opacity", 0.2)
+      .selectAll("path")
+      .data(graph.links)
+      .join("path")
+      .attr("d", sankeyLinkHorizontal())
+      .attr("stroke", "#4682b4")
+      .attr("stroke-width", d => Math.max(1, d.width))
+      .attr("opacity", d => {
+        if (activeNodeId && d.source.id === activeNodeId) return 1;
+        return 1;
+      })
+      .attr("cursor", "pointer")
+      .each(function (d) {
+        // Nếu là link sau node active, ẩn bằng stroke-dasharray
+        if (activeNodeId && d.source.id === activeNodeId) {
+          const path = d3.select(this);
+          const totalLength = this.getTotalLength();
+          path.attr("stroke-dasharray", totalLength)
+            .attr("stroke-dashoffset", totalLength);
+        }
+      })
+      .on("mouseover", function (event, d) {
+        d3.select(this)
+          .attr("stroke", "#578FCA")
+          .attr("stroke-opacity", 0.3);
+
+        // Show tooltip for end node (d.target)
+        let html = `
+        <div>
+          <strong>${d.target.name}</strong><br/>
+          Value: ${d.target.value}<br/>
+        </div>
+        `;
+        html += getStepLinksHtml(d.target);
+
+        if (d.target.step > 0) {
+          const branchHtml = getBranchPercent(d.target);
+          if (branchHtml) {
+            html += `<div style="margin-top:6px;"><b>Branch % from previous step:</b>${branchHtml}</div>`;
+          }
+        }
+
+        tooltip.html(html)
+          .style("left", (event.pageX + 10) + "px")
+          .style("top", (event.pageY - 28) + "px")
+          .transition()
+          .duration(200)
+          .style("opacity", .95);
+      })
+      .on("mousemove", function (event) {
+        tooltip
+          .style("left", (event.pageX + 10) + "px")
+          .style("top", (event.pageY - 28) + "px");
+      })
+      .on("mouseout", function () {
+        d3.select(this)
+          .attr("stroke", "#4682b4")
+          .attr("stroke-opacity", 0.2);
+
+        tooltip.transition()
+          .duration(500)
+          .style("opacity", 0);
+      });
+
+    // Animate links after node click (vẽ từ đầu đến cuối)
+    if (activeNodeId) {
+      svg.selectAll("path")
+        .filter(d => d.source.id === activeNodeId)
+        .transition()
+        .duration(900)
+        .attrTween("stroke-dashoffset", function () {
+          const totalLength = this.getTotalLength();
+          return d3.interpolateNumber(totalLength, 0);
+        });
+    }
+
+    // --- Draw nodes ---
     const node = svg
       .append("g")
       .selectAll("g")
       .data(graph.nodes)
       .join("g")
       .attr("transform", d => `translate(${d.x0},${d.y0})`)
+      .on("click", (_event, d) => {
+        setActiveNodeId(d.id);
+        if (onNodeClick) {
+          onNodeClick(d.id);
+        }
+      })
       .on("mouseover", (event, d) => {
+        d3.select(event.currentTarget)
+          .select("rect")
+          .style("filter", "url(#glow)")
+          .attr("fill", "#5a9bd4");  // Lighter blue on hover
+
         tooltip.transition()
           .duration(200)
           .style("opacity", .9);
-        tooltip.html(`
+
+        // Tooltip content
+        let html = `
         <div>
           <strong>${d.name}</strong><br/>
           Value: ${d.value}<br/>
-          Step: ${d.step + 1}
         </div>
-      `)
+        `;
+
+        // Add links for all steps
+        html += getStepLinksHtml(d);
+
+        // If end node (has incoming links from previous step), show % value compared to start node(s)
+        if (d.step > 0) {
+          const branchHtml = getBranchPercent(d);
+          if (branchHtml) {
+            html += `<div style="margin-top:6px;"><b>Branch % from previous step:</b>${branchHtml}</div>`;
+          }
+        }
+
+        tooltip.html(html)
           .style("left", (event.pageX + 10) + "px")
           .style("top", (event.pageY - 28) + "px");
       })
-      .on("mouseout", () => {
+      .on("mouseout", (event) => {
+        d3.select(event.currentTarget)
+          .select("rect")
+          .style("filter", null)
+          .attr("fill", "steelblue");  // Return to original color
+
         tooltip.transition()
           .duration(500)
           .style("opacity", 0);
       });
+
     node
       .append("rect")
       .attr("height", d => d.y1 - d.y0)
@@ -168,30 +397,110 @@ const SankeyDiagram = ({ data, steps }) => {
     node.append("text")
       .attr("x", 6 + sankey.nodeWidth())
       .attr("text-anchor", "start")
-      .attr("y", d => 10)
+      .attr("y", () => 5)
       .attr("dy", "0.35em")
+      .attr("font-size", "11px")
       .text(d => d.name)
     node.append("text")
       .attr("x", 6 + sankey.nodeWidth())
       .attr("text-anchor", "start")
-      .attr("y", d => 28)
+      .attr("y", () => 18)
       .attr("dy", "0.35em")
+      .attr("font-size", "11px")
       .attr("font-weight", "bold")
       .text(d => d.value)
 
+    if (containerRef.current) {
+      setTimeout(() => {
+        const container = containerRef.current;
+        const isAtRight = container.scrollLeft + container.clientWidth >= container.scrollWidth - 200;
+        if (isAtRight) {
+          container.scrollTo({
+            left: container.scrollWidth,
+            behavior: 'smooth'
+          });
+        }
+      }, 100); // Small delay to ensure render is complete
+    }
+
     return () => {
       d3.selectAll(".sankey-tooltip").remove();
+      d3.select(svgRef.current).selectAll('g').remove();
+      d3.select(svgRef.current).selectAll('rect').remove();
+      d3.select(svgRef.current).selectAll('text').remove();
     };
-  }, [data]);
+  }, [data, activeNodeId]);
 
   return (
-    <svg
-      ref={svgRef}
-      width={width + 200}
-      height={height}
-      style={{ font: '11px' }}
-    />
+    <div
+      ref={containerRef}
+      style={{
+        width: '100%',
+        height: '650px',
+        overflowX: 'auto',
+        overflowY: 'auto',
+        padding: 24,
+        position: 'relative',
+      }}
+    >
+      {/* Step headers */}
+      <div
+        style={{
+          display: 'flex',
+
+          top: 0,
+          zIndex: 2,
+          background: 'linear-gradient(90deg, #f8fafc 0%, #eaf1fb 100%)',
+          borderRadius: 8,
+          marginBottom: 8,
+          boxShadow: '0 1px 0 0 #e5e7eb',
+        }}
+      >
+        {[...Array(steps)].map((_, index) => (
+          <div
+            key={index}
+            style={{
+              minWidth: stepWidth,
+              padding: '8px 0',
+              borderRight: index !== steps - 1 ? '1px solid #e5e7eb' : 'none',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'rgba(90,155,212,0.07)',
+              borderRadius: 6,
+              marginRight: 4,
+            }}
+          >
+            <span
+              style={{
+                fontSize: 13,
+                color: '#4682b4',
+                fontWeight: 600,
+                letterSpacing: 0.2,
+              }}
+            >
+              Step {index + 1}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div style={{ width: width + 200, height: height + 600, position: 'relative' }}>
+        <svg
+          ref={svgRef}
+          width={width + 200}
+          height={height + 600}
+          style={{
+            font: '11px "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif',
+            background: 'transparent',
+            borderRadius: 8,
+            display: 'block',
+          }}
+        />
+      </div>
+      {/* Legend */}
+    </div>
   );
 };
+
 
 export default SankeyDiagram;

@@ -1,0 +1,310 @@
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import PropTypes from "prop-types";
+import { Dialog } from "primereact/dialog";
+import { Button } from "primereact/button";
+import { InputText } from "primereact/inputtext";
+import { InputTextarea } from "primereact/inputtextarea";
+import { Toast } from "primereact/toast";
+
+const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
+  const navigate = useNavigate();
+  const toast = React.useRef(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [formData, setFormData] = useState({
+    app_project_id: "",
+    app_property_id: "",
+    description: "",
+    icon_url: "",
+    all_table_event_tid: "",
+    ab_event_tid: "",
+    ab_date_metric_tid: "",
+    ab_cohort_metric_tid: "",
+  });
+
+  const [errors, setErrors] = useState({});
+
+  useEffect(() => {
+    if (project) {
+      setFormData({
+        app_project_id: project.app_project_id || "",
+        app_property_id: project.app_property_id || "",
+        description: project.description || "",
+        icon_url: project.icon_url || "",
+        all_table_event_tid: project.all_table_event_tid || "",
+        ab_event_tid: project.ab_event_tid || "",
+        ab_date_metric_tid: project.ab_date_metric_tid || "",
+        ab_cohort_metric_tid: project.ab_cohort_metric_tid || "",
+      });
+    }
+  }, [project]);
+
+  const validateForm = () => {
+    const newErrors = {};
+    if (!formData.app_project_id.trim()) newErrors.app_project_id = "Project ID is required";
+    if (!formData.app_property_id.trim()) newErrors.app_property_id = "Property ID is required";
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    if (errors[name]) {
+      setErrors((prev) => ({
+        ...prev,
+        [name]: null,
+      }));
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    if (e && typeof e.preventDefault === "function") {
+      e.preventDefault();
+    }
+    if (!validateForm()) return;
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const token = localStorage.getItem("userToken");
+      if (!token) {
+        navigate("/login");
+        return;
+      }
+
+      const base_url = window.env.API_URL;
+      const response = await fetch(`${base_url}/api/game-list/projects/${project.id}/`, {
+        method: "PUT",
+        headers: {
+          Authorization: `Token ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error("Server response:", errorData);
+
+        if (errorData.error === "ValidationError" && errorData.message) {
+          const validationErrors = {};
+          Object.entries(errorData.message).forEach(([field, messages]) => {
+            validationErrors[field] = Array.isArray(messages) ? messages[0] : messages;
+          });
+          setErrors(validationErrors);
+          throw new Error("Please correct the errors in the form");
+        }
+
+        throw new Error(errorData.detail || errorData.message || "Failed to update project");
+      }
+      const data = await response.json();
+
+      // Show success message
+      toast.current.show({
+        severity: "success",
+        summary: "Success",
+        detail: "Project updated successfully!",
+        life: 3000,
+      });
+
+      setTimeout(() => {
+        onSuccess(data);
+      }, 1500);
+    } catch (error) {
+      console.error("Error updating project:", error);
+      setError(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const renderFormContent = () => (
+    <div className="space-y-6">
+      {/* Project Information Section */}
+      <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg">
+        <h3 className="text-lg font-medium mb-4 text-gray-700 dark:text-gray-200 flex items-center">
+          <i className="pi pi-info-circle mr-2 text-indigo-500"></i>
+          Project Information
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">          <div className="p-field">
+            <label htmlFor="app_project_id" className="block text-sm font-medium text-gray-700 mb-1">
+              <i className="pi pi-id-card mr-1 text-indigo-500"></i>
+              Project ID <span className="text-red-500">*</span>
+            </label>
+            <InputText
+              id="app_project_id"
+              name="app_project_id"
+              value={formData.app_project_id}
+              onChange={handleChange}
+              placeholder="Enter unique project identifier"
+              className={`w-full ${errors.app_project_id ? "p-invalid" : ""}`}
+            />
+            {errors.app_project_id && <small className="p-error">{errors.app_project_id}</small>}
+          </div>          <div className="p-field">
+            <label htmlFor="app_property_id" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+              <i className="pi pi-key mr-1 text-indigo-500"></i>
+              Property ID <span className="text-red-500">*</span>
+            </label>
+            <InputText
+              id="app_property_id"
+              name="app_property_id"
+              value={formData.app_property_id}
+              onChange={handleChange}
+              placeholder="Enter GA4 property ID"
+              className={`w-full ${errors.app_property_id ? "p-invalid" : ""}`}
+            />
+            {errors.app_property_id && <small className="p-error">{errors.app_property_id}</small>}
+          </div>          <div className="p-field">
+            <label htmlFor="icon_url" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+              <i className="pi pi-image mr-1 text-indigo-500"></i>
+              Icon URL
+            </label>
+            <InputText
+              id="icon_url"
+              name="icon_url"
+              value={formData.icon_url}
+              onChange={handleChange}
+              placeholder="Enter URL to your application icon"
+              className="w-full"
+            />
+          </div>          <div className="p-field md:col-span-2">
+            <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+              <i className="pi pi-file-edit mr-1 text-indigo-500"></i>
+              Description
+            </label>
+            <InputTextarea
+              id="description"
+              name="description"
+              value={formData.description}
+              onChange={handleChange}
+              placeholder="Enter project description"
+              rows={2}
+              className="w-full"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Table Configuration Section */}
+      <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg">
+        <h3 className="text-lg font-medium mb-4 text-gray-700 dark:text-gray-200 flex items-center">
+          <i className="pi pi-table mr-2 text-indigo-500"></i>
+          Table Configuration
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">          <div className="p-field">
+            <label htmlFor="all_table_event_tid" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+              <i className="pi pi-database mr-1 text-indigo-500"></i>
+              All Table Event TID
+            </label>
+            <InputText
+              id="all_table_event_tid"
+              name="all_table_event_tid"
+              value={formData.all_table_event_tid}
+              onChange={handleChange}
+              placeholder="Enter all table event TID"
+              className="w-full"
+            />
+          </div>          <div className="p-field">
+            <label htmlFor="ab_event_tid" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+              <i className="pi pi-chart-line mr-1 text-indigo-500"></i>
+              AB Event TID
+            </label>
+            <InputText
+              id="ab_event_tid"
+              name="ab_event_tid"
+              value={formData.ab_event_tid}
+              onChange={handleChange}
+              placeholder="Enter AB event TID"
+              className="w-full"
+            />
+          </div>          <div className="p-field">
+            <label htmlFor="ab_date_metric_tid" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+              <i className="pi pi-calendar mr-1 text-indigo-500"></i>
+              AB Date Metric TID
+            </label>
+            <InputText
+              id="ab_date_metric_tid"
+              name="ab_date_metric_tid"
+              value={formData.ab_date_metric_tid}
+              onChange={handleChange}
+              placeholder="Enter AB date metric TID"
+              className="w-full"
+            />
+          </div>          <div className="p-field">
+            <label htmlFor="ab_cohort_metric_tid" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+              <i className="pi pi-users mr-1 text-indigo-500"></i>
+              AB Cohort Metric TID
+            </label>
+            <InputText
+              id="ab_cohort_metric_tid"
+              name="ab_cohort_metric_tid"
+              value={formData.ab_cohort_metric_tid}
+              onChange={handleChange}
+              placeholder="Enter AB cohort metric TID"
+              className="w-full"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+  return (
+    <>
+      <Toast ref={toast} position="top-right" className="z-[9999]" />
+      <Dialog
+        header="Update Project"
+        visible={visible}
+        onHide={onClose}
+        style={{ width: "90vw", maxWidth: "800px" }}
+        maximizable
+        modal
+        footer={
+          <div className="flex justify-end items-center space-x-2">
+            <Button label="Cancel" icon="pi pi-times" onClick={onClose} outlined disabled={loading} />
+            <Button
+              label={loading ? "Updating..." : "Update Project"}
+              icon={loading ? "pi pi-spin pi-spinner" : "pi pi-save"}
+              onClick={handleSubmit}
+              disabled={loading}
+              severity="success"
+            />
+          </div>
+        }
+      >
+        {error && (
+          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
+            <p className="text-red-600 text-sm">{error}</p>
+          </div>
+        )}
+
+        <div className="max-h-[60vh] overflow-y-auto">{renderFormContent()}</div>
+      </Dialog>
+    </>
+  );
+};
+
+ProjectUpdateForm.propTypes = {
+  project: PropTypes.shape({
+    id: PropTypes.number.isRequired,
+    app_project_id: PropTypes.string.isRequired,
+    app_property_id: PropTypes.string.isRequired,
+    description: PropTypes.string,
+    icon_url: PropTypes.string,
+    all_table_event_tid: PropTypes.string,
+    ab_event_tid: PropTypes.string,
+    ab_date_metric_tid: PropTypes.string,
+    ab_cohort_metric_tid: PropTypes.string,
+  }).isRequired,
+  onClose: PropTypes.func.isRequired,
+  onSuccess: PropTypes.func.isRequired,
+  visible: PropTypes.bool,
+};
+
+export default ProjectUpdateForm;

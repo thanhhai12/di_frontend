@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import ErrorMessage from '../ErrorMessage';
 import { Button } from "primereact/button";
 import './user-path.css'
@@ -12,9 +12,14 @@ import { Divider } from 'primereact/divider';
 import { Tooltip } from 'primereact/tooltip';
 import { Badge } from 'primereact/badge';
 import { ProgressBar } from 'primereact/progressbar';
+import { InputNumber } from 'primereact/inputnumber';
+import TimelineSelector from './TimelineSelector';
+import { useNavigate } from 'react-router-dom';
 
 function UserPath() {
+  const navigate = useNavigate();
   const selectedGame = useSelector((state) => state.game.selectedGame);
+  const prevGameIdRef = useRef();
   const [filters, setFilters] = useState({});
   const [fetchingFilters, setFetchingFilters] = useState(false);
 
@@ -27,9 +32,9 @@ function UserPath() {
   const [chartDataComparative, setChartDataComparative] = useState(null);
 
   const [refreshCount, setRefreshCount] = useState(0);
+  const isFirstRun = useRef(true);
 
-  const currentAdditionalCohort = JSON.parse(localStorage.getItem("additionalCohort"))
-  const [additionalCohort, setAdditionalCohort] = useState(currentAdditionalCohort);
+  const [topActionCount, setTopActionCount] = useState(3); // Số lượng event hiển thị mỗi phút
 
   const chartDataPrimaryByMin = (chartDataWithTimePrimary || []).reduce((o, item) => {
     const mins = item.floor_mins;
@@ -52,11 +57,66 @@ function UserPath() {
     return o;
   }, {});
 
+  const allEventNames = Array.from(new Set([
+    ...Object.values(chartDataPrimaryByMin).flat().map(e => e.event_name),
+    ...Object.values(chartDataComparativeByMin).flat().map(e => e.event_name)
+  ]))
+    .filter(Boolean);
+  const highlightOptions = allEventNames.map(ev => ({ label: ev, value: ev }));
+
+  const [highlightedEvents, setHighlightedEvents] = useState([]);
+  const [highlightDropdownOpen, setHighlightDropdownOpen] = useState(false);
+  const [highlightSearch, setHighlightSearch] = useState("");
+  const highlightFilteredOptions = highlightOptions.filter(opt =>
+    opt.label.toLowerCase().includes(highlightSearch.toLowerCase())
+  );
+  const highlightAllChecked = highlightedEvents.length === highlightOptions.length && highlightOptions.length > 0;
+  const highlightIndeterminate = highlightedEvents.length > 0 && highlightedEvents.length < highlightOptions.length;
+  const handleHighlightAll = () => {
+    if (highlightAllChecked) setHighlightedEvents([]);
+    else setHighlightedEvents(highlightOptions.map(opt => opt.value));
+  };
+  const handleHighlightChange = (val) => {
+    if (highlightedEvents.includes(val)) {
+      setHighlightedEvents(highlightedEvents.filter(e => e !== val));
+    } else {
+      setHighlightedEvents([...highlightedEvents, val]);
+    }
+  };
+  useEffect(() => {
+    const close = (e) => {
+      if (!e.target.closest('.custom-highlight-dropdown')) setHighlightDropdownOpen(false);
+    };
+    if (highlightDropdownOpen) document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [highlightDropdownOpen]);
+
   const MAX_VISIBLE_VALUES = 30;
 
-  const processChartData = (data) => {
+  const sortEventsByPrimaryData = (data, primaryData) => {
+    if (!primaryData || !data) return data;
+
+    // Create index map for primary event names
+    const primaryEventOrder = {};
+    primaryData.forEach((item, index) => {
+      if (item.event_name) {
+        primaryEventOrder[item.event_name] = index || 0;
+      }
+    });
+
+    // Sort data array based on event_name ordering
+    return data.sort((a, b) => {
+      const indexA = primaryEventOrder[a.event_name] ?? Number.MAX_SAFE_INTEGER;
+      const indexB = primaryEventOrder[b.event_name] ?? Number.MAX_SAFE_INTEGER;
+      return indexA - indexB;
+    });
+  };
+  const processChartData = (data, primaryData) => {
     if (!data || data.length === 0) return { x: [], y: [] };
-    
+
+    if (primaryData) {
+      data = sortEventsByPrimaryData(data, primaryData);
+    }
     if (data.length <= MAX_VISIBLE_VALUES) {
       return {
         x: data.map(item => item.event_name),
@@ -67,10 +127,10 @@ function UserPath() {
     // Split data into visible and hidden parts
     const visibleData = data.slice(0, MAX_VISIBLE_VALUES - 1);
     const hiddenData = data.slice(MAX_VISIBLE_VALUES - 1);
-    
+
     // Calculate average for hidden data
     const hiddenAverage = hiddenData.reduce((sum, item) => sum + item.user_rate, 0) / hiddenData.length;
-    
+
     return {
       x: [...visibleData.map(item => item.event_name), '...'],
       y: [...visibleData.map(item => item.user_rate), hiddenAverage]
@@ -78,7 +138,7 @@ function UserPath() {
   };
 
   const primaryData = processChartData(chartDataPrimary);
-  const comparativeData = processChartData(chartDataComparative);
+  const comparativeData = processChartData(chartDataComparative, chartDataPrimary);
 
   const trace1 = {
     x: primaryData.x,
@@ -101,7 +161,7 @@ function UserPath() {
     },
     fill: 'tonexty',
     fillcolor: 'rgba(59, 130, 246, 0.1)',
-    hovertemplate: 
+    hovertemplate:
       '<b>%{x}</b><br>' +
       'Rate: <b>%{y:.2%}</b><br>' +
       'Cohort: Primary<br>' +
@@ -129,7 +189,7 @@ function UserPath() {
     },
     fill: 'tonexty',
     fillcolor: 'rgba(239, 68, 68, 0.1)',
-    hovertemplate: 
+    hovertemplate:
       '<b>%{x}</b><br>' +
       'Rate: <b>%{y:.2%}</b><br>' +
       'Cohort: Comparative<br>' +
@@ -137,16 +197,7 @@ function UserPath() {
   };
 
   const plotLayout = {
-    title: {
-      text: 'FTUE Analysis',
-      font: {
-        size: 24,
-        family: 'Inter, sans-serif',
-        color: '#1F2937'
-      },
-      y: 0.95
-    },
-    margin: { l: 60, r: 60, t: 80, b: 100 },
+    margin: { l: 40, r: 40, t: 20, b: 100 },
     hovermode: "x unified",
     hoverlabel: {
       bgcolor: '#FFFFFF',
@@ -194,7 +245,7 @@ function UserPath() {
     },
     legend: {
       orientation: 'h',
-      yanchor: 'bottom',
+      yanchor: 'top',
       y: 1.02,
       xanchor: 'right',
       x: 1,
@@ -225,12 +276,12 @@ function UserPath() {
   const plotConfig = {
     displaylogo: false,
     responsive: true,
-    modeBarButtonsToRemove: ['lasso2d', 'select2d'],
+    modeBarButtonsToRemove: ['lasso2d', 'select2d', 'zoom2d', 'pan2d', 'autoScale2d', 'zoomIn2d', 'zoomOut2d', 'toggleHover', 'toggleSpikelines'],
     displayModeBar: true,
     modeBarButtonsToAdd: [
       {
         name: 'Download Plot',
-        click: function(gd) {
+        click: function (gd) {
           Plotly.downloadImage(gd, {
             format: 'png',
             filename: 'ftue-analysis',
@@ -243,15 +294,42 @@ function UserPath() {
     ]
   };
 
+  const saveHasCompare = "userPath__HasCompare"
+  const currentAdditionalCohort = JSON.parse(localStorage.getItem(saveHasCompare))
+  const [additionalCohort, setAdditionalCohort] = useState(currentAdditionalCohort);
   const saveFilterKeyPrimary = {
-    filterValue: "savedPrimaryCohortFilterVal",
-    filterId: "savedPrimaryCohortFilterId"
+    filterValue: "userPath__PrimaryCohortFilterVal",
+    filterId: "userPath__PrimaryCohortFilterId"
   }
   const saveFilterKeyComparative = {
-    filterValue: "savedSecondaryCohortFilterVal",
-    filterId: "savedSecondaryCohortFilterId"
+    filterValue: "userPath__SecondaryCohortFilterVal",
+    filterId: "userPath__SecondaryCohortFilterId"
   }
-  const saveEventsKey = "savedEventFilterVal"
+  const saveEventsKey = "userPath__savedEvents"
+  const saveTimelineKey = "userPath__savedTimeline"
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const settingLs = [
+      saveFilterKeyPrimary.filterValue,
+      saveFilterKeyPrimary.filterId,
+      saveFilterKeyComparative.filterValue,
+      saveFilterKeyComparative.filterId,
+      saveEventsKey,
+      saveTimelineKey,
+      saveHasCompare,
+    ]
+    for (const settingKey of settingLs) {
+      const settingVal = params.get(settingKey)
+      if (settingVal) {
+        localStorage.setItem(settingKey, settingVal);
+        if (settingKey == saveHasCompare) {
+          setAdditionalCohort(JSON.parse(settingVal))
+        }
+      }
+    }
+  }, []);
+
   const getFilterValuesPrimary = () => {
     const savedValues = JSON.parse(
       localStorage.getItem(saveFilterKeyPrimary.filterValue)
@@ -279,6 +357,7 @@ function UserPath() {
     };
 
     const savedEvents = JSON.parse(localStorage.getItem(saveEventsKey));
+    const saveTimeline = JSON.parse(localStorage.getItem(saveTimelineKey));
     const values = {
       ab_test: savedValues?.experiment,
       project: selectedGame.id,
@@ -286,8 +365,8 @@ function UserPath() {
       start_date: formatLocalDate(savedValues?.startDate || new Date()),
       end_date: formatLocalDate(savedValues?.endDate || new Date()),
 
-      date_diff_start: savedValues?.diffDateStart,
-      date_diff_end: savedValues?.diffDateEnd,
+      date_diff: (savedValues?.dateDiff || []).join(","),
+      session: (savedValues?.session || []).join(","),
 
       variant: (savedValues?.variant || []).join(","),
       version: (savedValues?.version || []).join(","),
@@ -302,7 +381,9 @@ function UserPath() {
       exclude_segment: (savedValues?.excludeSegment || []).join(","),
       segment_date_diff: savedValues?.segmentDateDiff,
 
-      event: (savedEvents || []).join(",")
+      event: (savedEvents || []).join(","),
+      minute_group_by: saveTimeline?.minuteGroupBy || 1,
+      time_limit: saveTimeline?.timeLimit ? saveTimeline.timeLimit * 3600 : 3600
     };
     return values;
   };
@@ -313,14 +394,12 @@ function UserPath() {
         if (!selectedGame) return
         setLoading(true)
         const [payload, filterId, setTimeChart, setClassicChart] = getFilters();
-        setTimeChart(null)
-        setClassicChart(null)
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/user-path/chart?`
         if (filterId) {
           url_builder += `filter_id=${filterId}`;
         }
-        if (refreshCount > 0) {
+        if (!isFirstRun.current) {
           url_builder += `&refresh=true`;
         }
         const token = localStorage.getItem("userToken");
@@ -336,17 +415,18 @@ function UserPath() {
           const data = await response.json();
           setTimeChart(data.chart_data.funnel_with_time);
           setClassicChart(data.chart_data.classic_funnel)
+          isFirstRun.current = false;
         } else {
           const errorData = await response.json();
           setError(errorData);
         }
+      } catch (error) {
+        setError(error);
+        console.error(error);
+      } finally {
         if (isSetLoading) {
           setLoading(false)
         }
-      } catch (error) {
-        setError(error);
-        setLoading(false)
-        console.error(error);
       }
     };
     const fetchFilterValues = async () => {
@@ -379,8 +459,11 @@ function UserPath() {
       setChartDataComparative(null)
       fetchUserPathChart(getFilterValuesPrimary);
     }
-    if (refreshCount == 0) {
-      fetchFilterValues()
+    if (selectedGame?.id !== prevGameIdRef.current) {
+      if (selectedGame?.id) {
+        fetchFilterValues();
+      }
+      prevGameIdRef.current = selectedGame?.id;
     }
   }, [refreshCount, selectedGame]);
 
@@ -391,8 +474,18 @@ function UserPath() {
 
   const addComparativeCohort = () => {
     setAdditionalCohort(true)
-    localStorage.setItem("additionalCohort", JSON.stringify(true))
+    localStorage.setItem(saveHasCompare, JSON.stringify(true))
     localStorage.setItem(saveFilterKeyComparative.filterValue, localStorage.getItem(saveFilterKeyPrimary.filterValue))
+    const params = new URLSearchParams(window.location.search);
+    params.set(saveHasCompare, JSON.stringify(true));
+    navigate(`${window.location.pathname}?${params.toString()}`);
+  }
+  const removeComparativeCohort = () => {
+    setAdditionalCohort(false);
+    localStorage.setItem(saveHasCompare, JSON.stringify(false));
+    const params = new URLSearchParams(window.location.search);
+    params.set(saveHasCompare, JSON.stringify(false));
+    navigate(`${window.location.pathname}?${params.toString()}`);
   }
 
   const renderHeader = () => (
@@ -400,22 +493,6 @@ function UserPath() {
       <div>
         <h1 className="text-3xl font-bold text-gray-900 mb-2">User Path Analysis</h1>
         <p className="text-gray-600">Analyze user behavior and conversion paths across different cohorts</p>
-      </div>
-      <div className="flex gap-3">
-        <Button 
-          icon="pi pi-refresh" 
-          label="Refresh Data" 
-          onClick={() => setRefreshCount(refreshCount + 1)}
-          className="p-button-outlined"
-        />
-        <Button 
-          icon="pi pi-download" 
-          label="Export Report" 
-          className="p-button-primary"
-          onClick={() => {
-            // Add export functionality here
-          }}
-        />
       </div>
     </div>
   );
@@ -453,10 +530,7 @@ function UserPath() {
                     transform: 'translateY(-50%)',
                     zIndex: 2,
                   }}
-                  onClick={() => {
-                    setAdditionalCohort(false);
-                    localStorage.setItem("additionalCohort", JSON.stringify(false));
-                  }}
+                  onClick={removeComparativeCohort}
                   tooltip="Remove Comparative path"
                   tooltipOptions={{ position: 'top' }}
                 />
@@ -506,16 +580,18 @@ function UserPath() {
   );
 
   const renderFTUEAnalysis = () => (
-    <Card className="mb-6 shadow-2">
+    <Card className="relative mb-6 shadow-2">
+      <InsetSpinner loading={loading} />
       <div className="flex items-center gap-2 mb-4">
         <i className="pi pi-chart-bar text-green-500"></i>
         <h2 className="text-xl font-semibold text-gray-800">FTUE Analysis</h2>
         <Badge value="Interactive" severity="success" className="ml-2" />
       </div>
-      <div className="p-4">
+      <div className="p-1">
         <Plot
           data={[trace1, trace2]}
           layout={plotLayout}
+          responsive={true}
           config={plotConfig}
           className="w-full"
           style={{ minHeight: 400 }}
@@ -525,106 +601,279 @@ function UserPath() {
   );
 
   const renderTimelineAnalysis = () => (
-    <Card className="mb-6 shadow-2">
-      <div className="flex items-center gap-2 mb-4">
-        <i className="pi pi-clock text-orange-500"></i>
-        <h2 className="text-xl font-semibold text-gray-800">Timeline Analysis</h2>
-        <Badge value="Detailed" severity="warning" className="ml-2" />
-      </div>
-      <div className="p-4">
-        <InsetSpinner loading={loading} />
-        <div className="text-sm w-full flex flex-col items-center gap-2">
-          {Object.keys(chartDataPrimaryByMin).map((mins, i) => (
-            <div key={mins} className="w-full flex flex-col items-center mb-2">
-              <div className="flex justify-center items-center my-2 w-full relative">
-                <div className="flex justify-center items-center w-full gap-0 absolute left-0 right-0 mx-auto pointer-events-none" style={{ zIndex: 1 }}>
-                  <div className="w-[300px] flex justify-end pointer-events-auto">
+    <Card className="relative mb-6 shadow-2">
+      <InsetSpinner loading={loading} />
+      <div className="flex flex-col gap-2 md:gap-4">
+        <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4 mb-4">
+          <i className="pi pi-clock text-orange-500"></i>
+          <h2 className="text-xl font-semibold text-gray-800">Timeline Analysis</h2>
+          <Badge value="Detailed" severity="warning" className="ml-2" />
+          <div className="flex flex-col sm:flex-row gap-2 md:gap-4 w-full md:w-auto mt-2 md:mt-0 ml-0 md:ml-5">
+            <div className="flex items-center gap-1 w-full sm:w-auto">
+              <TimelineSelector
+                saveKey={saveTimelineKey}
+              />
+              <span className="text-gray-700 text-sm whitespace-nowrap ml-3">Top Action:</span>
+              <InputNumber
+                min={1}
+                max={30}
+                value={topActionCount}
+                onValueChange={e => {
+                  const val = e.value || 1;
+                  if (val > 30) {
+                    alert('Chỉ có thể chọn tối đa 30. Giá trị bạn chọn đang vượt quá phạm vi!');
+                    setTopActionCount(30);
+                  } else {
+                    setTopActionCount(val);
+                  }
+                }}
+                showButtons
+                buttonLayout="horizontal"
+                incrementButtonIcon="pi pi-chevron-up"
+                decrementButtonIcon="pi pi-chevron-down"
+                style={{ width: 48, background: 'none', border: '1px solid #e5e7eb', borderRadius: 4, fontSize: 13, padding: 0 }}
+                inputStyle={{ textAlign: 'center', background: 'none', border: 'none', fontSize: 15, padding: 0, width: 30 }}
+                incrementButtonClassName="p-0 bg-transparent border-0 shadow-none text-black custom-inputnumber-no-bg inputnumber-icon-medium"
+                decrementButtonClassName="p-0 bg-transparent border-0 shadow-none text-black custom-inputnumber-no-bg inputnumber-icon-medium"
+                className="custom-inputnumber-no-bg"
+              />
+            </div>
+            <div className="flex items-center gap-1 w-full sm:w-auto ml-10">
+              <span className='mr-3'>|</span>
+              <span className="text-gray-700 text-sm whitespace-nowrap">Highlight:</span>
+              <div className="relative sm:w-56 md:w-72">
+                <button
+                  type="button"
+                  className={`w-full flex items-center justify-between border border-gray-300 rounded-lg px-3 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-400 transition shadow-sm ${highlightDropdownOpen ? 'ring-2 ring-blue-400' : ''}`}
+                  onClick={() => setHighlightDropdownOpen(v => !v)}
+                  style={{ boxShadow: '0 1px 4px 0 rgba(0,0,0,0.04)' }}
+                >
+                  <div className="flex flex-wrap gap-1 items-center min-h-[22px]">
+                    {highlightedEvents.length === 0 ? (
+                      <span className="text-gray-400 text-sm">Select events</span>
+                    ) : (
+                      highlightedEvents.slice(0, 2).map(ev => (
+                        <span key={ev} className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded text-xs font-medium truncate max-w-[100px]">{ev}</span>
+                      ))
+                    )}
+                    {highlightedEvents.length > 2 && (
+                      <span className="bg-gray-200 text-gray-700 px-2 py-0.5 rounded text-xs font-medium">+{highlightedEvents.length - 2}</span>
+                    )}
+                  </div>
+                  <svg className="w-4 h-4 ml-2 text-gray-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                </button>
+                {highlightDropdownOpen && (
+                  <div className="custom-highlight-dropdown absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg max-h-80 overflow-y-auto animate-fade-in shadow-lg" style={{ minWidth: 200 }}>
+                    <div className="flex items-center gap-2 px-3 py-2 border-b border-gray-100 sticky top-0 bg-white z-10">
+                      <input
+                        type="checkbox"
+                        checked={highlightAllChecked}
+                        ref={el => { if (el) el.indeterminate = highlightIndeterminate; }}
+                        onChange={handleHighlightAll}
+                        className="accent-blue-500 w-4 h-4 cursor-pointer border-gray-300 rounded focus:ring-1 focus:ring-blue-400"
+                        style={{ margin: 0 }}
+                        aria-label="Select all"
+                      />
+                      <input
+                        type="text"
+                        className="flex-1 border border-gray-200 rounded px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-blue-300 bg-gray-50"
+                        placeholder="Search events"
+                        value={highlightSearch}
+                        onChange={e => setHighlightSearch(e.target.value)}
+                        autoFocus
+                        style={{ minWidth: 0 }}
+                      />
+                      <button className="ml-1 text-gray-400 hover:text-blue-500 p-1 rounded focus:outline-none focus:bg-gray-100" onClick={() => setHighlightDropdownOpen(false)} aria-label="Close">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                      </button>
+                    </div>
+                    <div className="max-h-64 overflow-y-auto">
+                      {highlightFilteredOptions.length === 0 && (
+                        <div className="px-4 py-2 text-gray-400 text-sm">No events found</div>
+                      )}
+                      {highlightFilteredOptions.map(opt => (
+                        <label
+                          key={opt.value}
+                          className={`flex items-center px-4 py-2 cursor-pointer hover:bg-blue-50 transition ${highlightedEvents.includes(opt.value) ? 'bg-blue-50' : ''}`}
+                          style={{ userSelect: 'none', fontSize: 14 }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={highlightedEvents.includes(opt.value)}
+                            onChange={() => handleHighlightChange(opt.value)}
+                            className="accent-blue-500 w-4 h-4 mr-2 border-gray-300 rounded focus:ring-1 focus:ring-blue-400"
+                            style={{ margin: 0 }}
+                          />
+                          <span className="truncate text-gray-700 text-sm ml-2">{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className='w-full flex justify-between'>
+          <div></div>
+          <span className='text-xl font-bold text-blue-600'>
+            <i className="pi pi-chart-bar text-blue-500 mr-3"></i>
+            Primary Cohort
+          </span>
+          {chartDataWithTimeComparative &&
+            <>
+              <div></div>
+              <span className='text-xl font-bold text-red-600'>
+                <i className="pi pi-chart-line text-red-500 mr-3"></i>
+                Comparative Cohort
+              </span>
+            </>
+          }
+          <div></div>
+        </div>
+
+        <div className="p-0 flex justify-center">
+          <div className="flex flex-row gap-4 items-stretch justify-center">
+            {/* Primary Cohort Column (Left) */}
+            <div className="flex flex-col items-end pr-0 md:pr-2">
+              {Object.keys(chartDataPrimaryByMin).map((mins, i) => (
+                <div key={mins} className="flex flex-col items-end mb-2">
+                  {/* Event + Active User (Primary) */}
+                  <div className="relative flex flex-row items-center mb-1">
                     <div className="flex items-center bg-white rounded-lg px-4 py-1 ring-1 ring-blue-200 shadow-sm text-blue-700 font-medium gap-2">
                       <span className="font-semibold text-blue-600">Active:</span>
-                      <span className="">{chartDataPrimaryByMin[mins][0].active_users}</span>
+                      <span>{chartDataPrimaryByMin[mins][0].active_users}</span>
                       <span className="text-xs text-blue-400">
                         ({(chartDataPrimaryByMin[mins][0].pct_active_users * 100).toFixed(2)}%)
                       </span>
                     </div>
+                    {/* <div className='absolute right-[-125px] bg-white z-2 shadow rounded p-1'>
+                      {i}min
+                    </div> */}
                   </div>
-                  <div className="w-[80px] flex justify-center pointer-events-auto">
-                    <span className="block text-center px-2 py-1 rounded bg-gray-100 text-gray-700 border border-gray-200 shadow-sm" style={{ minWidth: 80 }}>
-                      {chartDataPrimaryByMin[mins][0].floor_mins}min
-                    </span>
-                  </div>
-                  {chartDataWithTimeComparative ? (
-                    <div className="w-[300px] flex justify-start pointer-events-auto">
-                      <div className="flex items-center bg-white rounded-lg px-4 py-1 ring-1 ring-red-200 shadow-sm text-red-700 font-medium gap-2">
-                        <span className="font-semibold text-red-600">Active:</span>
-                        <span>
-                          {((chartDataComparativeByMin[mins] || [])[0] || {}).active_users}
-                        </span>
-                        <span className="text-xs text-red-400">
-                          ({(((chartDataComparativeByMin[mins] || [])[0] || {}).pct_active_users * 100).toFixed(2)}%)
-                        </span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="w-[300px]"></div>
-                  )}
-                </div>
-                <div className="min-w-[200px] ml-6 flex-0 relative" style={{ marginLeft: 'auto', zIndex: 2 }}></div>
-              </div>
-              {chartDataPrimaryByMin[mins].map((event, idx) => {
-                const comparative = (chartDataComparativeByMin[mins] || [])[idx];
-                const isMatch = comparative && comparative.event_name === event.event_name;
-                return (
-                  <div
-                    key={idx}
-                    className="relative flex justify-center items-center hover:bg-gray-50 rounded-lg w-full py-1 transition"
-                  >
-                    <div className="flex justify-center items-center w-full gap-0 absolute left-0 right-0 mx-auto pointer-events-none" style={{ zIndex: 1 }}>
-                      <div className="w-[300px] flex justify-end items-center pr-4 pointer-events-auto">
-                        <div className="relative h-[18px] bg-gradient-to-r from-blue-400 to-blue-600 rounded-lg shadow-inner" style={{ width: `${(event.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
-                          <div className="absolute right-[100%] mr-2 text-xs font-semibold text-blue-700 drop-shadow">
-                            {(event.user_rate * 100).toFixed(2)}%
-                          </div>
-                        </div>
-                      </div>
-                      <div className="w-[80px] pointer-events-auto"></div>
-                      {chartDataWithTimeComparative ? (
-                        <div className="w-[300px] flex items-center pl-4 pointer-events-auto">
-                          {isMatch && (
-                            <div className="relative h-[18px] bg-gradient-to-l from-red-400 to-red-600 rounded-lg shadow-inner" style={{ width: `${(comparative.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
-                              <div className="absolute left-[100%] ml-2 text-xs font-semibold text-red-700 drop-shadow">
-                                {(comparative.user_rate * 100).toFixed(2)}%
+                  {[...Array(topActionCount)]
+                    .map((event, idx) => (
+                      <div
+                        key={idx}
+                        className={`h-[50px] relative flex flex-col md:flex-row justify-end items-center hover:bg-gray-50 rounded-lg w-full transition ${highlightedEvents.includes(chartDataPrimaryByMin[mins][idx]?.event_name) ? 'ring-2 ring-yellow-400 bg-yellow-50' : ''}`}
+                      >
+                        {chartDataPrimaryByMin[mins][idx] &&
+                          <>
+                            <div
+                              className="min-w-[280px] mr-0 md:mr-6 flex-0 relative overflow-hidden flex items-center"
+                              style={{ marginRight: 'auto', zIndex: 2, fontFamily: 'monospace', fontWeight: 500, color: '#374151', fontSize: 15 }}
+                            >
+                              <span className="truncate">{chartDataPrimaryByMin[mins][idx]?.event_name}</span>
+                              <span className="ml-2 px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-xs font-semibold shadow-sm">
+                                {chartDataPrimaryByMin[mins][idx]?.user_triggered} users
+                              </span>
+                            </div>
+                            <div className="flex justify-end items-center w-full gap-0 pointer-events-none mt-1 md:mt-0" style={{ zIndex: 1 }}>
+                              <div className="w-[120px] md:w-[300px] flex justify-end items-center pr-0 md:pr-4 pointer-events-auto">
+                                <div className="relative h-[18px] bg-gradient-to-r from-blue-400 to-blue-600 rounded-lg shadow-inner" style={{ width: `${(chartDataPrimaryByMin[mins][idx]?.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
+                                  <div className="absolute left-[100%] ml-2 text-xs font-semibold text-blue-700 drop-shadow">
+                                    {(chartDataPrimaryByMin[mins][idx]?.user_rate * 100).toFixed(2)}%
+                                  </div>
+                                </div>
                               </div>
                             </div>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="w-[300px]"></div>
-                      )}
-                    </div>
-                    <div
-                      className="min-w-[200px] ml-6 flex-0 relative overflow-hidden flex items-center"
-                      style={{ marginLeft: 'auto', zIndex: 2, fontFamily: 'monospace', fontWeight: 500, color: '#374151', fontSize: 15 }}
-                    >
-                      <span className="truncate">{event.event_name}</span>
-                      <span className="ml-2 px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-xs font-semibold shadow-sm">
-                        {event.user_triggered} users
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
+                          </>
+                        }
+                      </div>
+                    ))}
+                </div>
+              ))}
             </div>
-          ))}
+            {/* Timeline (Center) */}
+            <div className="w-full md:w-1/11 flex flex-col items-center gap-2 relative min-w-[60px] md:min-w-[80px]">
+              {/* Solid vertical line */}
+              <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1.5, background: '#4DA8DA', zIndex: 0, transform: 'translateX(-50%)' }}></div>
+              {Object.keys(chartDataPrimaryByMin).map((mins, i) => (
+                <div key={mins} className="z-1" style={{ height: `${50 * topActionCount + 36}px` }}>
+                  <span className="block text-center px-1 py-1 rounded bg-gray-100 text-gray-700 border border-gray-200 shadow-sm text-xs md:text-base"
+                    style={{ minWidth: 40, background: '#fff', position: 'relative', zIndex: 2 }}>
+                    {chartDataPrimaryByMin[mins][0].floor_mins}min
+                  </span>
+                </div>
+              ))}
+            </div>
+            {/* Comparative Cohort Column (Right) */}
+            {chartDataWithTimeComparative && (
+              <div className="w-full flex flex-col items-start pl-2">
+                {Object.keys(chartDataComparativeByMin).map((mins, i) => (
+                  <div key={mins} className="w-full flex flex-col items-start mb-2">
+                    {/* Event + Active User (Comparative) */}
+                    <div className="flex flex-row items-center mb-1">
+                      <div className="flex items-center bg-white rounded-lg px-4 py-1 ring-1 ring-red-200 shadow-sm text-red-700 font-medium gap-2">
+                        <span className="font-semibold text-red-600">Active:</span>
+                        <span>{chartDataComparativeByMin[mins][0].active_users}</span>
+                        <span className="text-xs text-red-400">
+                          ({(chartDataComparativeByMin[mins][0].pct_active_users * 100).toFixed(2)}%)
+                        </span>
+                      </div>
+                    </div>
+                    {[...Array(topActionCount)]
+                      .map((event, idx) => (
+                        <div
+                          key={idx}
+                          className={`h-[50px] flex justify-start items-center hover:bg-gray-50 rounded-lg transition ${highlightedEvents.includes(chartDataComparativeByMin[mins][idx]?.event_name) ? 'ring-2 ring-yellow-400 bg-yellow-50' : ''}`}
+                        >
+                          {chartDataComparativeByMin[mins][idx] &&
+                            <>
+                              <div className="flex justify-start gap-0 pointer-events-none mt-1 md:mt-0" style={{ zIndex: 1 }}>
+                                <div className="w-[300px] flex justify-start items-center pl-0 md:pl-4 pointer-events-auto">
+                                  <div className="relative h-[18px] bg-gradient-to-l from-red-400 to-red-600 rounded-lg shadow-inner" style={{ width: `${(chartDataComparativeByMin[mins][idx]?.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
+                                    <div className="absolute right-[103%] ml-2 text-xs font-semibold text-red-700 drop-shadow">
+                                      {(chartDataComparativeByMin[mins][idx]?.user_rate * 100).toFixed(2)}%
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                              <div
+                                className="min-w-[250px] ml-6 flex-0 overflow-hidden flex items-center"
+                                style={{zIndex: 2, fontFamily: 'monospace', fontWeight: 500, color: '#374151', fontSize: 15 }}
+                              >
+                                <span className="truncate">{chartDataComparativeByMin[mins][idx]?.event_name}</span>
+                                <span className="ml-2 px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-xs font-semibold shadow-sm">
+                                  {chartDataComparativeByMin[mins][idx]?.user_triggered} users
+                                </span>
+                              </div>
+                            </>
+                          }
+                        </div>
+                      ))}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </Card>
   );
 
   return (
-    <div className="p-6">
+    <div className="relative p-6">
       {renderHeader()}
       {renderCohortSection()}
       {renderEventSelector()}
+      <div className="flex justify-end gap-3 mb-4">
+        <Button
+          icon="pi pi-refresh"
+          label="Refresh"
+          onClick={() => setRefreshCount(refreshCount + 1)}
+          className="p-button-outlined p-button-sm"
+        />
+        <Button
+          icon="pi pi-download"
+          label="Export Report"
+          className="p-button-primary p-button-sm"
+          onClick={() => {
+            // Add export functionality here
+          }}
+        />
+      </div>
       {renderFTUEAnalysis()}
       {renderTimelineAnalysis()}
       <ErrorMessage
