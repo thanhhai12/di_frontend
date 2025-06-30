@@ -17,7 +17,9 @@ import logo from "../../images/Logo.png";
 function Header({ sidebarOpen = false, setSidebarOpen = () => {}, variant = "default" }) {
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const location = useLocation();
-  const isProjectListPage = location.pathname === "/project-list";  return (
+  const hideAppSelector = ["/projects", "/admin"].includes(location.pathname);  
+  
+  return (
     <header className="fixed top-0 left-0 right-0 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm border-b border-gray-200 dark:border-gray-700 z-40 shadow-sm">
       <div className="px-3 sm:px-4 lg:px-6">
         <div className="flex items-center justify-between h-16">
@@ -31,7 +33,7 @@ function Header({ sidebarOpen = false, setSidebarOpen = () => {}, variant = "def
             </div>
 
             {/* Game Selector - only show if not on project-list page */}
-            {!isProjectListPage && (
+            {!hideAppSelector && (
               <div className="md:block">
                 <AppSelector />
               </div>

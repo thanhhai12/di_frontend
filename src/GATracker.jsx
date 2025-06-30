@@ -14,11 +14,17 @@ function GATracker() {
   useEffect(() => {
     // Send pageview event with user info as parameters
     // console.log("GA4 log");
+    if (userProfile) {
+      const userPeroperties = {
+        ...userProfile,
+        environment: ENVIRONMENT,
+      }
+      ReactGA.set({ user_properties: userPeroperties });
+    }
     ReactGA.send({
       hitType: 'pageview',
       page: location.pathname + location.search,
       environment: ENVIRONMENT,
-      ...(userProfile || {})
     });
   }, [location]);
 

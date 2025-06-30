@@ -47,10 +47,23 @@ function UserPersonaUserList() {
   const [filters, setFilters] = useState({});
   const [fetchingFilters, setFetchingFilters] = useState(false);
 
-  const saveFilterKey = useMemo(() => ({
+  const saveFilterKey = {
     filterValue: "savedUserPersonaFilterValues",
     filterId: "savedUserPersonaFilterId"
-  }), []);
+  }
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const settingLs = [
+      saveFilterKey.filterValue,
+      saveFilterKey.filterId,
+    ]
+    for (const settingKey of settingLs) {
+      const settingVal = params.get(settingKey)
+      if (settingVal) {
+        localStorage.setItem(settingKey, settingVal);
+      }
+    }
+  }, []);
 
   const formatLocalDate = useCallback((date) => {
     const d = new Date(date);

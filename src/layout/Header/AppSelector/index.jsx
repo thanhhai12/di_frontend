@@ -42,8 +42,8 @@ function AppSelector() {
         const data = await response.json();
         setProjectList(Array.isArray(data) ? data : []);
 
-        if (projectId) {
-          const selected = data.find((game) => game.app_id == projectId);
+        const selected = data.find((game) => game.app_id == projectId);
+        if (selected) {
           dispatch(selectApp(selected));
         } else {
           navigate("/project-list")
@@ -56,7 +56,11 @@ function AppSelector() {
       }
     };
 
-    fetchGames();
+    if (projectId) {
+      fetchGames();
+    } else {
+      navigate("/project-list")
+    }
 
     // if (!projectId) {
     //   const savedGame = localStorage.getItem('selectedGame');

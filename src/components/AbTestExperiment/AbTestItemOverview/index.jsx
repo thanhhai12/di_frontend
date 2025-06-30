@@ -37,6 +37,19 @@ function AbTestItemOverview() {
     filterValue: "savedOverviewFilterValues",
     filterId: "overviewFilterValuesID"
   }
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const settingLs = [
+      savedKey.filterValue,
+      savedKey.filterId,
+    ]
+    for (const settingKey of settingLs) {
+      const settingVal = params.get(settingKey)
+      if (settingVal) {
+        localStorage.setItem(settingKey, settingVal);
+      }
+    }
+  }, []);
   const savedValues = JSON.parse(
     localStorage.getItem(savedKey.filterValue)
   );

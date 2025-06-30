@@ -14,8 +14,10 @@ import { Badge } from 'primereact/badge';
 import { ProgressBar } from 'primereact/progressbar';
 import { InputNumber } from 'primereact/inputnumber';
 import TimelineSelector from './TimelineSelector';
+import { useNavigate } from 'react-router-dom';
 
 function UserPath() {
+  const navigate = useNavigate();
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const prevGameIdRef = useRef();
   const [filters, setFilters] = useState({});
@@ -31,9 +33,6 @@ function UserPath() {
 
   const [refreshCount, setRefreshCount] = useState(0);
   const isFirstRun = useRef(true);
-
-  const currentAdditionalCohort = JSON.parse(localStorage.getItem("additionalCohort"))
-  const [additionalCohort, setAdditionalCohort] = useState(currentAdditionalCohort);
 
   const [topActionCount, setTopActionCount] = useState(3); // Số lượng event hiển thị mỗi phút
 
@@ -295,16 +294,42 @@ function UserPath() {
     ]
   };
 
+  const saveHasCompare = "userPath__HasCompare"
+  const currentAdditionalCohort = JSON.parse(localStorage.getItem(saveHasCompare))
+  const [additionalCohort, setAdditionalCohort] = useState(currentAdditionalCohort);
   const saveFilterKeyPrimary = {
-    filterValue: "savedPrimaryCohortFilterVal",
-    filterId: "savedPrimaryCohortFilterId"
+    filterValue: "userPath__PrimaryCohortFilterVal",
+    filterId: "userPath__PrimaryCohortFilterId"
   }
   const saveFilterKeyComparative = {
-    filterValue: "savedSecondaryCohortFilterVal",
-    filterId: "savedSecondaryCohortFilterId"
+    filterValue: "userPath__SecondaryCohortFilterVal",
+    filterId: "userPath__SecondaryCohortFilterId"
   }
   const saveEventsKey = "userPath__savedEvents"
   const saveTimelineKey = "userPath__savedTimeline"
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const settingLs = [
+      saveFilterKeyPrimary.filterValue,
+      saveFilterKeyPrimary.filterId,
+      saveFilterKeyComparative.filterValue,
+      saveFilterKeyComparative.filterId,
+      saveEventsKey,
+      saveTimelineKey,
+      saveHasCompare,
+    ]
+    for (const settingKey of settingLs) {
+      const settingVal = params.get(settingKey)
+      if (settingVal) {
+        localStorage.setItem(settingKey, settingVal);
+        if (settingKey == saveHasCompare) {
+          setAdditionalCohort(JSON.parse(settingVal))
+        }
+      }
+    }
+  }, []);
+
   const getFilterValuesPrimary = () => {
     const savedValues = JSON.parse(
       localStorage.getItem(saveFilterKeyPrimary.filterValue)
@@ -390,6 +415,7 @@ function UserPath() {
           const data = await response.json();
           setTimeChart(data.chart_data.funnel_with_time);
           setClassicChart(data.chart_data.classic_funnel)
+          isFirstRun.current = false;
         } else {
           const errorData = await response.json();
           setError(errorData);
@@ -401,7 +427,6 @@ function UserPath() {
         if (isSetLoading) {
           setLoading(false)
         }
-        isFirstRun.current = false;
       }
     };
     const fetchFilterValues = async () => {
@@ -449,8 +474,18 @@ function UserPath() {
 
   const addComparativeCohort = () => {
     setAdditionalCohort(true)
-    localStorage.setItem("additionalCohort", JSON.stringify(true))
+    localStorage.setItem(saveHasCompare, JSON.stringify(true))
     localStorage.setItem(saveFilterKeyComparative.filterValue, localStorage.getItem(saveFilterKeyPrimary.filterValue))
+    const params = new URLSearchParams(window.location.search);
+    params.set(saveHasCompare, JSON.stringify(true));
+    navigate(`${window.location.pathname}?${params.toString()}`);
+  }
+  const removeComparativeCohort = () => {
+    setAdditionalCohort(false);
+    localStorage.setItem(saveHasCompare, JSON.stringify(false));
+    const params = new URLSearchParams(window.location.search);
+    params.set(saveHasCompare, JSON.stringify(false));
+    navigate(`${window.location.pathname}?${params.toString()}`);
   }
 
   const renderHeader = () => (
@@ -495,10 +530,7 @@ function UserPath() {
                     transform: 'translateY(-50%)',
                     zIndex: 2,
                   }}
-                  onClick={() => {
-                    setAdditionalCohort(false);
-                    localStorage.setItem("additionalCohort", JSON.stringify(false));
-                  }}
+                  onClick={removeComparativeCohort}
                   tooltip="Remove Comparative path"
                   tooltipOptions={{ position: 'top' }}
                 />
@@ -548,7 +580,8 @@ function UserPath() {
   );
 
   const renderFTUEAnalysis = () => (
-    <Card className="mb-6 shadow-2">
+    <Card className="relative mb-6 shadow-2">
+      <InsetSpinner loading={loading} />
       <div className="flex items-center gap-2 mb-4">
         <i className="pi pi-chart-bar text-green-500"></i>
         <h2 className="text-xl font-semibold text-gray-800">FTUE Analysis</h2>
@@ -568,7 +601,8 @@ function UserPath() {
   );
 
   const renderTimelineAnalysis = () => (
-    <Card className="mb-6 shadow-2">
+    <Card className="relative mb-6 shadow-2">
+      <InsetSpinner loading={loading} />
       <div className="flex flex-col gap-2 md:gap-4">
         <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4 mb-4">
           <i className="pi pi-clock text-orange-500"></i>
@@ -699,12 +733,12 @@ function UserPath() {
           <div></div>
         </div>
 
-        <div className="p-0 md:p-4">
-          <div className="w-full flex flex-col md:flex-row gap-4 items-stretch justify-center">
+        <div className="p-0 flex justify-center">
+          <div className="flex flex-row gap-4 items-stretch justify-center">
             {/* Primary Cohort Column (Left) */}
-            <div className="w-full md:w-2/5 flex flex-col items-end pr-0 md:pr-2">
+            <div className="flex flex-col items-end pr-0 md:pr-2">
               {Object.keys(chartDataPrimaryByMin).map((mins, i) => (
-                <div key={mins} className="w-full flex flex-col items-end mb-2">
+                <div key={mins} className="flex flex-col items-end mb-2">
                   {/* Event + Active User (Primary) */}
                   <div className="relative flex flex-row items-center mb-1">
                     <div className="flex items-center bg-white rounded-lg px-4 py-1 ring-1 ring-blue-200 shadow-sm text-blue-700 font-medium gap-2">
@@ -722,7 +756,7 @@ function UserPath() {
                     .map((event, idx) => (
                       <div
                         key={idx}
-                        className={`h-[50px] relative flex flex-col md:flex-row justify-end items-center hover:bg-gray-50 rounded-lg w-full px-2 md:px-10 py-1 transition ${highlightedEvents.includes(chartDataPrimaryByMin[mins][idx]?.event_name) ? 'ring-2 ring-yellow-400 bg-yellow-50' : ''}`}
+                        className={`h-[50px] relative flex flex-col md:flex-row justify-end items-center hover:bg-gray-50 rounded-lg w-full transition ${highlightedEvents.includes(chartDataPrimaryByMin[mins][idx]?.event_name) ? 'ring-2 ring-yellow-400 bg-yellow-50' : ''}`}
                       >
                         {chartDataPrimaryByMin[mins][idx] &&
                           <>
@@ -766,7 +800,7 @@ function UserPath() {
             </div>
             {/* Comparative Cohort Column (Right) */}
             {chartDataWithTimeComparative && (
-              <div className="w-full md:w-2/5 flex flex-col items-start pl-0 md:pl-2">
+              <div className="w-full flex flex-col items-start pl-2">
                 {Object.keys(chartDataComparativeByMin).map((mins, i) => (
                   <div key={mins} className="w-full flex flex-col items-start mb-2">
                     {/* Event + Active User (Comparative) */}
@@ -783,12 +817,12 @@ function UserPath() {
                       .map((event, idx) => (
                         <div
                           key={idx}
-                          className={`h-[50px] relative flex flex-col md:flex-row justify-start items-center hover:bg-gray-50 rounded-lg w-full px-2 md:px-10 py-1 transition ${highlightedEvents.includes(chartDataComparativeByMin[mins][idx]?.event_name) ? 'ring-2 ring-yellow-400 bg-yellow-50' : ''}`}
+                          className={`h-[50px] flex justify-start items-center hover:bg-gray-50 rounded-lg transition ${highlightedEvents.includes(chartDataComparativeByMin[mins][idx]?.event_name) ? 'ring-2 ring-yellow-400 bg-yellow-50' : ''}`}
                         >
                           {chartDataComparativeByMin[mins][idx] &&
                             <>
-                              <div className="flex justify-start items-center w-full gap-0 pointer-events-none mt-1 md:mt-0" style={{ zIndex: 1 }}>
-                                <div className="w-[120px] md:w-[300px] flex justify-start items-center pl-0 md:pl-4 pointer-events-auto">
+                              <div className="flex justify-start gap-0 pointer-events-none mt-1 md:mt-0" style={{ zIndex: 1 }}>
+                                <div className="w-[300px] flex justify-start items-center pl-0 md:pl-4 pointer-events-auto">
                                   <div className="relative h-[18px] bg-gradient-to-l from-red-400 to-red-600 rounded-lg shadow-inner" style={{ width: `${(chartDataComparativeByMin[mins][idx]?.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
                                     <div className="absolute right-[103%] ml-2 text-xs font-semibold text-red-700 drop-shadow">
                                       {(chartDataComparativeByMin[mins][idx]?.user_rate * 100).toFixed(2)}%
@@ -797,8 +831,8 @@ function UserPath() {
                                 </div>
                               </div>
                               <div
-                                className="min-w-[250px] ml-8 md:mr-6 flex-0 relative overflow-hidden flex items-center"
-                                style={{ marginRight: 'auto', zIndex: 2, fontFamily: 'monospace', fontWeight: 500, color: '#374151', fontSize: 15 }}
+                                className="min-w-[250px] ml-6 flex-0 overflow-hidden flex items-center"
+                                style={{zIndex: 2, fontFamily: 'monospace', fontWeight: 500, color: '#374151', fontSize: 15 }}
                               >
                                 <span className="truncate">{chartDataComparativeByMin[mins][idx]?.event_name}</span>
                                 <span className="ml-2 px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-xs font-semibold shadow-sm">
@@ -821,7 +855,6 @@ function UserPath() {
 
   return (
     <div className="relative p-6">
-      <InsetSpinner loading={loading} />
       {renderHeader()}
       {renderCohortSection()}
       {renderEventSelector()}

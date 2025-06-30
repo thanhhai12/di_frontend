@@ -1,7 +1,9 @@
 import { useState, useMemo } from 'react';
 import { MultiSelect } from "primereact/multiselect";
+import { useNavigate } from 'react-router-dom';
 
 function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey }) {
+  const navigate = useNavigate();
   const eventOptions = useMemo(() => {
     const fetchedEvents = filters?.event_metric || []
     return fetchedEvents.map(item => {
@@ -13,6 +15,9 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey }) {
 
   const saveFilters = (selectedEvents) => {
     localStorage.setItem(saveEventsKey, JSON.stringify(selectedEvents))
+    const params = new URLSearchParams(window.location.search);
+    params.set(saveEventsKey, JSON.stringify(selectedEvents));
+    navigate(`${window.location.pathname}?${params.toString()}`);
   }
   // Helper to get up to 10 selected events for display
   const getDisplaySelected = () => {

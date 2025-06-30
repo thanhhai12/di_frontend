@@ -1,17 +1,23 @@
 import { InputNumber } from 'primereact/inputnumber';
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 function TimelineSelector({ saveKey }) {
+  const navigate = useNavigate();
   const saveTimeline = JSON.parse(localStorage.getItem(saveKey));
 
   const [minuteGroupBy, setMinuteGroupBy] = useState(saveTimeline?.minuteGroupBy || 1)
   const [timeLimit, setTimeLimit] = useState(saveTimeline?.timeLimit || 1)
 
   const saveLocal = (key, value) => {
-    localStorage.setItem(saveKey, JSON.stringify({
+    const save = {
       ...saveTimeline,
       [key]: value
-    }))
+    }
+    localStorage.setItem(saveKey, JSON.stringify(save))
+    const params = new URLSearchParams(window.location.search);
+    params.set(saveKey, JSON.stringify(save));
+    navigate(`${window.location.pathname}?${params.toString()}`);
   }
 
   return (

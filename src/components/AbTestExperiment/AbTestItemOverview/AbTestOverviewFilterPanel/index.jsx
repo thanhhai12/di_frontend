@@ -3,9 +3,11 @@ import { useState, useMemo } from 'react';
 import { Dropdown } from 'primereact/dropdown';
 import { Button } from 'primereact/button';
 import { MultiSelect } from "primereact/multiselect";
+import { useNavigate } from 'react-router-dom';
 
-function AbTestOverviewFilterPanel({ onClose, chartData, appliedAdvancedFilterCount, retentionDateDiff, setRetentionDateDiff }) {
-  const savedFilterValues = JSON.parse(localStorage.getItem('savedOverviewFilterValues'))
+function AbTestOverviewFilterPanel({ onClose, chartData, localKey, appliedAdvancedFilterCount, retentionDateDiff, setRetentionDateDiff }) {
+  const navigate = useNavigate();
+  const savedFilterValues = JSON.parse(localStorage.getItem(localKey.filterValue))
 
   const sourceDataOptions = [
     { label: 'MMP', value: 'mmp' },
@@ -124,9 +126,13 @@ function AbTestOverviewFilterPanel({ onClose, chartData, appliedAdvancedFilterCo
       return
     }
     // console.log('data:', data);
-    localStorage.setItem('savedOverviewFilterValues', JSON.stringify(data.ticket))
-    const timestamp = Date.now()
-    localStorage.setItem('overviewFilterValuesID', JSON.stringify(timestamp))
+    localStorage.setItem(localKey.filterValue, JSON.stringify(data.ticket))
+    const timestamp = JSON.stringify(Date.now())
+    localStorage.setItem(localKey.filterId, timestamp)
+    const params = new URLSearchParams(window.location.search);
+    params.set(localKey.filterValue, JSON.stringify(data.ticket));
+    params.set(localKey.filterId, timestamp);
+    navigate(`${window.location.pathname}?${params.toString()}`);
     onClose({ status: "SAVED" })
   }
 
@@ -194,7 +200,7 @@ function AbTestOverviewFilterPanel({ onClose, chartData, appliedAdvancedFilterCo
                   </div>
                 )}
                 itemTemplate={(option) => (
-                  <div className="flex items-center gap-2 text-xs"> 
+                  <div className="flex items-center gap-2 text-xs">
                     <span className="text-gray-700 text-sm">{option.name}</span>
                   </div>
                 )}
@@ -244,7 +250,7 @@ function AbTestOverviewFilterPanel({ onClose, chartData, appliedAdvancedFilterCo
                     </div>
                   )}
                   itemTemplate={(option) => (
-                    <div className="flex items-center gap-2 text-xs"> 
+                    <div className="flex items-center gap-2 text-xs">
                       <span className="text-gray-700 text-sm">{option.name}</span>
                     </div>
                   )}

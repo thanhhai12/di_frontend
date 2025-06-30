@@ -11,8 +11,10 @@ import { FaCheckCircle, FaFilter, FaCalendarAlt } from "react-icons/fa";
 import { MdOutlineSegment } from "react-icons/md";
 import { InputText } from "primereact/inputtext";
 import { VirtualScroller } from 'primereact/virtualscroller';
+import { useNavigate } from 'react-router-dom';
 
 function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchingFilters }) {
+  const navigate = useNavigate();
   const [search, setSearch] = useState("")
   const [error, setError] = useState(null);
   const savedFilterValues = useMemo(() => {
@@ -402,7 +404,12 @@ function UserPathFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       return;
     }
     localStorage.setItem(localKey.filterValue, JSON.stringify(data.ticket));
-    localStorage.setItem(localKey.filterId, JSON.stringify(Date.now()));
+    const filterId = JSON.stringify(Date.now())
+    localStorage.setItem(localKey.filterId, filterId);
+    const params = new URLSearchParams(window.location.search);
+    params.set(localKey.filterValue, JSON.stringify(data.ticket));
+    params.set(localKey.filterId, filterId);
+    navigate(`${window.location.pathname}?${params.toString()}`);
     onClose({ status: "SAVED" });
   };
 
