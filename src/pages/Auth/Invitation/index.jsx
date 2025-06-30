@@ -45,7 +45,7 @@ function InvitationPage() {
       setLoading(false);
     }
   };
-  
+
   const onSuccessfulLogin = (response) => {
     localStorage.setItem('userToken', response.token);
     dispatch(setUserProfile(response.user))
@@ -58,6 +58,7 @@ function InvitationPage() {
 
   const loginWithGoogle = async (code) => {
     try {
+      setLoading(true);
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/auth/google-login/`
       const REDIRECT_URI = window.location.origin + "/google-callback";

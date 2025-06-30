@@ -45,6 +45,8 @@ function AppSelector() {
         if (projectId) {
           const selected = data.find((game) => game.app_id == projectId);
           dispatch(selectApp(selected));
+        } else {
+          navigate("/project-list")
         }
       } catch (error) {
         console.error("Error fetching games:", error);

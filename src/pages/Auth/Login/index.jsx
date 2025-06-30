@@ -56,6 +56,7 @@ function LoginPage() {
 
   const loginWithGoogle = async (code) => {
     try {
+      setLoading(true);
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/auth/google-login/`
       const REDIRECT_URI = window.location.origin + "/google-callback";
@@ -89,8 +90,8 @@ function LoginPage() {
       {/* SVG Illustration */}
       <div className="mb-4 animate-fade-in">
         <svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="40" cy="40" r="40" fill="#6366F1" fillOpacity="0.15"/>
-          <path d="M40 20C31.1634 20 24 27.1634 24 36C24 44.8366 31.1634 52 40 52C48.8366 52 56 44.8366 56 36C56 27.1634 48.8366 20 40 20ZM40 48C33.3726 48 28 42.6274 28 36C28 29.3726 33.3726 24 40 24C46.6274 24 52 29.3726 52 36C52 42.6274 46.6274 48 40 48Z" fill="#6366F1"/>
+          <circle cx="40" cy="40" r="40" fill="#6366F1" fillOpacity="0.15" />
+          <path d="M40 20C31.1634 20 24 27.1634 24 36C24 44.8366 31.1634 52 40 52C48.8366 52 56 44.8366 56 36C56 27.1634 48.8366 20 40 20ZM40 48C33.3726 48 28 42.6274 28 36C28 29.3726 33.3726 24 40 24C46.6274 24 52 29.3726 52 36C52 42.6274 46.6274 48 40 48Z" fill="#6366F1" />
         </svg>
       </div>
       <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-2xl w-full max-w-md border border-gray-100 dark:border-gray-700 animate-fade-in">
@@ -159,7 +160,7 @@ function LoginPage() {
                 disabled={renderProps.disabled}
                 className="w-full flex items-center justify-center gap-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-2 rounded-lg shadow-sm transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                <svg className="h-5 w-5" viewBox="0 0 48 48"><g><path fill="#4285F4" d="M24 9.5c3.54 0 6.7 1.22 9.19 3.23l6.87-6.87C35.64 2.7 30.13 0 24 0 14.82 0 6.88 5.8 2.69 14.09l8.01 6.22C12.6 13.99 17.85 9.5 24 9.5z"/><path fill="#34A853" d="M46.1 24.55c0-1.64-.15-3.22-.42-4.74H24v9.01h12.42c-.54 2.9-2.18 5.36-4.65 7.01l7.19 5.6C43.98 37.13 46.1 31.3 46.1 24.55z"/><path fill="#FBBC05" d="M10.7 28.31c-1.13-3.36-1.13-6.96 0-10.32l-8.01-6.22C.99 15.1 0 19.41 0 24c0 4.59.99 8.9 2.69 12.23l8.01-6.22z"/><path fill="#EA4335" d="M24 48c6.13 0 11.64-2.02 15.87-5.5l-7.19-5.6c-2.01 1.35-4.59 2.15-8.68 2.15-6.15 0-11.4-4.49-13.3-10.59l-8.01 6.22C6.88 42.2 14.82 48 24 48z"/><path fill="none" d="M0 0h48v48H0z"/></g></svg>
+                <svg className="h-5 w-5" viewBox="0 0 48 48"><g><path fill="#4285F4" d="M24 9.5c3.54 0 6.7 1.22 9.19 3.23l6.87-6.87C35.64 2.7 30.13 0 24 0 14.82 0 6.88 5.8 2.69 14.09l8.01 6.22C12.6 13.99 17.85 9.5 24 9.5z" /><path fill="#34A853" d="M46.1 24.55c0-1.64-.15-3.22-.42-4.74H24v9.01h12.42c-.54 2.9-2.18 5.36-4.65 7.01l7.19 5.6C43.98 37.13 46.1 31.3 46.1 24.55z" /><path fill="#FBBC05" d="M10.7 28.31c-1.13-3.36-1.13-6.96 0-10.32l-8.01-6.22C.99 15.1 0 19.41 0 24c0 4.59.99 8.9 2.69 12.23l8.01-6.22z" /><path fill="#EA4335" d="M24 48c6.13 0 11.64-2.02 15.87-5.5l-7.19-5.6c-2.01 1.35-4.59 2.15-8.68 2.15-6.15 0-11.4-4.49-13.3-10.59l-8.01 6.22C6.88 42.2 14.82 48 24 48z" /><path fill="none" d="M0 0h48v48H0z" /></g></svg>
                 Login with Google
               </button>
             )}

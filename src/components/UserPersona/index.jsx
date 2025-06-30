@@ -98,7 +98,7 @@ function UserPersonaUserList() {
           url_builder += `&search=${encodeURIComponent(debouncedSearch)}`;
         }
         if (sortField && sortOrder) {
-          url_builder += `&sort_column=${sortField}&sort_direction=${sortOrder === 1 ? 'asc' : 'desc'}`;
+          url_builder += `&sort_column=${sortField}&sort_direction=${sortOrder == 1 ? 'asc' : 'desc'}`;
         }
         const token = localStorage.getItem('userToken');
         const response = await fetch(url_builder, {

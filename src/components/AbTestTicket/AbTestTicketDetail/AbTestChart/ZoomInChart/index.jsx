@@ -658,10 +658,10 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
               <span className="text-xs text-gray-500 dark:text-gray-400">Interval</span>
               <InputNumber
                 value={distributionInterval}
-                min={1}
+                min={0}
                 max={100}
                 onValueChange={(e) => setDistributionInterval(e.value)}
-                inputStyle={{ width: "40px", padding: "2px" }}
+                inputStyle={{ width: "70px", padding: "2px" }}
                 showButtons
                 buttonLayout="horizontal"
                 decrementButtonClassName="p-button-secondary"

@@ -3,16 +3,21 @@ import { Column } from 'primereact/column';
 
 function PvalueViewer({ pValueData }) {
   const formattedRawChartData = (pValueData).map(item => {
-    return {
-      variant: item.variant,
-      treatment_mean: item.treatment_mean.toFixed(4),
-      baseline_mean: item.baseline_mean.toFixed(4),
-      diff: item.diff.toFixed(4),
-      t_stat: item.t_stat?.toFixed(4),
-      p_value: item.p_value.toFixed(4),
-      ci_95_pct: [item.ci_95_pct[0].toFixed(4), item.ci_95_pct[1].toFixed(4)],
-      ci_99_pct: [item.ci_99_pct[0].toFixed(4), item.ci_99_pct[1].toFixed(4)],
-      is_significant: item.is_significant,
+    try {
+      return {
+        variant: item.variant,
+        treatment_mean: item.treatment_mean?.toFixed(4),
+        baseline_mean: item.baseline_mean?.toFixed(4),
+        diff: item.diff?.toFixed(4),
+        t_stat: item.t_stat?.toFixed(4),
+        p_value: item.p_value?.toFixed(4),
+        ci_95_pct: [item.ci_95_pct[0]?.toFixed(4), item.ci_95_pct[1]?.toFixed(4)],
+        ci_99_pct: [item.ci_99_pct[0]?.toFixed(4), item.ci_99_pct[1]?.toFixed(4)],
+        is_significant: item.is_significant,
+      }
+    } catch (error) {
+      return {
+      }
     }
   })
 

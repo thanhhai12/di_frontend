@@ -18,6 +18,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
   const [search, setSearch] = useState("")
   const navigate = useNavigate();
   const selectedGame = useSelector((state) => state.game.selectedGame);
+  const [creatingTicket, setCreatingTicket] = useState(false);
   const [error, setError] = useState(null);
 
 
@@ -92,6 +93,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
   }
   const createTicket = async (data) => {
     try {
+      setCreatingTicket(true)
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/user-flow/`;
       const token = localStorage.getItem('userToken');
@@ -113,10 +115,13 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
     } catch (error) {
       setError(error);
       console.error("Error creating ticket:", error);
+    } finally {
+      setCreatingTicket(false)
     }
   };
   const editTicket = async (data) => {
     try {
+      setCreatingTicket(true)
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/user-flow/${currentTicket.id}`;
       const token = localStorage.getItem('userToken');
@@ -137,6 +142,8 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
     } catch (error) {
       setError(error);
       console.error("Error editing ticket:", error);
+    } finally {
+      setCreatingTicket(false)
     }
   };
 
@@ -550,12 +557,15 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
             onClick={() => onClose({ status: "CANCEL" })}
           />
           <Button onClick={onSave}
+            disabled={creatingTicket}
             label={
               fetchingFilters
                 ? "Loading..."
-                : currentTicket
-                  ? "Save Ticket"
-                  : "Create Ticket"
+                : creatingTicket
+                  ? "Saving..."
+                  : currentTicket
+                    ? "Save Ticket"
+                    : "Create Ticket"
             }
             className="bg-blue-500 text-white hover:bg-blue-600 p-button-rounded px-6 py-2 shadow"
           />

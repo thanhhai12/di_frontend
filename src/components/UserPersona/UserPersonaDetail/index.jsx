@@ -323,6 +323,7 @@ function UserPersonaDetail() {
               display="chip"
               filter
               showClear
+              virtualScrollerOptions={{ itemSize: 43 }}
             />
             <MultiSelect
               placeholder="Highlight events"
@@ -334,6 +335,7 @@ function UserPersonaDetail() {
               display="chip"
               filter
               showClear
+              virtualScrollerOptions={{ itemSize: 43 }}
             />
             {/* Collapse/Expand All toggle button */}
             <div className="flex items-center gap-2">

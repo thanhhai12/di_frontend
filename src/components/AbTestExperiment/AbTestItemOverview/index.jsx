@@ -11,6 +11,7 @@ import { Checkbox } from "primereact/checkbox";
 import InsetSpinner from "../../InsetSpinner";
 import AbTestOverviewFilterPanel from "./AbTestOverviewFilterPanel";
 import PvalueViewer from "./PValueTable";
+import ErrorMessage from '../../ErrorMessage';
 
 function AbTestItemOverview() {
   const dispatch = useDispatch();
@@ -27,7 +28,7 @@ function AbTestItemOverview() {
   const [openFilterBoard, setOpenFilterBoard] = useState(false);
   const [compareMode, setCompareMode] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
-  const [, setError] = useState(null);
+  const [error, setError] = useState(null);
 
   const [fetchingFilters, setFetchingFilters] = useState(false);
   const [filters, setFilters] = useState({});
@@ -128,6 +129,7 @@ function AbTestItemOverview() {
           setError(data);
         }
       } catch (error) {
+        setError(error);
         console.error("Error fetching projects:", error);
       } finally {
         setFetchingChartData(false);
@@ -214,7 +216,7 @@ function AbTestItemOverview() {
           : (chart[key][metric_name] || []).map((item) => item["metric_value"])
         let pValue = false
         try {
-          pValue = chartData.variant_compare[metric_name][key].is_significant
+          pValue = chartData.variant_compare[metric_name].filter(x => x.variant == key)[0].is_significant
         } catch { }
 
         return {
@@ -254,10 +256,10 @@ function AbTestItemOverview() {
             return value
           })
           : chart[key][retentionDateDiff].map((item) => item["metric_value"])
-        const pValues = [];
-        // Compare mode logic
-        // Use p-value for line style
-        const pValue = pValues.find((v) => v != null);
+        let pValue = false
+        try {
+          pValue = chartData.variant_compare_retention[retentionDateDiff].filter(x => x.variant == key)[0].is_significant
+        } catch { }
         return {
           x,
           y,
@@ -291,13 +293,13 @@ function AbTestItemOverview() {
 
   // Smart summary
   const summary = chartData?.summary || {};
-  const winner = summary?.winner || "N/A";
+  const winner = summary?.is_significant ? summary?.winning_variant : "N/A";
   const winnerProb = summary?.winner_prob
     ? (summary.winner_prob * 100).toFixed(2)
     : null;
   const testStatus = summary?.finished ? "FINISHED" : "NOT FINISHED";
-  const significance = summary?.significant ? "SIGNIFICANT" : "INSIGNIFICANT";
-  const nVariants = summary?.n_variants || 2;
+  const significance = summary?.is_significant ? "SIGNIFICANT" : "INSIGNIFICANT";
+  const nVariants = summary?.n_variant - 1 || "N/A";
   const userCount = summary?.user_count?.toLocaleString() || "N/A";
   const startDate = summary?.start_date || "N/A";
   const endDate = summary?.end_date || "Ongoing";
@@ -495,7 +497,7 @@ function AbTestItemOverview() {
                   Test Status
                 </span>
                 <div className="flex items-center gap-2">
-                  <Tooltip text="Test is finished when minimum sample size and duration are met.">
+                  {/* <Tooltip text="Test is finished when minimum sample size and duration are met.">
                     <span
                       className={`px-2 py-1 rounded text-sm font-semibold ${testStatus === "FINISHED"
                         ? "bg-green-100 text-green-800"
@@ -504,7 +506,7 @@ function AbTestItemOverview() {
                     >
                       {testStatus}
                     </span>
-                  </Tooltip>
+                  </Tooltip> */}
                   <Tooltip text="Significant: p-value < 0.05. Insignificant: not enough evidence to declare a winner.">
                     <span
                       className={`px-2 py-1 rounded text-sm font-semibold ${significance === "SIGNIFICANT"
@@ -521,7 +523,7 @@ function AbTestItemOverview() {
                 {winner !== "N/A" ? (
                   <>
                     <span className="font-semibold text-indigo-600 dark:text-indigo-400">
-                      {winner}
+                      Variant {winner}
                     </span>{" "}
                     is the winner.
                     {winnerProb && (
@@ -766,7 +768,11 @@ function AbTestItemOverview() {
           />
         </div>
       </div>
-
+      <ErrorMessage
+        message={error}
+        onClose={() => setError(null)}
+        duration={10000}
+      />
     </div>
   );
 }

@@ -169,6 +169,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
 
   const createTicket = async (data) => {
     try {
+      setCreatingTicket(true)
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/ab-test/custom-report-ticket`;
       const token = localStorage.getItem('userToken');
@@ -193,11 +194,14 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
       }
     } catch (error) {
       console.error("Error creating ticket:", error);
+    } finally {
+      setCreatingTicket(false)
     }
   };
   // Sửa custom report
   const editTicket = async (data) => {
     try {
+      setCreatingTicket(true)
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/ab-test/custom-report-ticket/${currentTicket.id}`;
       const token = localStorage.getItem('userToken');
@@ -221,6 +225,8 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
     } catch (error) {
       setError(error);
       console.error("Error editing ticket:", error);
+    } finally {
+      setCreatingTicket(false)
     }
   };
   const onSave = () => {
@@ -782,11 +788,12 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
             />
             <Button
               onClick={onSave}
+              disabled={creatingTicket}
               label={
                 fetchingFilters
                   ? "Loading..."
                   : creatingTicket
-                    ? "Saving"
+                    ? "Saving..."
                     : currentTicket
                       ? "Save Ticket"
                       : "Create Ticket"
