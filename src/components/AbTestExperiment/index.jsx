@@ -24,6 +24,25 @@ function AbTestExperiment() {
   const [ticketPerPage, setTicketPerPage] = useState(10);
 
 
+  const savedKey = {
+    // key is used in another place
+    filterValue: "abOverview__FilterValues",
+    filterId: "abOverview__FilterId"
+  }
+  useEffect(() => {
+    if (selectedGame?.id !== prevGameIdRef.current) {
+      if (prevGameIdRef.current) {
+        const settingLs = [
+          savedKey.filterValue,
+          savedKey.filterId,
+        ]
+        for (const settingKey of settingLs) {
+          localStorage.removeItem(settingKey)
+        }
+      }
+    }
+  }, [selectedGame]);
+
   const rowSelected = (e) => {
     console.log(e);
     dispatch(selectExperiment(e.value.ab_test))

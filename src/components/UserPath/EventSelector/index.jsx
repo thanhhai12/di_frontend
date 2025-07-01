@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { MultiSelect } from "primereact/multiselect";
 import { useNavigate } from 'react-router-dom';
 
@@ -11,7 +11,11 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey }) {
     })
   }, [filters])
   const savedEventsLocal = JSON.parse(localStorage.getItem(saveEventsKey))
-  const [selectedEvents, setSelectedEvents] = useState(savedEventsLocal)
+  // const [selectedEvents, setSelectedEvents] = useState(savedEventsLocal)
+
+  // useEffect(() => {
+  //   setSelectedEvents(savedEventsLocal)
+  // }, [savedEventsLocal]);
 
   const saveFilters = (selectedEvents) => {
     localStorage.setItem(saveEventsKey, JSON.stringify(selectedEvents))
@@ -21,7 +25,7 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey }) {
   }
   // Helper to get up to 10 selected events for display
   const getDisplaySelected = () => {
-    const arr = selectedEvents || [];
+    const arr = savedEventsLocal || [];
     const maxDisplay = 10;
     return arr.slice(0, maxDisplay);
   };
@@ -33,8 +37,8 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey }) {
   };
 
   // Calculate overflow count
-  const overflowCount = (selectedEvents?.length || 0) > 10 ? (selectedEvents.length - 10) : 0;
-
+  const overflowCount = (savedEventsLocal?.length || 0) > 10 ? (savedEventsLocal.length - 10) : 0;
+  
   return (
     <div className="flex flex-col gap-2 w-full">
       <label className="font-semibold text-sm mb-1">Events</label>
@@ -43,8 +47,8 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey }) {
           <MultiSelect
             loading={fetchingFilters}
             options={eventOptions}
-            value={selectedEvents}
-            onChange={e => {setSelectedEvents(e.value); saveFilters(e.value)}}
+            value={savedEventsLocal}
+            onChange={e => { saveFilters(e.value) }}
             // onBlur={saveFilters}
             virtualScrollerOptions={{ itemSize: 43 }}
             className="w-full pr-5" // space for the x button
@@ -58,14 +62,13 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey }) {
             panelClassName="max-h-72"
             emptyMessage="No events found"
           />
-          {selectedEvents?.length > 0 && (
+          {savedEventsLocal?.length > 0 && (
             <button
               type="button"
               className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-red-500 p-1"
               style={{ zIndex: 2 }}
               onClick={() => {
-                setSelectedEvents([]);
-                localStorage.removeItem(saveEventsKey);
+                saveFilters([])
               }}
               aria-label="Clear all"
             >

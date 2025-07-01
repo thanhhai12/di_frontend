@@ -36,8 +36,9 @@ function AbTestItemOverview() {
   const [filters, setFilters] = useState({});
 
   const savedKey = {
-    filterValue: "savedOverviewFilterValues",
-    filterId: "overviewFilterValuesID"
+    // key is used in another place
+    filterValue: "abOverview__FilterValues",
+    filterId: "abOverview__FilterId"
   }
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -107,8 +108,8 @@ function AbTestItemOverview() {
       exclude_segment: (savedValues?.excludeSegment || []).join(","),
       segment_date_diff: savedValues?.segmentDateDiff,
 
-      selected_activity_metric: savedValues?.selectedActivityMetric || "ads_impression",
-      metric_options: (savedValues?.metricOptions || []).join(",")
+      selected_activity_metric: savedValues?.selectedActivityMetric || "retention",
+      metric_options: (savedValues?.metricOptions || []).join(",") || "retention"
     };
     return values;
   };

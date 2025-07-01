@@ -350,6 +350,24 @@ function UserPath() {
       );
     }
   }, []);
+  useEffect(() => {
+    if (selectedGame?.id !== prevGameIdRef.current) {
+      if (prevGameIdRef.current) {
+        const settingLs = [
+          saveFilterKeyPrimary.filterValue,
+          saveFilterKeyPrimary.filterId,
+          saveFilterKeyComparative.filterValue,
+          saveFilterKeyComparative.filterId,
+          saveEventsKey,
+          saveTimelineKey,
+          saveHasCompare,
+        ]
+        for (const settingKey of settingLs) {
+          localStorage.removeItem(settingKey)
+        }
+      }
+    }
+  }, [selectedGame]);
 
   const getFilterValuesPrimary = () => {
     const savedValues = JSON.parse(

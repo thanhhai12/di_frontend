@@ -83,6 +83,20 @@ function UserPersonaUserList() {
       );
     }
   }, []);
+  useEffect(() => {
+    if (selectedGame?.id !== prevGameIdRef.current) {
+      if (prevGameIdRef.current) {
+        const settingLs = [
+          saveFilterKey.filterValue,
+          saveFilterKey.filterId,
+        ]
+        for (const settingKey of settingLs) {
+          localStorage.removeItem(settingKey)
+        }
+      }
+    }
+  }, [selectedGame]);
+
 
   const formatLocalDate = useCallback((date) => {
     const d = new Date(date);
