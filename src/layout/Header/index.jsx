@@ -41,6 +41,15 @@ function Header({ sidebarOpen = false, setSidebarOpen = () => {}, variant = "def
           </div>{" "}
           {/* Header: Right side */}
           <div className="flex items-center gap-2">
+            {/* New version and Feedback links */}
+            <div className="flex flex-col items-end mr-2 text-xs text-gray-800 dark:text-gray-300">
+              <a href="https://docs.google.com/spreadsheets/d/1L23BiKP0hM2u8tWffx8GXCFragsyh-ACaYgnYiDzAWc/edit?gid=0#gid=0" className="hover:underline" target="_blank" rel="noopener noreferrer">
+                New version: 0.0.2 at: 2025/07/01
+              </a>
+              <a href="https://docs.google.com/spreadsheets/d/1L23BiKP0hM2u8tWffx8GXCFragsyh-ACaYgnYiDzAWc/edit?gid=1413114441#gid=1413114441" className="hover:underline" target="_blank" rel="noopener noreferrer">
+                Give feedbacks
+              </a>
+            </div>
             {/* Divider */}
             <Divider layout="vertical" className="h-6 mx-1" />
             {/* User Menu */}
