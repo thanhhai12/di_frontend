@@ -136,7 +136,7 @@ const ProjectListTable = () => {
       {rowData.icon_url && (
         <img className="h-8 w-8 rounded-full object-cover" src={rowData.icon_url} alt={rowData.app_project_id} />
       )}
-      <Link to={`/projects/${rowData.id}`} className="font-medium text-primary hover:underline">
+      <Link to={`/projects/${rowData.id}/detail`} className="font-medium text-primary hover:underline">
         {rowData.app_project_id}
       </Link>
     </div>
@@ -182,10 +182,10 @@ const ProjectListTable = () => {
       <Button
         icon="pi pi-pencil"
         className="p-button-sm p-button-text p-button-plain text-green-600 hover:bg-green-50"
-        tooltip="Edit Project"
+        tooltip="Update Project"
         tooltipOptions={{ position: "top" }}
         onClick={() => handleUpdateProject(rowData)}
-        aria-label="Edit Project"
+        aria-label="Update Project"
       />
       <Button
         icon="pi pi-trash"
@@ -367,10 +367,12 @@ const ProjectListTable = () => {
       {showCreateForm && (
         <ProjectCreateForm
           onClose={handleCloseCreateForm}
-          onSuccess={() => {
+          onSuccess={async (createdProject) => {
             handleCloseCreateForm();
-            fetchData();
-            setSuccessMessage("Project has been successfully created.");
+            await fetchData(); // Ensure we wait for the data to be fetched
+            setSuccessMessage(
+              `Project "${createdProject?.app_project_id || "New project"}" has been successfully created.`
+            );
           }}
         />
       )}

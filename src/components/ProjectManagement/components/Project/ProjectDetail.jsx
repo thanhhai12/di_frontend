@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { Panel } from 'primereact/panel';
 import { Button } from 'primereact/button';
 import { Tag } from 'primereact/tag';
+import { Badge } from 'primereact/badge';
 import { Card } from 'primereact/card';
 import { Divider } from 'primereact/divider';
 import { InputTextarea } from 'primereact/inputtextarea';
@@ -15,6 +16,7 @@ import { TabView, TabPanel } from 'primereact/tabview';
 import PlatformForm from '../Platform/PlatformForm';
 import JsonBlock from "../../../Common/JsonBlock";
 import ConfirmDialog from "../../../Common/ConfirmDialog";
+import ProjectUpdateForm from './ProjectUpdateForm';
 import { Dialog } from 'primereact/dialog';
 
 // Sidebar summary panel
@@ -69,12 +71,12 @@ const ProjectMainTabs = ({
   onAddPlatform,
   onEditProject,
   onIntegrationStatus,
-  dagConfigs,
   tableIds,
   showPlatformDialog,
   editingPlatform,
   handleClosePlatformDialog,
   handleSavePlatform,
+  projectId,
 }) => (
   <div className="flex-1 w-full">
     <div className="flex justify-between items-center mb-6">
@@ -101,6 +103,35 @@ const ProjectMainTabs = ({
                 <Tag value={project.app_project_id} severity="info" />
                 <Tag value={project.app_property_id} severity="success" />
               </div>
+            </div>
+          </div>
+        </Card>
+        
+        {/* Excluded Events Section */}
+        <Card className="mb-4">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 mb-3">
+              <i className="pi pi-ban text-gray-600 dark:text-gray-400"></i>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Excluded Events</h3>
+            </div>
+            {project.excluded_events && project.excluded_events.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {project.excluded_events.map((event, index) => (
+                  <Badge
+                    key={index}
+                    value={event}
+                    severity="warning"
+                    className="px-3 py-1 text-sm"
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="text-sm text-gray-500 dark:text-gray-400 italic">
+                No excluded events configured
+              </div>
+            )}
+            <div className="text-xs text-gray-400 dark:text-gray-500 mt-2">
+              Events listed here will be excluded from analysis and reporting
             </div>
           </div>
         </Card>
@@ -147,15 +178,7 @@ const ProjectMainTabs = ({
         </Dialog>
       </TabPanel>
       <TabPanel header="DAG Configs">
-        <Accordion multiple>
-          {dagConfigs.map((config) => (
-            <AccordionTab key={config.id} header={config.dag_type?.name || 'DAG Config'}>
-              <pre className="bg-gray-100 dark:bg-gray-800 rounded p-4 text-xs overflow-x-auto text-gray-800 dark:text-gray-200">
-                {typeof config.config === 'string' ? config.config : JSON.stringify(config.config, null, 2)}
-              </pre>
-            </AccordionTab>
-          ))}
-        </Accordion>
+        <DagConfigSection projectId={projectId} />
       </TabPanel>
       <TabPanel header="Table IDs">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -751,26 +774,26 @@ const DagConfigSection = ({ projectId }) => {
 };
 
 const ProjectDetail = () => {
-  const { id } = useParams();
+  const { id } = useParams(); // This will be app_project_id from the URL
   const navigate = useNavigate();
   const [project, setProject] = useState(null);
   const [platforms, setPlatforms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const userProfile = useSelector((state) => state.user.userProfile);
-  const [dagConfigs, setDagConfigs] = useState([]);
   const [showPlatformDialog, setShowPlatformDialog] = useState(false);
   const [editingPlatform, setEditingPlatform] = useState(null);
   const [toastRef, setToastRef] = useState(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [platformToDelete, setPlatformToDelete] = useState(null);
+  const [projectId, setProjectId] = useState(null); // Store the database ID
+  const [showProjectUpdateDialog, setShowProjectUpdateDialog] = useState(false);
 
   useEffect(() => {
     if (!userProfile) {
       navigate("/login");      return;
     }
     fetchProjectDetails();
-    fetchDagConfigs();
     // eslint-disable-next-line
   }, [id, userProfile, navigate]);
 
@@ -783,24 +806,53 @@ const ProjectDetail = () => {
       }
 
       const base_url = window.env.API_URL;
-      // Fetch project info
-      const response = await fetch(`${base_url}/api/game-list/projects/${id}/`, {
-        headers: {
-          Authorization: `Token ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
+      
+      // First, check if id is numeric (database ID) or string (app_project_id)
+      const isNumeric = /^\d+$/.test(id);
+      let response;
+      
+      if (isNumeric) {
+        // Fetch by database ID (legacy support)
+        response = await fetch(`${base_url}/api/game-list/projects/${id}/`, {
+          headers: {
+            Authorization: `Token ${token}`,
+            "Content-Type": "application/json",
+          },
+        });
+      } else {
+        // Fetch by app_project_id
+        response = await fetch(`${base_url}/api/game-list/projects/?app_project_id=${id}`, {
+          headers: {
+            Authorization: `Token ${token}`,
+            "Content-Type": "application/json",
+          },
+        });
+      }
 
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.detail || `HTTP error! status: ${response.status}`);
       }
 
-      const data = await response.json();
+      let data;
+      if (isNumeric) {
+        data = await response.json();
+      } else {
+        const projectsData = await response.json();
+        const projects = projectsData.results || projectsData;
+        
+        if (!projects || projects.length === 0) {
+          throw new Error("Project not found");
+        }
+        
+        data = projects[0]; // Get the first (and should be only) project
+      }
+      
       setProject(data);
+      setProjectId(data.id); // Store the database ID for other API calls
 
-      // Fetch platform-specific configs for this project only
-      const platRes = await fetch(`${base_url}/api/game-list/project-platforms/?project=${id}`, {
+      // Fetch platform-specific configs for this project using the database ID
+      const platRes = await fetch(`${base_url}/api/game-list/project-platforms/?project=${data.id}`, {
         headers: {
           Authorization: `Token ${token}`,
           "Content-Type": "application/json",
@@ -825,25 +877,6 @@ const ProjectDetail = () => {
       setLoading(false);    } catch (error) {
       setError(error.message || "Failed to fetch project details. Please try again.");
       setLoading(false);
-    }
-  };
-
-  const fetchDagConfigs = async () => {
-    try {
-      const token = localStorage.getItem("userToken");
-      const base_url = window.env.API_URL;
-      const response = await fetch(`${base_url}/api/dag-configs/?project=${id}`, {
-        headers: {
-          Authorization: `Token ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setDagConfigs(data.results || []);
-      }
-    } catch (error) {
-      console.error("Error fetching DAG configs:", error);
     }
   };
 
@@ -971,7 +1004,7 @@ const ProjectDetail = () => {
         },
         body: JSON.stringify({
           ...formData,
-          project: id, // Ensure project ID is included for new platforms
+          project: projectId, // Use the numeric database ID for API calls
         }),
       });
 
@@ -1000,6 +1033,17 @@ const ProjectDetail = () => {
   const handleEditPlatform = (platform) => {
     setEditingPlatform(platform);
     setShowPlatformDialog(true);
+  };
+
+  const handleCloseProjectUpdateDialog = () => {
+    setShowProjectUpdateDialog(false);
+  };
+
+  const handleProjectUpdateSuccess = async () => {
+    setShowProjectUpdateDialog(false);
+    // Refresh project data
+    await fetchProjectDetails();
+    toastRef?.show({ severity: 'success', summary: 'Project updated successfully', life: 2000 });
   };
 
   if (loading) {
@@ -1079,9 +1123,8 @@ const ProjectDetail = () => {
         onEditPlatform={handleEditPlatform}
         onDeletePlatform={handleDeletePlatform}
         onAddPlatform={handleAddPlatform}
-        onEditProject={() => navigate(`/project-platforms/${id}/edit`)}
+        onEditProject={() => setShowProjectUpdateDialog(true)}
         onIntegrationStatus={() => navigate("/projects/integration-status")}
-        dagConfigs={dagConfigs}
         tableIds={{
           'All Table Event': project.all_table_event_tid,
           'AB Event': project.ab_event_tid,
@@ -1092,6 +1135,7 @@ const ProjectDetail = () => {
         editingPlatform={editingPlatform}
         handleClosePlatformDialog={handleClosePlatformDialog}
         handleSavePlatform={handleSavePlatform}
+        projectId={projectId}
       />
       <ConfirmDialog
         visible={showDeleteConfirm}
@@ -1104,6 +1148,16 @@ const ProjectDetail = () => {
         message={`Are you sure you want to delete the platform '${platformToDelete?.app_name || ''}'? This action cannot be undone.`}
         type="danger"
       />
+      
+      {/* Project Update Dialog */}
+      {showProjectUpdateDialog && (
+        <ProjectUpdateForm
+          project={project}
+          onClose={handleCloseProjectUpdateDialog}
+          onSuccess={handleProjectUpdateSuccess}
+          visible={showProjectUpdateDialog}
+        />
+      )}
     </div>
   );
 };
