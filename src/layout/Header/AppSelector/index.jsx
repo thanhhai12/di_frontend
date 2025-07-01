@@ -46,10 +46,7 @@ function AppSelector() {
         if (selected) {
           dispatch(selectApp(selected));
         } else {
-          // IMPORTANT, don't redirect to project-list
-          if (!location.pathname.startsWith('/projects')) {
-            navigate("/project-list")
-          }
+          navigate("/project-list")
         }
       } catch (error) {
         console.error("Error fetching games:", error);
@@ -62,7 +59,6 @@ function AppSelector() {
     if (projectId) {
       fetchGames();
     } else {
-      fetchGames();
       navigate("/project-list")
     }
 

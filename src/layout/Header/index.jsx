@@ -17,7 +17,7 @@ import logo from "../../images/Logo.png";
 function Header({ sidebarOpen = false, setSidebarOpen = () => {}, variant = "default" }) {
   const location = useLocation();
   const hideAppSelector = useMemo(() => {
-    const hideOn = ["/projects", "/admin"]
+    const hideOn = ["/projects", "/admin", "/project-list"]
     for (const path of hideOn) {
       if (location.pathname.includes(path)) {
         return true
