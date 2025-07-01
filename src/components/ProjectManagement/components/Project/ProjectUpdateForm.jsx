@@ -6,6 +6,7 @@ import { Button } from "primereact/button";
 import { InputText } from "primereact/inputtext";
 import { InputTextarea } from "primereact/inputtextarea";
 import { Toast } from "primereact/toast";
+import { Badge } from "primereact/badge";
 
 const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
   const navigate = useNavigate();
@@ -21,9 +22,11 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
     ab_event_tid: "",
     ab_date_metric_tid: "",
     ab_cohort_metric_tid: "",
+    excluded_events: [],
   });
 
   const [errors, setErrors] = useState({});
+  const [excludedEventInput, setExcludedEventInput] = useState("");
 
   useEffect(() => {
     if (project) {
@@ -36,6 +39,7 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
         ab_event_tid: project.ab_event_tid || "",
         ab_date_metric_tid: project.ab_date_metric_tid || "",
         ab_cohort_metric_tid: project.ab_cohort_metric_tid || "",
+        excluded_events: project.excluded_events || [],
       });
     }
   }, [project]);
@@ -61,6 +65,31 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
         ...prev,
         [name]: null,
       }));
+    }
+  };
+
+  // Helper functions for excluded events
+  const addExcludedEvent = (eventName) => {
+    if (eventName.trim() && !formData.excluded_events.includes(eventName.trim())) {
+      setFormData(prev => ({
+        ...prev,
+        excluded_events: [...prev.excluded_events, eventName.trim()]
+      }));
+      setExcludedEventInput("");
+    }
+  };
+
+  const removeExcludedEvent = (eventName) => {
+    setFormData(prev => ({
+      ...prev,
+      excluded_events: prev.excluded_events.filter(event => event !== eventName)
+    }));
+  };
+
+  const handleExcludedEventKeyPress = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addExcludedEvent(excludedEventInput);
     }
   };
 
@@ -133,7 +162,8 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
           <i className="pi pi-info-circle mr-2 text-indigo-500"></i>
           Project Information
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">          <div className="p-field">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="p-field">
             <label htmlFor="app_project_id" className="block text-sm font-medium text-gray-700 mb-1">
               <i className="pi pi-id-card mr-1 text-indigo-500"></i>
               Project ID <span className="text-red-500">*</span>
@@ -147,7 +177,8 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
               className={`w-full ${errors.app_project_id ? "p-invalid" : ""}`}
             />
             {errors.app_project_id && <small className="p-error">{errors.app_project_id}</small>}
-          </div>          <div className="p-field">
+          </div>
+          <div className="p-field">
             <label htmlFor="app_property_id" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
               <i className="pi pi-key mr-1 text-indigo-500"></i>
               Property ID <span className="text-red-500">*</span>
@@ -161,7 +192,8 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
               className={`w-full ${errors.app_property_id ? "p-invalid" : ""}`}
             />
             {errors.app_property_id && <small className="p-error">{errors.app_property_id}</small>}
-          </div>          <div className="p-field">
+          </div>
+          <div className="p-field">
             <label htmlFor="icon_url" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
               <i className="pi pi-image mr-1 text-indigo-500"></i>
               Icon URL
@@ -174,7 +206,8 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
               placeholder="Enter URL to your application icon"
               className="w-full"
             />
-          </div>          <div className="p-field md:col-span-2">
+          </div>
+          <div className="p-field">
             <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
               <i className="pi pi-file-edit mr-1 text-indigo-500"></i>
               Description
@@ -190,6 +223,74 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
             />
           </div>
         </div>
+        
+        {/* Excluded Events Section */}
+        <div className="mt-6">
+          <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center">
+            <i className="pi pi-ban mr-1 text-red-500"></i>
+            Excluded Events
+          </label>
+          <div className="bg-white border border-gray-200 rounded-lg p-4">
+            <div className="flex gap-2 mb-3">
+              <InputText
+                value={excludedEventInput}
+                onChange={(e) => setExcludedEventInput(e.target.value)}
+                onKeyPress={handleExcludedEventKeyPress}
+                placeholder="Enter event name to exclude"
+                className="flex-1"
+              />
+              <Button
+                type="button"
+                label="Add"
+                icon="pi pi-plus"
+                onClick={() => addExcludedEvent(excludedEventInput)}
+                disabled={!excludedEventInput.trim() || formData.excluded_events.includes(excludedEventInput.trim())}
+                className="p-button-sm"
+              />
+            </div>
+            
+            {formData.excluded_events.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  {formData.excluded_events.slice(0, 10).map((event, index) => (
+                    <Badge
+                      key={index}
+                      value={
+                        <div className="flex items-center gap-1">
+                          <span>{event}</span>
+                          <button
+                            type="button"
+                            onClick={() => removeExcludedEvent(event)}
+                            className="ml-1 text-white hover:text-red-200 focus:outline-none"
+                            title="Remove event"
+                          >
+                            <i className="pi pi-times text-xs"></i>
+                          </button>
+                        </div>
+                      }
+                      severity="warning"
+                      className="text-sm"
+                    />
+                  ))}
+                  {formData.excluded_events.length > 10 && (
+                    <Badge
+                      value={`+${formData.excluded_events.length - 10} more`}
+                      severity="info"
+                      className="text-sm"
+                    />
+                  )}
+                </div>
+                <small className="text-gray-500 block">
+                  {formData.excluded_events.length} event{formData.excluded_events.length !== 1 ? 's' : ''} excluded from automated data pipelines
+                </small>
+              </div>
+            )}
+            
+            {formData.excluded_events.length === 0 && (
+              <p className="text-gray-500 text-sm italic">No events excluded. All events will be included in automated data pipelines.</p>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Table Configuration Section */}
@@ -198,8 +299,13 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
           <i className="pi pi-table mr-2 text-indigo-500"></i>
           Table Configuration
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">          <div className="p-field">
-            <label htmlFor="all_table_event_tid" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {" "}
+          <div className="p-field">
+            <label
+              htmlFor="all_table_event_tid"
+              className="block text-sm font-medium text-gray-700 mb-1 flex items-center"
+            >
               <i className="pi pi-database mr-1 text-indigo-500"></i>
               All Table Event TID
             </label>
@@ -211,7 +317,8 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
               placeholder="Enter all table event TID"
               className="w-full"
             />
-          </div>          <div className="p-field">
+          </div>{" "}
+          <div className="p-field">
             <label htmlFor="ab_event_tid" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
               <i className="pi pi-chart-line mr-1 text-indigo-500"></i>
               AB Event TID
@@ -224,8 +331,12 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
               placeholder="Enter AB event TID"
               className="w-full"
             />
-          </div>          <div className="p-field">
-            <label htmlFor="ab_date_metric_tid" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+          </div>{" "}
+          <div className="p-field">
+            <label
+              htmlFor="ab_date_metric_tid"
+              className="block text-sm font-medium text-gray-700 mb-1 flex items-center"
+            >
               <i className="pi pi-calendar mr-1 text-indigo-500"></i>
               AB Date Metric TID
             </label>
@@ -237,8 +348,12 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
               placeholder="Enter AB date metric TID"
               className="w-full"
             />
-          </div>          <div className="p-field">
-            <label htmlFor="ab_cohort_metric_tid" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+          </div>{" "}
+          <div className="p-field">
+            <label
+              htmlFor="ab_cohort_metric_tid"
+              className="block text-sm font-medium text-gray-700 mb-1 flex items-center"
+            >
               <i className="pi pi-users mr-1 text-indigo-500"></i>
               AB Cohort Metric TID
             </label>
@@ -265,6 +380,7 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
         style={{ width: "90vw", maxWidth: "800px" }}
         maximizable
         modal
+        contentStyle={{ height: "auto", minHeight: "400px", maxHeight: "80vh" }}
         footer={
           <div className="flex justify-end items-center space-x-2">
             <Button label="Cancel" icon="pi pi-times" onClick={onClose} outlined disabled={loading} />
@@ -284,7 +400,7 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
           </div>
         )}
 
-        <div className="max-h-[60vh] overflow-y-auto">{renderFormContent()}</div>
+        <div className="h-full overflow-y-auto">{renderFormContent()}</div>
       </Dialog>
     </>
   );
@@ -301,6 +417,7 @@ ProjectUpdateForm.propTypes = {
     ab_event_tid: PropTypes.string,
     ab_date_metric_tid: PropTypes.string,
     ab_cohort_metric_tid: PropTypes.string,
+    excluded_events: PropTypes.array,
   }).isRequired,
   onClose: PropTypes.func.isRequired,
   onSuccess: PropTypes.func.isRequired,
