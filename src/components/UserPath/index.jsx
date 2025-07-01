@@ -319,14 +319,35 @@ function UserPath() {
       saveTimelineKey,
       saveHasCompare,
     ]
+    let settingsFromUrl = false
     for (const settingKey of settingLs) {
       const settingVal = params.get(settingKey)
       if (settingVal) {
-        localStorage.setItem(settingKey, settingVal);
-        if (settingKey == saveHasCompare) {
-          setAdditionalCohort(JSON.parse(settingVal))
+        settingsFromUrl = true
+      }
+    }
+    if (settingsFromUrl) {
+      for (const settingKey of settingLs) {
+        const settingVal = params.get(settingKey)
+        if (settingVal) {
+          localStorage.setItem(settingKey, settingVal);
+          if (settingKey == saveHasCompare) {
+            setAdditionalCohort(JSON.parse(settingVal))
+          }
+        } else {
+          localStorage.removeItem(settingKey)
         }
       }
+    } else {
+      const params = new URLSearchParams(window.location.search);
+      for (const settingKey of settingLs) {
+        params.set(settingKey, localStorage.getItem(settingKey));
+      }
+      window.history.replaceState(
+        {},
+        '',
+        `${window.location.pathname}?${params.toString()}`
+      );
     }
   }, []);
 
@@ -723,7 +744,6 @@ function UserPath() {
           </span>
           {chartDataWithTimeComparative &&
             <>
-              <div></div>
               <span className='text-xl font-bold text-red-600'>
                 <i className="pi pi-chart-line text-red-500 mr-3"></i>
                 Comparative Cohort
@@ -832,7 +852,7 @@ function UserPath() {
                               </div>
                               <div
                                 className="min-w-[250px] ml-6 flex-0 overflow-hidden flex items-center"
-                                style={{zIndex: 2, fontFamily: 'monospace', fontWeight: 500, color: '#374151', fontSize: 15 }}
+                                style={{ zIndex: 2, fontFamily: 'monospace', fontWeight: 500, color: '#374151', fontSize: 15 }}
                               >
                                 <span className="truncate">{chartDataComparativeByMin[mins][idx]?.event_name}</span>
                                 <span className="ml-2 px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-xs font-semibold shadow-sm">

@@ -62,10 +62,8 @@ function AppSelector() {
     if (projectId) {
       fetchGames();
     } else {
-      // Only redirect to project-list if not on projects routes
-      if (!location.pathname.startsWith('/projects')) {
-        navigate("/project-list")
-      }
+      fetchGames();
+      navigate("/project-list")
     }
 
     // if (!projectId) {
