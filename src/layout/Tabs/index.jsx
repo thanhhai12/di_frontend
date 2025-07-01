@@ -6,6 +6,7 @@ import TicketSelector from "./TicketSelector";
 import { useSelector } from "react-redux";
 import './tabs.css'
 
+
 const Tabs = () => {
   const location = useLocation();
   const { pathname } = location;

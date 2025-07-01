@@ -5,6 +5,8 @@ import { Avatar } from "primereact/avatar";
 import { Divider } from "primereact/divider";
 import { Tooltip } from "primereact/tooltip";
 import { InputText } from "primereact/inputtext";
+const FE_VERSION = import.meta.env.VITE_FE_VERSION;
+const DATE_VERSION = import.meta.env.VITE_DATE_VERSION;
 
 // import SearchModal from '../lib/ModalSearch';
 // import Notifications from '../lib/DropdownNotifications';
@@ -17,7 +19,7 @@ import logo from "../../images/Logo.png";
 function Header({ sidebarOpen = false, setSidebarOpen = () => {}, variant = "default" }) {
   const location = useLocation();
   const hideAppSelector = useMemo(() => {
-    const hideOn = ["/projects", "/admin"]
+    const hideOn = ["/projects", "/admin", "/project-list"]
     for (const path of hideOn) {
       if (location.pathname.includes(path)) {
         return true
@@ -50,7 +52,7 @@ function Header({ sidebarOpen = false, setSidebarOpen = () => {}, variant = "def
             {/* New version and Feedback links */}
             <div className="flex flex-col items-end mr-2 text-xs text-gray-800 dark:text-gray-300">
               <a href="https://docs.google.com/spreadsheets/d/1L23BiKP0hM2u8tWffx8GXCFragsyh-ACaYgnYiDzAWc/edit?gid=0#gid=0" className="hover:underline" target="_blank" rel="noopener noreferrer">
-                New version: 0.0.2 at: 2025/07/01
+                New version: {FE_VERSION} at: {DATE_VERSION}
               </a>
               <a href="https://docs.google.com/spreadsheets/d/1L23BiKP0hM2u8tWffx8GXCFragsyh-ACaYgnYiDzAWc/edit?gid=1413114441#gid=1413114441" className="hover:underline" target="_blank" rel="noopener noreferrer">
                 Give feedbacks
