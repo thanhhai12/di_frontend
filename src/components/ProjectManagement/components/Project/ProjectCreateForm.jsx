@@ -1,4 +1,4 @@
-import React, { useState, useEffect, memo, useCallback } from "react";
+import React, { useState, useEffect, memo, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import PropTypes from "prop-types";
 import { Dialog } from "primereact/dialog";
@@ -9,6 +9,7 @@ import { ProgressBar } from "primereact/progressbar";
 import { Toast } from "primereact/toast";
 import { Badge } from "primereact/badge";
 import JsonBlock from "../../../Common/JsonBlock";
+import { useAirflow } from "../../../../hooks/useAirflow";
 
 const PlatformRow = memo(
   ({
@@ -232,9 +233,9 @@ PlatformRow.propTypes = {
   appProjectId: PropTypes.string,
 };
 
-const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) => {
+const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible = true }) => {
   const navigate = useNavigate();
-  const toast = React.useRef(null);
+  const toast = useRef(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [expandedPlatform, setExpandedPlatform] = useState(null);
@@ -243,10 +244,15 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
   const [currentStep, setCurrentStep] = useState(1);
   const [completedSteps, setCompletedSteps] = useState([]);
   const [createdProjectId, setCreatedProjectId] = useState(null);
+  const [createdProject, setCreatedProject] = useState(null);
   const [dagTypes, setDagTypes] = useState([]);
   const [dagConfigData, setDagConfigData] = useState({});
   const [expandedDagType, setExpandedDagType] = useState(null);
   const [existingProjectAppId, setExistingProjectAppId] = useState(null);
+  const [showDagConfirmation, setShowDagConfirmation] = useState(false);
+  const [projectCreationComplete, setProjectCreationComplete] = useState(false);
+  
+  const { triggerDag, isLoading: dagLoading } = useAirflow();
 
   const steps = [
     { id: 1, title: "Project Info", required: true },
@@ -269,6 +275,7 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
     app_property_id: "",
     description: "",
     icon_url: "",
+    excluded_events: [],
     platforms: {
       ANDROID: {
         app_name: "",
@@ -290,6 +297,7 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
   });
   const [localInputValues, setLocalInputValues] = useState({});
   const [errors, setErrors] = useState({});
+  const [excludedEventInput, setExcludedEventInput] = useState(""); // State for managing excluded events input
 
   // Initialize form with existing platform data if available
   useEffect(() => {
@@ -358,6 +366,31 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
         ...prev,
         [name]: null,
       }));
+    }
+  };
+
+  // Helper functions for excluded events
+  const addExcludedEvent = (eventName) => {
+    if (eventName.trim() && !formData.excluded_events.includes(eventName.trim())) {
+      setFormData(prev => ({
+        ...prev,
+        excluded_events: [...prev.excluded_events, eventName.trim()]
+      }));
+      setExcludedEventInput("");
+    }
+  };
+
+  const removeExcludedEvent = (eventName) => {
+    setFormData(prev => ({
+      ...prev,
+      excluded_events: prev.excluded_events.filter(event => event !== eventName)
+    }));
+  };
+
+  const handleExcludedEventKeyPress = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addExcludedEvent(excludedEventInput);
     }
   };
 
@@ -432,6 +465,7 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
         app_property_id: formData.app_property_id,
         description: formData.description || "",
         icon_url: formData.icon_url || "https://img.icons8.com/?size=100&id=63788&format=png&color=000000",
+        excluded_events: formData.excluded_events || [],
       };
 
       console.log("Submitting project data:", projectData);
@@ -460,6 +494,7 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
       } else {
         createdProject = await projectResponse.json();
         setCreatedProjectId(createdProject.id);
+        setCreatedProject(createdProject);
         setProgress(33);
         setProgressMessage("Project created successfully! Creating platform configurations...");
         setCompletedSteps((prev) => [...prev, 1]); // Mark Step 1 as completed
@@ -526,11 +561,10 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
         setProgressMessage("All configurations created successfully!");
         showSuccessMessage("Project and configurations created successfully!");
         setCompletedSteps((prev) => [...prev, 3]); // Mark Step 3 as completed
+        setProjectCreationComplete(true);
         
-        // Close the form after a short delay
-        setTimeout(() => {
-          onClose();
-        }, 1500);
+        // Show DAG trigger confirmation dialog
+        setShowDagConfirmation(true);
       }
     } catch (error) {
       setError(error.message);
@@ -548,6 +582,64 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
       detail: message,
       life: 3000,
     });
+  };
+
+  const handleDagTriggerConfirm = async () => {
+    try {
+      setLoading(true);
+      
+      const result = await triggerDag('dim_app_info_pipeline');
+      
+      if (result.success) {
+        toast.current.show({
+          severity: 'success',
+          summary: 'DAG Triggered Successfully',
+          detail: `The dim_app_info_pipeline DAG has been triggered successfully. Run ID: ${result.run_id || 'N/A'}`,
+          life: 5000
+        });
+      } else {
+        toast.current.show({
+          severity: 'error',
+          summary: 'DAG Trigger Failed',
+          detail: `Failed to trigger dim_app_info_pipeline DAG: ${result.error || 'Unknown error'}`,
+          life: 5000
+        });
+      }
+    } catch (error) {
+      toast.current.show({
+        severity: 'error',
+        summary: 'DAG Trigger Error',
+        detail: `Error triggering dim_app_info_pipeline DAG: ${error.message}`,
+        life: 5000
+      });
+    } finally {
+      setLoading(false);
+      setShowDagConfirmation(false);
+      
+      // Call onSuccess callback with created project data
+      if (onSuccess && createdProject) {
+        onSuccess(createdProject);
+      }
+      
+      // Close the form after DAG trigger attempt
+      setTimeout(() => {
+        onClose();
+      }, 1000);
+    }
+  };
+
+  const handleDagTriggerCancel = () => {
+    setShowDagConfirmation(false);
+    
+    // Call onSuccess callback with created project data even if DAG is skipped
+    if (onSuccess && createdProject) {
+      onSuccess(createdProject);
+    }
+    
+    // Close the form if user cancels
+    setTimeout(() => {
+      onClose();
+    }, 500);
   };
 
   const fetchProjectIdByAppId = async (appProjectId) => {
@@ -627,6 +719,7 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
                       onChange={handleChange}
                       placeholder="Enter unique project identifier"
                       className={`w-full ${errors.app_project_id ? 'p-invalid' : ''}`}
+                      autoComplete="on"
                     />
                     {errors.app_project_id && (
                       <small className="p-error">{errors.app_project_id}</small>
@@ -643,6 +736,7 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
                       onChange={handleChange}
                       placeholder="Enter GA4 property ID"
                       className={`w-full ${errors.app_property_id ? 'p-invalid' : ''}`}
+                      autoComplete="on"
                     />
                     {errors.app_property_id && (
                       <small className="p-error">{errors.app_property_id}</small>
@@ -659,6 +753,7 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
                       onChange={handleChange}
                       placeholder="Enter URL to your application icon (optional)"
                       className="w-full"
+                      autoComplete="on"
                     />
                     <small className="text-gray-500">Optional. Enter a URL for your application icon.</small>
                   </div>                  <div className="p-field">
@@ -675,6 +770,74 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
                       rows={2}
                       className="w-full"
                     />
+                  </div>
+                </div>
+                
+                {/* Excluded Events Section */}
+                <div className="mt-6">
+                  <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center">
+                    <i className="pi pi-bolt mr-1 text-red-500"></i>
+                    Excluded Events
+                  </label>
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                    <div className="flex gap-2 mb-3">
+                      <InputText
+                        value={excludedEventInput}
+                        onChange={(e) => setExcludedEventInput(e.target.value)}
+                        onKeyPress={handleExcludedEventKeyPress}
+                        placeholder="Enter event name to exclude"
+                        className="flex-1"
+                      />
+                      <Button
+                        type="button"
+                        label="Add"
+                        icon="pi pi-plus"
+                        onClick={() => addExcludedEvent(excludedEventInput)}
+                        disabled={!excludedEventInput.trim() || formData.excluded_events.includes(excludedEventInput.trim())}
+                        className="p-button-sm"
+                      />
+                    </div>
+                    
+                    {formData.excluded_events.length > 0 && (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap gap-2">
+                          {formData.excluded_events.slice(0, 10).map((event, index) => (
+                            <Badge
+                              key={index}
+                              value={
+                                <div className="flex items-center gap-1">
+                                  <span>{event}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => removeExcludedEvent(event)}
+                                    className="ml-1 text-white hover:text-red-200 focus:outline-none"
+                                    title="Remove event"
+                                  >
+                                    <i className="pi pi-times text-xs"></i>
+                                  </button>
+                                </div>
+                              }
+                              severity="warning"
+                              className="text-sm"
+                            />
+                          ))}
+                          {formData.excluded_events.length > 10 && (
+                            <Badge
+                              value={`+${formData.excluded_events.length - 10} more`}
+                              severity="info"
+                              className="text-sm"
+                            />
+                          )}
+                        </div>
+                        <small className="text-gray-500 block">
+                          {formData.excluded_events.length} event{formData.excluded_events.length !== 1 ? 's' : ''} excluded from automated data pipelines
+                        </small>
+                      </div>
+                    )}
+                    
+                    {formData.excluded_events.length === 0 && (
+                      <p className="text-gray-500 text-sm italic">No events excluded. All events will be included in automated data pipelines.</p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -819,10 +982,17 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
   return (
     <>
       <Toast ref={toast} position="top-right" className="z-[9999]" />
+      
       <Dialog
         header="Create New Project"
         visible={visible}
-        onHide={onClose}
+        onHide={() => {
+          // Prevent closing if DAG confirmation is shown
+          if (showDagConfirmation) {
+            return;
+          }
+          onClose();
+        }}
         style={{ width: '90vw', maxWidth: '800px' }}
         maximizable
         modal
@@ -834,7 +1004,7 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
                   label="Previous"
                   icon="pi pi-chevron-left"
                   onClick={handlePreviousStep}
-                  disabled={loading}
+                  disabled={loading || showDagConfirmation}
                   outlined
                 />
               )}
@@ -846,28 +1016,34 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
                   icon="pi pi-chevron-right"
                   iconPos="right"
                   onClick={handleNextStep}
-                  disabled={loading}
+                  disabled={loading || showDagConfirmation}
                   outlined
                 />
               )}
               <Button
-                label={loading ? "Creating..." : "Create Project"}
-                icon={loading ? "pi pi-spin pi-spinner" : "pi pi-check"}
+                label={loading ? "Creating..." : projectCreationComplete ? "Project Created" : "Create Project"}
+                icon={loading ? "pi pi-spin pi-spinner" : projectCreationComplete ? "pi pi-check" : "pi pi-check"}
                 onClick={handleSubmit}
-                disabled={loading}
+                disabled={loading || showDagConfirmation || projectCreationComplete}
               />
             </div>
           </div>
         }
       >
         {existingProjectAppId && !loading && (
-          <div className="text-center mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
-            <p className="text-red-600">
-              Project ID '{formData.app_project_id}' already exists. 
+          <div className="text-center mb-4 p-3 bg-amber-50 border border-amber-200 rounded-md">
+            <div className="flex items-center justify-center mb-2">
+              <i className="pi pi-exclamation-triangle text-amber-500 mr-2"></i>
+              <span className="text-amber-800 font-medium">
+                A project with ID <strong>{formData.app_project_id}</strong> already exists.
+              </span>
+            </div>
+            <div className="flex items-center justify-center space-x-2 text-sm text-amber-700">
+              <span>👉</span>
               <Button 
-                label="View Project"
+                label="Go to Project"
                 link
-                className="p-0 ml-2 text-indigo-600"
+                className="p-0 text-indigo-600 hover:text-indigo-800 font-medium"
                 onClick={async () => {
                   const projectId = await fetchProjectIdByAppId(existingProjectAppId);
                   console.log("Project ID from fetchProjectIdByAppId:", projectId);
@@ -878,7 +1054,8 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
                   }
                 }}
               />
-            </p>
+              <span>or choose a different ID.</span>
+            </div>
           </div>
         )}
         
@@ -896,8 +1073,38 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
           </div>
         )}
 
+        {/* Inline DAG Confirmation Message */}
+        {showDagConfirmation && (
+          <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <div className="flex items-center mb-3">
+              <i className="pi pi-info-circle text-blue-500 text-lg mr-2"></i>
+              <h4 className="text-md font-semibold text-blue-900">Trigger Data Pipeline?</h4>
+            </div>
+            <p className="text-blue-800 mb-4">
+              Would you like to trigger the <strong>dim_app_info_pipeline</strong> DAG to process the new project data?
+            </p>
+            <div className="flex justify-end space-x-4">
+              <Button
+                label="No, Skip"
+                icon="pi pi-times"
+                onClick={handleDagTriggerCancel}
+                outlined
+                disabled={loading || dagLoading}
+                className="p-button-outlined p-button-sm mr-2"
+              />
+              <Button
+                label={loading || dagLoading ? "Triggering..." : "Yes, Trigger"}
+                icon={loading || dagLoading ? "pi pi-spin pi-spinner" : "pi pi-play"}
+                onClick={handleDagTriggerConfirm}
+                disabled={loading || dagLoading}
+                className="p-button-primary p-button-sm"
+              />
+            </div>
+          </div>
+        )}
+
         <div className="max-h-[60vh] overflow-y-auto">
-          {renderStepContent()}
+          {!showDagConfirmation && renderStepContent()}
         </div>
       </Dialog>
     </>
@@ -906,6 +1113,7 @@ const ProjectCreateForm = ({ onClose, existingPlatforms = [], visible = true }) 
 
 ProjectCreateForm.propTypes = {
   onClose: PropTypes.func.isRequired,
+  onSuccess: PropTypes.func,
   visible: PropTypes.bool,
   existingPlatforms: PropTypes.arrayOf(
     PropTypes.shape({

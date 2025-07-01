@@ -64,9 +64,6 @@ function UserFlowDetail() {
 
     return nodesData
   }, [chartData]);
-
-
-
   const sankeyData = useMemo(() => {
     const nodes = {};
     const sankeyLinks = [];
@@ -106,6 +103,64 @@ function UserFlowDetail() {
       links: sankeyLinks
     };
   }, [sankeyNodesData, expandedNodes]);
+
+  const sankeyData2 = useMemo(() => {
+    const sankeyData = chartData || [];
+    const nodesMap = new Map(); // Use Map to track unique nodes
+    const sankeyLinks = [];
+    const visitedTarget = []
+    let maxStep = 0
+
+    for (let idx = 0; idx < sankeyData.length; idx++) {
+      const link = sankeyData[idx];
+      const step = link.step_num - 1;
+      // if (link.step_num > 6) continue
+
+      // Create unique IDs for source and target nodes
+      const sourceId = `${step}-${link.start_node}`;
+      let targetId = `${link.step_num}-${link.end_node}`;
+      let counter = 0;
+
+      // Keep incrementing counter while targetId exists
+      while (visitedTarget.includes(targetId)) {
+        counter++;
+        targetId = `${link.step_num}-${link.end_node}_${counter}`;
+      }
+
+      // Add source node if not exists
+      if (!nodesMap.has(sourceId)) {
+        nodesMap.set(sourceId, {
+          id: sourceId,
+          name: link.start_node,
+          step: step
+        });
+      }
+
+      // Add target node if not exists
+      if (!nodesMap.has(targetId)) {
+        nodesMap.set(targetId, {
+          id: targetId,
+          name: link.end_node,
+          step: link.step_num
+        });
+      }
+
+      // Add link
+      sankeyLinks.push({
+        source: sourceId,
+        target: targetId,
+        value: link.user_count
+      });
+      visitedTarget.push(targetId)
+      maxStep = link.step_num
+    }
+
+    setSankeySteps(maxStep)
+    return {
+      nodes: Array.from(nodesMap.values()),
+      links: sankeyLinks
+    };
+  }, [chartData]);
 
   const handleOnNodeClick = nodeId => {
     if (nodeId == "0") {

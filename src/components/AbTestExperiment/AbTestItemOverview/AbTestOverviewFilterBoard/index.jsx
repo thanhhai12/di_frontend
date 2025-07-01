@@ -411,7 +411,11 @@ function AbTestOverviewFilterBoard({ currentTicket, onClose, localKey, filters, 
     const params = new URLSearchParams(window.location.search);
     params.set(localKey.filterValue, JSON.stringify(data.ticket));
     params.set(localKey.filterId, filterId);
-    navigate(`${window.location.pathname}?${params.toString()}`);
+    window.history.replaceState(
+      {},
+      '',
+      `${window.location.pathname}?${params.toString()}`
+    );
     onClose({ status: "SAVED" });
   };
 

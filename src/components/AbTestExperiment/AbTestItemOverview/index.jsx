@@ -12,8 +12,10 @@ import InsetSpinner from "../../InsetSpinner";
 import AbTestOverviewFilterPanel from "./AbTestOverviewFilterPanel";
 import PvalueViewer from "./PValueTable";
 import ErrorMessage from '../../ErrorMessage';
+import { useNavigate } from 'react-router-dom';
 
 function AbTestItemOverview() {
+  const navigate = useNavigate();
   const dispatch = useDispatch();
   const { id } = useParams(); // Get ticket ID from URL
   const selectedGame = useSelector((state) => state.game.selectedGame);
@@ -43,11 +45,30 @@ function AbTestItemOverview() {
       savedKey.filterValue,
       savedKey.filterId,
     ]
+    let settingsFromUrl = false
     for (const settingKey of settingLs) {
       const settingVal = params.get(settingKey)
       if (settingVal) {
-        localStorage.setItem(settingKey, settingVal);
+        settingsFromUrl = true
       }
+    }
+    if (settingsFromUrl) {
+      for (const settingKey of settingLs) {
+        const settingVal = params.get(settingKey)
+        if (settingVal) {
+          localStorage.setItem(settingKey, settingVal);
+        }
+      }
+    } else {
+      const params = new URLSearchParams(window.location.search);
+      for (const settingKey of settingLs) {
+        params.set(settingKey, localStorage.getItem(settingKey));
+      }
+      window.history.replaceState(
+        {},
+        '',
+        `${window.location.pathname}?${params.toString()}`
+      );
     }
   }, []);
   const savedValues = JSON.parse(

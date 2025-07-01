@@ -42,11 +42,14 @@ function AppSelector() {
         const data = await response.json();
         setProjectList(Array.isArray(data) ? data : []);
 
-        const selected = data.find((game) => game.app_id == projectId);
+        const selected = data.find((game) => game.app_id == projectId || game.id == projectId || game.project?.id == projectId);
         if (selected) {
           dispatch(selectApp(selected));
         } else {
-          navigate("/project-list")
+          // IMPORTANT, don't redirect to project-list
+          if (!location.pathname.startsWith('/projects')) {
+            navigate("/project-list")
+          }
         }
       } catch (error) {
         console.error("Error fetching games:", error);
@@ -59,6 +62,7 @@ function AppSelector() {
     if (projectId) {
       fetchGames();
     } else {
+      fetchGames();
       navigate("/project-list")
     }
 

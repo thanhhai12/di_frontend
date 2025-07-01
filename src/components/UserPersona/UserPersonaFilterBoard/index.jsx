@@ -71,19 +71,19 @@ function UserPersonaFilterBoard({ currentTicket, onClose, localKey, filters, fet
   const [filterValues, setFilterValues] = useState(() => {
     const { startDate, endDate } = getDefaultDates();
     return {
-      dateDiff: savedFilterValues?.dateDiff || [],
-      session: savedFilterValues?.session || [],
-      experiment: savedFilterValues?.experiment || null,
-      variant: savedFilterValues?.variant || [],
-      version: savedFilterValues?.version || [],
-      country: savedFilterValues?.country || [],
-      channel: savedFilterValues?.channel || [],
-      campaign: savedFilterValues?.campaign || [],
-      adgroup: savedFilterValues?.adgroup || [],
-      creative: savedFilterValues?.creative || [],
-      includeSegment: savedFilterValues?.includeSegment || [],
-      excludeSegment: savedFilterValues?.excludeSegment || [],
-      segmentDateDiff: savedFilterValues?.segmentDateDiff || null,
+      dateDiff: savedFilterValues?.dateDiff,
+      session: savedFilterValues?.session,
+      experiment: savedFilterValues?.experiment,
+      variant: savedFilterValues?.variant,
+      version: savedFilterValues?.version,
+      country: savedFilterValues?.country,
+      channel: savedFilterValues?.channel,
+      campaign: savedFilterValues?.campaign,
+      adgroup: savedFilterValues?.adgroup,
+      creative: savedFilterValues?.creative,
+      includeSegment: savedFilterValues?.includeSegment,
+      excludeSegment: savedFilterValues?.excludeSegment,
+      segmentDateDiff: savedFilterValues?.segmentDateDiff,
       startDate: savedFilterValues?.startDate ? new Date(savedFilterValues.startDate) : startDate,
       endDate: savedFilterValues?.endDate ? new Date(savedFilterValues.endDate) : endDate,
     };
@@ -105,19 +105,6 @@ function UserPersonaFilterBoard({ currentTicket, onClose, localKey, filters, fet
   const handleClearAll = () => {
     const { startDate, endDate } = getDefaultDates();
     setFilterValues({
-      experiment: null,
-      dateDiff: [],
-      session: [],
-      variant: [],
-      version: [],
-      country: [],
-      channel: [],
-      campaign: [],
-      adgroup: [],
-      creative: [],
-      includeSegment: [],
-      excludeSegment: [],
-      segmentDateDiff: null,
       startDate,
       endDate,
     });
@@ -408,7 +395,11 @@ function UserPersonaFilterBoard({ currentTicket, onClose, localKey, filters, fet
     const params = new URLSearchParams(window.location.search);
     params.set(localKey.filterValue, JSON.stringify(data.ticket));
     params.set(localKey.filterId, filterId);
-    navigate(`${window.location.pathname}?${params.toString()}`);
+    window.history.replaceState(
+      {},
+      '',
+      `${window.location.pathname}?${params.toString()}`
+    );
     onClose({ status: "SAVED" });
   };
 

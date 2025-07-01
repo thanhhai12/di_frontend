@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocation, NavLink } from "react-router-dom";
 import { Button } from "primereact/button";
 import { Avatar } from "primereact/avatar";
@@ -15,9 +15,15 @@ import AppSelector from "./AppSelector";
 import logo from "../../images/Logo.png";
 
 function Header({ sidebarOpen = false, setSidebarOpen = () => {}, variant = "default" }) {
-  const [searchModalOpen, setSearchModalOpen] = useState(false);
   const location = useLocation();
-  const hideAppSelector = ["/projects", "/admin"].includes(location.pathname);  
+  const hideAppSelector = useMemo(() => {
+    const hideOn = ["/projects", "/admin"]
+    for (const path of hideOn) {
+      if (location.pathname.includes(path)) {
+        return true
+      }
+    }
+  }, [location.pathname]);
   
   return (
     <header className="fixed top-0 left-0 right-0 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm border-b border-gray-200 dark:border-gray-700 z-40 shadow-sm">
@@ -41,6 +47,15 @@ function Header({ sidebarOpen = false, setSidebarOpen = () => {}, variant = "def
           </div>{" "}
           {/* Header: Right side */}
           <div className="flex items-center gap-2">
+            {/* New version and Feedback links */}
+            <div className="flex flex-col items-end mr-2 text-xs text-gray-800 dark:text-gray-300">
+              <a href="https://docs.google.com/spreadsheets/d/1L23BiKP0hM2u8tWffx8GXCFragsyh-ACaYgnYiDzAWc/edit?gid=0#gid=0" className="hover:underline" target="_blank" rel="noopener noreferrer">
+                New version: 0.0.2 at: 2025/07/01
+              </a>
+              <a href="https://docs.google.com/spreadsheets/d/1L23BiKP0hM2u8tWffx8GXCFragsyh-ACaYgnYiDzAWc/edit?gid=1413114441#gid=1413114441" className="hover:underline" target="_blank" rel="noopener noreferrer">
+                Give feedbacks
+              </a>
+            </div>
             {/* Divider */}
             <Divider layout="vertical" className="h-6 mx-1" />
             {/* User Menu */}
