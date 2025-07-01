@@ -5,6 +5,7 @@ import InsetSpinner from '../../InsetSpinner';
 import { useParams } from 'react-router-dom';
 import { Button } from 'primereact/button';
 import { useSelector } from 'react-redux';
+import { Dropdown } from "primereact/dropdown";
 
 function UserFlowDetail() {
   const { id } = useParams();  // Get ticket ID from URL
@@ -16,9 +17,13 @@ function UserFlowDetail() {
   const [error, setError] = useState(null)
   const [sankeySteps, setSankeySteps] = useState(0)
   const [, setCurrentTicket] = useState(null)
-  const [, setEditFilter] = useState(false)
 
   const [expandedNodes, setExpandedNodes] = useState(["0"])
+  const [chartData2, setChartData2] = useState([])
+  const chartOptions = ["Path Exploration", "Path 2"]
+  const [selectedChartOption, setSelectedChartOption] = useState(chartOptions[0])
+  const isChartType2 = selectedChartOption == chartOptions[1]
+  const [type2MaxSteps, setType2MaxSteps] = useState(1)
 
   const sankeyNodesData = useMemo(() => {
     const step_ls = [...Array(10)]
@@ -105,27 +110,19 @@ function UserFlowDetail() {
   }, [sankeyNodesData, expandedNodes]);
 
   const sankeyData2 = useMemo(() => {
-    const sankeyData = chartData || [];
+    const sankeyData = chartData2 || [];
     const nodesMap = new Map(); // Use Map to track unique nodes
     const sankeyLinks = [];
-    const visitedTarget = []
     let maxStep = 0
 
     for (let idx = 0; idx < sankeyData.length; idx++) {
       const link = sankeyData[idx];
       const step = link.step_num - 1;
-      // if (link.step_num > 6) continue
+      if (link.step_num > type2MaxSteps) continue
 
       // Create unique IDs for source and target nodes
       const sourceId = `${step}-${link.start_node}`;
       let targetId = `${link.step_num}-${link.end_node}`;
-      let counter = 0;
-
-      // Keep incrementing counter while targetId exists
-      while (visitedTarget.includes(targetId)) {
-        counter++;
-        targetId = `${link.step_num}-${link.end_node}_${counter}`;
-      }
 
       // Add source node if not exists
       if (!nodesMap.has(sourceId)) {
@@ -151,18 +148,19 @@ function UserFlowDetail() {
         target: targetId,
         value: link.user_count
       });
-      visitedTarget.push(targetId)
       maxStep = link.step_num
     }
-
-    setSankeySteps(maxStep)
     return {
       nodes: Array.from(nodesMap.values()),
       links: sankeyLinks
     };
-  }, [chartData]);
+  }, [chartData2, type2MaxSteps]);
 
-  const handleOnNodeClick = nodeId => {
+  const handleOnNodeClick = node => {
+    const nodeId = node.id
+    if (isChartType2) {
+      setType2MaxSteps(node.step + 1)
+    }
     if (nodeId == "0") {
       setExpandedNodes([...expandedNodes])
       return
@@ -178,67 +176,73 @@ function UserFlowDetail() {
     });
   }
 
-  useEffect(() => {
-    const fetchUserFlowDetail = async () => {
-      try {
-        // setLoading(true)
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/user-flow/${id}`
-        const token = localStorage.getItem("userToken");
-        const response = await fetch(url_builder, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Token ${token}`,
-          },
-        });
-        if (response.ok) {
-          const data = await response.json();
-          setCurrentTicket(data);
-        } else {
-          const errorData = await response.json();
-          setError(errorData);
-        }
-        // setLoading(false)
-      } catch (error) {
-        setError(error);
-        console.error(error);
+  const fetchUserFlowDetail = async () => {
+    try {
+      // setLoading(true)
+      const base_url = window.env.API_URL;
+      let url_builder = `${base_url}/api/user-flow/${id}`
+      const token = localStorage.getItem("userToken");
+      const response = await fetch(url_builder, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Token ${token}`,
+        },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setCurrentTicket(data);
+      } else {
+        const errorData = await response.json();
+        setError(errorData);
       }
-    };
+      // setLoading(false)
+    } catch (error) {
+      setError(error);
+      console.error(error);
+    }
+  };
 
-    const fetchUserFlowChart = async () => {
-      try {
-        setLoading(true)
-        setChartData([]);
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/user-flow/get-user-flow-sankey`
-        url_builder += `?id=${id}`;
-        if (refreshCount > 0) {
-          url_builder += `&refresh=true`;
-        }
-        const token = localStorage.getItem("userToken");
-        const response = await fetch(url_builder, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Token ${token}`,
-          },
-        });
-        if (response.ok) {
-          const data = await response.json();
+  const fetchUserFlowChart = async () => {
+    try {
+      setLoading(true)
+      const base_url = window.env.API_URL;
+      let url_builder = `${base_url}/api/user-flow/get-user-flow-sankey`
+      if (isChartType2) {
+        url_builder = `${base_url}/api/user-flow/get-user-flow-sankey-type-2`
+      }
+      url_builder += `?id=${id}`;
+      if (refreshCount > 0) {
+        url_builder += `&refresh=true`;
+      }
+      const token = localStorage.getItem("userToken");
+      const response = await fetch(url_builder, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Token ${token}`,
+        },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (isChartType2) {
+          setChartData2(data.chart_data)
+        } else {
           setChartData(data.chart_data);
           setExpandedNodes(["0"])
-        } else {
-          const errorData = await response.json();
-          setError(errorData);
         }
-      } catch (error) {
-        setError(error);
-        console.error(error);
-      } finally {
-        setLoading(false)
+      } else {
+        const errorData = await response.json();
+        setError(errorData);
       }
-    };
+    } catch (error) {
+      setError(error);
+      console.error(error);
+    } finally {
+      setLoading(false)
+    }
+  };
+  useEffect(() => {
     if (refreshCount == 0 && prev.current.id == id) {
       return
     }
@@ -246,6 +250,10 @@ function UserFlowDetail() {
     fetchUserFlowChart()
     prev.current = { refreshCount, id };
   }, [refreshCount, id]);
+  useEffect(() => {
+    fetchUserFlowChart()
+  }, [selectedChartOption]);
+
 
   const test = e => {
     console.log(sankeyData);
@@ -258,11 +266,19 @@ function UserFlowDetail() {
       <div className="relative w-full max-w-full overflow-x-auto bg-white rounded-xl p-3">
         <InsetSpinner loading={loading} />
 
+        <div className='flex justify-end'>
+          <Dropdown
+            options={chartOptions}
+            value={selectedChartOption}
+            onChange={e => setSelectedChartOption(e.value)}
+          />
+        </div>
+
         {/* Sankey diagram */}
         <div className="min-w-[600px]">
           <SankeyDiagram
-            data={sankeyData}
-            steps={sankeySteps}
+            data={isChartType2 ? sankeyData2 : sankeyData}
+            steps={isChartType2 ? type2MaxSteps : sankeySteps}
             onNodeClick={handleOnNodeClick}
           />
         </div>

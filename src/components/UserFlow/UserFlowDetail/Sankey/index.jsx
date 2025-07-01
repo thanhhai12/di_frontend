@@ -263,7 +263,6 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
       .attr("stroke", "#4682b4")
       .attr("stroke-width", d => Math.max(1, d.width))
       .attr("opacity", d => {
-        if (activeNodeId && d.source.id === activeNodeId) return 1;
         return 1;
       })
       .attr("cursor", "pointer")
@@ -341,7 +340,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
       .on("click", (_event, d) => {
         setActiveNodeId(d.id);
         if (onNodeClick) {
-          onNodeClick(d.id);
+          onNodeClick(d);
         }
       })
       .on("mouseover", (event, d) => {
@@ -429,7 +428,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
       d3.select(svgRef.current).selectAll('rect').remove();
       d3.select(svgRef.current).selectAll('text').remove();
     };
-  }, [data, activeNodeId]);
+  }, [data]);
 
   return (
     <div
@@ -439,7 +438,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
         height: '650px',
         overflowX: 'auto',
         overflowY: 'auto',
-        padding: 24,
+        padding: 4,
         position: 'relative',
       }}
     >
