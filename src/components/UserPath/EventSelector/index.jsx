@@ -2,12 +2,12 @@ import { useState, useMemo, useEffect } from 'react';
 import { MultiSelect } from "primereact/multiselect";
 import { useNavigate } from 'react-router-dom';
 
-function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey }) {
+function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey, label = "Events" }) {
   const navigate = useNavigate();
   const eventOptions = useMemo(() => {
-    const fetchedEvents = filters?.event_metric || []
-    return fetchedEvents.map(item => {
-      return { value: item.event_id, label: item.event_name }
+    if (!filters) { return [] }
+    return filters.map(item => {
+      return { value: item.event_id || item.metric_id, label: item.event_name || item.metric_name }
     })
   }, [filters])
   const savedEventsLocal = JSON.parse(localStorage.getItem(saveEventsKey))
@@ -38,10 +38,10 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey }) {
 
   // Calculate overflow count
   const overflowCount = (savedEventsLocal?.length || 0) > 10 ? (savedEventsLocal.length - 10) : 0;
-  
+
   return (
     <div className="flex flex-col gap-2 w-full">
-      <label className="font-semibold text-sm mb-1">Events</label>
+      <label className="font-semibold text-sm">{label}</label>
       <div className="flex items-center w-full">
         <div className="relative">
           <MultiSelect

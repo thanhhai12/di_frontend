@@ -190,13 +190,13 @@ function AbTestTicket() {
               onClick={toggleCreateNew}
             />
           </div>
-          <div className="flex gap-4">
+          {/* <div className="flex gap-4">
             <Button
               label="View Custom Metrics"
               onClick={() => navigate(`/${selectedGame.app_id}/ab-test/custom-metrics`)}
               outlined
             />
-          </div>
+          </div> */}
         </div>
         <div className="mb-4 flex justify-start">
           <span className="p-input-icon-right">

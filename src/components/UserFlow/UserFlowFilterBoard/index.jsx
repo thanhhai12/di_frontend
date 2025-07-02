@@ -50,6 +50,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       select_first_or_last: filterValues.selectFirstOrLast,
       first_or_last_event: filterValues.firstOrLastEvent,
       event_id: filterValues.event.join(","),
+      custom_event_id: filterValues.customEvent.join(","),
     }
 
     let change = false
@@ -181,7 +182,8 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
     [
       // { key: "selectFirstOrLast", type: "single", label: "Select first or last", icon: <MdOutlineSegment className="text-blue-400" /> },
       // { key: "firstOrLastEvent", type: "single", label: "First or last event", icon: <MdOutlineSegment className="text-red-400" /> },
-      { key: "event", label: "Events", icon: <MdOutlineSegment className="text-gray-400" /> }
+      { key: "event", label: "Events", icon: <MdOutlineSegment className="text-gray-400" /> },
+      { key: "customEvent", label: "Custom events", icon: <MdOutlineSegment className="text-gray-400" /> }
     ]
   ];
 
@@ -192,6 +194,11 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       return (filters.event_metric || [])
         .filter(x => x.event_name.includes(search))
         .map(item => ({ value: item.event_id, label: item.event_name }));
+    }
+    if (key == "customEvent") {
+      return (filters.custom_metric || [])
+        .filter(x => x.metric_name.includes(search))
+        .map(item => ({ value: item.metric_id, label: item.metric_name }));
     }
     if (["dateDiff", "session"].includes(key)) {
       return [...Array(30)]
@@ -235,6 +242,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       selectFirstOrLast: currentTicket?.select_first_or_last || "first",
       firstOrLastEvent: currentTicket?.first_or_last_event || "first_open",
       event: (currentTicket?.event_id || "").split(",").filter(x => x != ""),
+      customEvent: (currentTicket?.custom_event_id || "").split(",").filter(x => x != ""),
     };
   });
 
@@ -420,7 +428,10 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       </div>
       {tabFilterGroups[tabIdx].map(group => {
         const key = group.key;
-        const value = filterValues[key];
+        let value = filterValues[key]
+        if (Array.isArray(value)) {
+          value = getOptions(key).filter(x => filterValues[key].includes(x.value));
+        }
         let display = null;
         if (group.type == "number") {
           display = value !== null && value !== undefined ? value : <span className="text-xs text-gray-400">None</span>;

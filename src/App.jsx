@@ -95,11 +95,12 @@ function App() {
           <Route exact path="project-list" element={<ProjectListPage />} />
           {/* Project Management Routes */}
           <Route path="projects/*" element={<ProjectManagementPage />} />
-          {/* Custom Metrics List Route */}
-          <Route path="ab-test/custom-metrics" element={<CustomMetricMngmtPage />} />
         </Route>
 
         <Route path="/:projectId" element={<GeneralLayout />}>
+          {/* Custom Metrics List Route */}
+          <Route path="config-custom-metric" element={<CustomMetricMngmtPage />} />
+
           <Route index element={<BlankPage />} />
           <Route exact path="user-path" element={<UserPathPage />} />
           <Route path="user-persona" element={<UserPersona />}>

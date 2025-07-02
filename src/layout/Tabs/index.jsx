@@ -79,6 +79,14 @@ const Tabs = () => {
         { to: `/${selectedGame?.app_id}/ab-test-custom-report`, label: "Custom Report" },
       ],
     },
+    {
+      to: `/${selectedGame?.app_id}/config-custom-metric`,
+      glow: "/config",
+      label: "Configuration",
+      subItems: [
+        { to: `/${selectedGame?.app_id}/config-custom-metric`, label: "Custom events" },
+      ],
+    },
   ];
 
   const visible = !["/login", "/invitation"].includes(pathname);
@@ -87,9 +95,8 @@ const Tabs = () => {
   return (
     <>
       <div
-        className={`fixed top-16 left-0 right-0 z-30 bg-blue-500 shadow-sm transition-transform duration-300 ease-in-out ${
-          isTabsVisible ? "translate-y-0" : "-translate-y-full"
-        } h-16`}
+        className={`fixed top-16 left-0 right-0 z-30 bg-blue-500 shadow-sm transition-transform duration-300 ease-in-out ${isTabsVisible ? "translate-y-0" : "-translate-y-full"
+          } h-16`}
         style={{ minHeight: "3rem", height: "3rem" }}
       >
         <div className="flex items-center justify-between h-full px-4 sm:px-6 lg:px-8">
@@ -106,11 +113,10 @@ const Tabs = () => {
                 <NavLink to={item.to} className="block">
                   <div
                     className={`px-6 py-3 text-sm font-medium transition-all duration-200 border-b-2 
-                ${
-                  pathname.includes(item.glow)
-                    ? "text-white bg-blue-600 border-white"
-                    : "text-blue-100 hover:text-white border-transparent"
-                }
+                ${pathname.includes(item.glow)
+                        ? "text-white bg-blue-600 border-white"
+                        : "text-blue-100 hover:text-white border-transparent"
+                      }
               `}
                   >
                     {item.label}

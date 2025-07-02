@@ -306,6 +306,7 @@ function UserPath() {
     filterId: "userPath__SecondaryCohortFilterId"
   }
   const saveEventsKey = "userPath__savedEvents"
+  const saveCustomEventsKey = "userPath__savedCEvents"
   const saveTimelineKey = "userPath__savedTimeline"
 
   useEffect(() => {
@@ -318,6 +319,7 @@ function UserPath() {
       saveEventsKey,
       saveTimelineKey,
       saveHasCompare,
+      saveCustomEventsKey,
     ]
     let settingsFromUrl = false
     for (const settingKey of settingLs) {
@@ -351,6 +353,7 @@ function UserPath() {
     }
   }, []);
   useEffect(() => {
+    // on Game change
     if (selectedGame?.id !== prevGameIdRef.current) {
       if (prevGameIdRef.current) {
         const settingLs = [
@@ -361,10 +364,12 @@ function UserPath() {
           saveEventsKey,
           saveTimelineKey,
           saveHasCompare,
+          saveCustomEventsKey,
         ]
         for (const settingKey of settingLs) {
           localStorage.removeItem(settingKey)
         }
+        setAdditionalCohort(false)
       }
     }
   }, [selectedGame]);
@@ -396,6 +401,7 @@ function UserPath() {
     };
 
     const savedEvents = JSON.parse(localStorage.getItem(saveEventsKey));
+    const savedCustomEvents = JSON.parse(localStorage.getItem(saveCustomEventsKey));
     const saveTimeline = JSON.parse(localStorage.getItem(saveTimelineKey));
     const values = {
       ab_test: savedValues?.experiment,
@@ -421,6 +427,7 @@ function UserPath() {
       segment_date_diff: savedValues?.segmentDateDiff,
 
       event: (savedEvents || []).join(","),
+      custom_event: (savedCustomEvents || []).join(","),
       minute_group_by: saveTimeline?.minuteGroupBy || 1,
       time_limit: saveTimeline?.timeLimit ? saveTimeline.timeLimit * 3600 : 3600
     };
@@ -473,7 +480,7 @@ function UserPath() {
         if (!selectedGame) return
         setFetchingFilters(true);
         const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/ab-test/filter-values`
+        let url_builder = `${base_url}/api/filters/general-filter-with-custom-events`
         url_builder += `?project_id=${selectedGame?.id}`;
         const response = await fetch(url_builder);
         if (response.ok) {
@@ -609,11 +616,16 @@ function UserPath() {
         <i className="pi pi-info-circle event-info text-gray-400 cursor-help"></i>
       </div>
       <UserPathEventSelector
-        filters={filters}
+        filters={filters.event_metric}
         fetchingFilters={fetchingFilters}
         saveEventsKey={saveEventsKey}
-        saveFilterKeyPrimary={saveFilterKeyPrimary}
-        saveFilterKeyComparative={saveFilterKeyComparative}
+      />
+      <div className='mt-3'></div>
+      <UserPathEventSelector
+        filters={filters.custom_metric}
+        fetchingFilters={fetchingFilters}
+        saveEventsKey={saveCustomEventsKey}
+        label="Custom events"
       />
     </Card>
   );
