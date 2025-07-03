@@ -10,6 +10,7 @@ import { Dropdown } from 'primereact/dropdown';
 import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
 import InsetSpinner from '../../InsetSpinner';
+import { MultiSelect } from "primereact/multiselect";
 
 function AdminUserList() {
   const navigate = useNavigate();
@@ -34,7 +35,16 @@ function AdminUserList() {
   const roleOptions = [
     { label: "Guest", value: "guest" },
     { label: "User", value: "user" },
+    { label: "Viewer", value: "viewer" },
+    { label: "Editor", value: "editor" },
     { label: "Administrator", value: "admin" },
+  ]
+  const groupOptions = [
+    { label: "UA", value: "UA" },
+    { label: "MON", value: "MON" },
+    { label: "CREATIVE", value: "CREATIVE" },
+    { label: "PO", value: "PO" },
+    { label: "DEV", value: "DEV" },
   ]
 
   const toggleCreateNew = () => {
@@ -92,16 +102,18 @@ function AdminUserList() {
     return (
       <Dropdown
         value={options.value}
-        options={roleOptions}
+        options={roleOptions.filter(x => x.value != "user")} // user role depricated
         placeholder='Select a role'
         onChange={(e) => options.editorCallback(e.value)}
       />
     )
   }
 
-  const onRoleEditComplete = async (e) => {
+  const onRowEditComplete = async (e) => {
     console.log(e);
-    if (e.data.role == e.newData.role) {
+    if ((e.data.role == e.newData.role)
+      && (JSON.stringify(e.data.groups) == JSON.stringify(e.newData.groups))
+    ) {
       return
     }
     try {
@@ -116,7 +128,8 @@ function AdminUserList() {
           "Authorization": `Token ${token}`,
         },
         body: JSON.stringify({
-          role: e.newData.role
+          role: e.newData.role,
+          groups: e.newData.groups
         })
       });
       if (response.ok) {
@@ -263,7 +276,7 @@ function AdminUserList() {
           value={filteredTicketList}
           editMode="row"
           dataKey="id"
-          onRowEditComplete={onRoleEditComplete}
+          onRowEditComplete={onRowEditComplete}
           size="small"
           paginator={false}
           responsiveLayout="scroll"
@@ -279,6 +292,29 @@ function AdminUserList() {
             body={roleBadge}
             editor={roleEditor}
             style={{ width: 180 }}
+          />
+          <Column
+            field="groups"
+            header="Groups"
+            body={(rowData) => {
+              const displayGroups = rowData.groups.length == 0 ? "No groups" : rowData.groups.join(", ")
+              return (
+                <span className={`px-2 py-1 rounded font-medium text-xs`}>
+                  {displayGroups}
+                </span>
+              )
+            }}
+            editor={(options) => {
+              return (
+                <MultiSelect
+                  value={options.value}
+                  options={groupOptions}
+                  placeholder='Select groups'
+                  onChange={(e) => options.editorCallback(e.value)}
+                  maxSelectedLabels={0}
+                />
+              )
+            }}
           />
           <Column
             field="last_login"
