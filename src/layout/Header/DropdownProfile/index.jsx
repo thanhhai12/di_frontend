@@ -11,6 +11,9 @@ function DropdownProfile({ align }) {
   const trigger = useRef(null);
   const dropdown = useRef(null);
   const userProfile = useSelector((state) => state.user.userProfile);
+  const isAdmin = userProfile?.role == "Administrator"
+  const permissions = userProfile?.permissions || []
+
 
   const logOut = () => {
     localStorage.removeItem("userToken")
@@ -77,24 +80,28 @@ function DropdownProfile({ align }) {
             <div className="text-xs text-gray-500 dark:text-gray-400 italic">{userProfile?.role}</div>
           </div>
           <ul>
-            <li>
-              <Link
-                className="font-medium text-sm text-violet-500 hover:text-violet-600 dark:hover:text-violet-400 flex items-center py-1 px-3"
-                to="/projects"
-                onClick={() => setDropdownOpen(!dropdownOpen)}
-              >
-                Projects
-              </Link>
-            </li>
-            <li>
-              <Link
-                className="font-medium text-sm text-violet-500 hover:text-violet-600 dark:hover:text-violet-400 flex items-center py-1 px-3"
-                to="/admin"
-                onClick={() => setDropdownOpen(!dropdownOpen)}
-              >
-                Admin Page
-              </Link>
-            </li>
+            {(permissions.includes("v_user_path") || isAdmin) &&
+              <li>
+                <Link
+                  className="font-medium text-sm text-violet-500 hover:text-violet-600 dark:hover:text-violet-400 flex items-center py-1 px-3"
+                  to="/projects"
+                  onClick={() => setDropdownOpen(!dropdownOpen)}
+                >
+                  Projects
+                </Link>
+              </li>
+            }
+            {(permissions.includes("v_admin_page") || isAdmin) &&
+              <li>
+                <Link
+                  className="font-medium text-sm text-violet-500 hover:text-violet-600 dark:hover:text-violet-400 flex items-center py-1 px-3"
+                  to="/admin"
+                  onClick={() => setDropdownOpen(!dropdownOpen)}
+                >
+                  Admin Page
+                </Link>
+              </li>
+            }
             <li>
               <Link
                 className="font-medium text-sm text-violet-500 hover:text-violet-600 dark:hover:text-violet-400 flex items-center py-1 px-3"
@@ -105,36 +112,38 @@ function DropdownProfile({ align }) {
               </Link>
             </li>
             {/* Clear Cache Button */}
-            <li>
-              <button
-                className="font-medium text-sm text-red-500 hover:text-red-600 dark:hover:text-red-400 flex items-center py-1 px-3 w-full text-left"
-                onClick={async () => {
-                  try {
-                    const base_url = window.env?.API_URL || '';
-                    const token = localStorage.getItem('userToken');
-                    const response = await fetch(`${base_url}/api/user-flow/clear-charts-cache/`, {
-                      method: 'POST',
-                      headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Token ${token}`,
-                      },
-                    });
-                    if (response.ok) {
-                      alert('Đã xóa cache chart thành công!');
-                      setDropdownOpen(false);
-                      window.location.reload();
-                    } else {
-                      const data = await response.json();
-                      alert('Lỗi xóa cache: ' + (data.detail || 'Unknown error'));
+            {(isAdmin) &&
+              <li>
+                <button
+                  className="font-medium text-sm text-red-500 hover:text-red-600 dark:hover:text-red-400 flex items-center py-1 px-3 w-full text-left"
+                  onClick={async () => {
+                    try {
+                      const base_url = window.env?.API_URL || '';
+                      const token = localStorage.getItem('userToken');
+                      const response = await fetch(`${base_url}/api/user-flow/clear-charts-cache/`, {
+                        method: 'POST',
+                        headers: {
+                          'Content-Type': 'application/json',
+                          'Authorization': `Token ${token}`,
+                        },
+                      });
+                      if (response.ok) {
+                        alert('Đã xóa cache chart thành công!');
+                        setDropdownOpen(false);
+                        window.location.reload();
+                      } else {
+                        const data = await response.json();
+                        alert('Lỗi xóa cache: ' + (data.detail || 'Unknown error'));
+                      }
+                    } catch (err) {
+                      alert('Lỗi kết nối server!');
                     }
-                  } catch (err) {
-                    alert('Lỗi kết nối server!');
-                  }
-                }}
-              >
-                Clear Cache
-              </button>
-            </li>
+                  }}
+                >
+                  Clear Cache
+                </button>
+              </li>
+            }
           </ul>
         </div>
       </Transition>

@@ -15,6 +15,10 @@ const Tabs = () => {
   const lastScrollY = useRef(0);
   const ticking = useRef(false);
   const selectedGame = useSelector((state) => state.game.selectedGame); // Scroll handler for auto-hide functionality with throttling
+  const userProfile = useSelector((state) => state.user.userProfile);
+  const [navItems, setNavItems] = useState([]);
+
+
   const handleScroll = () => {
     if (!ticking.current) {
       requestAnimationFrame(() => {
@@ -54,40 +58,73 @@ const Tabs = () => {
     lastScrollY.current = 0;
   }, [pathname]);
 
-  const navItems = [
-    {
-      to: `/${selectedGame?.app_id}/user-path`,
-      glow: "/user-path",
-      label: "User Path",
-    },
-    {
-      to: `/${selectedGame?.app_id}/user-persona`,
-      glow: "/user-persona",
-      label: "Users Persona",
-    },
-    {
-      to: `/${selectedGame?.app_id}/user-flow`,
-      glow: "/user-flow",
-      label: "User Flow",
-    },
-    {
-      to: `/${selectedGame?.app_id}/ab-test-overview`,
-      glow: "/ab-test",
-      label: "A/B tests",
-      subItems: [
-        { to: `/${selectedGame?.app_id}/ab-test-overview`, label: "Overview" },
-        { to: `/${selectedGame?.app_id}/ab-test-custom-report`, label: "Custom Report" },
-      ],
-    },
-    {
-      to: `/${selectedGame?.app_id}/config-custom-metric`,
-      glow: "/config",
-      label: "Configuration",
-      subItems: [
-        { to: `/${selectedGame?.app_id}/config-custom-metric`, label: "Custom events" },
-      ],
-    },
-  ];
+  useEffect(() => {
+    const navItems = [
+    ];
+    const isAdmin = userProfile?.role == "Administrator"
+    const permissions = userProfile?.permissions || []
+    if (permissions.includes("v_user_path") || isAdmin) {
+      navItems.push(
+        {
+          to: `/${selectedGame?.app_id}/user-path`,
+          glow: "/user-path",
+          label: "User Path",
+        }
+      )
+    }
+    if (permissions.includes("v_user_persona") || isAdmin) {
+      navItems.push(
+        {
+          to: `/${selectedGame?.app_id}/user-persona`,
+          glow: "/user-persona",
+          label: "Users Persona",
+        }
+      )
+    }
+    if (permissions.includes("v_user_flow") || isAdmin) {
+      navItems.push(
+        {
+          to: `/${selectedGame?.app_id}/user-flow`,
+          glow: "/user-flow",
+          label: "User Flow",
+        }
+      )
+    }
+    const abTestSubItems = []
+    if (permissions.includes("v_ab_overview") || isAdmin) {
+      abTestSubItems.push(
+        { to: `/${selectedGame?.app_id}/ab-test-overview`, label: "Overview" }
+      )
+    }
+    if (permissions.includes("v_ab_custom") || isAdmin) {
+      abTestSubItems.push(
+        { to: `/${selectedGame?.app_id}/ab-test-custom-report`, label: "Custom Report" }
+      )
+    }
+    if (abTestSubItems.length > 0) {
+      navItems.push(
+        {
+          glow: "/ab-test",
+          label: "A/B tests",
+          subItems: abTestSubItems
+        }
+      )
+    }
+    if (permissions.includes("v_project_mnmgt") || isAdmin) {
+      navItems.push(
+        {
+          to: `/${selectedGame?.app_id}/config-custom-metric`,
+          glow: "/config",
+          label: "Configuration",
+          subItems: [
+            { to: `/${selectedGame?.app_id}/config-custom-metric`, label: "Custom events" },
+          ],
+        }
+      )
+    }
+    setNavItems(navItems)
+  }, [userProfile]);
+
 
   const visible = !["/login", "/invitation"].includes(pathname);
 

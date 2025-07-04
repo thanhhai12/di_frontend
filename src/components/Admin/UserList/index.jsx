@@ -35,16 +35,7 @@ function AdminUserList() {
   const roleOptions = [
     { label: "Guest", value: "guest" },
     { label: "User", value: "user" },
-    { label: "Viewer", value: "viewer" },
-    { label: "Editor", value: "editor" },
     { label: "Administrator", value: "admin" },
-  ]
-  const groupOptions = [
-    { label: "UA", value: "UA" },
-    { label: "MON", value: "MON" },
-    { label: "CREATIVE", value: "CREATIVE" },
-    { label: "PO", value: "PO" },
-    { label: "DEV", value: "DEV" },
   ]
 
   const toggleCreateNew = () => {
@@ -102,7 +93,7 @@ function AdminUserList() {
     return (
       <Dropdown
         value={options.value}
-        options={roleOptions.filter(x => x.value != "user")} // user role depricated
+        options={roleOptions}
         placeholder='Select a role'
         onChange={(e) => options.editorCallback(e.value)}
       />
@@ -112,7 +103,7 @@ function AdminUserList() {
   const onRowEditComplete = async (e) => {
     console.log(e);
     if ((e.data.role == e.newData.role)
-      && (JSON.stringify(e.data.groups) == JSON.stringify(e.newData.groups))
+      // && (JSON.stringify(e.data.groups) == JSON.stringify(e.newData.groups))
     ) {
       return
     }
@@ -129,7 +120,7 @@ function AdminUserList() {
         },
         body: JSON.stringify({
           role: e.newData.role,
-          groups: e.newData.groups
+          // groups: e.newData.groups
         })
       });
       if (response.ok) {
@@ -259,13 +250,13 @@ function AdminUserList() {
 
       <div className="flex items-center gap-2 mb-2">
         <span className="p-input-icon-left w-full max-w-xs">
-          <i className="pi pi-search" />
           <InputText
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search by name or email"
             className="w-full"
           />
+          <i className="pi pi-search ml-3"/>
         </span>
       </div>
 
@@ -302,17 +293,6 @@ function AdminUserList() {
                 <span className={`px-2 py-1 rounded font-medium text-xs`}>
                   {displayGroups}
                 </span>
-              )
-            }}
-            editor={(options) => {
-              return (
-                <MultiSelect
-                  value={options.value}
-                  options={groupOptions}
-                  placeholder='Select groups'
-                  onChange={(e) => options.editorCallback(e.value)}
-                  maxSelectedLabels={0}
-                />
               )
             }}
           />
