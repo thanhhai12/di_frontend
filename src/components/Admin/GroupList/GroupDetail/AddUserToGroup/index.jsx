@@ -89,6 +89,7 @@ function AddUserToGroupDialog({ visible, groupId, onHide, onUserAdded }) {
       onHide={onHide}
       modal
       footer={null}
+      dismissableMask
     >
       <div className="mb-3">
         <span className="p-input-icon-left w-full">

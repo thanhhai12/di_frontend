@@ -166,7 +166,7 @@ function AdminGroupList() {
         <h2 className="text-xl font-semibold">Group Management</h2>
         <Button
           label="Create Group"
-          icon="pi pi-user-plus"
+          icon="pi pi-users"
           onClick={toggleCreateNew}
           className="p-button-info"
         />

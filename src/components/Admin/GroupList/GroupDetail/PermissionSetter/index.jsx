@@ -102,7 +102,7 @@ function PermissionSetter({ groupId, initialPermissions, onPermissionsUpdated })
 
   return (
     <div>
-      <h3 className="font-semibold mb-2 text-lg">Permissions</h3>
+      <h3 className="font-semibold mb-2 text-xl">Permissions</h3>
       <div className="flex flex-col gap-2 mb-3">
         {permissionOptions.map((perm) => (
           <div key={perm.value} className="flex items-center gap-2">

@@ -44,8 +44,12 @@ function AdminGroupDetail() {
   const roleOptions = [
     { label: "Guest", value: "guest" },
     { label: "User", value: "user" },
+    { label: "Viewer", value: "viewer" },
+    { label: "Editor", value: "editor" },
     { label: "Administrator", value: "admin" },
   ]
+
+  const [selectedGroupRole, setSelectedGroupRole] = useState(null);
 
   const toggleCreateNew = () => {
     setCreateNew(!createNew);
@@ -253,6 +257,41 @@ function AdminGroupDetail() {
       user.email?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const setGroupRole = async () => {
+    if (!selectedGroupRole) {
+      setError("Please select a role to set for the group.");
+      return;
+    }
+
+    try {
+      setFetchingTicketList(true);
+      const base_url = window.env.API_URL;
+      const url = `${base_url}/api/admin/groups/update_role/`;
+      const token = localStorage.getItem('userToken');
+      const body = {
+        "role": selectedGroupRole,
+        "group_id": id
+      }
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          "Authorization": `Token ${token}`,
+        },
+        body: JSON.stringify(body)
+      });
+      if (response.ok) {
+        setRefreshCount(refreshCount + 1);
+      } else {
+        const errorData = await response.json();
+        setError(errorData);
+      }
+    } catch (error) {
+      console.error(error);
+      setError(error);
+    }
+  }
+
   return (
     <div className="space-y-1">
 
@@ -263,19 +302,11 @@ function AdminGroupDetail() {
       </div>
 
       <div className='flex'>
-        <div className='relative w-[500px] bg-white mr-6 rounded-xl p-4'>
-          <InsetSpinner loading={fetchingDetail} />
-          <PermissionSetter
-            groupId={id}
-            initialPermissions={groupDetail.permissions || []}
-            onPermissionsUpdated={() => setDetailRefreshCount(detailRefreshCount + 1)}
-          />
-        </div>
         <div className='w-full'>
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-semibold">Users in Group</h2>
             <Button
-              label="Invite User"
+              label="Add User"
               icon="pi pi-user-plus"
               onClick={toggleCreateNew}
               className="p-button-info"
@@ -335,6 +366,33 @@ function AdminGroupDetail() {
             currentPageReportTemplate="Showing {first} to {last} of {totalRecords} users"
           />
         </div> */}
+          </div>
+        </div>
+        <div className='relative w-[500px] bg-white ml-10 rounded-xl p-4'>
+          <InsetSpinner loading={fetchingDetail} />
+          <PermissionSetter
+            groupId={id}
+            initialPermissions={groupDetail.permissions || []}
+            onPermissionsUpdated={() => setDetailRefreshCount(detailRefreshCount + 1)}
+          />
+          <div className='border-b border-gray-200 my-4' />
+          <div className='flex flex-col'>
+            <span>Set group role</span>
+            <div className='flex items-center gap-2 w-full'>
+              <Dropdown
+                className='w-[200px]'
+                options={roleOptions.filter(option => option.value !== "user")}
+                placeholder='Select role'
+                value={selectedGroupRole}
+                onChange={(e) => setSelectedGroupRole(e.value)}
+                showClear
+              />
+              <Button
+                disabled={!selectedGroupRole || fetchingTicketList}
+                label='Set Role'
+                onClick={setGroupRole}
+              />
+            </div>
           </div>
         </div>
       </div>

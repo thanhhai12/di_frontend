@@ -31,16 +31,48 @@ function AdminUserList() {
     role: null,
   })
   const [selectedUserForDelete, setSelectedUserForDelete] = useState(null);
+  const [groups, setGroups] = useState([]);
 
   const roleOptions = [
     { label: "Guest", value: "guest" },
     { label: "User", value: "user" },
+    { label: "Viewer", value: "viewer" },
+    { label: "Editor", value: "editor" },
     { label: "Administrator", value: "admin" },
   ]
 
   const toggleCreateNew = () => {
     setCreateNew(!createNew);
   }
+
+  useEffect(() => {
+    const fetchGroups = async () => {
+      try {
+        const base_url = window.env.API_URL;
+        let url_builder = `${base_url}/api/admin/groups/`
+        const token = localStorage.getItem('userToken');
+        const response = await fetch(url_builder, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            "Authorization": `Token ${token}`,
+          }
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setGroups(data);
+        } else {
+          const errorData = await response.json();
+          setError(errorData);
+        }
+      } catch (error) {
+        console.error('Error fetching groups:', error);
+        setError(error);
+      }
+    };
+
+    fetchGroups();
+  }, []);
 
   useEffect(() => {
     const fetchTickets = async (page, ticketPerPage) => {
@@ -93,7 +125,7 @@ function AdminUserList() {
     return (
       <Dropdown
         value={options.value}
-        options={roleOptions}
+        options={roleOptions.filter(x => x.value != "user")} // user depricated
         placeholder='Select a role'
         onChange={(e) => options.editorCallback(e.value)}
       />
@@ -103,7 +135,7 @@ function AdminUserList() {
   const onRowEditComplete = async (e) => {
     console.log(e);
     if ((e.data.role == e.newData.role)
-      // && (JSON.stringify(e.data.groups) == JSON.stringify(e.newData.groups))
+      && (JSON.stringify(e.data.groups) == JSON.stringify(e.newData.groups))
     ) {
       return
     }
@@ -120,7 +152,7 @@ function AdminUserList() {
         },
         body: JSON.stringify({
           role: e.newData.role,
-          // groups: e.newData.groups
+          groups: e.newData.groups
         })
       });
       if (response.ok) {
@@ -256,7 +288,7 @@ function AdminUserList() {
             placeholder="Search by name or email"
             className="w-full"
           />
-          <i className="pi pi-search ml-3"/>
+          <i className="pi pi-search ml-3" />
         </span>
       </div>
 
@@ -288,11 +320,34 @@ function AdminUserList() {
             field="groups"
             header="Groups"
             body={(rowData) => {
-              const displayGroups = rowData.groups.length == 0 ? "No groups" : rowData.groups.join(", ")
+              if (rowData.groups.length == 0 || groups.length == 0) {
+                return (
+                  <span className={`px-2 py-1 rounded font-medium text-xs`}>
+                    No groups
+                  </span>
+                )
+              }
+              const firstGroup = rowData.groups[0]
+              const firstGroupName = groups.filter(x => x.id == firstGroup)[0].name
+              const remainingGroups = rowData.groups.length - 1
               return (
-                <span className={`px-2 py-1 rounded font-medium text-xs`}>
-                  {displayGroups}
+                <span className={`flex flex-wrap items-center px-2 py-1 rounded font-medium text-xs`}>
+                  {firstGroupName}
+                  <div className='bg-gray-200 px-1 rounded ml-1'>
+                    {remainingGroups ? `+${remainingGroups}` : null}
+                  </div>
                 </span>
+              )
+            }}
+            editor={(options) => {
+              return (
+                <MultiSelect
+                  value={options.value}
+                  options={groups.map(item => ({ value: item.id, label: item.name }))}
+                  placeholder='Select groups'
+                  onChange={(e) => options.editorCallback(e.value)}
+                  maxSelectedLabels={0}
+                />
               )
             }}
           />

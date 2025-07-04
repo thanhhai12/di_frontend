@@ -171,12 +171,24 @@ function AbTestTicket() {
       );
     })
     : [];
+
+  const onCreateNewClose = (result) => {
+    setCreateNew(false);
+    if (result && result.status === "CREATED") {
+      setPage(1); // reset về trang đầu
+      setFirst(0);
+      setRefreshCount(c => c + 1); // Gọi lại fetchTickets
+    } else if (result && result.status === "EDITED") {
+      setRefreshCount(c => c + 1); // Gọi lại fetchTickets
+    }
+  }
+
   return (
     <div >
       {createNew &&
         <AbTestNewTicket
           // currentTicket={typeof createNew === 'object' ? createNew : undefined}
-          onClose={() => setCreateNew(false)}
+          onClose={onCreateNewClose}
           filters={filters}
           fetchingFilters={fetchingFilters}
         />

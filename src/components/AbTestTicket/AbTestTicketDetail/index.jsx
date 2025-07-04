@@ -118,7 +118,7 @@ function AbTestTicketDetail() {
       return ""
     }
     const metricName = metric.split(',')
-    const take = metricName.slice(0, 10)
+    const take = metricName.slice(0, 3)
     const finalString = take.join(', ') + (metricName.length > 3 ? ',...' : '')
     return finalString
   }
@@ -174,8 +174,14 @@ function AbTestTicketDetail() {
               {[
                 { label: "Date Range", value: `${ticketInfo.start_date} to ${ticketInfo.end_date}`, icon: "pi-calendar-plus" },
                 { label: "Experiment", value: ticketInfo.experiment, icon: "pi-filter" },
+                { label: "Date diff", value: ticketInfo.date_diff, icon: "pi-filter" },
+                { label: "Session", value: ticketInfo.session, icon: "pi-filter" },
                 { label: "Countries", value: shorten(ticketInfo.country), icon: "pi-globe" },
                 { label: "Version", value: ticketInfo.version, icon: "pi-tag" },
+                { label: "Channel", value: shorten(ticketInfo.channel), icon: "pi-filter" },
+                { label: "Campaign", value: shorten(ticketInfo.campaign), icon: "pi-filter" },
+                { label: "Adgroup", value: shorten(ticketInfo.adgroup), icon: "pi-filter" },
+                { label: "Creative", value: shorten(ticketInfo.creative), icon: "pi-filter" },
                 { label: "Baseline", value: ticketInfo.baseline || "0", icon: "pi-compass" },
                 { label: "Significance", value: `${ticketInfo.significant_interval}%`, icon: "pi-chart-pie" }
               ].filter(item => item.value).map(item => (

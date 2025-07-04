@@ -190,6 +190,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
 
       // redirect to the ticket page
       if (result && result.id) {
+        onClose({ status: "CREATED" });
         navigate(`/${selectedGame.id}/ab-test-custom-report/${result.id}`);
       }
     } catch (error) {
