@@ -7,10 +7,10 @@ import { Calendar } from "primereact/calendar";
 import { Button } from "primereact/button";
 import { Toast } from "primereact/toast";
 import { InputSwitch } from "primereact/inputswitch";
-import { updateCustomMetric } from "../api/customMetricApi";
+import { updateCustomMetric } from "../api/customEventApi";
 import { classNames } from "primereact/utils";
 
-const CustomMetricUpdateForm = ({ visible, onClose, metric, onUpdate }) => {
+const CustomEventUpdateForm = ({ visible, onClose, metric, onUpdate }) => {
   const [formData, setFormData] = useState({
     metric_name: "",
     event_name: "",
@@ -172,7 +172,7 @@ const CustomMetricUpdateForm = ({ visible, onClose, metric, onUpdate }) => {
     <div className="flex items-center">
       <i className="pi pi-pencil text-2xl mr-3 text-blue-600" />
       <span className="text-xl font-semibold text-gray-900 dark:text-gray-100">
-        Update Custom Metric
+        Update Custom Event
       </span>
     </div>
   );
@@ -187,7 +187,7 @@ const CustomMetricUpdateForm = ({ visible, onClose, metric, onUpdate }) => {
         disabled={loading}
       />
       <Button
-        label="Update Metric"
+        label="Update Event"
         icon="pi pi-check"
         className="p-button-primary"
         onClick={handleSubmit}
@@ -389,4 +389,4 @@ const CustomMetricUpdateForm = ({ visible, onClose, metric, onUpdate }) => {
   );
 };
 
-export default CustomMetricUpdateForm; 
+export default CustomEventUpdateForm; 

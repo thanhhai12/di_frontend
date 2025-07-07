@@ -53,6 +53,10 @@ export const useAirflow = () => {
     return executeAirflowOperation(() => airflowTriggers.triggerDimAppInfo(projectData));
   }, [executeAirflowOperation]);
 
+  const triggerCustomEvent = useCallback(async (eventData) => {
+    return executeAirflowOperation(() => airflowTriggers.triggerCustomEvent(eventData));
+  }, [executeAirflowOperation]);
+
   const triggerCustomMetric = useCallback(async (metricData) => {
     return executeAirflowOperation(() => airflowTriggers.triggerCustomMetric(metricData));
   }, [executeAirflowOperation]);
@@ -65,7 +69,8 @@ export const useAirflow = () => {
     getDagRunInfo,
     getAllDagRuns,
     triggerDimAppInfo,
-    triggerCustomMetric,
+    triggerCustomEvent,
+    triggerCustomMetric, // kept for backward compatibility
     clearError: () => setError(null),
   };
 };

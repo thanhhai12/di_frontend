@@ -8,19 +8,19 @@ import { Calendar } from "primereact/calendar";
 import { Button } from "primereact/button";
 import { Toast } from "primereact/toast";
 import { ProgressBar } from "primereact/progressbar";
-import SqlPreview from "../../../Common/SqlPreview";
+import SqlPreview from "../../Common/SqlPreview";
 import {
   fetchEventNames,
   fetchEventParameters,
   fetchParameterValues,
-  createCustomMetric,
+  createCustomEvent,
   fetchAirflowToken,
-  triggerCustomMetricDag,
+  triggerCustomEventDag,
   validateSqlQuery,
-} from "../api/customMetricApi";
+} from "../api/customEventApi";
 import { classNames } from "primereact/utils";
 
-const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
+const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
   const selectedApp = useSelector((state) => state.game.selectedGame);
 
   const [formData, setFormData] = useState({
@@ -311,6 +311,8 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
 
     if (!formData.startDate) {
       newErrors.startDate = "Start date is required";
+    } else if (formData.startDate > new Date()) {
+      newErrors.startDate = "Start date cannot be in the future";
     }
 
     if (!formData.aggregationMethod) {
@@ -327,6 +329,16 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
 
     if (!selectedApp?.id) {
       newErrors.app = "Please select an app with a valid ID";
+    }
+
+    // Validate that each selected parameter has at least one value
+    if (formData.eventParameters && formData.eventParameters.length > 0) {
+      formData.eventParameters.forEach((param) => {
+        const paramValues = formData.eventParamValues[param];
+        if (!paramValues || !Array.isArray(paramValues) || paramValues.length === 0) {
+          newErrors[`param_${param}`] = `Please select at least one value for parameter "${param}"`;
+        }
+      });
     }
 
     setErrors(newErrors);
@@ -405,6 +417,15 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
         [param]: safeValues,
       },
     }));
+
+    // Clear parameter-specific error when values are selected
+    if (safeValues.length > 0 && errors[`param_${param}`]) {
+      setErrors((prev) => {
+        const newErrors = { ...prev };
+        delete newErrors[`param_${param}`];
+        return newErrors;
+      });
+    }
   };
 
   // Helper function to format parameter names
@@ -436,7 +457,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
   };
 
   // Component for individual parameter value selection
-  const ParameterValueSelector = ({ param, selectedValues, availableValues, onValueChange }) => {
+  const ParameterValueSelector = ({ param, selectedValues, availableValues, onValueChange, error }) => {
     const multiSelectRef = useRef(null);
     const inputId = `param-${param}`;
     const [filteredOptions, setFilteredOptions] = useState(availableValues || []);
@@ -518,7 +539,9 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
             options={filteredOptions}
             onChange={(e) => handleSelectionChange(e.value || [])}
             placeholder={`Select or type ${formatParamName(param).toLowerCase()} values`}
-            className="w-full"
+            className={classNames("w-full", {
+              "p-invalid": error,
+            })}
             display="chip"
             emptyMessage="Type to add a custom value"
             filter
@@ -544,6 +567,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
               </div>
             )}
           />
+          {error && <small className="text-red-500 mt-1 block">{error}</small>}
           <small className="text-gray-500 dark:text-gray-400 mt-1 block">
             You can type custom values if not found in the list
           </small>
@@ -566,7 +590,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
       </div>
 
       <p className="text-xs text-blue-600 dark:text-blue-300 mb-3">
-        Select specific values for each parameter to filter your events
+        Select specific values for each parameter to filter your events. Each parameter must have at least one value selected.
       </p>
 
       <div className="space-y-3">
@@ -577,6 +601,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
             selectedValues={formData.eventParamValues[param] || []}
             availableValues={parameterValues[param] || []}
             onValueChange={(values) => handleParamValueChange(param, values)}
+            error={errors[`param_${param}`]}
           />
         ))}
       </div>
@@ -638,7 +663,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
     setLoading(true);
     setSubmitMessage({ type: "", text: "" });
     setProgress(0);
-    setCurrentStep("Creating metric...");
+    setCurrentStep("Creating event...");
 
     try {
       // Build event_params array from selected parameters and their values
@@ -664,15 +689,15 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
       };
 
       // Call the actual API to create the custom metric
-      const metricResponse = await createCustomMetric(submissionData);
+      const metricResponse = await createCustomEvent(submissionData);
       setProgress(50);
-      setCurrentStep("Metric created! Starting data processing...");
+      setCurrentStep("Event created! Starting data processing...");
 
       // After successfully creating the metric, trigger the Airflow DAG
       try {
         setSubmitMessage({
           type: "success",
-          text: "Custom metric created successfully! Starting data processing...",
+          text: "Custom event created successfully! Starting data processing...",
         });
 
         // Get Airflow token
@@ -683,11 +708,11 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
         // Prepare DAG trigger parameters
         const dagParams = {
           metric_id: metricResponse.metric_id,
-          metric_name: metricResponse.metric_name,
-          metric_category: metricResponse.metric_category,
-          event_name: metricResponse.event_name,
-          event_params: metricResponse.event_params,
-          sql: metricResponse.sql,
+          // metric_name: metricResponse.metric_name,
+          // metric_category: metricResponse.metric_category,
+          // event_name: metricResponse.event_name,
+          // event_params: metricResponse.event_params,
+          // sql: metricResponse.sql,
           start_date: metricResponse.start_date,
           app: selectedApp?.id || null, // Use selectedApp.id directly to ensure we have the correct app ID
         };
@@ -698,20 +723,20 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
         }
 
         // Trigger the DAG
-        await triggerCustomMetricDag("ingame_ab_test_custom_metric", dagParams, airflowToken);
+        await triggerCustomEventDag("ingame_custom_events_analytics_pipeline", dagParams, airflowToken);
 
         setProgress(100);
         setCurrentStep("Completed!");
         setSubmitMessage({
           type: "success",
-          text: "Custom metric created and data processing started successfully! Your report will be ready within a few hours. You can create another metric or close this dialog.",
+          text: "Custom event created and data processing started successfully! Your report will be ready within a few hours. You can create another event or close this dialog.",
         });
       } catch (dagError) {
         setProgress(100);
-        setCurrentStep("Metric created, DAG trigger failed");
+        setCurrentStep("Event created, DAG trigger failed");
         setSubmitMessage({
           type: "success",
-          text: "Custom metric created successfully! However, automatic data processing failed. You can manually trigger the report generation later. You can create another metric or close this dialog.",
+          text: "Custom event created successfully! However, automatic data processing failed. You can manually trigger the report generation later. You can create another event or close this dialog.",
         });
       }
 
@@ -731,7 +756,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
       setCurrentStep("");
       setSubmitMessage({
         type: "error",
-        text: `Failed to create custom metric: ${error.message}`,
+        text: `Failed to create custom event: ${error.message}`,
       });
     } finally {
       setLoading(false);
@@ -754,7 +779,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
         })}
       />
       <span className="text-xl font-semibold text-gray-900 dark:text-gray-100">
-        {progress === 100 ? "Custom Metric Created Successfully" : "Create Custom Metric"}
+        {progress === 100 ? "Custom Event Created Successfully" : "Create Custom Event"}
       </span>
     </div>
   );
@@ -795,7 +820,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
       <div className="flex flex-row gap-2 justify-end">
         {progress === 100 && (
           <Button
-            label="Create Another Metric"
+            label="Create Another Event"
             icon="pi pi-plus"
             className="p-button-success p-button-outlined"
             onClick={handleCreateAnother}
@@ -803,7 +828,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
           />
         )}
         <Button
-          label={progress === 100 ? "Close" : "Create Custom Metric"}
+          label={progress === 100 ? "Close" : "Create Custom Event"}
           icon={progress === 100 ? "pi pi-times" : "pi pi-check"}
           className="p-button-primary"
           onClick={progress === 100 ? onClose : handleSubmit}
@@ -856,7 +881,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
             {/* Metric Name Field */}
             <div className="field">
               <label htmlFor="metricName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Metric Name <span className="text-red-500">*</span>
+                Event Name <span className="text-red-500">*</span>
               </label>
               <InputText
                 id="metricName"
@@ -887,10 +912,11 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
                 })}
                 showIcon
                 dateFormat="yy-mm-dd"
+                maxDate={new Date()}
               />
               {errors.startDate && <small className="text-red-500 mt-1 block">{errors.startDate}</small>}
               <small className="text-gray-500 dark:text-gray-400 mt-1 block">
-                Data will be collected from this date onwards
+                Data will be collected from this date onwards (cannot be future dates)
               </small>
             </div>
 
@@ -916,7 +942,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
               {errors.aggregationMethod && (
                 <small className="text-red-500 mt-1 block">{errors.aggregationMethod}</small>
               )}
-              <small className="text-gray-500 dark:text-gray-400 mt-1 block">Choose how to calculate metric</small>
+              <small className="text-gray-500 dark:text-gray-400 mt-1 block">How to calculate this event value</small>
             </div>
           </div>
         </div>
@@ -940,7 +966,7 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
                     htmlFor="eventName"
                     className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
                   >
-                    Event Name <span className="text-red-500">*</span>
+                    Event Type <span className="text-red-500">*</span>
                   </label>
                   <Dropdown
                     inputId="eventName"
@@ -1072,4 +1098,4 @@ const CustomMetricCreateForm = ({ visible, onClose, onSubmit }) => {
   );
 };
 
-export default CustomMetricCreateForm;
+export default CustomEventCreateForm;

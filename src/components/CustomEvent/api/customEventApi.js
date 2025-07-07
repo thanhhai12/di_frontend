@@ -1,84 +1,21 @@
 /*
-  APIs for Custom Metric Report
+  APIs for Custom Event Report
 */
-import { projectApi } from "../../../ProjectManagement/api";
 
-// Reuse fetchProjects from ProjectManagement API module
-export const fetchProjects = async () => {
+import { fetchAirflowToken, triggerDagRun } from "../../../services/api/airflowApi";
+export { fetchAirflowToken };
+
+export const triggerCustomEventDag = async (dagId, formData, airflowToken) => {
   try {
-    const data = await projectApi.getAll();
-    return data.map((project) => ({
-      label: project.app_project_id,
-      value: project.id,
-    }));
-  } catch (error) {
-    throw new Error(`Failed to fetch projects: ${error.message}`);
-  }
-};
-
-export const fetchAirflowToken = async () => {
-  try {
-    const base_url = window.env.API_URL;
-    const token = localStorage.getItem("userToken");
-
-    const response = await fetch(
-      `${base_url}/api/dag-configs/get-airflow-token?username=${encodeURIComponent(
-        "admin"
-      )}&password=${encodeURIComponent("inwave2022")}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Token ${token}`,
-        },
-      }
-    );
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.detail || "Failed to fetch Airflow token");
-    }
-
-    const data = await response.json();
-    return data.token;
-  } catch (error) {
-    throw new Error(`Failed to get Airflow token: ${error.message}`);
-  }
-};
-
-export const triggerCustomMetricDag = async (dagId, formData, airflowToken) => {
-  try {
-    const base_url = window.env.API_URL;
-    const token = localStorage.getItem("userToken");
-
-    const response = await fetch(
-      `${base_url}/api/dag-configs/trigger-dagrun/${dagId}/?token=${encodeURIComponent(airflowToken)}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Token ${token}`,
-        },
-        body: JSON.stringify({
-          logical_date: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
-          conf: formData,
-        }),
-      }
-    );
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.detail || "Failed to trigger DAG");
-    }
-
-    return response.json();
+    // Use the centralized triggerDagRun function
+    return await triggerDagRun(dagId, formData, airflowToken);
   } catch (error) {
     throw new Error(`Failed to trigger DAG: ${error.message}`);
   }
 };
 
 // If appId is provided, fetch custom metrics for that app. If not, fetch all custom metrics for all apps.
-export const fetchCustomMetrics = async (appId) => {
+export const fetchCustomEvents = async (appId) => {
   try {
     const base_url = window.env.API_URL;
     const token = localStorage.getItem("userToken");
@@ -112,31 +49,7 @@ export const fetchCustomMetrics = async (appId) => {
   }
 };
 
-export const fetchMetricDetails = async (metricId) => {
-  try {
-    const base_url = window.env.API_URL;
-    const token = localStorage.getItem("userToken");
-
-    const response = await fetch(`${base_url}/api/ab-test/metrics/${metricId}`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Token ${token}`,
-      },
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.detail || "Failed to fetch metric details");
-    }
-
-    return response.json();
-  } catch (error) {
-    throw new Error(`Failed to fetch metric details: ${error.message}`);
-  }
-};
-
-export const createCustomMetric = async (data) => {
+export const createCustomEvent = async (data) => {
   try {
     const base_url = window.env.API_URL;
     const token = localStorage.getItem("userToken");
@@ -164,12 +77,12 @@ export const createCustomMetric = async (data) => {
 
     if (!response.ok) {
       const errorData = await response.json();
-      throw new Error(errorData.detail || "Failed to create custom metric");
+      throw new Error(errorData.detail || "Failed to create custom event");
     }
 
     return response.json();
   } catch (error) {
-    throw new Error(`Failed to create custom metric: ${error.message}`);
+    throw new Error(`Failed to create custom event: ${error.message}`);
   }
 };
 
@@ -390,7 +303,7 @@ export const updateCustomMetric = async (metricId, data) => {
   }
 };
 
-export const deleteCustomMetric = async (metricId) => {
+export const deleteCustomEvent = async (metricId) => {
   try {
     const base_url = window.env.API_URL;
     const token = localStorage.getItem("userToken");
@@ -403,10 +316,10 @@ export const deleteCustomMetric = async (metricId) => {
     });
     if (!response.ok) {
       const errorData = await response.json();
-      throw new Error(errorData.detail || "Failed to delete custom metric");
+      throw new Error(errorData.detail || "Failed to delete custom event");
     }
     return true;
   } catch (error) {
-    throw new Error(`Failed to delete custom metric: ${error.message}`);
+    throw new Error(`Failed to delete custom event: ${error.message}`);
   }
 };

@@ -11,7 +11,7 @@ import "primeicons/primeicons.css";
 // Import pages
 import Dashboard from "./pages/Dashboard";
 import CustomReport from "./pages/CustomReport";
-import CustomMetricMngmtPage from "./pages/CustomMetricManagement";
+import CustomEventMngmtPage from "./pages/CustomEventManagement";
 import CustomReportItem from "./pages/CustomReport/ItemView";
 import IntegrationStatusPage from "./pages/IntegrationStatus";
 import AbTestOverview from "./pages/AbTestOverview";
@@ -104,7 +104,7 @@ function App() {
 
         <Route path="/:projectId" element={<GeneralLayout />}>
           {/* Custom Metrics List Route */}
-          <Route path="config-custom-metric" element={<CustomMetricMngmtPage />} />
+          <Route path="config-custom-metric" element={<CustomEventMngmtPage />} />
 
           <Route index element={<BlankPage />} />
           <Route exact path="user-path" element={<UserPathPage />} />
@@ -124,7 +124,7 @@ function App() {
             <Route index element={<></>} />
             <Route path=":id" element={<CustomReportItem />} />
           </Route>
-          <Route path="ab-test/custom-metrics" element={<CustomMetricMngmtPage />} />
+          <Route path="ab-test/custom-metrics" element={<CustomEventMngmtPage />} />
         </Route>
       </Routes>
     </>

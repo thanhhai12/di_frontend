@@ -7,7 +7,7 @@ const BASE_URL = window.env?.API_URL || '';
 
 /**
  * Get Airflow authentication token
- * Uses the same logic as customMetricApi for consistency
+ * Uses the same logic as customEventApi for consistency
  * @param {string} username - Airflow username (defaults to "admin")
  * @param {string} password - Airflow password (defaults to "inwave2022")
  * @returns {Promise<string>} Authentication token
@@ -41,7 +41,7 @@ export const getAirflowToken = async (username = "admin", password = "inwave2022
 };
 
 /**
- * Alias for getAirflowToken to match naming convention in customMetricApi
+ * Alias for getAirflowToken to match naming convention in customEventApi
  * @param {string} username - Airflow username (defaults to "admin")
  * @param {string} password - Airflow password (defaults to "inwave2022")
  * @returns {Promise<string>} Authentication token
@@ -192,10 +192,24 @@ export const airflowTriggers = {
   },
 
   /**
-   * Trigger custom metric DAG
+   * Trigger custom event DAG
+   */
+  triggerCustomEvent: async (eventData) => {
+    return await triggerDagRun('ingame_custom_events_analytics_pipeline', {
+      metric_id: eventData.metric_id,
+      metric_name: eventData.metric_name,
+      event_name: eventData.event_name,
+      app: eventData.app,
+      start_date: eventData.start_date,
+    });
+  },
+
+  /**
+   * @deprecated Use triggerCustomEvent instead
+   * Trigger custom metric DAG (kept for backward compatibility)
    */
   triggerCustomMetric: async (metricData) => {
-    return await triggerDagRun('ingame_ab_test_custom_metric', {
+    return await triggerDagRun('ingame_custom_events_analytics_pipeline', {
       metric_id: metricData.metric_id,
       metric_name: metricData.metric_name,
       event_name: metricData.event_name,
