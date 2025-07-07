@@ -13,6 +13,8 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     return null;
   }
 
+  const showPercentage = metricType === 'cvr_event_metric' || metricId === 'app_remove';
+
   const [error, setError] = useState(null);
   const [chartData, setChartData] = useState({});
   const [fetchingChartData, setFetchingChartData] = useState(false);
@@ -59,7 +61,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       }),
     layout: {
       yaxis: {
-        tickformat: compareMode ? '.0%' : null,
+        tickformat: compareMode || showPercentage ? '.0%' : null,
       },
       legend: {
         x: 0.5,
@@ -102,7 +104,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       }),
     layout: {
       yaxis: {
-        tickformat: compareMode ? '.0%' : null,
+        tickformat: compareMode || showPercentage ? '.0%' : null,
       },
       legend: {
         x: 0.5,
@@ -146,7 +148,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       }),
     layout: {
       yaxis: {
-        tickformat: compareMode ? '.0%' : null,
+        tickformat: compareMode || showPercentage ? '.0%' : null,
       },
       legend: {
         x: 0.5,
@@ -181,6 +183,9 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         }
       }),
     layout: {
+      yaxis: {
+        tickformat: showPercentage ? '.0%' : null,
+      },
       legend: {
         x: 0.5,
         xanchor: 'center',
@@ -684,6 +689,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
               ...unifiedLayout,
               ...distributionChartData.layout,
               yaxis: {
+                ...distributionChartData.layout.yaxis,
                 gridcolor: "#e5e7eb",
                 zeroline: true,
                 zerolinecolor: "#d1d5db",
