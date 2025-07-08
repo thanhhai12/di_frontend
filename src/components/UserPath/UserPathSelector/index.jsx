@@ -1,6 +1,7 @@
 import UserPathFilterBoard from "./UserPathFilterBoard"
 import { useState, useEffect } from 'react';
 import { Button } from 'primereact/button';
+import MyFilterBoard from "../../MyFilterBoard";
 
 function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters }) {
   const [openFilterBoard, setOpenFilterBoard] = useState(false)
@@ -64,11 +65,13 @@ function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters
         </div>
 
         {openFilterBoard ? (
-          <UserPathFilterBoard
+          <MyFilterBoard
             onClose={() => setOpenFilterBoard(false)}
             localKey={saveFilterKey}
             filters={filters}
             fetchingFilters={fetchingFilters}
+            fullscreen={false}
+            showDatePicker={"vertical"}
           />
         ) : (
           <div className="flex flex-wrap gap-2 p-2 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-xs min-h-[44px]">

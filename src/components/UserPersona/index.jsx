@@ -10,6 +10,7 @@ import InsetSpinner from '../InsetSpinner';
 import { selectUserPersona } from '../../action/UserPersonaSelect';
 import UserPersonaFilterBoard from './UserPersonaFilterBoard';
 import { InputText } from 'primereact/inputtext';
+import MyFilterBoard from '../MyFilterBoard';
 
 
 function useDebounce(value, delay = 300) {
@@ -301,17 +302,12 @@ function UserPersonaUserList() {
 
       {/* Filter Board */}
       {showFilter &&
-        <div className='fixed inset-0 bg-gray-900/50 z-[999] flex items-center justify-center'>
-          <div className='absolute z-[-1] w-full h-full' onClick={closeFilterBoard}></div>
-          <div className="w-[900px]">
-            <UserPersonaFilterBoard
-              localKey={saveFilterKey}
-              onClose={closeFilterBoard}
-              filters={filters}
-              fetchingFilters={fetchingFilters}
-            />
-          </div>
-        </div>
+        <MyFilterBoard
+          localKey={saveFilterKey}
+          onClose={closeFilterBoard}
+          filters={filters}
+          fetchingFilters={fetchingFilters}
+        />
       }
 
       {/* Data Table */}

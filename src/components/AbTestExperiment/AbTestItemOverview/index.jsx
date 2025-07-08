@@ -13,6 +13,9 @@ import AbTestOverviewFilterPanel from "./AbTestOverviewFilterPanel";
 import PvalueViewer from "./PValueTable";
 import ErrorMessage from '../../ErrorMessage';
 import { useNavigate } from 'react-router-dom';
+import MyFilterBoard from "../../MyFilterBoard";
+import { FaCalendarAlt, FaFilter } from "react-icons/fa";
+import { MdOutlineSegment } from "react-icons/md";
 
 function AbTestItemOverview() {
   const navigate = useNavigate();
@@ -685,18 +688,33 @@ function AbTestItemOverview() {
         </div>
         {/* Filter Board Modal */}
         {openFilterBoard && (
-          <div className='fixed inset-0 bg-gray-900/50 z-[999] flex items-center justify-center'>
-            <div className='absolute z-[-1] w-full h-full' onClick={() => setOpenFilterBoard(false)}></div>
-            <div className="w-[900px]">
-              <AbTestOverviewFilterBoard
-                onClose={handleOnFilterBoardClose}
-                filters={filters}
-                fetchingFilters={fetchingFilters}
-                localKey={savedKey}
-                hideDateRange
-              />
-            </div>
-          </div>
+          <MyFilterBoard
+            onClose={handleOnFilterBoardClose}
+            filters={filters}
+            fetchingFilters={fetchingFilters}
+            localKey={savedKey}
+            showDatePicker={false}
+            tabFilterGroups_={[
+              [
+                { key: "dateDiff", label: "Date diff", icon: <FaCalendarAlt className="text-blue-400" /> },
+                { key: "session", label: "Session", icon: <FaCalendarAlt className="text-blue-400" /> },
+                { key: "variant", label: "Variant", icon: <FaFilter className="text-green-400" /> },
+                { key: "version", label: "Version", icon: <FaFilter className="text-purple-400" /> },
+                { key: "country", label: "Country", icon: <FaFilter className="text-yellow-400" /> }
+              ],
+              [
+                { key: "channel", label: "Channel", icon: <FaFilter className="text-pink-400" /> },
+                { key: "campaign", label: "Campaign", icon: <FaFilter className="text-indigo-400" /> },
+                { key: "adgroup", label: "Adgroup", icon: <FaFilter className="text-teal-400" /> },
+                { key: "creative", label: "Creative", icon: <FaFilter className="text-orange-400" /> }
+              ],
+              [
+                { key: "includeSegment", label: "Include event", icon: <MdOutlineSegment className="text-blue-400" /> },
+                { key: "excludeSegment", label: "Exclude event", icon: <MdOutlineSegment className="text-red-400" /> },
+                { key: "segmentDateDiff", label: "Segment date diff", icon: <FaCalendarAlt className="text-gray-400" /> }
+              ]
+            ]}
+          />
         )}
 
         <div className="flex flex-col md:flex-row justify-between items-center gap-3 md:gap-4">

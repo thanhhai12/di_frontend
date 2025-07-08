@@ -48,7 +48,7 @@ function GATracker() {
           debug: true,
           trackingId: TRACKING_ID,
           gtagOptions: {
-            user_properties: up
+            user_properties: up // Must set Custom Definition on GA4
           },
         },
       ]);
