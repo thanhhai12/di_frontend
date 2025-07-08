@@ -18,9 +18,9 @@ const CustomEventMngmtPage = () => {
 
       <div className="w-full">
         {/* Header */}
-        <div className="m-2 p-4 mb-4">
+        <div className="m-2 p-4 mb-2">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-            <div className="mb-4 sm:mb-0">
+            <div className="mb-2 sm:mb-0">
               <h1 className="text-xl font-bold text-gray-900 dark:text-white">Custom Events</h1>
               <p className="text-sm text-gray-600 dark:text-gray-400">Manage all created custom events</p>
             </div>

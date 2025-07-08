@@ -104,7 +104,7 @@ function App() {
 
         <Route path="/:projectId" element={<GeneralLayout />}>
           {/* Custom Metrics List Route */}
-          <Route path="config-custom-metric" element={<CustomEventMngmtPage />} />
+          <Route path="config-custom-events" element={<CustomEventMngmtPage />} />
 
           <Route index element={<BlankPage />} />
           <Route exact path="user-path" element={<UserPathPage />} />

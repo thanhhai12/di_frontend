@@ -7,7 +7,6 @@ import { Toast } from "primereact/toast";
 import { Tag } from "primereact/tag";
 import { InputText } from "primereact/inputtext";
 import { Checkbox } from "primereact/checkbox";
-import { FilterMatchMode } from "primereact/api";
 import { fetchCustomEvents, deleteCustomEvent } from "../api/customEventApi";
 import ConfirmDialog from "../../Common/ConfirmDialog";
 
@@ -18,6 +17,7 @@ const CustomEventList = () => {
   const [confirmDelete, setConfirmDelete] = useState({ visible: false, rowData: null });
   const [globalFilter, setGlobalFilter] = useState("");
   const [showMyEvents, setShowMyEvents] = useState(false);
+  const [expandedParams, setExpandedParams] = useState({});
   const toast = useRef(null);
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const userProfile = useSelector((state) => state.user.userProfile);
@@ -99,6 +99,79 @@ const CustomEventList = () => {
     />
   );
 
+  const eventParamsBodyTemplate = (rowData) => {
+    if (!rowData.event_params || !Array.isArray(rowData.event_params) || rowData.event_params.length === 0) {
+      return <span className="text-gray-400 text-sm italic">No parameters</span>;
+    }
+
+    const toggleParam = (paramIndex) => {
+      setExpandedParams(prev => ({
+        ...prev,
+        [`${rowData.id}-${paramIndex}`]: !prev[`${rowData.id}-${paramIndex}`]
+      }));
+    };
+
+    const params = rowData.event_params;
+    const maxKeysToShow = 5;
+    const paramsToShow = params.slice(0, maxKeysToShow);
+    const hasMore = params.length > maxKeysToShow;
+
+    return (
+      <div className="flex flex-col gap-1.5">
+        {paramsToShow.map((param, index) => {
+          const key = param.event_params_key;
+          const values = Array.isArray(param.event_params_value) ? param.event_params_value : [param.event_params_value];
+          const paramKey = `${rowData.id}-${index}`;
+          const isExpanded = expandedParams[paramKey];
+          
+          return (
+            <div key={index} className="flex flex-col">
+              {/* Parameter Key with Toggle Icon */}
+              <div 
+                className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 rounded px-2 py-1 transition-colors"
+                onClick={() => toggleParam(index)}
+              >
+                <i 
+                  className={`pi ${isExpanded ? 'pi-chevron-down' : 'pi-chevron-right'} text-xs text-gray-500 transition-transform`}
+                />
+                <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                  {key}
+                </span>
+                <span className="text-xs text-gray-500">
+                  ({values.length} value{values.length !== 1 ? 's' : ''})
+                </span>
+              </div>
+              
+              {/* Expanded Values */}
+              {isExpanded && (
+                <div className="flex flex-wrap gap-1 ml-6 mt-1 p-2 bg-gray-50 rounded border-l-2 border-blue-200">
+                  {values.map((value, valueIndex) => (
+                    <span 
+                      key={valueIndex}
+                      className="inline-flex items-center px-2 py-1 rounded text-xs bg-white text-gray-700 border border-gray-300 shadow-sm"
+                    >
+                      {value}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+        
+        {/* More Parameters Indicator */}
+        {hasMore && (
+          <div className="mt-1 pt-1 border-t border-gray-200">
+            <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200">
+              <i className="pi pi-info-circle mr-1" />
+              +{params.length - maxKeysToShow} more params
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const actionsBodyTemplate = useCallback((rowData) => (
     <div className="flex gap-1">
       <Button
@@ -113,11 +186,7 @@ const CustomEventList = () => {
   // Header template for global search and actions
   const renderHeader = () => {
     return (
-      <div className="flex justify-between items-center mb-4">
-        <div>
-          <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Custom Events</h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Manage your custom events and metrics</p>
-        </div>
+      <div className="flex justify-end items-center mb-4">
         <div className="flex gap-4 items-center h-full">
           <div className="flex gap-2 items-center h-full">
             <Checkbox
@@ -199,6 +268,12 @@ const CustomEventList = () => {
           filter
           filterPlaceholder="Search by event"
           style={{ minWidth: "120px" }}
+        />
+        <Column
+          field="event_params"
+          header="Event Params"
+          body={eventParamsBodyTemplate}
+          style={{ minWidth: "250px", maxWidth: "350px" }}
         />
         <Column
           field="sql"

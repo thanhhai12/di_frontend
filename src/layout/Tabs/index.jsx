@@ -113,11 +113,11 @@ const Tabs = () => {
     if (permissions.includes("v_project_mnmgt") || isAdmin) {
       navItems.push(
         {
-          to: `/${selectedGame?.app_id}/config-custom-metric`,
+          to: `/${selectedGame?.app_id}/config-custom-events`,
           glow: "/config",
           label: "Configuration",
           subItems: [
-            { to: `/${selectedGame?.app_id}/config-custom-metric`, label: "Custom events" },
+            { to: `/${selectedGame?.app_id}/config-custom-events`, label: "Custom events" },
           ],
         }
       )
