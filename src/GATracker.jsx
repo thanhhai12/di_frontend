@@ -15,40 +15,21 @@ function GATracker() {
     // console.log("GA4 log");
     if (userProfile) {
       const up = {
-        ...userProfile,
+        id: userProfile.id,
+        email: userProfile.email,
+        username: userProfile.username,
+        display_name: userProfile.display_name,
         environment: ENVIRONMENT
       }
-      ReactGA.set(up)
-      ReactGA.set({ user_properties: up })
+      // ReactGA.set(up)
+      // ReactGA.set({ user_properties: up })
       ReactGA.send({
         hitType: 'pageview',
         page: location.pathname + location.search,
         environment: ENVIRONMENT,
-        ...up
+        // 'debug_mode': true,
       });
-
-      window.gtag('get', TRACKING_ID, 'client_id', async (clientId) => {
-        const ga4secret = "cUEiPd7GQNeaag8Nb_TPuw"
-        let url_builder = `https://www.google-analytics.com/mp/collect?measurement_id=${TRACKING_ID}&api_secret=${ga4secret}`;
-        const data = {
-          client_id: clientId,
-          user_properties: up
-        }
-        const response = await fetch(url_builder, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          mode: 'no-cors',
-          body: JSON.stringify(data),
-        });
-        if (response.ok) {
-          const result = await response.json();
-          // console.log("ok");
-        } else {
-          // console.log("not ok")
-        }
-      })
+      // window.gtag('event', 'user_view', { 'debug_mode': true });
 
     }
   }, [location.pathname]);
@@ -56,18 +37,27 @@ function GATracker() {
   useEffect(() => {
     if (userProfile) {
       const up = {
-        ...userProfile,
+        id: userProfile.id,
+        email: userProfile.email,
+        username: userProfile.username,
+        display_name: userProfile.display_name,
         environment: ENVIRONMENT
       }
       ReactGA.initialize([
         {
+          debug: true,
           trackingId: TRACKING_ID,
-          gaOptions: { send_page_view: false },
           gtagOptions: {
             user_properties: up
           },
         },
       ]);
+
+      // window.gtag('config', TRACKING_ID, up);
+      // window.gtag('config', TRACKING_ID, { 'debug_mode': true });
+      // gtag debug true
+      // window.gtag('set', 'user_properties', up);
+      // window.gtag('set', 'environment', ENVIRONMENT);
     }
   }, [userProfile]);
 
