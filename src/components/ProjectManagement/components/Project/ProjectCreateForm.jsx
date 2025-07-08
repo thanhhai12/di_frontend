@@ -9,7 +9,6 @@ import { ProgressBar } from "primereact/progressbar";
 import { Toast } from "primereact/toast";
 import { Badge } from "primereact/badge";
 import JsonBlock from "../../../Common/JsonBlock";
-import { useAirflow } from "../../../../hooks/useAirflow";
 
 const PlatformRow = memo(
   ({
@@ -251,8 +250,6 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
   const [existingProjectAppId, setExistingProjectAppId] = useState(null);
   const [showDagConfirmation, setShowDagConfirmation] = useState(false);
   const [projectCreationComplete, setProjectCreationComplete] = useState(false);
-  
-  const { triggerDag, isLoading: dagLoading } = useAirflow();
 
   const steps = [
     { id: 1, title: "Project Info", required: true },
