@@ -33,6 +33,7 @@ import GoogleAuthCallback from "./components/GoogleLogin/GoogleAuthCallback";
 import ProjectDetailPage from "./pages/Blank/ProjectDetail";
 import UserGroupPage from "./pages/Admin/Groups";
 import AdminGroupDetailPage from "./pages/Admin/Groups/GroupDetail";
+import OverviewPage from "./pages/Overview";
 
 function App() {
   const location = useLocation();
@@ -93,6 +94,9 @@ function App() {
 
         <Route path="/" element={<GeneralLayout />}>
           <Route index element={<BlankPage />} />
+
+          <Route exact path="overview" element={<OverviewPage />} />
+
           <Route exact path="admin" element={<AdminPage />} />
           <Route path="admin/people/groups" element={<UserGroupPage />}>
             <Route path=":id" element={<AdminGroupDetailPage />} />

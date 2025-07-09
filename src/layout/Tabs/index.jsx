@@ -63,6 +63,15 @@ const Tabs = () => {
     ];
     const isAdmin = userProfile?.role == "Administrator"
     const permissions = userProfile?.permissions || []
+    if (true || isAdmin) {
+      navItems.push(
+        {
+          to: `/overview`,
+          glow: "/overview",
+          label: "Overview",
+        }
+      )
+    }
     if (permissions.includes("v_user_path") || isAdmin) {
       navItems.push(
         {
@@ -133,10 +142,9 @@ const Tabs = () => {
     <>
       <div
         className={`fixed top-16 left-0 right-0 z-30 bg-blue-500 shadow-sm transition-transform duration-300 ease-in-out ${isTabsVisible ? "translate-y-0" : "-translate-y-full"
-          } h-16`}
-        style={{ minHeight: "3rem", height: "3rem" }}
+          }`}
       >
-        <div className="flex items-center justify-between h-full px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between px-4">
           <div className="flex items-center space-x-0">
             {" "}
             {navItems.map((item) => (

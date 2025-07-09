@@ -106,8 +106,8 @@ function MyFilterBoard({ currentTicket, onClose, localKey, filters, fetchingFilt
       endDate,
     });
     // Optionally clear localStorage
-    localStorage.removeItem(localKey.filterValue);
-    localStorage.removeItem(localKey.filterId);
+    // localStorage.removeItem(localKey.filterValue);
+    // localStorage.removeItem(localKey.filterId);
   };
 
   // Render left column: filter group selector
