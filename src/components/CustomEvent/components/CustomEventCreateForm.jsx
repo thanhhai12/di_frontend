@@ -14,7 +14,6 @@ import {
   fetchEventParameters,
   fetchParameterValues,
   createCustomEvent,
-  fetchAirflowToken,
   triggerCustomEventDag,
   validateSqlQuery,
 } from "../api/customEventApi";
@@ -29,7 +28,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
     aggregationMethod: null,
     eventName: null,
     eventParameters: [],
-    eventParamValues: {},
+    eventParamValues: {}, // Always initialize as empty object
   });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
@@ -153,13 +152,6 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
         });
         setParameterValues(paramValueMap);
 
-        // Clear selected parameters when event changes
-        setFormData((prev) => ({
-          ...prev,
-          eventParameters: [], // Always array
-          eventParamValues: {}, // Always object with empty arrays for each param
-        }));
-
         // Initialize eventParamValues with empty arrays for each parameter
         const initialParamValues = {};
         uniqueParams.forEach((paramKey) => {
@@ -169,7 +161,8 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
         // Update form data with initialized parameter values
         setFormData((prev) => ({
           ...prev,
-          eventParamValues: initialParamValues,
+          eventParameters: [], // Always array
+          eventParamValues: initialParamValues, // Always object with empty arrays for each param
         }));
 
         // Reset validation state when event changes
@@ -177,7 +170,11 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
       } catch (error) {
         setErrors((prev) => ({
           ...prev,
-          eventName: "Failed to load event parameters. Please try again.",
+          eventName: {
+            type: "parameters_load_error",
+            message: "Failed to load event parameters.",
+            hasRetry: true
+          },
         }));
       } finally {
         setLoadingParameters(false);
@@ -186,6 +183,83 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
 
     loadEventParameters();
   }, [formData.eventName, selectedApp?.firebase_app_id]);
+
+  // Function to retry loading event parameters
+  const retryLoadEventParameters = async () => {
+    if (!formData.eventName || !selectedApp?.firebase_app_id) return;
+    
+    setLoadingParameters(true);
+    // Clear the error first
+    setErrors((prev) => {
+      const newErrors = { ...prev };
+      delete newErrors.eventName;
+      return newErrors;
+    });
+    
+    try {
+      const eventParams = await fetchEventParameters(selectedApp.firebase_app_id, formData.eventName);
+      setAllEventData(eventParams);
+
+      // Convert the eventParams to the format expected by the rest of the component
+      const eventData = eventParams.map((param) => ({
+        firebase_app_id: selectedApp.firebase_app_id,
+        event_name: formData.eventName,
+        event_params_key: param.value,
+        event_params_value: "", // This will be populated when we fetch parameter values
+      }));
+
+      // Extract unique parameter keys and sort alphabetically
+      const uniqueParams = [...new Set(eventParams.map((param) => param.value))];
+      const paramOptions = uniqueParams
+        .sort((a, b) => a.localeCompare(b)) // Sort alphabetically
+        .map((paramKey) => ({
+          label: paramKey,
+          value: paramKey,
+        }));
+      setAvailableParameters(paramOptions);
+
+      // For each parameter, we'll fetch values when the user selects it
+      // Initialize empty parameter values
+      const paramValueMap = {};
+      uniqueParams.forEach((paramKey) => {
+        paramValueMap[paramKey] = [];
+      });
+      setParameterValues(paramValueMap);
+
+      // Clear selected parameters when event changes
+      setFormData((prev) => ({
+        ...prev,
+        eventParameters: [], // Always array
+        eventParamValues: {}, // Always object with empty arrays for each param
+      }));
+
+      // Initialize eventParamValues with empty arrays for each parameter
+      const initialParamValues = {};
+      uniqueParams.forEach((paramKey) => {
+        initialParamValues[paramKey] = [];
+      });
+
+      // Update form data with initialized parameter values
+      setFormData((prev) => ({
+        ...prev,
+        eventParamValues: initialParamValues,
+      }));
+
+      // Reset validation state when event changes
+      setValidationState({ isValidated: false, isValid: false, message: "" });
+    } catch (error) {
+      setErrors((prev) => ({
+        ...prev,
+        eventName: {
+          type: "parameters_load_error",
+          message: "Failed to load event parameters.",
+          hasRetry: true
+        },
+      }));
+    } finally {
+      setLoadingParameters(false);
+    }
+  };
 
   // Fetch parameter values when event parameters are selected
   useEffect(() => {
@@ -700,10 +774,8 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
           text: "Custom event created successfully! Starting data processing...",
         });
 
-        // Get Airflow token
-        const airflowToken = await fetchAirflowToken();
         setProgress(70);
-        setCurrentStep("Got Airflow token, triggering DAG...");
+        setCurrentStep("Starting data processing...");
 
         // Prepare DAG trigger parameters
         const dagParams = {
@@ -722,8 +794,8 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
           throw new Error("No valid app ID available for DAG trigger");
         }
 
-        // Trigger the DAG
-        await triggerCustomEventDag("ingame_custom_events_analytics_pipeline", dagParams, airflowToken);
+        // Trigger the DAG (token will be fetched automatically)
+        await triggerCustomEventDag("ingame_custom_events_analytics_pipeline", dagParams);
 
         setProgress(100);
         setCurrentStep("Completed!");
@@ -735,7 +807,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
         setProgress(100);
         setCurrentStep("Event created, DAG trigger failed");
         setSubmitMessage({
-          type: "success",
+          type: "error",
           text: "Custom event created successfully! However, automatic data processing failed. You can manually trigger the report generation later. You can create another event or close this dialog.",
         });
       }
@@ -973,7 +1045,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                     name="eventName"
                     value={formData.eventName || null}
                     options={availableEvents || []}
-                    onChange={(e) => handleFieldChange({ name: "eventName", value: e.value })}
+                    onChange={(e) => handleFieldChange({ name: "eventName", value: e.value || null })}
                     placeholder={loadingEvents ? "Loading events..." : "Search and select an event"}
                     disabled={loadingEvents || !selectedApp?.firebase_app_id}
                     className={classNames("w-full", {
@@ -983,7 +1055,27 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                     filterPlaceholder="Search events..."
                     showClear={true}
                   />
-                  {errors.eventName && <small className="text-red-500 mt-1 block">{errors.eventName}</small>}
+                  {errors.eventName && (
+                    <div className="mt-1">
+                      {typeof errors.eventName === 'string' ? (
+                        <small className="text-red-500 block">{errors.eventName}</small>
+                      ) : errors.eventName.type === 'parameters_load_error' ? (
+                        <div className="flex items-center gap-2">
+                          <small className="text-red-500">{errors.eventName.message}</small>
+                          <Button
+                            label="Try Again"
+                            icon="pi pi-refresh"
+                            onClick={retryLoadEventParameters}
+                            className="p-button-sm p-button-outlined p-button-danger"
+                            loading={loadingParameters}
+                            disabled={loadingParameters}
+                          />
+                        </div>
+                      ) : (
+                        <small className="text-red-500 block">{errors.eventName.message || errors.eventName}</small>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="field">

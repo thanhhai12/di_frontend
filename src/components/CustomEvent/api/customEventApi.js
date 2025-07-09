@@ -2,14 +2,16 @@
   APIs for Custom Event Report
 */
 
-import { fetchAirflowToken, triggerDagRun } from "../../../services/api/airflowApi";
-export { fetchAirflowToken };
+import { getAirflowToken, triggerDagRun } from "../../../services/airflow/api/airflowApi";
 
-export const triggerCustomEventDag = async (dagId, formData, airflowToken) => {
+export const triggerCustomEventDag = async (dagId, formData, airflowToken = null) => {
   try {
-    // Use the centralized triggerDagRun function
-    return await triggerDagRun(dagId, formData, airflowToken);
+    // Get token if not provided, otherwise use the centralized triggerDagRun function
+    const token = airflowToken || await getAirflowToken();
+    const result = await triggerDagRun(dagId, formData, token);
+    return result;
   } catch (error) {
+    console.error('Failed to trigger custom event DAG:', error);
     throw new Error(`Failed to trigger DAG: ${error.message}`);
   }
 };
@@ -17,7 +19,7 @@ export const triggerCustomEventDag = async (dagId, formData, airflowToken) => {
 // If appId is provided, fetch custom metrics for that app. If not, fetch all custom metrics for all apps.
 export const fetchCustomEvents = async (appId) => {
   try {
-    const base_url = window.env.API_URL;
+    const base_url = window.env?.API_URL || 'http://127.0.0.1:8000';
     const token = localStorage.getItem("userToken");
     let url = `${base_url}/api/ab-test/metrics?metric_category=custom`;
     if (appId) {
@@ -51,7 +53,7 @@ export const fetchCustomEvents = async (appId) => {
 
 export const createCustomEvent = async (data) => {
   try {
-    const base_url = window.env.API_URL;
+    const base_url = window.env?.API_URL || 'http://127.0.0.1:8000';
     const token = localStorage.getItem("userToken");
 
     // Format the data according to the backend requirements
@@ -88,7 +90,7 @@ export const createCustomEvent = async (data) => {
 
 export const fetchEventNames = async (firebaseAppId) => {
   try {
-    const base_url = window.env.API_URL;
+    const base_url = window.env?.API_URL || 'http://127.0.0.1:8000';
     const token = localStorage.getItem("userToken");
     const url = `${base_url}/api/ab-test/event-names?firebase_app_id=${encodeURIComponent(firebaseAppId)}`;
 
@@ -145,7 +147,7 @@ export const fetchEventParameters = async (firebaseAppId, eventName) => {
       throw new Error("Both firebaseAppId and eventName are required and cannot be empty");
     }
 
-    const base_url = window.env.API_URL;
+    const base_url = window.env?.API_URL || 'http://127.0.0.1:8000';
     const token = localStorage.getItem("userToken");
 
     const response = await fetch(
@@ -202,7 +204,7 @@ export const fetchParameterValues = async (firebaseAppId, eventName, parameterKe
       throw new Error("firebaseAppId, eventName, and parameterKey are all required and cannot be empty");
     }
 
-    const base_url = window.env.API_URL;
+    const base_url = window.env?.API_URL || 'http://127.0.0.1:8000';
     const token = localStorage.getItem("userToken");
 
     const response = await fetch(
@@ -240,7 +242,7 @@ export const fetchParameterValues = async (firebaseAppId, eventName, parameterKe
 
 export const validateSqlQuery = async (sqlQuery, projectId, firebaseAppId, eventName, startDate) => {
   try {
-    const base_url = window.env.API_URL;
+    const base_url = window.env?.API_URL || 'http://127.0.0.1:8000';
     const token = localStorage.getItem("userToken");
 
     const response = await fetch(`${base_url}/api/ab-test/validate-sql`, {
@@ -283,7 +285,7 @@ export const validateSqlQuery = async (sqlQuery, projectId, firebaseAppId, event
 // Note: updateCustomMetric and deleteCustomMetric expect the Django PK 'id' as the first argument, not 'metric_id'.
 export const updateCustomMetric = async (metricId, data) => {
   try {
-    const base_url = window.env.API_URL;
+    const base_url = window.env?.API_URL || 'http://127.0.0.1:8000';
     const token = localStorage.getItem("userToken");
     const response = await fetch(`${base_url}/api/ab-test/metrics/${metricId}`, {
       method: "PATCH",
@@ -305,7 +307,7 @@ export const updateCustomMetric = async (metricId, data) => {
 
 export const deleteCustomEvent = async (metricId) => {
   try {
-    const base_url = window.env.API_URL;
+    const base_url = window.env?.API_URL || 'http://127.0.0.1:8000';
     const token = localStorage.getItem("userToken");
     const response = await fetch(`${base_url}/api/ab-test/metrics/${metricId}`, {
       method: "DELETE",

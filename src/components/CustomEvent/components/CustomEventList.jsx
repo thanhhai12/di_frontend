@@ -63,6 +63,7 @@ const CustomEventList = () => {
     const rowData = confirmDelete.rowData;
     setConfirmDelete({ visible: false, rowData: null });
     if (!rowData) return;
+    
     try {
       await deleteCustomEvent(rowData.id);
       toast.current?.show({
@@ -71,7 +72,9 @@ const CustomEventList = () => {
         detail: `Metric '${rowData.metric_name}' deleted.`,
         life: 3000,
       });
-      loadEvents();
+      
+      // Refresh the table data
+      await loadEvents();
     } catch (error) {
       toast.current?.show({ severity: "error", summary: "Error", detail: error.message, life: 5000 });
     }
@@ -94,8 +97,8 @@ const CustomEventList = () => {
 
   const isNewEventBodyTemplate = (rowData) => (
     <Tag 
-      value={rowData.is_new_metric ? "True" : "False"} 
-      severity={rowData.is_new_metric ? "info" : "secondary"} 
+      value={rowData.is_new_metric ? "Not Ready" : "Ready"} 
+      severity={rowData.is_new_metric ? "warning" : "success"} 
     />
   );
 
@@ -297,11 +300,11 @@ const CustomEventList = () => {
         />
         <Column
           field="is_new_metric"
-          header="Is New"
+          header="Report Status"
           body={isNewEventBodyTemplate}
           sortable
           filter
-          filterPlaceholder="Filter by new"
+          filterPlaceholder="Filter by status"
           style={{ minWidth: "120px" }}
         />
         <Column

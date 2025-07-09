@@ -3,7 +3,26 @@
  * Centralized service for all Airflow-related API calls
  */
 
-const BASE_URL = window.env?.API_URL || '';
+// Function to get the correct API URL
+const getApiUrl = () => {
+  // Check multiple sources for the API URL
+  const envUrl = window.env?.API_URL;
+  const fallbackUrl = 'http://127.0.0.1:8000';
+  
+  if (envUrl && envUrl.trim() !== '') {
+    return envUrl;
+  }
+  
+  // If we're in development and no env URL is set, use the fallback
+  if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+    return fallbackUrl;
+  }
+  
+  // Default fallback
+  return fallbackUrl;
+};
+
+const BASE_URL = getApiUrl();
 
 /**
  * Get Airflow authentication token
@@ -15,38 +34,39 @@ const BASE_URL = window.env?.API_URL || '';
 export const getAirflowToken = async (username = "admin", password = "inwave2022") => {
   try {
     const token = localStorage.getItem("userToken");
+    const url = `${BASE_URL}/api/dag-configs/get-airflow-token?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`;
     
-    const response = await fetch(
-      `${BASE_URL}/api/dag-configs/get-airflow-token?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Token ${token}`,
-        },
-      }
-    );
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Token ${token}`,
+      },
+    });
     
     if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.detail || "Failed to fetch Airflow token");
+      const responseText = await response.text();
+      let errorMessage = "Failed to fetch Airflow token";
+      try {
+        const errorData = JSON.parse(responseText);
+        errorMessage = errorData.detail || errorMessage;
+      } catch (jsonError) {
+        // If we can't parse JSON, use the response status text
+        errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+        console.error('Non-JSON response received:', responseText.substring(0, 500));
+      }
+      throw new Error(errorMessage);
     }
     
     const data = await response.json();
+    
+    console.log('✅ Airflow token retrieved successfully');
     return data.token;
   } catch (error) {
-    console.error('Error getting Airflow token:', error);
+    console.error('❌ Error getting Airflow token:', error);
     throw new Error(`Failed to get Airflow token: ${error.message}`);
   }
 };
-
-/**
- * Alias for getAirflowToken to match naming convention in customEventApi
- * @param {string} username - Airflow username (defaults to "admin")
- * @param {string} password - Airflow password (defaults to "inwave2022")
- * @returns {Promise<string>} Authentication token
- */
-export const fetchAirflowToken = getAirflowToken;
 
 /**
  * Trigger an Airflow DAG run
@@ -77,8 +97,15 @@ export const triggerDagRun = async (dagId, config = {}, token = null) => {
     );
     
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ detail: response.statusText }));
-      throw new Error(errorData.detail || `Failed to trigger DAG run: ${response.statusText}`);
+      let errorMessage = `Failed to trigger DAG run: ${response.statusText}`;
+      try {
+        const errorData = await response.json();
+        errorMessage = errorData.detail || errorMessage;
+      } catch (jsonError) {
+        // If we can't parse JSON, use the response status text
+        errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+      }
+      throw new Error(errorMessage);
     }
     
     return await response.json();
