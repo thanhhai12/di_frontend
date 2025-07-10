@@ -13,6 +13,7 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
   const toast = React.useRef(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [iconFile, setIconFile] = useState(null);
   const [formData, setFormData] = useState({
     app_project_id: "",
     app_property_id: "",
@@ -108,15 +109,33 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
         navigate("/login");
         return;
       }
-
       const base_url = window.env.API_URL;
+
+      // Step 0: upload icon file if provided
+      let iconUrl = formData.icon_url;
+      if (iconFile) {
+        const formData = new FormData();
+        formData.append("file", iconFile);
+        const uploadResponse = await fetch(`${base_url}/api/game-list/projects/icon-upload`, {
+          method: "POST",
+          headers: {
+            Authorization: `Token ${token}`,
+          },
+          body: formData,
+        });
+        if (uploadResponse.ok) {
+          const uploadData = await uploadResponse.json();
+          iconUrl = uploadData.file_url;
+        }
+      }
+
       const response = await fetch(`${base_url}/api/game-list/projects/${project.id}/`, {
         method: "PUT",
         headers: {
           Authorization: `Token ${token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({...formData, icon_url: iconUrl}),
       });
 
       if (!response.ok) {
@@ -205,6 +224,17 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
               onChange={handleChange}
               placeholder="Enter URL to your application icon"
               className="w-full"
+            />
+          </div>
+          <div className="p-field">
+            <label htmlFor="icon_url" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+              <i className="pi pi-image mr-1 text-indigo-500"></i>
+              Icon File
+            </label>
+            <input
+              type="file"
+              onChange={e => setIconFile(e.target.files[0])}
+              className="block w-full text-sm text-gray-500 h-12 bg-white"
             />
           </div>
           <div className="p-field">

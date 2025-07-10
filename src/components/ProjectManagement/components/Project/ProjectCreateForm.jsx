@@ -236,6 +236,7 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
   const navigate = useNavigate();
   const toast = useRef(null);
   const [loading, setLoading] = useState(false);
+  const [dagLoading, setDagLoading] = useState(false);
   const [error, setError] = useState(null);
   const [expandedPlatform, setExpandedPlatform] = useState(null);
   const [progress, setProgress] = useState(0);
@@ -295,6 +296,9 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
   const [localInputValues, setLocalInputValues] = useState({});
   const [errors, setErrors] = useState({});
   const [excludedEventInput, setExcludedEventInput] = useState(""); // State for managing excluded events input
+
+  const [iconFile, setIconFile] = useState(null);
+
 
   // Initialize form with existing platform data if available
   useEffect(() => {
@@ -456,12 +460,30 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
 
       const base_url = window.env.API_URL;
 
+      // Step 0: upload icon file if provided
+      let iconUrl = null;
+      if (iconFile) {
+        const formData = new FormData();
+        formData.append("file", iconFile);
+        const uploadResponse = await fetch(`${base_url}/api/game-list/projects/icon-upload`, {
+          method: "POST",
+          headers: {
+            Authorization: `Token ${token}`,
+          },
+          body: formData,
+        });
+        if (uploadResponse.ok) {
+          const uploadData = await uploadResponse.json();
+          iconUrl = uploadData.file_url;
+        }
+      }
+
       // Step 1: Create Project
       const projectData = {
         app_project_id: formData.app_project_id,
         app_property_id: formData.app_property_id,
         description: formData.description || "",
-        icon_url: formData.icon_url || "https://img.icons8.com/?size=100&id=63788&format=png&color=000000",
+        icon_url: iconUrl || formData.icon_url || "https://img.icons8.com/?size=100&id=63788&format=png&color=000000",
         excluded_events: formData.excluded_events || [],
       };
 
@@ -676,6 +698,7 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
 
   const fetchDagTypes = async () => {
     try {
+      setDagLoading(true);
       const token = localStorage.getItem("userToken");
       const base_url = window.env.API_URL;
       const response = await fetch(`${base_url}/api/dag-configs/types/`, {
@@ -694,6 +717,8 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
     } catch (error) {
       console.error("Error fetching DAG types:", error);
       showSuccessMessage("Error fetching DAG types", "error");
+    } finally {
+      setDagLoading(false);
     }
   };
 
@@ -738,7 +763,8 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
                     {errors.app_property_id && (
                       <small className="p-error">{errors.app_property_id}</small>
                     )}
-                  </div>                  <div className="p-field">
+                  </div>                  
+                  <div className="p-field">
                     <label htmlFor="icon_url" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
                       <i className="pi pi-image mr-1 text-indigo-500"></i>
                       Icon URL
@@ -752,8 +778,19 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
                       className="w-full"
                       autoComplete="on"
                     />
-                    <small className="text-gray-500">Optional. Enter a URL for your application icon.</small>
-                  </div>                  <div className="p-field">
+                  </div>
+                  <div className="p-field">
+                    <label htmlFor="icon_url" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                      <i className="pi pi-image mr-1 text-indigo-500"></i>
+                      Icon File
+                    </label>
+                    <input
+                      type="file"
+                      onChange={e => setIconFile(e.target.files[0])}
+                      className="block w-full text-sm text-gray-500 h-12 bg-white"
+                    />
+                  </div>
+                  <div className="p-field">
                     <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
                       <i className="pi pi-file-edit mr-1 text-indigo-500"></i>
                       Description

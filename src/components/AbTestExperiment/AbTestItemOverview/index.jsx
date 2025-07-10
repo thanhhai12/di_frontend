@@ -774,9 +774,8 @@ function AbTestItemOverview() {
                       bordercolor: "#facc15",
                     })),
                 }}
-                className="w-full h-[220px] sm:h-[320px]"
+                className="w-full h-[400px]"
                 config={{ displaylogo: false, responsive: true }}
-                style={{ minHeight: 220, maxWidth: '100%' }}
               />
             </div>
           </div>
@@ -807,9 +806,8 @@ function AbTestItemOverview() {
                       bordercolor: "#facc15",
                     })),
                 }}
-                className="w-full h-[220px] sm:h-[320px]"
+                className="w-full h-[400px]"
                 config={{ displaylogo: false, responsive: true }}
-                style={{ minHeight: 220, maxWidth: '100%' }}
               />
             </div>
           </div>
