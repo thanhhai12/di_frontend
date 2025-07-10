@@ -13,7 +13,7 @@ import { MdOutlineSegment } from "react-icons/md";
 import { InputText } from "primereact/inputtext";
 import { VirtualScroller } from 'primereact/virtualscroller';
 
-function MyFilterBoard({ currentTicket, onClose, localKey, filters, fetchingFilters, fullscreen = true, showDatePicker = true, tabs_, tabFilterGroups_ }) {
+function MyFilterBoard({ keepFilterKeys = [], onClose, localKey, filters, fetchingFilters, fullscreen = true, showDatePicker = true, tabs_, tabFilterGroups_ }) {
   const [search, setSearch] = useState("")
   const [error, setError] = useState(null);
 
@@ -356,12 +356,17 @@ function MyFilterBoard({ currentTicket, onClose, localKey, filters, fetchingFilt
 
   // Save logic
   const filterData = () => {
+    const keepFilters = keepFilterKeys.reduce((acc, key) => {
+      acc[key] = savedFilterValues[key]
+      return acc;
+    }, {});
     const ticket = {
-      ...savedFilterValues,
+      ...keepFilters,
       ...filterValues,
       startDate: filterValues.startDate,
       endDate: filterValues.endDate,
     };
+    
     let change = false;
     if (savedFilterValues) {
       for (const [key, value] of Object.entries(ticket)) {

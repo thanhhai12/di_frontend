@@ -63,15 +63,6 @@ const Tabs = () => {
     ];
     const isAdmin = userProfile?.role == "Administrator"
     const permissions = userProfile?.permissions || []
-    if (true || isAdmin) {
-      navItems.push(
-        {
-          to: `/overview`,
-          glow: "/overview",
-          label: "Overview",
-        }
-      )
-    }
     if (permissions.includes("v_user_path") || isAdmin) {
       navItems.push(
         {

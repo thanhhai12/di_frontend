@@ -7,26 +7,15 @@ import { useNavigate } from 'react-router-dom';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 
-function OverviewFilterPanel({ onClose, chartData, localKey, appliedAdvancedFilterCount, projectList, retentionDateDiff, setRetentionDateDiff }) {
-  const navigate = useNavigate();
+const groupByOptions = [
+  { label: 'Project', value: 'app_full_name' },
+  { label: 'Channel', value: 'channel_id' },
+  { label: 'Campaign', value: 'campaign_network' },
+]
+const defaultGroupBy = 'app_full_name';
+
+function OverviewFilterPanel({ onClose, filtersLoaded, localKey, appliedAdvancedFilterCount, projectList }) {
   const savedFilterValues = JSON.parse(localStorage.getItem(localKey.filterValue))
-
-  useEffect(() => {
-    const defaultRange = getDefaultDateRange();
-    const currentStartDate = savedFilterValues?.startDate ? new Date(savedFilterValues.startDate) : defaultRange.start;
-    const currentEndDate = savedFilterValues?.endDate ? new Date(savedFilterValues.endDate) : defaultRange.end;
-    const currentAppBundleIds = savedFilterValues?.appBundleIds || [];
-    setStartDate(currentStartDate);
-    setEndDate(currentEndDate);
-    setSelectedProjects(currentAppBundleIds)
-  }, []);
-
-
-  const groupByOptions = [
-    { label: 'Project', value: 'app_full_name' },
-    { label: 'Channel', value: 'channel_id' },
-    { label: 'Campaign', value: 'campaign_network' },
-  ]
 
   // Default: 7 ngày gần nhất, không tính hôm nay
   function getDefaultDateRange() {
@@ -40,7 +29,14 @@ function OverviewFilterPanel({ onClose, chartData, localKey, appliedAdvancedFilt
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
   const [selectedProjects, setSelectedProjects] = useState([]);
-  const [groupBy, setGroupBy] = useState(savedFilterValues?.groupBy ?? 'app_full_name')
+  const [groupBy, setGroupBy] = useState(defaultGroupBy)
+  useEffect(() => {
+    const defaultRange = getDefaultDateRange();
+    setStartDate(savedFilterValues?.startDate ? new Date(savedFilterValues.startDate) : defaultRange.start);
+    setEndDate(savedFilterValues?.endDate ? new Date(savedFilterValues.endDate) : defaultRange.end);
+    setSelectedProjects((savedFilterValues?.appBundleIds || []).map(item => ({ app_bundle_id: item })))
+    setGroupBy(savedFilterValues?.groupBy ?? defaultGroupBy);
+  }, [filtersLoaded]);
 
   const [myProjectList, setMyProjectList] = useState([]);
 
@@ -63,7 +59,7 @@ function OverviewFilterPanel({ onClose, chartData, localKey, appliedAdvancedFilt
       ...savedFilterValues,
       startDate: startDate,
       endDate: endDate,
-      appBundleIds: selectedProjects.map((item) => item.app_bundle_id),
+      appBundleIds: selectedProjects.filter(x => x).map((item) => item.app_bundle_id),
       groupBy: groupBy
     }
 
@@ -105,15 +101,49 @@ function OverviewFilterPanel({ onClose, chartData, localKey, appliedAdvancedFilt
     const params = new URLSearchParams(window.location.search);
     params.set(localKey.filterValue, JSON.stringify(data.ticket));
     params.set(localKey.filterId, timestamp);
-    navigate(`${window.location.pathname}?${params.toString()}`);
+    window.history.replaceState(
+      {},
+      '',
+      `${window.location.pathname}?${params.toString()}`
+    );
     onClose({ status: "SAVED" })
   }
 
 
   return (
     <div className="w-full bg-white p-5 rounded-2xl shadow ring-1 ring-gray-200 text-xs">
-      <div className="mb-4">
+      <div className="">
         <h2 className="text-base font-bold text-gray-700">Filter panel</h2>
+      </div>
+
+      <div className="flex mb-4 justify-end items-center gap-4">
+        <div className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs">
+          <i className="pi pi-calendar text-indigo-500 text-lg mr-2" />
+          <div className="text-xs">
+            <div className="text-[10px] text-gray-500 font-semibold mb-1">Date range</div>
+            <MyDateRangePicker
+              startDate={startDate}
+              endDate={endDate}
+              onStartDateChange={setStartDate}
+              onEndDateChange={setEndDate}
+              className="text-xs"
+              vertical
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <Button
+            icon="pi pi-filter"
+            label="More filters"
+            outlined
+            className="flex items-center"
+            onClick={() => onClose({ status: 'MORE_FILTERS' })}
+          />
+          {appliedAdvancedFilterCount >= 0 && (
+            <span className="ml-2 text-xs text-grey-600 whitespace-nowrap">{appliedAdvancedFilterCount} filters applied</span>
+          )}
+        </div>
       </div>
 
       <DataTable
@@ -130,71 +160,49 @@ function OverviewFilterPanel({ onClose, chartData, localKey, appliedAdvancedFilt
         showGridlines
       >
         <Column selectionMode="multiple" headerStyle={{ width: '3rem' }}></Column>
-        <Column field="app_full_name" header="Project" sortable />
-        <Column field="gross" header="gross" sortable />
-        <Column field="new_users" header="new_users" sortable />
-        <Column field="active_users" header="active_users" sortable />
-        <Column field="arpu" header="arpu" sortable />
+        <Column field="app_full_name" header="Project" sortable
+          body={(rowData) => {
+            const iconSrc = myProjectList.find(game => game.app_bundle_id === rowData.app_bundle_id)?.project?.icon_url;
+            return (
+              <span className='flex items-center'>
+                {iconSrc && (
+                  <img src={iconSrc} alt={rowData.app_full_name} className="w-9 h-9 rounded-full mr-2" />
+                )}
+                {rowData.app_full_name}
+              </span>
+            )
+          }}
+        />
+        <Column field="gross" header="Gross (IAP)" sortable />
+        <Column field="new_users" header="New Users" sortable />
+        <Column field="active_users" header="Active Users" sortable />
+        <Column field="arpu" header="ARPU (IAP)" sortable />
       </DataTable>
 
-
-      <div className="flex flex-wrap gap-4 w-full mb-3 mt-6">
-        {/* Date range */}
-        <div className="flex min-w-[220px]">
-          <div className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs">
-            <i className="pi pi-calendar text-indigo-500 text-lg mr-2" />
-            <div className="text-xs">
-              <div className="text-[10px] text-gray-500 font-semibold mb-1">Date range</div>
-              <MyDateRangePicker
-                startDate={startDate}
-                endDate={endDate}
-                onStartDateChange={setStartDate}
-                onEndDateChange={setEndDate}
-                className="text-xs"
-              />
-            </div>
+      <div className="flex justify-between items-center mt-4">
+        <div className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs">
+          <i className="pi pi-database text-indigo-500 text-lg mr-2" />
+          <div className="text-xs">
+            <div className="text-[10px] text-gray-500 font-semibold mb-1">Group by</div>
+            <Dropdown
+              className="flex items-center gap-2 px-2 bg-white rounded-lg shadow border border-gray-300 hover:border-blue-400 transition min-w-[200px] text-xs"
+              options={groupByOptions}
+              value={groupBy}
+              valueTemplate={(option) => (
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="text-gray-700 text-sm">{option.label}</span>
+                </div>
+              )}
+              itemTemplate={(option) => (
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="text-gray-700 text-sm">{option.label}</span>
+                </div>
+              )}
+              onChange={e => { setGroupBy(e.value) }}
+              placeholder="Select..."
+              panelClassName="z-50 text-sm"
+            />
           </div>
-        </div>
-        {/* Source */}
-        <div className="flex min-w-[180px]">
-          <div className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs">
-            <i className="pi pi-database text-indigo-500 text-lg mr-2" />
-            <div className="text-xs">
-              <div className="text-[10px] text-gray-500 font-semibold mb-1">Group by</div>
-              <Dropdown
-                className="flex items-center gap-2 px-2 bg-white rounded-lg shadow border border-gray-300 hover:border-blue-400 transition min-w-[200px] text-xs"
-                options={groupByOptions}
-                value={groupBy}
-                valueTemplate={(option) => (
-                  <div className="flex items-center gap-2 text-sm">
-                    <span className="text-gray-700 text-sm">{option.label}</span>
-                  </div>
-                )}
-                itemTemplate={(option) => (
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="text-gray-700 text-sm">{option.label}</span>
-                  </div>
-                )}
-                onChange={e => { setGroupBy(e.value) }}
-                placeholder="Select..."
-                panelClassName="z-50 text-sm"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex justify-between items-center mt-2">
-        <div className="flex items-center">
-          <Button
-            icon="pi pi-filter"
-            label="More filters"
-            outlined
-            className="flex items-center"
-            onClick={() => onClose({ status: 'MORE_FILTERS' })}
-          />
-          {appliedAdvancedFilterCount > 0 && (
-            <span className="ml-2 text-xs text-grey-600 whitespace-nowrap">{appliedAdvancedFilterCount} filters applied</span>
-          )}
         </div>
         <Button
           label="Refresh"

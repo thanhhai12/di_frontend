@@ -22,12 +22,8 @@ function Overview() {
     localStorage.getItem(savedKey.chartData)
   );
   const [chartData, setChartData] = useState(savedChartData);
-  const [firstLoad, setFirstLoad] = useState(true);
+  const [filtersLoaded, setFiltersLoaded] = useState(false);
 
-  const [retentionDateDiff, setRetentionDateDiff] = useState('1');
-
-
-  const baseline = "0";
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [openFilterBoard, setOpenFilterBoard] = useState(false);
   const [compareMode, setCompareMode] = useState(false);
@@ -68,6 +64,7 @@ function Overview() {
         `${window.location.pathname}?${params.toString()}`
       );
     }
+    setFiltersLoaded(true)
   }, []);
   const savedValues = JSON.parse(
     localStorage.getItem(savedKey.filterValue)
@@ -150,13 +147,11 @@ function Overview() {
       }
     };
 
-    // if (firstLoad && chartData) {
-    //   setFirstLoad(false);
-    // } else {
-    //   fetchChartData();
-    // }
+    if (filtersLoaded) {
+      setFetchingChartData(true);
+    }
     fetchChartData();
-  }, [refreshCount]);
+  }, [refreshCount, filtersLoaded]);
 
   useEffect(() => {
     const fetchFilterValues = async () => {
@@ -222,18 +217,18 @@ function Overview() {
         return {
           x,
           y,
-          name: key == baseline ? "Baseline" : `${key}`,
+          name: key,
           type: "scatter",
           mode: "lines+markers",
-          marker: { size: 7, symbol: key == baseline ? "diamond" : "circle" },
+          marker: { size: 7, symbol: "circle" },
           line: {
             dash: "solid", 
             width: 2,
             shape: "spline",
-            color: key === baseline ? "#6366f1" : undefined,
+            color: undefined,
           },
           hovertemplate: `<b>%{text}</b><br>Date: %{x}<br>Value: %{y:.3f}<extra></extra>`,
-          text: x.map(() => (key === baseline ? "Baseline" : `${key}`)),
+          text: x.map(() => (key)),
         };
       }),
       layout: layout,
@@ -289,11 +284,7 @@ function Overview() {
             chartData={chartData}
             appliedAdvancedFilterCount={appliedAdvancedFilterCount}
             projectList={chartData?.project_list || []}
-
-
-
-            retentionDateDiff={retentionDateDiff}
-            setRetentionDateDiff={setRetentionDateDiff}
+            filtersLoaded={filtersLoaded}
           />
         </div>
         {/* Filter Board Modal */}
@@ -304,6 +295,7 @@ function Overview() {
             fetchingFilters={fetchingFilters}
             localKey={savedKey}
             showDatePicker={false}
+            keepFilterKeys={["startDate", "endDate", "appBundleIds", "groupBy"]}
             tabs_={["General filters", "MKT filters"]}
             tabFilterGroups_={[
               [

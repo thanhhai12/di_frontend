@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from "react";
 import { GameList } from "../../components/ProjectManagement";
 import { ProjectPlatformsProvider } from "../../context/ProjectPlatformsContext";
+import { useNavigate } from "react-router-dom";
 
 function ProjectList() {
+  const navigate = useNavigate();
+
   return (
     <div className="flex h-screen">
-      
+
       {/* Content area */}
       <div className="relative flex flex-col flex-1">
         {/*  Site header */}
@@ -16,7 +18,19 @@ function ProjectList() {
             <div className="sm:flex sm:justify-between sm:items-center mb-8">
               {/* Left: Title */}
               <div className="mb-4 sm:mb-0">
-                <h1 className="text-xl md:text-2xl text-gray-800 dark:text-gray-100 font-bold">Project List</h1>
+                <div className="flex gap-2 bg-gray-200 p-2 rounded-xl">
+                  <button
+                    className={`px-4 py-2 rounded bg-blue-600 text-white font-semibold`}
+                  >
+                    Project list
+                  </button>
+                  <button
+                    className={`px-4 py-2 rounded text-gray-800 font-semibold cursor-pointer`}
+                    onClick={() => navigate('/overview')}
+                  >
+                    Overview
+                  </button>
+                </div>
               </div>
             </div>{" "}
             {/* Cards */}
