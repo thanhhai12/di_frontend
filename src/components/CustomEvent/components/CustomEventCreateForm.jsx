@@ -794,8 +794,14 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
           throw new Error("No valid app ID available for DAG trigger");
         }
 
+        // Determine DAG name based on environment
+        const environment = window.env?.ENVIRONMENT;
+        const dagId = environment === "DEV" 
+          ? "ingame_custom_events_analytics_pipeline_dev" 
+          : "ingame_custom_events_analytics_pipeline";
+
         // Trigger the DAG (token will be fetched automatically)
-        await triggerCustomEventDag("ingame_custom_events_analytics_pipeline", dagParams);
+        await triggerCustomEventDag(dagId, dagParams);
 
         setProgress(100);
         setCurrentStep("Completed!");
