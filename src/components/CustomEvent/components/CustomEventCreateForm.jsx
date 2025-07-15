@@ -17,6 +17,11 @@ import {
   triggerCustomEventDag,
   validateSqlQuery,
 } from "../api/customEventApi";
+import { 
+  generateCustomEventSQL, 
+  buildTableId,
+  validateSQLParams 
+} from "../templates/sqlTemplates";
 import { classNames } from "primereact/utils";
 
 const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
@@ -45,6 +50,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
   const [validatingQuery, setValidatingQuery] = useState(false);
   const [validationTimeoutId, setValidationTimeoutId] = useState(null);
   const [overlayVisible, setOverlayVisible] = useState(false);
+  const [sqlPreviewCollapsed, setSqlPreviewCollapsed] = useState(false);
 
   const aggregationOptions = [
     { label: "Event Count", value: "event_count" },
@@ -339,19 +345,41 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
   }, [formData.eventParameters, formData.eventName, selectedApp?.firebase_app_id]);
 
   const generatedSQL = useMemo(() => {
-    if (!formData.aggregationMethod || !formData.eventName) {
+    if (!formData.aggregationMethod || !formData.eventName || !formData.startDate || !selectedApp?.project?.app_project_id) {
       return "";
     }
 
-    switch (formData.aggregationMethod) {
-      case "event_count":
-        return `COUNT(*)`;
-      case "user_count":
-        return `COUNT(DISTINCT user_pseudo_id)`;
-      default:
-        return "";
+    // Format date without timezone conversion to avoid date shifting
+    const formatDateForSQL = (date) => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    };
+
+    // Build parameters for SQL generation
+    const sqlParams = {
+      aggregationMethod: formData.aggregationMethod,
+      eventName: formData.eventName,
+      startDateString: formatDateForSQL(formData.startDate),
+      srcTableId: buildTableId(selectedApp.project.app_project_id),
+      eventParams: formData.eventParameters
+        .map((paramKey) => ({
+          event_params_key: paramKey,
+          event_params_value: formData.eventParamValues[paramKey] || [],
+        }))
+        .filter((param) => param.event_params_value.length > 0)
+    };
+
+    // Validate parameters before generating SQL
+    const validation = validateSQLParams(sqlParams);
+    if (!validation.isValid) {
+      console.warn("SQL generation validation failed:", validation.errors);
+      return "";
     }
-  }, [formData.aggregationMethod, formData.eventName]);
+
+    return generateCustomEventSQL(sqlParams);
+  }, [formData.aggregationMethod, formData.eventName, formData.startDate, formData.eventParameters, formData.eventParamValues, selectedApp?.project?.app_project_id]);
 
   // Reset validation state when form data changes
   useEffect(() => {
@@ -683,13 +711,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
   );
 
   const handleValidateQuery = async () => {
-    if (
-      !generatedSQL ||
-      !formData.eventName ||
-      !formData.startDate ||
-      !selectedApp?.project?.app_project_id ||
-      !selectedApp?.firebase_app_id
-    ) {
+    if (!generatedSQL) {
       setValidationStateWithTimeout({
         isValidated: true,
         isValid: false,
@@ -702,15 +724,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
     setValidationState({ isValidated: false, isValid: false, message: "" });
 
     try {
-      const startDateString = formData.startDate.toISOString().split("T")[0];
-
-      const result = await validateSqlQuery(
-        generatedSQL,
-        selectedApp.project.app_project_id,
-        selectedApp.firebase_app_id,
-        formData.eventName,
-        startDateString
-      );
+      const result = await validateSqlQuery(generatedSQL);
 
       setValidationStateWithTimeout({
         isValidated: true,
@@ -748,12 +762,17 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
         }))
         .filter((param) => param.event_params_value.length > 0); // Only include params with selected values
 
+      // Generate the simple SQL aggregation formula for database storage
+      const simpleSql = formData.aggregationMethod === "user_count" 
+        ? "COUNT(DISTINCT user_pseudo_id)" 
+        : "COUNT(*)";
+
       // Prepare the data for the API
       const submissionData = {
         metric_name: formData.metricName,
         event_name: formData.eventName,
         event_params: eventParams.length > 0 ? eventParams : null, // Send as array of objects
-        sql: generatedSQL,
+        sql: simpleSql, // Store the simple aggregation formula, not the complex generated SQL
         start_date: formData.startDate,
         // Additional data for context
         aggregation_method: formData.aggregationMethod,
@@ -780,11 +799,6 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
         // Prepare DAG trigger parameters
         const dagParams = {
           metric_id: metricResponse.metric_id,
-          // metric_name: metricResponse.metric_name,
-          // metric_category: metricResponse.metric_category,
-          // event_name: metricResponse.event_name,
-          // event_params: metricResponse.event_params,
-          // sql: metricResponse.sql,
           start_date: metricResponse.start_date,
           app: selectedApp?.id || null, // Use selectedApp.id directly to ensure we have the correct app ID
         };
@@ -1044,7 +1058,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                     htmlFor="eventName"
                     className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
                   >
-                    Event Type <span className="text-red-500">*</span>
+                    Event Name <span className="text-red-500">*</span>
                   </label>
                   <Dropdown
                     inputId="eventName"
@@ -1137,58 +1151,58 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
         {generatedSQL && (
           <div className="space-y-4 border-t border-gray-200 dark:border-gray-700 pt-6">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 cursor-pointer" onClick={() => setSqlPreviewCollapsed(!sqlPreviewCollapsed)}>
                 <i className="pi pi-database text-indigo-500 dark:text-indigo-300" />
                 <span className="font-semibold text-base text-gray-800 dark:text-gray-200">Generated SQL Preview</span>
+                <i 
+                  className={`pi ${sqlPreviewCollapsed ? 'pi-chevron-down' : 'pi-chevron-up'} text-gray-500 dark:text-gray-400 transition-transform duration-200`}
+                  title={sqlPreviewCollapsed ? "Expand SQL Preview" : "Collapse SQL Preview"}
+                />
               </div>
               <Button
                 type="button"
                 label="Validate Query"
                 icon={validatingQuery ? "pi pi-spin pi-spinner" : "pi pi-check-circle"}
                 onClick={handleValidateQuery}
-                disabled={
-                  validatingQuery ||
-                  !generatedSQL ||
-                  !formData.eventName ||
-                  !formData.startDate ||
-                  !selectedApp?.project?.app_project_id ||
-                  !selectedApp?.firebase_app_id ||
-                  !selectedApp?.id
-                }
+                disabled={validatingQuery || !generatedSQL}
                 className="p-button-sm p-button-outlined"
                 loading={validatingQuery}
               />
             </div>
 
-            {/* Validation Status */}
-            {validationState.isValidated && (
-              <div
-                className={`p-3 rounded-lg border ${
-                  validationState.isValid
-                    ? "bg-green-50 border-green-200 text-green-800 dark:bg-green-900/20 dark:border-green-800 dark:text-green-200"
-                    : "bg-red-50 border-red-200 text-red-800 dark:bg-red-900/20 dark:border-red-800 dark:text-red-200"
-                }`}
-              >
-                <div className="flex items-center">
-                  <i
-                    className={`mr-2 ${
-                      validationState.isValid ? "pi pi-check-circle text-green-600" : "pi pi-times-circle text-red-600"
+            {!sqlPreviewCollapsed && (
+              <>
+                {/* Validation Status */}
+                {validationState.isValidated && (
+                  <div
+                    className={`p-3 rounded-lg border ${
+                      validationState.isValid
+                        ? "bg-green-50 border-green-200 text-green-800 dark:bg-green-900/20 dark:border-green-800 dark:text-green-200"
+                        : "bg-red-50 border-red-200 text-red-800 dark:bg-red-900/20 dark:border-red-800 dark:text-red-200"
                     }`}
-                  />
-                  <span className="text-sm font-medium">
-                    {validationState.isValid ? "Query Valid" : "Query Invalid"}
-                  </span>
-                </div>
-                <p className="text-sm mt-1">{validationState.message}</p>
-              </div>
-            )}
+                  >
+                    <div className="flex items-center">
+                      <i
+                        className={`mr-2 ${
+                          validationState.isValid ? "pi pi-check-circle text-green-600" : "pi pi-times-circle text-red-600"
+                        }`}
+                      />
+                      <span className="text-sm font-medium">
+                        {validationState.isValid ? "Query Valid" : "Query Invalid"}
+                      </span>
+                    </div>
+                    <p className="text-sm mt-1">{validationState.message}</p>
+                  </div>
+                )}
 
-            <SqlPreview
-              sql={generatedSQL}
-              title=""
-              validated={validationState.isValidated && validationState.isValid}
-              helpText="This SQL aggregation will be applied to pre-filtered event data when generating report."
-            />
+                <SqlPreview
+                  sql={generatedSQL}
+                  title=""
+                  validated={validationState.isValidated && validationState.isValid}
+                  helpText="This SQL aggregation will be applied to pre-filtered event data when generating report."
+                />
+              </>
+            )}
           </div>
         )}
       </div>

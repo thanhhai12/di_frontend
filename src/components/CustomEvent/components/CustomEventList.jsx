@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useCallback } from "react";
+import React, { useEffect, useState, useRef, useCallback, forwardRef, useImperativeHandle } from "react";
 import { useSelector } from "react-redux";
 import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
@@ -11,7 +11,7 @@ import { fetchCustomEvents, deleteCustomEvent } from "../api/customEventApi";
 import ConfirmDialog from "../../Common/ConfirmDialog";
 
 
-const CustomEventList = () => {
+const CustomEventList = forwardRef((props, ref) => {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState({ visible: false, rowData: null });
@@ -53,6 +53,11 @@ const CustomEventList = () => {
       setLoading(false);
     }
   };
+
+  // Expose refresh function to parent component
+  useImperativeHandle(ref, () => ({
+    refreshEvents: loadEvents
+  }), [selectedGame, showMyEvents, userProfile, currentUser]);
 
   useEffect(() => {
     loadEvents();
@@ -322,6 +327,6 @@ const CustomEventList = () => {
       </div>
     </div>
   );
-};
+});
 
 export default CustomEventList;

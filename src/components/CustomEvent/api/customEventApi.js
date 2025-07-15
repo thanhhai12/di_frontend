@@ -240,7 +240,7 @@ export const fetchParameterValues = async (firebaseAppId, eventName, parameterKe
   }
 };
 
-export const validateSqlQuery = async (sqlQuery, projectId, firebaseAppId, eventName, startDate) => {
+export const validateSqlQuery = async (sql) => {
   try {
     const base_url = window.env?.API_URL || 'http://127.0.0.1:8000';
     const token = localStorage.getItem("userToken");
@@ -251,23 +251,42 @@ export const validateSqlQuery = async (sqlQuery, projectId, firebaseAppId, event
         "Content-Type": "application/json",
         Authorization: `Token ${token}`,
       },
-      body: JSON.stringify({
-        sql: sqlQuery,
-        project_id: projectId,
-        firebase_app_id: firebaseAppId,
-        event_name: eventName,
-        start_date: startDate,
-      }),
+      body: JSON.stringify({ sql }),
     });
 
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.detail || "Failed to validate SQL query");
+    // Check if response is actually JSON
+    const contentType = response.headers.get("content-type");
+    if (!contentType || !contentType.includes("application/json")) {
+      const textResponse = await response.text();
+      console.error("Non-JSON response received:", {
+        status: response.status,
+        statusText: response.statusText,
+        contentType,
+        body: textResponse
+      });
+      throw new Error(`Server returned non-JSON response (${response.status}): ${response.statusText}`);
     }
 
-    const data = await response.json();
-    return data;
+    if (!response.ok) {
+      try {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || errorData.message || "Failed to validate SQL query");
+      } catch (parseError) {
+        // If we can't parse the error response as JSON
+        const textResponse = await response.text();
+        console.error("Failed to parse error response:", {
+          status: response.status,
+          statusText: response.statusText,
+          body: textResponse,
+          parseError: parseError.message
+        });
+        throw new Error(`Server error (${response.status}): ${response.statusText}`);
+      }
+    }
+
+    return await response.json();
   } catch (error) {
+    console.error("SQL validation error:", error);
     throw new Error(`Failed to validate SQL query: ${error.message}`);
   }
 };

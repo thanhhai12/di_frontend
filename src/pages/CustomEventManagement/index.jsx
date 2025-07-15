@@ -1,19 +1,31 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { Button } from "primereact/button";
 import CustomEventList from "../../components/CustomEvent/components/CustomEventList";
 import CustomEventCreateForm from "../../components/CustomEvent/components/CustomEventCreateForm";
 
 const CustomEventMngmtPage = () => {
   const [showCustomEventCreateForm, setShowCustomEventCreateForm] = useState(false);
+  const customEventListRef = useRef(null);
 
   const toggleCustomEventCreateForm = () => {
     setShowCustomEventCreateForm(!showCustomEventCreateForm);
   };
 
+  const handleEventCreated = (eventData) => {
+    // Refresh the events list when a new event is created
+    if (customEventListRef.current && customEventListRef.current.refreshEvents) {
+      customEventListRef.current.refreshEvents();
+    }
+  };
+
   return (
     <div className="min-h-screen p-4 bg-gray-50 dark:bg-gray-950 flex flex-col items-center justify-start py-2">
       {showCustomEventCreateForm && (
-        <CustomEventCreateForm visible={showCustomEventCreateForm} onClose={toggleCustomEventCreateForm} />
+        <CustomEventCreateForm 
+          visible={showCustomEventCreateForm} 
+          onClose={toggleCustomEventCreateForm} 
+          onSubmit={handleEventCreated}
+        />
       )}
 
       <div className="w-full">
@@ -30,7 +42,7 @@ const CustomEventMngmtPage = () => {
           </div>
         </div>
 
-        <CustomEventList />
+        <CustomEventList ref={customEventListRef} />
       </div>
     </div>
   );
