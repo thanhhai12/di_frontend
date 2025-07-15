@@ -9,6 +9,15 @@ import { InputText } from "primereact/inputtext";
 import { Checkbox } from "primereact/checkbox";
 import { fetchCustomEvents, deleteCustomEvent } from "../api/customEventApi";
 import ConfirmDialog from "../../Common/ConfirmDialog";
+import useCustomEventDag from "../hooks/useCustomEventDag";
+import { 
+  processEventsData, 
+  filterEventsByUser, 
+  getStatusSeverity, 
+  getReportStatusSeverity,
+  getAggregationMethodText,
+  getAggregationMethodSeverity 
+} from "../utils/customEventUtils";
 
 
 const CustomEventList = forwardRef((props, ref) => {
@@ -18,33 +27,26 @@ const CustomEventList = forwardRef((props, ref) => {
   const [globalFilter, setGlobalFilter] = useState("");
   const [showMyEvents, setShowMyEvents] = useState(false);
   const [expandedParams, setExpandedParams] = useState({});
+  
   const toast = useRef(null);
+  const dt = useRef(null);
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const userProfile = useSelector((state) => state.user.userProfile);
   const currentUser = useSelector((state) => state.auth?.user || null);
+
+  // Use custom hook for DAG operations
+  const { triggerDag, isTriggering } = useCustomEventDag(toast);
 
   const loadEvents = async () => {
     setLoading(true);
     try {
       const data = await fetchCustomEvents(selectedGame?.id || undefined);
-      // Process data to ensure proper filtering for created_by field
-      let processedData = data.map(event => ({
-        ...event,
-        created_by_display: event.created_by && typeof event.created_by === "object" 
-          ? (event.created_by.email || event.created_by.username || event.created_by.id || "-")
-          : (event.created_by || "-")
-      }));
       
-      // Filter by current user if showMyEvents is enabled
-      if (showMyEvents && (userProfile || currentUser)) {
-        const currentUserIdentifier = userProfile?.email || userProfile?.username || currentUser?.email || currentUser?.id;
-        processedData = processedData.filter(event => {
-          const eventCreator = event.created_by && typeof event.created_by === "object" 
-            ? (event.created_by.email || event.created_by.username || event.created_by.id)
-            : event.created_by;
-          return eventCreator === currentUserIdentifier;
-        });
-      }
+      // Process data using utility function
+      let processedData = processEventsData(data);
+      
+      // Filter by current user if needed
+      processedData = filterEventsByUser(processedData, showMyEvents, userProfile, currentUser);
       
       setEvents(processedData);
     } catch (error) {
@@ -85,6 +87,10 @@ const CustomEventList = forwardRef((props, ref) => {
     }
   };
 
+  const handleRetriggerDag = useCallback(async (rowData) => {
+    await triggerDag(rowData, rowData.id);
+  }, [triggerDag]);
+
   const createdByBodyTemplate = (rowData) => {
     if (!rowData.created_by) return "-";
     if (typeof rowData.created_by === "object") {
@@ -96,14 +102,14 @@ const CustomEventList = forwardRef((props, ref) => {
   const statusBodyTemplate = (rowData) => (
     <Tag 
       value={rowData.is_active ? "Active" : "Inactive"} 
-      severity={rowData.is_active ? "success" : "danger"} 
+      severity={getStatusSeverity(rowData.is_active)} 
     />
   );
 
   const isNewEventBodyTemplate = (rowData) => (
     <Tag 
       value={rowData.is_new_metric ? "Not Ready" : "Ready"} 
-      severity={rowData.is_new_metric ? "warning" : "success"} 
+      severity={getReportStatusSeverity(rowData.is_new_metric)} 
     />
   );
 
@@ -153,7 +159,7 @@ const CustomEventList = forwardRef((props, ref) => {
               {/* Expanded Values */}
               {isExpanded && (
                 <div className="flex flex-wrap gap-1 ml-6 mt-1 p-2 bg-gray-50 rounded border-l-2 border-blue-200">
-                  {values.map((value, valueIndex) => (
+                  {values.slice(0, 10).map((value, valueIndex) => (
                     <span 
                       key={valueIndex}
                       className="inline-flex items-center px-2 py-1 rounded text-xs bg-white text-gray-700 border border-gray-300 shadow-sm"
@@ -161,6 +167,12 @@ const CustomEventList = forwardRef((props, ref) => {
                       {value}
                     </span>
                   ))}
+                  {values.length > 10 && (
+                    <span className="inline-flex items-center px-2 py-1 rounded text-xs bg-yellow-50 text-yellow-700 border border-yellow-300 font-medium">
+                      <i className="pi pi-ellipsis-h mr-1" />
+                      +{values.length - 10} more
+                    </span>
+                  )}
                 </div>
               )}
             </div>
@@ -180,8 +192,27 @@ const CustomEventList = forwardRef((props, ref) => {
     );
   };
 
+  const aggregationMethodBodyTemplate = (rowData) => {
+    if (!rowData.agg) return "-";
+    
+    return (
+      <Tag 
+        value={getAggregationMethodText(rowData.agg)} 
+        severity={getAggregationMethodSeverity(rowData.agg)} 
+        className="text-xs"
+      />
+    );
+  };
+
   const actionsBodyTemplate = useCallback((rowData) => (
     <div className="flex gap-1">
+      <Button
+        icon={isTriggering(rowData.id) ? "pi pi-spin pi-spinner" : "pi pi-refresh"}
+        className="p-button-sm p-button-info p-button-text"
+        onClick={() => handleRetriggerDag(rowData)}
+        tooltip="Re-run report"
+        disabled={isTriggering(rowData.id)}
+      />
       <Button
         icon="pi pi-trash"
         className="p-button-sm p-button-danger p-button-text"
@@ -189,7 +220,7 @@ const CustomEventList = forwardRef((props, ref) => {
         tooltip="Delete"
       />
     </div>
-  ), []);
+  ), [isTriggering, handleRetriggerDag]);
 
   // Header template for global search and actions
   const renderHeader = () => {
@@ -244,23 +275,24 @@ const CustomEventList = forwardRef((props, ref) => {
         <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-6">
           {renderHeader()}
           <DataTable
+            ref={dt}
             value={events}
             loading={loading}
             globalFilter={globalFilter}
-            stripedRows
-            rowHover
-            emptyMessage="No custom events found."
+            emptyMessage="No custom events found"
             dataKey="id"
+            size="small"
+            stripedRows
+            showGridlines
             paginator
             rows={10}
             rowsPerPageOptions={[10, 25, 50]}
             paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
             currentPageReportTemplate="Showing {first} to {last} of {totalRecords} events"
             className="p-datatable-sm"
-            size="small"
-            showGridlines
+            style={{ fontSize: "0.875rem" }}
           >
-        <Column field="id" header="Id" sortable style={{ minWidth: "80px" }} />
+        <Column field="id" header="Id" sortable style={{ minWidth: "80px" }} headerStyle={{ fontSize: "0.75rem" }} />
         <Column
           field="metric_name"
           header="Name"
@@ -268,6 +300,7 @@ const CustomEventList = forwardRef((props, ref) => {
           filter
           filterPlaceholder="Search by name"
           style={{ minWidth: "160px" }}
+          headerStyle={{ fontSize: "0.75rem" }}
         />
         <Column
           field="event_name"
@@ -276,23 +309,31 @@ const CustomEventList = forwardRef((props, ref) => {
           filter
           filterPlaceholder="Search by event"
           style={{ minWidth: "120px" }}
+          headerStyle={{ fontSize: "0.75rem" }}
         />
         <Column
           field="event_params"
           header="Event Params"
           body={eventParamsBodyTemplate}
           style={{ minWidth: "250px", maxWidth: "350px" }}
+          headerStyle={{ fontSize: "0.75rem" }}
         />
         <Column
-          field="sql"
-          header="SQL"
-          style={{ minWidth: "200px", maxWidth: "350px" }}
+          field="agg"
+          header="Method"
+          body={aggregationMethodBodyTemplate}
+          sortable
+          filter
+          filterPlaceholder="Filter by method"
+          style={{ minWidth: "120px" }}
+          headerStyle={{ fontSize: "0.75rem" }}
         />
         <Column
           field="start_date"
           header="Start Date"
           sortable
           style={{ minWidth: "120px" }}
+          headerStyle={{ fontSize: "0.75rem" }}
         />
         <Column 
           field="is_active" 
@@ -302,6 +343,7 @@ const CustomEventList = forwardRef((props, ref) => {
           filter
           filterPlaceholder="Filter by status"
           style={{ minWidth: "100px" }}
+          headerStyle={{ fontSize: "0.75rem" }}
         />
         <Column
           field="is_new_metric"
@@ -311,6 +353,7 @@ const CustomEventList = forwardRef((props, ref) => {
           filter
           filterPlaceholder="Filter by status"
           style={{ minWidth: "120px" }}
+          headerStyle={{ fontSize: "0.75rem" }}
         />
         <Column
           field="created_by_display"
@@ -320,8 +363,9 @@ const CustomEventList = forwardRef((props, ref) => {
           filter
           filterPlaceholder="Search by creator"
           style={{ minWidth: "160px" }}
+          headerStyle={{ fontSize: "0.75rem" }}
         />
-        <Column header="Actions" body={actionsBodyTemplate} style={{ minWidth: "120px" }} />
+        <Column header="Actions" body={actionsBodyTemplate} style={{ minWidth: "150px" }} headerStyle={{ fontSize: "0.75rem" }} />
       </DataTable>
         </div>
       </div>

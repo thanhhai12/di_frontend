@@ -39,8 +39,8 @@ export const fetchCustomEvents = async (appId) => {
     }
 
     const data = await response.json();
-    // Support paginated response (with 'results') or direct array
-    const metrics = Array.isArray(data) ? data : Array.isArray(data.results) ? data.results : [];
+    // Since pagination is disabled, data should be the direct array of metrics
+    const metrics = Array.isArray(data) ? data : [];
     return metrics.map((metric) => ({
       ...metric,
       label: metric.metric_name,
@@ -52,23 +52,22 @@ export const fetchCustomEvents = async (appId) => {
 };
 
 export const createCustomEvent = async (data) => {
+  const baseUrl = window.env?.API_URL || "http://127.0.0.1:8000";
+  const token = localStorage.getItem("userToken");
+
+  const formattedData = {
+    metric_name: data.metric_name,
+    metric_category: "custom",
+    event_name: data.event_name,
+    event_params: data.event_params || null,
+    sql: data.sql,
+    start_date: data.start_date?.toISOString().split("T")[0] || null,
+    app: data.selectedApp?.id,
+    agg: data.aggregation_method,
+  };
+
   try {
-    const base_url = window.env?.API_URL || 'http://127.0.0.1:8000';
-    const token = localStorage.getItem("userToken");
-
-    // Format the data according to the backend requirements
-    const formattedData = {
-      metric_name: data.metric_name,
-      metric_category: "custom",
-      event_name: data.event_name,
-      event_params: data.event_params || null,
-      sql: data.sql,
-      start_date: data.start_date ? data.start_date.toISOString().split("T")[0] : null,
-      app: data.selectedApp.id,
-      agg: data.aggregation_method,
-    };
-
-    const response = await fetch(`${base_url}/api/ab-test/metrics`, {
+    const response = await fetch(`${baseUrl}/api/ab-test/metrics`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -77,14 +76,16 @@ export const createCustomEvent = async (data) => {
       body: JSON.stringify(formattedData),
     });
 
+    const responseData = await response.json();
+
     if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.detail || "Failed to create custom event");
+      throw new Error(responseData.detail || "Failed to create custom event");
     }
 
-    return response.json();
-  } catch (error) {
-    throw new Error(`Failed to create custom event: ${error.message}`);
+    return responseData;
+  } catch (err) {
+    console.error("createCustomEvent error:", err);
+    throw new Error(`Custom event creation failed: ${err.message}`);
   }
 };
 
