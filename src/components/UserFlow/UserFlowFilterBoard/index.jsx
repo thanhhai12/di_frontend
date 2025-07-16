@@ -224,8 +224,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
   const currentKey = tabFilterGroups[activeTab][selectedGroupIdx[activeTab]].key
 
   // Map filter key to options
-  const getOptions = useMemo(() => {
-    const key = currentKey
+  const getOptionsLabelValue = (key) => {
     let options = []
     if (["includeSegment", "excludeSegment", "event"].includes(key)) {
       const events = (filters.event_metric || [])
@@ -244,7 +243,11 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       options = (filters[key] || [])
         .map((item) => ({ value: item, label: item }));
     }
-    options = options
+    return options
+  }
+  const getOptions = useMemo(() => {
+    const key = currentKey
+    const options = getOptionsLabelValue(key)
       .filter(x => x.label.toLowerCase().includes(search.toLowerCase()))
       .sort((a, b) => {
         const selected = filterValues[key] || []
@@ -445,7 +448,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
         const key = group.key;
         let value = filterValues[key]
         if (Array.isArray(value)) {
-          value = getOptions.filter(x => filterValues[key].includes(x.value));
+          value = getOptionsLabelValue(key).filter(x => filterValues[key].includes(x.value));
         }
         let display = null;
         if (group.type == "number") {

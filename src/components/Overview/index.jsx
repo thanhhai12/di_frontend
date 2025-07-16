@@ -14,12 +14,13 @@ import OverviewActivityChart from "./ActivityMetricChart";
 import './overview-dashboard.css'
 import CohortMetricChart from "./CohortMetricChart";
 
+const savedKey = {
+  filterValue: "overview__FilterValues",
+  filterId: "overview__FilterId",
+  chartData: "overview__ChartData",
+}
+
 function Overview() {
-  const savedKey = {
-    filterValue: "overview__FilterValues",
-    filterId: "overview__FilterId",
-    chartData: "overview__ChartData",
-  }
 
   const savedChartData = JSON.parse(
     localStorage.getItem(savedKey.chartData)
@@ -240,7 +241,7 @@ function Overview() {
       parents.push("");
       values.push(appInstalls);
     }
-    
+
 
     return {
       data: [{

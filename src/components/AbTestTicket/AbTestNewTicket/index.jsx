@@ -255,6 +255,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
       const v = filters?.variant || []
       handleValueChange("variant", v)
       handleValueChange("baseline", v.includes("0") ? "0" : v[0])
+      handleValueChange("significant", 0.05)
     }
   }, [filters]);
 
@@ -338,11 +339,8 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
   const [selectedGroupIdx, setSelectedGroupIdx] = useState([0, 0, 0, 0]);
   const currentKey = tabFilterGroups[activeTab][selectedGroupIdx[activeTab]].key
 
-
-
   // Map filter key to options
-  const getOptions = useMemo(() => {
-    const key = currentKey
+  const getOptionsLabelValue = (key) => {
     let options = []
     if (["includeSegment", "excludeSegment", "event"].includes(key)) {
       const events = (filters.event_metric || [])
@@ -357,16 +355,21 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
       options = [...Array(30)]
         .map((item, idx) => ({ value: String(idx), label: String(idx) }))
     } else if (key == "segmentDateDiff") options = [];
-    if (key == "metricClass") return [
-      { value: "mean", label: "Mean" },
-      { value: "median", label: "Median" },
-    ]
-    if (key == "baseline") return filterValues.variant.map(item => ({ value: item, label: item }))
+    else if (key == "metricClass") {
+      options = [
+        { value: "mean", label: "Mean" },
+        { value: "median", label: "Median" },
+      ]
+    } else if (key == "baseline") options = filterValues.variant.map(item => ({ value: item, label: item }))
     else {
       options = (filters[key] || [])
         .map((item) => ({ value: item, label: item }));
     }
-    options = options
+    return options
+  }
+  const getOptions = useMemo(() => {
+    const key = currentKey
+    const options = getOptionsLabelValue(key)
       .filter(x => x.label.toLowerCase().includes(search.toLowerCase()))
       .sort((a, b) => {
         const selected = filterValues[key] || []
@@ -557,7 +560,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
         const key = group.key;
         let value = filterValues[key]
         if (Array.isArray(value)) {
-          value = getOptions.filter(x => filterValues[key].includes(x.value));
+          value = getOptionsLabelValue(key).filter(x => filterValues[key].includes(x.value));
         }
         let display = null;
         if (group.type == "number") {
