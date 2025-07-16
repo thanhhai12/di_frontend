@@ -280,20 +280,21 @@ function AbTestItemOverview() {
     const chart = chartData?.metric_by_date_retention || {}
     return {
       data: Object.keys(chart).map(key => {
+        const byDateDiff = chart[key][retentionDateDiff] || []
         let x = [];
         try {
-          x = chart[key][retentionDateDiff].map((item) => item["date"]);
+          x = byDateDiff.map((item) => item["date"]);
         } catch { }
 
         const y = compareMode ?
-          chart[key][retentionDateDiff].map((item, index) => {
+          byDateDiff.map((item, index) => {
             let value = null
             try {
               value = item["metric_value"] / chart[baseline][retentionDateDiff][index]["metric_value"] - 1
             } catch { }
             return value
           })
-          : chart[key][retentionDateDiff].map((item) => item["metric_value"])
+          : byDateDiff.map((item) => item["metric_value"])
         let pValue = false
         try {
           pValue = chartData.variant_compare_retention[retentionDateDiff].filter(x => x.variant == key)[0].is_significant
@@ -694,6 +695,7 @@ function AbTestItemOverview() {
             fetchingFilters={fetchingFilters}
             localKey={savedKey}
             showDatePicker={false}
+            keepFilterKeys={["startDate", "endDate", "sourceData", "selectedActivityMetric", "metricOptions"]}
             tabFilterGroups_={[
               [
                 { key: "dateDiff", label: "Date diff", icon: <FaCalendarAlt className="text-blue-400" /> },

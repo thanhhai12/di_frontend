@@ -444,6 +444,9 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       {tabFilterGroups[tabIdx].map(group => {
         const key = group.key;
         let value = filterValues[key]
+        if (Array.isArray(value)) {
+          value = getOptions.filter(x => filterValues[key].includes(x.value));
+        }
         let display = null;
         if (group.type == "number") {
           display = value !== null && value !== undefined ? value : <span className="text-xs text-gray-400">None</span>;
