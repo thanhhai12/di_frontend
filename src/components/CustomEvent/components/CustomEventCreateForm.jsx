@@ -810,13 +810,23 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
           ? "COUNT(DISTINCT user_pseudo_id)"
           : "COUNT(*)";
 
+      // Create a Date object that represents the exact date selected without timezone conversion
+      const createDateForAPI = (date) => {
+        // Create a new Date object using UTC to avoid timezone shifts
+        const year = date.getFullYear();
+        const month = date.getMonth();
+        const day = date.getDate();
+        // Use UTC constructor to avoid timezone conversion
+        return new Date(Date.UTC(year, month, day, 0, 0, 0, 0));
+      };
+
       // Prepare the data for the API
       const submissionData = {
         metric_name: formData.metricName,
         event_name: formData.eventName,
         event_params: eventParams.length > 0 ? eventParams : null, // Send as array of objects
         sql: simpleSql, // Store the simple aggregation formula, not the complex generated SQL
-        start_date: formData.startDate,
+        start_date: createDateForAPI(formData.startDate),
         // Additional data for context
         aggregation_method: formData.aggregationMethod,
         event_parameters: formData.eventParameters,

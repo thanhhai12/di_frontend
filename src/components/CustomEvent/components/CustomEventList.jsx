@@ -162,8 +162,8 @@ const CustomEventList = forwardRef((props, ref) => {
 
   const isNewEventBodyTemplate = (rowData) => (
     <Tag
-      value={rowData.is_new_cevent ? "Not Ready" : "Ready"}
-      severity={getReportStatusSeverity(rowData.is_new_cevent)}
+      value={rowData.is_new_metric ? "Not Ready" : "Ready"}
+      severity={getReportStatusSeverity(rowData.is_new_metric)}
     />
   );
 
