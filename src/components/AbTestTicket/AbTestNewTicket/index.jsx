@@ -301,20 +301,6 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
     ]
   ];
 
-  // Map filter key to options
-  const getOptions = (key) => {
-    if (["includeSegment", "excludeSegment", "firstEvent", "lastEvent", "event"].includes(key)) {
-      return (filters.event_metric || []).filter(x => x.event_name.includes(search)).map(item => ({ value: item.event_id, label: item.event_name }));
-    }
-    if (["dateDiff", "session"].includes(key)) return [...Array(30)].map((item, idx) => ({ value: String(idx), label: String(idx) })).filter(x => x.label.includes(search));
-    if (key == "metricClass") return [
-      { value: "mean", label: "Mean" },
-      { value: "median", label: "Median" },
-    ].filter(x => x.label.includes(search))
-    if (key == "baseline") return filterValues.variant.map(item => ({ value: item, label: item })).filter(x => x.label.includes(search));
-    if (key === "segmentDateDiff") return [];
-    return (filters[key] || []).filter(x => x.includes(search)).map(itemOptionMapper);
-  };
 
   // State for each filter value
   const [filterValues, setFilterValues] = useState(() => {
@@ -350,6 +336,46 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
   // State for selected filter group in each tab
   const [activeTab, setActiveTab] = useState(0);
   const [selectedGroupIdx, setSelectedGroupIdx] = useState([0, 0, 0, 0]);
+  const currentKey = tabFilterGroups[activeTab][selectedGroupIdx[activeTab]].key
+
+
+
+  // Map filter key to options
+  const getOptions = useMemo(() => {
+    const key = currentKey
+    let options = []
+    if (["includeSegment", "excludeSegment", "event"].includes(key)) {
+      const events = (filters.event_metric || [])
+        .map(item => ({ value: item.event_id, label: item.event_name }));
+      const custom_events = (filters.custom_metric || [])
+        .map(item => ({ value: item.metric_id, label: item.metric_name }));
+      options = custom_events.concat(events)
+    } else if (key == "customEvent") {
+      options = (filters.custom_metric || [])
+        .map(item => ({ value: item.metric_id, label: item.metric_name }));
+    } else if (["dateDiff", "session"].includes(key)) {
+      options = [...Array(30)]
+        .map((item, idx) => ({ value: String(idx), label: String(idx) }))
+    } else if (key == "segmentDateDiff") options = [];
+    if (key == "metricClass") return [
+      { value: "mean", label: "Mean" },
+      { value: "median", label: "Median" },
+    ]
+    if (key == "baseline") return filterValues.variant.map(item => ({ value: item, label: item }))
+    else {
+      options = (filters[key] || [])
+        .map((item) => ({ value: item, label: item }));
+    }
+    options = options
+      .filter(x => x.label.toLowerCase().includes(search.toLowerCase()))
+      .sort((a, b) => {
+        const selected = filterValues[key] || []
+        const aSelected = selected.includes(a.value);
+        const bSelected = selected.includes(b.value);
+        return bSelected - aSelected;
+      });
+    return options
+  }, [currentKey, filters, search]);
 
   // Handle filter value change
   const handleValueChange = (key, value) => {
@@ -399,7 +425,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
   const renderValueSelector = (tabIdx) => {
     const group = tabFilterGroups[tabIdx][selectedGroupIdx[tabIdx]];
     const key = group.key;
-    const options = getOptions(key);
+    const options = getOptions;
     const value = filterValues[key];
 
     if (group.type == "single") {

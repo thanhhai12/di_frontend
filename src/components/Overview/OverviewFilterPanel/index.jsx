@@ -111,16 +111,18 @@ function OverviewFilterPanel({ onClose, filtersLoaded, localKey, appliedAdvanced
 
 
   return (
-    <div className="w-full bg-white p-5 rounded-2xl shadow ring-1 ring-gray-200 text-xs">
+    <div className="w-full bg-white p-5 rounded-sm shadow ring-1 ring-gray-200 text-xs">
       <div className="">
         <h2 className="text-base font-bold text-gray-700">Filter panel</h2>
       </div>
 
       <div className="flex mb-4 justify-end items-center gap-4">
-        <div className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs">
+        <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs">
+          <div className="flex flex-col items-center">
           <i className="pi pi-calendar text-indigo-500 text-lg mr-2" />
-          <div className="text-xs">
             <div className="text-[10px] text-gray-500 font-semibold mb-1">Date range</div>
+          </div>
+          <div className="text-xs">
             <MyDateRangePicker
               startDate={startDate}
               endDate={endDate}
@@ -152,7 +154,7 @@ function OverviewFilterPanel({ onClose, filtersLoaded, localKey, appliedAdvanced
         emptyMessage="No project found."
         className="shadow rounded"
         scrollable
-        scrollHeight="250px"
+        scrollHeight="300px"
         selectionMode="checkbox"
         dataKey="app_bundle_id"
         selection={selectedProjects}
@@ -179,31 +181,7 @@ function OverviewFilterPanel({ onClose, filtersLoaded, localKey, appliedAdvanced
         <Column field="arpu" header="ARPU (IAP)" sortable />
       </DataTable>
 
-      <div className="flex justify-between items-center mt-4">
-        <div className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2 text-xs">
-          <i className="pi pi-database text-indigo-500 text-lg mr-2" />
-          <div className="text-xs">
-            <div className="text-[10px] text-gray-500 font-semibold mb-1">Group by</div>
-            <Dropdown
-              className="flex items-center gap-2 px-2 bg-white rounded-lg shadow border border-gray-300 hover:border-blue-400 transition min-w-[200px] text-xs"
-              options={groupByOptions}
-              value={groupBy}
-              valueTemplate={(option) => (
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-gray-700 text-sm">{option.label}</span>
-                </div>
-              )}
-              itemTemplate={(option) => (
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="text-gray-700 text-sm">{option.label}</span>
-                </div>
-              )}
-              onChange={e => { setGroupBy(e.value) }}
-              placeholder="Select..."
-              panelClassName="z-50 text-sm"
-            />
-          </div>
-        </div>
+      <div className="flex justify-end items-center mt-4">
         <Button
           label="Refresh"
           icon="pi pi-refresh"

@@ -187,34 +187,6 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
     ]
   ];
 
-  // Map filter key to options
-  const itemOptionMapper = (item) => ({ value: item, label: item });
-  const getOptions = (key) => {
-    if (["includeSegment", "excludeSegment", "firstOrLastEvent", "event"].includes(key)) {
-      return (filters.event_metric || [])
-        .filter(x => x.event_name.includes(search))
-        .map(item => ({ value: item.event_id, label: item.event_name }));
-    }
-    if (key == "customEvent") {
-      return (filters.custom_metric || [])
-        .filter(x => x.metric_name.includes(search))
-        .map(item => ({ value: item.metric_id, label: item.metric_name }));
-    }
-    if (["dateDiff", "session"].includes(key)) {
-      return [...Array(30)]
-        .map((item, idx) => ({ value: String(idx), label: String(idx) }))
-        .filter(x => x.label.includes(search));
-    }
-    if (key == "segmentDateDiff") return [];
-    if (key == "selectFirstOrLast") return [
-      { value: "first", label: "First" },
-      { value: "last", label: "Last" }
-    ];
-    return (filters[key] || [])
-      .filter(x => x.includes(search))
-      .map(itemOptionMapper);
-  };
-
   // State for each filter value
   const [filterValues, setFilterValues] = useState(() => {
     const { startDate, endDate } = getDefaultDates();
@@ -249,6 +221,49 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
   // State for selected filter group in each tab
   const [activeTab, setActiveTab] = useState(0);
   const [selectedGroupIdx, setSelectedGroupIdx] = useState([0, 0, 0, 0]);
+  const currentKey = tabFilterGroups[activeTab][selectedGroupIdx[activeTab]].key
+
+  // Map filter key to options
+  const getOptions = useMemo(() => {
+    const key = currentKey
+    let options = []
+    if (["includeSegment", "excludeSegment", "event"].includes(key)) {
+      const events = (filters.event_metric || [])
+        .map(item => ({ value: item.event_id, label: item.event_name }));
+      const custom_events = (filters.custom_metric || [])
+        .map(item => ({ value: item.metric_id, label: item.metric_name }));
+      options = custom_events.concat(events)
+    } else if (key == "customEvent") {
+      options = (filters.custom_metric || [])
+        .map(item => ({ value: item.metric_id, label: item.metric_name }));
+    } else if (["dateDiff", "session"].includes(key)) {
+      options = [...Array(30)]
+        .map((item, idx) => ({ value: String(idx), label: String(idx) }))
+    } else if (key == "segmentDateDiff") options = [];
+    else {
+      options = (filters[key] || [])
+        .map((item) => ({ value: item, label: item }));
+    }
+    options = options
+      .filter(x => x.label.toLowerCase().includes(search.toLowerCase()))
+      .sort((a, b) => {
+        const selected = filterValues[key] || []
+        const aSelected = selected.includes(a.value);
+        const bSelected = selected.includes(b.value);
+        return bSelected - aSelected;
+      });
+    return options
+  }, [currentKey, filters, search]);
+
+  const eventOptions = useMemo(() => {
+    let options = []
+    const events = (filters.event_metric || [])
+      .map(item => ({ value: item.event_id, label: item.event_name }));
+    const custom_events = (filters.custom_metric || [])
+      .map(item => ({ value: item.metric_id, label: item.metric_name }));
+    options = custom_events.concat(events)
+    return options
+  }, [filters]);
 
   // Handle filter value change
   const handleValueChange = (key, value) => {
@@ -298,7 +313,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
   const renderValueSelector = (tabIdx) => {
     const group = tabFilterGroups[tabIdx][selectedGroupIdx[tabIdx]];
     const key = group.key;
-    const options = getOptions(key);
+    const options = getOptions;
     const value = filterValues[key];
 
     if (group.type == "single") {
@@ -429,9 +444,6 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       {tabFilterGroups[tabIdx].map(group => {
         const key = group.key;
         let value = filterValues[key]
-        if (Array.isArray(value)) {
-          value = getOptions(key).filter(x => filterValues[key].includes(x.value));
-        }
         let display = null;
         if (group.type == "number") {
           display = value !== null && value !== undefined ? value : <span className="text-xs text-gray-400">None</span>;
@@ -547,7 +559,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
                   <div>{filterValues.selectFirstOrLast == "first" ? "First event" : "Last event"}</div>
                   <Dropdown
                     className='w-[250px]'
-                    options={getOptions("firstOrLastEvent")}
+                    options={eventOptions}
                     value={filterValues.firstOrLastEvent}
                     onChange={e => handleValueChange("firstOrLastEvent", e.value)}
                     placeholder='Select event...'

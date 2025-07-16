@@ -224,7 +224,7 @@ function AbTestItemOverview() {
       orientation: "h",
       font: { size: 14 },
     },
-    margin: { l: 30, r: 20, t: 10, b: 1 },
+    margin: { l: 40, r: 20, t: 10, b: 1 },
     plot_bgcolor: "#f9fafb",
     paper_bgcolor: "#f9fafb",
     hovermode: "x unified",

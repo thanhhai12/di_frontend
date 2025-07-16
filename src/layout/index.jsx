@@ -8,7 +8,7 @@ function GeneralLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Hide Tabs on /project-list
-  const hideTabs = location.pathname === "/project-list";
+  const hideTabs = ["/project-list", "/overview"].includes(location.pathname);
 
   return (
     <>

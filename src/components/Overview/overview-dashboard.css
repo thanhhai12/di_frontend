@@ -1,0 +1,11 @@
+.overview-dashboard .p-dropdown-label,
+.overview-dashboard .p-multiselect-label {
+    padding: 5px 0 5px 10px;
+    font-size: 14px;
+}
+
+.overview-dashboard .p-dropdown,
+.overview-dashboard .p-multiselect {
+    box-shadow: none;
+    border: none;
+}

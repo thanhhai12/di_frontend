@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Checkbox } from 'primereact/checkbox';
 import { Slider } from 'primereact/slider';
 import { MultiSelect } from 'primereact/multiselect';
@@ -53,17 +53,6 @@ function MyFilterBoard({ keepFilterKeys = [], onClose, localKey, filters, fetchi
     ]
   ];
 
-  // Map filter key to options
-  const itemOptionMapper = (item) => ({ value: item, label: item });
-  const getOptions = (key) => {
-    if (key === "includeSegment" || key === "excludeSegment") {
-      return (filters.event_metric || []).filter(x => x.event_name.includes(search)).map(item => ({ value: item.event_id, label: item.event_name }));
-    }
-    if (key == "dateDiff" || key == "session") return [...Array(30)].map((item, idx) => ({ value: idx, label: String(idx) })).filter(x => x.label.includes(search));
-    if (key === "segmentDateDiff") return [];
-    return (filters[key] || []).filter(x => x.includes(search)).map(itemOptionMapper);
-  };
-
   // State for each filter value
   const [filterValues, setFilterValues] = useState(() => {
     const { startDate, endDate } = getDefaultDates();
@@ -89,6 +78,40 @@ function MyFilterBoard({ keepFilterKeys = [], onClose, localKey, filters, fetchi
   // State for selected filter group in each tab
   const [activeTab, setActiveTab] = useState(0);
   const [selectedGroupIdx, setSelectedGroupIdx] = useState(Array(tabs.length).fill(0));
+  const currentKey = tabFilterGroups[activeTab][selectedGroupIdx[activeTab]].key
+
+  // Map filter key to options
+  const getOptions = useMemo(() => {
+    const key = currentKey
+    let options = []
+    if (["includeSegment", "excludeSegment", "event"].includes(key)) {
+      const events = (filters.event_metric || [])
+        .map(item => ({ value: item.event_id, label: item.event_name }));
+      const custom_events = (filters.custom_metric || [])
+        .map(item => ({ value: item.metric_id, label: item.metric_name }));
+      options = custom_events.concat(events)
+    } else if (key == "customEvent") {
+      options = (filters.custom_metric || [])
+        .map(item => ({ value: item.metric_id, label: item.metric_name }));
+    } else if (["dateDiff", "session"].includes(key)) {
+      options = [...Array(30)]
+        .map((item, idx) => ({ value: String(idx), label: String(idx) }))
+    } else if (key == "segmentDateDiff") options = [];
+    else {
+      options = (filters[key] || [])
+        .map((item) => ({ value: item, label: item }));
+    }
+    options = options
+      .filter(x => x.label.toLowerCase().includes(search.toLowerCase()))
+      .sort((a, b) => {
+        const selected = filterValues[key] || []
+        const aSelected = selected.includes(a.value);
+        const bSelected = selected.includes(b.value);
+        return bSelected - aSelected;
+      });
+    return options
+  }, [currentKey, filters, search]);
+
 
   // Handle filter value change
   const handleValueChange = (key, value) => {
@@ -149,7 +172,7 @@ function MyFilterBoard({ keepFilterKeys = [], onClose, localKey, filters, fetchi
   const renderValueSelector = (tabIdx) => {
     const group = tabFilterGroups[tabIdx][selectedGroupIdx[tabIdx]];
     const key = group.key;
-    const options = getOptions(key);
+    const options = getOptions;
     const value = filterValues[key];
 
     // Single select (experiment)
@@ -366,7 +389,7 @@ function MyFilterBoard({ keepFilterKeys = [], onClose, localKey, filters, fetchi
       startDate: filterValues.startDate,
       endDate: filterValues.endDate,
     };
-    
+
     let change = false;
     if (savedFilterValues) {
       for (const [key, value] of Object.entries(ticket)) {

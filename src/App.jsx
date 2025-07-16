@@ -34,6 +34,7 @@ import ProjectDetailPage from "./pages/Blank/ProjectDetail";
 import UserGroupPage from "./pages/Admin/Groups";
 import AdminGroupDetailPage from "./pages/Admin/Groups/GroupDetail";
 import OverviewPage from "./pages/Overview";
+import FunnelChartPage from "./pages/Funnel";
 
 function App() {
   const location = useLocation();
@@ -111,6 +112,7 @@ function App() {
           <Route path="config-custom-events" element={<CustomEventMngmtPage />} />
 
           <Route index element={<BlankPage />} />
+          <Route exact path="funnel" element={<FunnelChartPage />} />
           <Route exact path="user-path" element={<UserPathPage />} />
           <Route path="user-persona" element={<UserPersona />}>
             <Route index element={<></>} />

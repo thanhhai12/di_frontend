@@ -9,7 +9,10 @@ import ErrorMessage from '../ErrorMessage';
 import MyFilterBoard from "../MyFilterBoard";
 import { FaCalendarAlt, FaFilter } from "react-icons/fa";
 import { MdOutlineSegment } from "react-icons/md";
-import { group } from "d3";
+import OverviewPnLChart from "./PnLChart";
+import OverviewActivityChart from "./ActivityMetricChart";
+import './overview-dashboard.css'
+import CohortMetricChart from "./CohortMetricChart";
 
 function Overview() {
   const savedKey = {
@@ -191,53 +194,66 @@ function Overview() {
       font: { size: 14 },
     },
     margin: { l: 30, r: 20, t: 10, b: 1 },
-    plot_bgcolor: "#f9fafb",
-    paper_bgcolor: "#f9fafb",
+    // plot_bgcolor: "#f9fafb",
+    // paper_bgcolor: "#f9fafb",
     hovermode: "x unified",
   }
 
-  const chartDataGroupBy = useMemo(() => {
-    const chart = chartData?.active_users_and_installs || [];
-    const groupedData = {};
-    chart.forEach(item => {
-      if (!groupedData[item[selectedGroupBy]]) {
-        groupedData[item[selectedGroupBy]] = [item];
-      } else {
-        groupedData[item[selectedGroupBy]].push(item);
-      }
-    })
-    return groupedData;
-  }, [chartData, selectedGroupBy]);
-
-  const calculateByDateChartData = (valueField) => {
-    return {
-      data: Object.keys(chartDataGroupBy).map(key => {
-        const x = chartDataGroupBy[key].map((item) => item["date"]);
-        const y = chartDataGroupBy[key].map((item) => item[valueField])
-        return {
-          x,
-          y,
-          name: key,
-          type: "scatter",
-          mode: "lines+markers",
-          marker: { size: 7, symbol: "circle" },
-          line: {
-            dash: "solid", 
-            width: 2,
-            shape: "spline",
-            color: undefined,
-          },
-          hovertemplate: `<b>%{text}</b><br>Date: %{x}<br>Value: %{y:.3f}<extra></extra>`,
-          text: x.map(() => (key)),
-        };
-      }),
-      layout: layout,
-    };
-  };
 
   // Use enhanced chart data
-  const installsChartData = calculateByDateChartData("installs")
-  const activeUsersChartData = calculateByDateChartData("active_users")
+  const sunburstChartData = useMemo(() => {
+    const chartData2 = chartData?.sunburst_installs || [];
+    const groupedChartData = chartData2.reduce((acc, item) => {
+      if (!acc[item.app_full_name]) {
+        acc[item.app_full_name] = {}
+      }
+      if (!acc[item.app_full_name][item.channel_id]) {
+        acc[item.app_full_name][item.channel_id] = {};
+      }
+      acc[item.app_full_name][item.channel_id][item.country] = { installs: item.installs };
+      return acc;
+    }, {});
+    const ids = [];
+    const labels = [];
+    const parents = [];
+    const values = []
+    for (const appName in groupedChartData) {
+      let appInstalls = 0;
+      for (const channelId in groupedChartData[appName]) {
+        let channelInstalls = 0;
+        for (const country in groupedChartData[appName][channelId]) {
+          const installs = groupedChartData[appName][channelId][country].installs;
+          channelInstalls += installs;
+          ids.push(`${appName}${channelId}${country}`);
+          labels.push(country);
+          parents.push(`${appName}${channelId}`);
+          values.push(installs);
+        }
+        ids.push(`${appName}${channelId}`);
+        labels.push(channelId);
+        parents.push(appName);
+        values.push(channelInstalls);
+        appInstalls += channelInstalls;
+      }
+      ids.push(appName);
+      labels.push(appName);
+      parents.push("");
+      values.push(appInstalls);
+    }
+    
+
+    return {
+      data: [{
+        type: "sunburst",
+        ids,
+        labels,
+        parents,
+        values,
+        branchvalues: "total", // children sum up to parent
+      }],
+      layout: layout,
+    };
+  }, [chartData, selectedGroupBy]);
 
   // Helper: Tooltip component
   const Tooltip = ({ text, children }) => (
@@ -313,72 +329,42 @@ function Overview() {
       </div>
 
       {/* Chart Controls */}
-      <div className="mt-4 sm:mt-6">
-        <div className="w-full flex flex-col lg:flex-row gap-4 md:gap-5 justify-center">
-          <div className="w-full lg:w-1/2 flex flex-col">
-            <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-xl p-2 sm:p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow min-w-0 max-w-full">
+      <div className="mt-4 sm:mt-6 overview-dashboard text-sm">
+        <div className="w-full flex flex-col lg:flex-row gap-4 md:gap-5 justify-center bg-white p-5 rounded-sm shadow ring-1 ring-gray-200 text-xs">
+          <OverviewPnLChart
+            refreshCount={refreshCount}
+            filtersLoaded={filtersLoaded}
+            localKey={savedKey}
+          />
+          <div className="w-[900px] flex flex-col">
+            <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-sm p-2 sm:p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow min-w-0 max-w-full">
               <InsetSpinner loading={fetchingChartData} />
-              <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center gap-2 text-base sm:text-lg">
-                Active users by date
-                <Tooltip text="Shows active users change by days.">
+              <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center gap-2 text-base text-sm">
+                Installs by country and channel
+                <Tooltip text="Shows installs by country and channel.">
                   <i className="pi pi-info-circle text-gray-400" />
                 </Tooltip>
               </div>
               <Plot
-                data={activeUsersChartData.data}
-                layout={{
-                  ...activeUsersChartData.layout,
-                  annotations: annotations
-                    .filter((a) => a.type === "date_diff")
-                    .map((a) => ({
-                      x: a.x,
-                      y: a.y,
-                      text: a.text,
-                      showarrow: true,
-                      arrowhead: 2,
-                      ax: 0,
-                      ay: -30,
-                      bgcolor: "#fef08a",
-                      bordercolor: "#facc15",
-                    })),
-                }}
-                className="w-full h-[420px]"
+                data={sunburstChartData.data}
+                layout={sunburstChartData.layout}
+                className="w-full h-[430px]"
                 config={{ displaylogo: false, responsive: true }}
               />
             </div>
           </div>
-          <div className="w-full lg:w-1/2 flex flex-col">
-            <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-xl p-2 sm:p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow min-w-0 max-w-full">
-              <InsetSpinner loading={fetchingChartData} />
-              <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center gap-2 text-base sm:text-lg">
-                Installs by date
-                <Tooltip text="Shows number of installs by date.">
-                  <i className="pi pi-info-circle text-gray-400" />
-                </Tooltip>
-              </div>
-              <Plot
-                data={installsChartData.data}
-                layout={{
-                  ...installsChartData.layout,
-                  annotations: annotations
-                    .filter((a) => a.type === "date")
-                    .map((a) => ({
-                      x: a.x,
-                      y: a.y,
-                      text: a.text,
-                      showarrow: true,
-                      arrowhead: 2,
-                      ax: 0,
-                      ay: -30,
-                      bgcolor: "#fef08a",
-                      bordercolor: "#facc15",
-                    })),
-                }}
-                className="w-full h-[420px]"
-                config={{ displaylogo: false, responsive: true }}
-              />
-            </div>
-          </div>
+        </div>
+        <div className="w-full flex bg-white p-5 rounded-sm gap-4 md:gap-5 justify-center mt-4">
+          <OverviewActivityChart
+            refreshCount={refreshCount}
+            filtersLoaded={filtersLoaded}
+            localKey={savedKey}
+          />
+          <CohortMetricChart
+            refreshCount={refreshCount}
+            filtersLoaded={filtersLoaded}
+            localKey={savedKey}
+          />
         </div>
       </div>
       <ErrorMessage
