@@ -10,6 +10,7 @@
 /* --- Multi-select and Filter Board Components --- */
 .p-multiselect-filter {
   padding: 3px;
+  font-size: small
 }
 
 .filter-board .p-multiselect-label,

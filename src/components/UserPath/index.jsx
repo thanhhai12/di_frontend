@@ -607,6 +607,7 @@ function UserPath() {
     </Card>
   );
 
+
   const renderEventSelector = () => (
     <Card className="mb-6 shadow-2">
       <div className="flex items-center gap-2 mb-4">
@@ -616,16 +617,13 @@ function UserPath() {
         <i className="pi pi-info-circle event-info text-gray-400 cursor-help"></i>
       </div>
       <UserPathEventSelector
-        filters={filters.event_metric}
+        filters={{
+          firebase: filters.event_metric,
+          custom: filters.custom_metric
+        }}
         fetchingFilters={fetchingFilters}
         saveEventsKey={saveEventsKey}
-      />
-      <div className='mt-3'></div>
-      <UserPathEventSelector
-        filters={filters.custom_metric}
-        fetchingFilters={fetchingFilters}
-        saveEventsKey={saveCustomEventsKey}
-        label="Custom events"
+        treeMode={true}
       />
     </Card>
   );

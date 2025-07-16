@@ -1,28 +1,51 @@
-import { useState, useMemo, useEffect } from 'react';
+
+import { useMemo, useState } from 'react';
 import { MultiSelect } from "primereact/multiselect";
 import { useNavigate } from 'react-router-dom';
 
-function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey, label = "Events" }) {
-  const navigate = useNavigate();
-  const eventOptions = useMemo(() => {
-    if (!filters) { return [] }
-    return filters.map(item => {
-      return { value: item.event_id || item.metric_id, label: item.event_name || item.metric_name }
-    })
-  }, [filters])
-  const savedEventsLocal = JSON.parse(localStorage.getItem(saveEventsKey))
-  // const [selectedEvents, setSelectedEvents] = useState(savedEventsLocal)
 
-  // useEffect(() => {
-  //   setSelectedEvents(savedEventsLocal)
-  // }, [savedEventsLocal]);
+function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey, label = "Events", treeMode }) {
+  // State to manage expanded/collapsed groups
+  const [expandedGroups, setExpandedGroups] = useState({ Default: true, Custom: true });
+  const navigate = useNavigate();
+  const savedEventsLocal = JSON.parse(localStorage.getItem(saveEventsKey));
+
+  // Tree/grouped options
+  const eventOptions = useMemo(() => {
+    if (!treeMode || !filters) {
+      // Fallback: flat list
+      if (!filters) return [];
+      if (Array.isArray(filters)) {
+        return filters.map(item => ({ value: item.event_id || item.metric_id, label: item.event_name || item.metric_name }));
+      }
+      return [];
+    }
+    // Tree mode: group by firebase & custom
+    const groups = [];
+    if (filters.firebase && Array.isArray(filters.firebase) && filters.firebase.length > 0) {
+      groups.push({
+        label: 'Default events',
+        groupKey: 'Default',
+        items: filters.firebase.map(item => ({ value: item.event_id || item.metric_id, label: item.event_name || item.metric_name }))
+      });
+    }
+    if (filters.custom && Array.isArray(filters.custom) && filters.custom.length > 0) {
+      groups.push({
+        label: 'Custom events',
+        groupKey: 'Custom',
+        items: filters.custom.map(item => ({ value: item.event_id || item.metric_id, label: item.event_name || item.metric_name }))
+      });
+    }
+    return groups;
+  }, [filters, treeMode]);
 
   const saveFilters = (selectedEvents) => {
-    localStorage.setItem(saveEventsKey, JSON.stringify(selectedEvents))
+    localStorage.setItem(saveEventsKey, JSON.stringify(selectedEvents));
     const params = new URLSearchParams(window.location.search);
     params.set(saveEventsKey, JSON.stringify(selectedEvents));
     navigate(`${window.location.pathname}?${params.toString()}`);
-  }
+  };
+
   // Helper to get up to 10 selected events for display
   const getDisplaySelected = () => {
     const arr = savedEventsLocal || [];
@@ -32,12 +55,46 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey, label 
 
   // Helper to get label by value
   const getLabel = (value) => {
-    const option = eventOptions.find(opt => opt.value === value);
-    return option ? option.label : value;
+    // Search in all groups
+    if (Array.isArray(eventOptions)) {
+      for (const group of eventOptions) {
+        if (group.items) {
+          const found = group.items.find(opt => opt.value === value);
+          if (found) return found.label;
+        }
+      }
+    }
+    return value;
   };
 
   // Calculate overflow count
   const overflowCount = (savedEventsLocal?.length || 0) > 10 ? (savedEventsLocal.length - 10) : 0;
+
+  // Custom group template for MultiSelect
+  const groupTemplate = (option) => {
+    const key = option.groupKey;
+    const expanded = expandedGroups[key];
+    return (
+      <div className="flex items-center cursor-pointer select-none" onClick={e => {
+        e.stopPropagation();
+        setExpandedGroups(prev => ({ ...prev, [key]: !prev[key] }));
+      }}>
+        <span className="mr-2 text-lg font-bold" style={{ width: 18, display: 'inline-block', textAlign: 'center' }}>
+          {expanded ? '-' : '+'}
+        </span>
+        <span>{option.label}</span>
+      </div>
+    );
+  };
+
+  // Filter eventOptions based on expandedGroups for MultiSelect
+  const filteredEventOptions = eventOptions.map(group => {
+    const key = group.groupKey;
+    if (!expandedGroups[key]) {
+      return { ...group, items: [] };
+    }
+    return group;
+  });
 
   return (
     <div className="flex flex-col gap-2 w-full">
@@ -46,12 +103,13 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey, label 
         <div className="relative">
           <MultiSelect
             loading={fetchingFilters}
-            options={eventOptions}
+            options={filteredEventOptions}
             value={savedEventsLocal}
-            onChange={e => { saveFilters(e.value) }}
-            // onBlur={saveFilters}
+            onChange={e => { saveFilters(e.value); }}
+            optionGroupLabel="label"
+            optionGroupChildren="items"
             virtualScrollerOptions={{ itemSize: 43 }}
-            className="w-full pr-5" // space for the x button
+            className="w-full pr-3"
             maxSelectedLabels={0}
             placeholder="Search or select events..."
             filter
@@ -61,6 +119,7 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey, label 
             resetFilterOnHide
             panelClassName="max-h-72"
             emptyMessage="No events found"
+            optionGroupTemplate={groupTemplate}
           />
           {savedEventsLocal?.length > 0 && (
             <button
@@ -68,7 +127,7 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey, label 
               className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-red-500 p-1"
               style={{ zIndex: 2 }}
               onClick={() => {
-                saveFilters([])
+                saveFilters([]);
               }}
               aria-label="Clear all"
             >
@@ -93,7 +152,7 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey, label 
         </div>
       </div>
     </div>
-  )
+  );
 }
 
-export default UserPathEventSelector
+export default UserPathEventSelector;
