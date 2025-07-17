@@ -3,6 +3,13 @@ import { useState, useEffect } from 'react';
 import { Button } from 'primereact/button';
 import MyFilterBoard from "../../MyFilterBoard";
 
+const formatLocalDate = (date) => {
+  const d = new Date(date);
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+};
+
 function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters }) {
   const [openFilterBoard, setOpenFilterBoard] = useState(false)
   const savedFilterValues = JSON.parse(localStorage.getItem(saveFilterKey.filterValue))
@@ -21,12 +28,27 @@ function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters
   }, []);
 
 
-  const formatLocalDate = (date) => {
-    const d = new Date(date);
-    return d.getFullYear() + '-' +
-      String(d.getMonth() + 1).padStart(2, '0') + '-' +
-      String(d.getDate()).padStart(2, '0');
-  };
+  const getOptionsLabelValue = (key) => {
+    let options = []
+    if (["includeSegment", "excludeSegment", "event"].includes(key)) {
+      const events = (filters.event_metric || [])
+        .map(item => ({ value: item.event_id, label: item.event_name }));
+      const custom_events = (filters.custom_metric || [])
+        .map(item => ({ value: item.metric_id, label: item.metric_name }));
+      options = custom_events.concat(events)
+    } else if (key == "customEvent") {
+      options = (filters.custom_metric || [])
+        .map(item => ({ value: item.metric_id, label: item.metric_name }));
+    } else if (["dateDiff", "session"].includes(key)) {
+      options = [...Array(30)]
+        .map((item, idx) => ({ value: String(idx), label: String(idx) }))
+    } else if (key == "segmentDateDiff") options = [];
+    else {
+      options = (filters[key] || [])
+        .map((item) => ({ value: item, label: item }));
+    }
+    return options
+  }
 
   return (
     <div className="w-full h-full flex items-start">
@@ -120,6 +142,12 @@ function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters
                       age: "pi pi-calendar",
                     };
                     const icon = iconMap[key] || "pi pi-filter";
+
+                    // display label instead of value
+                    if (Array.isArray(value)) {
+                      value = getOptionsLabelValue(key).filter(x => value.includes(x.value))
+                      .map(item => item.label);
+                    }
 
                     return (
                       <div

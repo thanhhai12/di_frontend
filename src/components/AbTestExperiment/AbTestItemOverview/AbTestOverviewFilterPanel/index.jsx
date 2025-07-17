@@ -122,7 +122,7 @@ function AbTestOverviewFilterPanel({ onClose, chartData, localKey, appliedAdvanc
       return
     }
     if (data.message == "CANCEL") {
-      onClose({ status: "SAVED" })
+      onClose({ status: "PANEL_REFRESH" })
       return
     }
     // console.log('data:', data);
@@ -133,7 +133,7 @@ function AbTestOverviewFilterPanel({ onClose, chartData, localKey, appliedAdvanc
     params.set(localKey.filterValue, JSON.stringify(data.ticket));
     params.set(localKey.filterId, timestamp);
     navigate(`${window.location.pathname}?${params.toString()}`);
-    onClose({ status: "SAVED" })
+    onClose({ status: "PANEL_REFRESH" })
   }
 
 
@@ -242,13 +242,6 @@ function AbTestOverviewFilterPanel({ onClose, chartData, localKey, appliedAdvanc
               ) : (
                 <MultiSelect
                   value={selectedMetricOptions}
-                  valueTemplate={(options) => (
-                    <div className="flex flex-wrap gap-1 text-sm">
-                      {(Array.isArray(options) ? options : []).map((option, idx) => (
-                        <span key={option.value || idx} className="text-gray-800 text-sm">{option.name}</span>
-                      ))}
-                    </div>
-                  )}
                   itemTemplate={(option) => (
                     <div className="flex items-center gap-2 text-xs">
                       <span className="text-gray-700 text-sm">{option.name}</span>
@@ -258,7 +251,7 @@ function AbTestOverviewFilterPanel({ onClose, chartData, localKey, appliedAdvanc
                   options={metricOptions[selectedActivityMetric] || []}
                   optionLabel="name"
                   placeholder="Breakdown by"
-                  maxSelectedLabels={2}
+                  maxSelectedLabels={1}
                   className="w-full xs:w-[140px] sm:w-[180px] text-xs"
                   panelClassName="z-50 text-xs"
                   style={{ fontSize: '0.875rem' }}

@@ -124,7 +124,9 @@ function AbTestItemOverview() {
     }
     setOpenFilterBoard(false);
     if (e.status == "CANCEL") return;
-    setRefreshCount(refreshCount + 1);
+    if (e.status == "PANEL_REFRESH") {
+      setRefreshCount(refreshCount + 1);
+    }
   };
 
   const [gameId, setGameId] = useState(null)

@@ -152,9 +152,8 @@ function Overview() {
     };
 
     if (filtersLoaded) {
-      setFetchingChartData(true);
+      fetchChartData();
     }
-    fetchChartData();
   }, [refreshCount, filtersLoaded]);
 
   useEffect(() => {
