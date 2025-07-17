@@ -160,6 +160,14 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
         change = true;
       }
     });
+    if (!ticket.name || !ticket.experiment) {
+      alert("Please fill in all required fields: Report name and Experiment.");
+      return {
+        ticket: ticket,
+        validate: false,
+        message: "CANCEL",
+      };
+    }
     if (!change && currentTicket) {
       return {
         ticket: ticket,

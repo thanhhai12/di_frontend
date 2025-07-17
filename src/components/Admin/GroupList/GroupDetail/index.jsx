@@ -14,6 +14,14 @@ import { MultiSelect } from "primereact/multiselect";
 import AddUserToGroupDialog from './AddUserToGroup';
 import PermissionSetter from './PermissionSetter';
 
+const roleOptions = [
+  { label: "Guest", value: "guest" },
+  { label: "User", value: "user" },
+  { label: "Viewer", value: "viewer" },
+  { label: "Editor", value: "editor" },
+  { label: "Administrator", value: "admin" },
+]
+
 function AdminGroupDetail() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -29,10 +37,6 @@ function AdminGroupDetail() {
   const [refreshCount, setRefreshCount] = useState(0);
 
   const [createNew, setCreateNew] = useState(false);
-  const [inviteUserForm, setInviteUserForm] = useState({
-    email: "",
-    role: null,
-  })
   const [selectedUserForDelete, setSelectedUserForDelete] = useState(null);
 
 
@@ -40,16 +44,6 @@ function AdminGroupDetail() {
   const [fetchingDetail, setFetchingDetail] = useState(false);
   const [groupDetail, setGroupDetail] = useState({});
 
-
-  const roleOptions = [
-    { label: "Guest", value: "guest" },
-    { label: "User", value: "user" },
-    { label: "Viewer", value: "viewer" },
-    { label: "Editor", value: "editor" },
-    { label: "Administrator", value: "admin" },
-  ]
-
-  const [selectedGroupRole, setSelectedGroupRole] = useState(null);
 
   const toggleCreateNew = () => {
     setCreateNew(!createNew);
@@ -133,19 +127,6 @@ function AdminGroupDetail() {
     setTicketPerPage(e.rows)
   };
 
-  const roleLabel = (rowData) => {
-    return roleOptions.find(option => option.value === rowData.role).label
-  }
-  const roleEditor = (options) => {
-    return (
-      <Dropdown
-        value={options.value}
-        options={roleOptions}
-        placeholder='Select a role'
-        onChange={(e) => options.editorCallback(e.value)}
-      />
-    )
-  }
 
   const onRowEditComplete = async (e) => {
     console.log(e);
@@ -224,6 +205,9 @@ function AdminGroupDetail() {
     }
   };
 
+  const roleLabel = (rowData) => {
+    return roleOptions.find(option => option.value === rowData.role).label
+  }
   // Helper to render colored role badges
   const roleBadge = (rowData) => {
     let colorClass = "";
@@ -257,12 +241,7 @@ function AdminGroupDetail() {
       user.email?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const setGroupRole = async () => {
-    if (!selectedGroupRole) {
-      setError("Please select a role to set for the group.");
-      return;
-    }
-
+  const setGroupRole = async (selectedGroupRole) => {
     try {
       setFetchingTicketList(true);
       const base_url = window.env.API_URL;
@@ -346,7 +325,6 @@ function AdminGroupDetail() {
                 field="role"
                 header="Role"
                 body={roleBadge}
-                editor={roleEditor}
                 style={{ width: 180 }}
               />
               <Column
@@ -374,26 +352,8 @@ function AdminGroupDetail() {
             groupId={id}
             initialPermissions={groupDetail.permissions || []}
             onPermissionsUpdated={() => setDetailRefreshCount(detailRefreshCount + 1)}
+            setGroupRole={setGroupRole}
           />
-          <div className='border-b border-gray-200 my-4' />
-          <div className='flex flex-col'>
-            <span>Set group role</span>
-            <div className='flex items-center gap-2 w-full'>
-              <Dropdown
-                className='w-[200px]'
-                options={roleOptions.filter(option => option.value !== "user")}
-                placeholder='Select role'
-                value={selectedGroupRole}
-                onChange={(e) => setSelectedGroupRole(e.value)}
-                showClear
-              />
-              <Button
-                disabled={!selectedGroupRole || fetchingTicketList}
-                label='Set Role'
-                onClick={setGroupRole}
-              />
-            </div>
-          </div>
         </div>
       </div>
 

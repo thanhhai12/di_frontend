@@ -80,6 +80,15 @@ function DropdownProfile({ align }) {
             <div className="text-xs text-gray-500 dark:text-gray-400 italic">{userProfile?.role}</div>
           </div>
           <ul>
+            <li>
+              <Link
+                className="font-medium text-sm text-violet-500 hover:text-violet-600 dark:hover:text-violet-400 flex items-center py-1 px-3"
+                to="/metabase-dashboard"
+                onClick={() => setDropdownOpen(!dropdownOpen)}
+              >
+                Metabase dashboard
+              </Link>
+            </li>
             {(permissions.includes("v_user_path") || isAdmin) &&
               <li>
                 <Link

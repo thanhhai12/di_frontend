@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import PropTypes from "prop-types";
 import { Dialog } from "primereact/dialog";
@@ -14,6 +14,8 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [iconFile, setIconFile] = useState(null);
+  const [isUploadingFile, setIsUploadingFile] = useState(false);
+  const fileInputRef = useRef(null);
   const [formData, setFormData] = useState({
     app_project_id: "",
     app_property_id: "",
@@ -113,7 +115,7 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
 
       // Step 0: upload icon file if provided
       let iconUrl = formData.icon_url;
-      if (iconFile) {
+      if (iconFile && isUploadingFile) {
         const formData = new FormData();
         formData.append("file", iconFile);
         const uploadResponse = await fetch(`${base_url}/api/game-list/projects/icon-upload`, {
@@ -135,7 +137,7 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
           Authorization: `Token ${token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({...formData, icon_url: iconUrl}),
+        body: JSON.stringify({ ...formData, icon_url: iconUrl }),
       });
 
       if (!response.ok) {
@@ -212,31 +214,89 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
             />
             {errors.app_property_id && <small className="p-error">{errors.app_property_id}</small>}
           </div>
-          <div className="p-field">
-            <label htmlFor="icon_url" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
-              <i className="pi pi-image mr-1 text-indigo-500"></i>
-              Icon URL
-            </label>
-            <InputText
-              id="icon_url"
-              name="icon_url"
-              value={formData.icon_url}
-              onChange={handleChange}
-              placeholder="Enter URL to your application icon"
-              className="w-full"
-            />
+          {/* --- Radio Button Field to Choose Input Type --- */}
+          <div className="p-field mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Icon Source</label>
+            <div className="flex items-center space-x-4 px-2">
+              <div className="flex items-center">
+                <input
+                  id="source_url"
+                  name="icon_source"
+                  type="radio"
+                  checked={!isUploadingFile}
+                  onChange={() => {
+                    setIsUploadingFile(false);
+                  }}
+                  className="h-4 w-4 text-indigo-600 border-gray-300 focus:ring-indigo-500"
+                />
+                <label htmlFor="source_url" className="ml-2 block text-sm text-gray-900">
+                  Icon URL
+                </label>
+              </div>
+              <div className="flex items-center">
+                <input
+                  id="source_upload"
+                  name="icon_source"
+                  type="radio"
+                  checked={isUploadingFile}
+                  onChange={() => {
+                    setIsUploadingFile(true);
+                  }}
+                  className="h-4 w-4 text-indigo-600 border-gray-300 focus:ring-indigo-500"
+                />
+                <label htmlFor="source_upload" className="ml-2 block text-sm text-gray-900">
+                  Upload Icon
+                </label>
+              </div>
+            </div>
           </div>
-          <div className="p-field">
-            <label htmlFor="icon_url" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
-              <i className="pi pi-image mr-1 text-indigo-500"></i>
-              Icon File
-            </label>
-            <input
-              type="file"
-              onChange={e => setIconFile(e.target.files[0])}
-              className="block w-full text-sm text-gray-500 h-12 bg-white"
-            />
-          </div>
+
+          {/* --- Conditionally Rendered Input Fields --- */}
+          {isUploadingFile ? (
+            // ## Icon File Upload Field ##
+            <div className="p-field">
+              <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                <i className="pi pi-image mr-1 text-indigo-500"></i>
+                Icon File
+              </label>
+              <div className="flex items-center space-x-3 mt-1">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current.click()}
+                  className="w-[120px] px-4 py-2 bg-white text-sm font-medium text-gray-700 border border-gray-300 rounded-md shadow-sm hover:bg-gray-50"
+                >
+                  Choose File
+                </button>
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={e => setIconFile(e.target.files[0])}
+                  className="hidden" // The actual input is hidden
+                  accept="image/*" // Optional: restrict to image files
+                />
+                <span className="text-sm text-gray-500">
+                  {iconFile ? iconFile.name : 'No file selected.'}
+                </span>
+              </div>
+            </div>
+          ) : (
+            // ## Icon URL Field (Unchanged from your snippet) ##
+            <div className="p-field">
+              <label htmlFor="icon_url" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                <i className="pi pi-image mr-1 text-indigo-500"></i>
+                Icon URL
+              </label>
+              <InputText
+                id="icon_url"
+                name="icon_url"
+                value={formData.icon_url}
+                onChange={handleChange}
+                placeholder="Enter URL to your application icon (optional)"
+                className="w-full"
+                autoComplete="on"
+              />
+            </div>
+          )}
           <div className="p-field">
             <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
               <i className="pi pi-file-edit mr-1 text-indigo-500"></i>
@@ -253,7 +313,7 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
             />
           </div>
         </div>
-        
+
         {/* Excluded Events Section */}
         <div className="mt-6">
           <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center">
@@ -278,7 +338,7 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
                 className="p-button-sm"
               />
             </div>
-            
+
             {formData.excluded_events.length > 0 && (
               <div className="space-y-2">
                 <div className="flex flex-wrap gap-2">
@@ -315,7 +375,7 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
                 </small>
               </div>
             )}
-            
+
             {formData.excluded_events.length === 0 && (
               <p className="text-gray-500 text-sm italic">No events excluded. All events will be included in automated data pipelines.</p>
             )}

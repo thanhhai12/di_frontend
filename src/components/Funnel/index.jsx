@@ -6,6 +6,8 @@ import { useSelector, useDispatch } from "react-redux";
 import InsetSpinner from '../InsetSpinner';
 import ErrorMessage from '../ErrorMessage';
 import MyFilterBoard from '../MyFilterBoard';
+import { DataTable } from 'primereact/datatable';
+import { Column } from 'primereact/column';
 
 const savedKey = {
   filterValue: "funnel__FilterValues",
@@ -46,8 +48,9 @@ export default function FunnelChart() {
   const savedChartData = JSON.parse(
     localStorage.getItem(savedKey.chartData)
   );
-  const [chartData, setChartData] = useState(savedChartData);
+  const [chartData, setChartData] = useState(savedChartData || []);
   const [filtersLoaded, setFiltersLoaded] = useState(false);
+  const [filterPanelLoadCount, setFilterPanelLoadCount] = useState(0);
 
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [openFilterBoard, setOpenFilterBoard] = useState(false);
@@ -91,6 +94,7 @@ export default function FunnelChart() {
       );
     }
     setFiltersLoaded(true)
+    setFilterPanelLoadCount(filterPanelLoadCount + 1)
   }, []);
 
   const savedValues = JSON.parse(
@@ -166,7 +170,7 @@ export default function FunnelChart() {
     if (filtersLoaded && selectedGame) {
       fetchChartData();
     }
-  }, [refreshCount, filtersLoaded, selectedGame]);
+  }, [refreshCount]);
 
   useEffect(() => {
     const fetchFilterValues = async () => {
@@ -194,7 +198,10 @@ export default function FunnelChart() {
       if (selectedGame?.id) {
         fetchFilterValues();
         if (prevGameIdRef.current) {
-          navigate(`/${selectedGame.app_id}/user-persona`)
+          localStorage.removeItem(savedKey.filterValue)
+          setFilterPanelLoadCount(filterPanelLoadCount + 1)
+          setChartData({})
+          localStorage.removeItem(savedKey.chartData)
         }
       }
       prevGameIdRef.current = selectedGame?.id;
@@ -204,7 +211,7 @@ export default function FunnelChart() {
   const chartDataFinal = useMemo(() => {
     const chartData2 = chartData?.funnel_chart_data || []
     const labels = chartData2.map(item => (item.event_name))
-    const savedSteps = savedValues.steps || []
+    const savedSteps = savedValues?.steps || []
     const data = chartData2.map((item, itemIndex) => ({
       value: item.user_count,
       name: item.event_name,
@@ -238,9 +245,12 @@ export default function FunnelChart() {
             color: '#fff',
             formatter: function (params) {
               return `${params.name}: ${params.value}\n\n` +
-                params.data.eventParams.map(ep => `${ep.name || "<Param>"} ${
-                  conditionOptions.find(opt => opt.value === ep.condition)?.label || ''
-                  } ${ep.value || "<value>"}`).join('\n');
+                `User rate: ${(params.data.rate * 100).toFixed(2)}%\n` +
+                params.data.eventParams.map(ep => {
+                  if (!ep.name || !ep.value) return '';
+                  return `${ep.name} ${conditionOptions.find(opt => opt.value === ep.condition)?.label || ''
+                    } ${ep.value}`
+                }).join('\n');
             },
           },
           itemStyle: {
@@ -274,26 +284,70 @@ export default function FunnelChart() {
       setRefreshCount(refreshCount + 1);
     }
   };
+  console.log(chartData);
+
 
   return (
-    <div className="flex justify-center p-8">
-      <div className='w-[600px]'>
-        <FunnelFilterPanel
-          filters={filters}
-          filtersLoaded={filtersLoaded}
-          localKey={savedKey}
-          callback={handleFilterPanelCallback}
-        />
-      </div>
+    <div className="bg-gradient-to-br from-gray-50 to-blue-50 flex justify-center py-10 px-2">
+      <div className="flex gap-4 w-full shadow-2xl rounded-3xl p-6 transition-all duration-300">
+        <div className="flex-shrink-0 w-[630px]">
+          <div className="rounded-2xl bg-white/90 shadow-lg border border-gray-100 p-6 transition-all duration-300 hover:shadow-2xl">
+            <FunnelFilterPanel
+              filters={filters}
+              filtersLoaded={filterPanelLoadCount}
+              localKey={savedKey}
+              callback={handleFilterPanelCallback}
+            />
+          </div>
+        </div>
 
-      <div className="border-l border-gray-300 mx-4"></div>
+        <div className="hidden md:block border-l border-gray-200 mx-4"></div>
 
-      <div className='relative'>
-        <InsetSpinner loading={fetchingChartData} />
-        <ReactECharts
-          option={chartDataFinal}
-          style={{ height: '79vh', width: '500px' }}
-        />
+        <div className="flex-1 flex flex-col relative">
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <InsetSpinner loading={fetchingChartData} />
+          </div>
+          <div className="rounded-2xl bg-white/90 shadow-lg border border-gray-100 p-4 md:p-8 flex items-center justify-center transition-all duration-300 hover:shadow-2xl">
+            <ReactECharts
+              option={chartDataFinal}
+              style={{ height: '70vh', width: '100%' }}
+            />
+          </div>
+
+          <div className="flex rounded-xl shadow max-w-screen overflow-x-auto justify-center bg-white mt-5">
+            <DataTable
+              value={chartData.funnel_chart_data}
+              size="small"
+              className='w-full'
+            >
+              <Column field="event_name" header="Event Name" />
+              <Column field="user_count" header="User Count" sortable />
+              <Column field="user_rate" header="User Rate" sortable
+                body={(rowData) => {
+                  return (
+                    <span>
+                      {(rowData.user_rate * 100).toFixed(2)}%
+                    </span>
+                  )
+                }}
+              />
+              <Column field="user_count" header="Percentage" sortable
+                body={(rowData) => {
+                  const total = chartData?.funnel_chart_data[0]?.user_count || 0
+                  const now = rowData.user_count
+                  return (
+                    <span>
+                      {(now / total * 100).toFixed(2)}%
+                    </span>
+                  )
+                }}
+              />
+            </DataTable>
+          </div>
+          <div>
+
+          </div>
+        </div>
       </div>
       {openFilterBoard &&
         <MyFilterBoard

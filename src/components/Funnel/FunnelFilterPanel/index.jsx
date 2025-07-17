@@ -342,6 +342,7 @@ const FunnelFilterPanel = ({ filters, filtersLoaded, localKey, callback }) => {
           className='w-[130px]'
         />
         <Button
+          disabled={isEditingSteps}
           label="Step editor"
           outlined={!isEditingSteps}
           icon="pi pi-pencil"

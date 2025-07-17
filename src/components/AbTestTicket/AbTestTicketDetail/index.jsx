@@ -128,6 +128,21 @@ function AbTestTicketDetail() {
     const finalString = take.join(', ') + (metricName.length > 3 ? ',...' : '')
     return finalString
   }
+  const displayEvents = (value) => {
+    if (!value) return ""
+    const events = (filters.event_metric || [])
+      .map(item => ({ value: item.event_id, label: item.event_name }));
+    const custom_events = (filters.custom_metric || [])
+      .map(item => ({ value: item.metric_id, label: item.metric_name }));
+    const options = custom_events.concat(events)
+    const metricName = value.split(',')
+    const take = metricName.slice(0, 3)
+    const finalString = take.map(item => {
+      const found = options.find(opt => opt.value === item);
+      return found ? found.label : item;
+    }).join(', ') + (metricName.length > 3 ? ',...' : '');
+    return finalString;
+  }
 
   return (
     <div className="min-h-screen w-full bg-slate-50 dark:bg-slate-900 p-4">
@@ -188,6 +203,9 @@ function AbTestTicketDetail() {
                 { label: "Campaign", value: shorten(ticketInfo.campaign), icon: "pi-filter" },
                 { label: "Adgroup", value: shorten(ticketInfo.adgroup), icon: "pi-filter" },
                 { label: "Creative", value: shorten(ticketInfo.creative), icon: "pi-filter" },
+                { label: "Include event", value: displayEvents(ticketInfo.include_segment), icon: "pi-filter" },
+                { label: "Exclude event", value: displayEvents(ticketInfo.exclude_segment), icon: "pi-filter" },
+                { label: "Segment date diff", value: ticketInfo.segment_date_diff, icon: "pi-filter" },
                 { label: "Baseline", value: ticketInfo.baseline || "0", icon: "pi-compass" },
                 { label: "Significance", value: `${ticketInfo.significant_interval}%`, icon: "pi-chart-pie" }
               ].filter(item => item.value).map(item => (

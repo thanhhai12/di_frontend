@@ -197,12 +197,14 @@ function AbTestItemOverview() {
       }
     };
 
-    fetchChartData();
+    if (filtersLoaded) {
+      fetchChartData();
+    }
     if (Object.keys(filters).length == 0) {
       fetchFilterValues();
     }
     dispatch(selectExperiment(id));
-  }, [refreshCount, gameId]);
+  }, [refreshCount, gameId, filtersLoaded]);
 
 
   // Helper: get line style based on p-value

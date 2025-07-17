@@ -237,6 +237,31 @@ function UserFlowTicketList() {
     </div>
   );
 
+  const handleDuplicate = async (rowData) => {
+    if (window.confirm(`Duplicate ticket ${rowData.name}?`)) {
+      try {
+        const base_url = window.env.API_URL;
+        const token = localStorage.getItem('userToken');
+        const response = await fetch(`${base_url}/api/user-flow/${rowData.id}/duplicate/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Token ${token}`,
+          },
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setRefreshCount(c => c + 1); // Gọi lại fetchTickets
+          navigate(`/${selectedGame.app_id}/user-flow/${data.id}`);
+        } else {
+          const errorData = await response.json();
+          setError(errorData?.detail || 'Duplicate failed');
+        }
+      } catch (err) {
+        setError('Duplicate failed');
+      }
+    }
+  }
 
   return (
     <div className="w-full px-4 mx-auto">
@@ -453,6 +478,13 @@ function UserFlowTicketList() {
             style={{ width: 120, textAlign: "center" }}
             body={rowData => (
               <div className="flex justify-center">
+                <Button
+                  icon="pi pi-copy"
+                  className="p-button-sm p-button-text text-red-600 hover:bg-red-50"
+                  tooltip="Duplicate ticket"
+                  onClick={() => handleDuplicate(rowData)}
+                  rounded
+                />
                 <Button
                   icon="pi pi-trash"
                   className="p-button-text p-button-sm p-button-danger"

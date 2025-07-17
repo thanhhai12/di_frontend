@@ -261,6 +261,9 @@ function AbTestChart({ ticketInfo, refreshCount }) {
             }
           >
             <div className="flex flex-wrap gap-6">
+              <div className='flex justify-center w-full'>
+                {Object.entries(value).length == 0 ? "No data." : null}
+              </div>
               {Object.entries(value).map(([metricName, value]) => (
                 <div
                   key={metricName}

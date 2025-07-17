@@ -35,6 +35,7 @@ import UserGroupPage from "./pages/Admin/Groups";
 import AdminGroupDetailPage from "./pages/Admin/Groups/GroupDetail";
 import OverviewPage from "./pages/Overview";
 import FunnelChartPage from "./pages/Funnel";
+import HeaderOnly from "./layout/HeaderOnly";
 
 function App() {
   const location = useLocation();
@@ -93,7 +94,7 @@ function App() {
         <Route exact path="/lack-permissions" element={<ContactAdminPage />} />
         <Route exact path="/google-callback" element={<GoogleAuthCallback />} />
 
-        <Route path="/" element={<GeneralLayout />}>
+        <Route path="/" element={<HeaderOnly />}>
           <Route index element={<BlankPage />} />
 
           <Route exact path="overview" element={<OverviewPage />} />

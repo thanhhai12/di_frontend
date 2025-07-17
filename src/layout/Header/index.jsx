@@ -16,9 +16,10 @@ import UserMenu from "./DropdownProfile";
 import AppSelector from "./AppSelector";
 import logo from "../../images/Logo.png";
 
-function Header({ sidebarOpen = false, setSidebarOpen = () => {}, variant = "default" }) {
+function Header({ showProjectSelector, sidebarOpen = false, setSidebarOpen = () => {}, variant = "default" }) {
   const location = useLocation();
   const hideAppSelector = useMemo(() => {
+    if (!showProjectSelector) return true
     const hideOn = ["/projects", "/admin", "/project-list", "/overview"]
     for (const path of hideOn) {
       if (location.pathname.includes(path)) {

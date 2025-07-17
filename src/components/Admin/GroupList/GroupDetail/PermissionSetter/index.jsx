@@ -1,8 +1,17 @@
 import { useState, useEffect, useMemo } from "react";
 import { Checkbox } from "primereact/checkbox";
 import { Button } from "primereact/button";
+import { Dropdown } from 'primereact/dropdown';
 
-function PermissionSetter({ groupId, initialPermissions, onPermissionsUpdated }) {
+const roleOptions = [
+  { label: "Guest", value: "guest" },
+  { label: "User", value: "user" },
+  { label: "Viewer", value: "viewer" },
+  { label: "Editor", value: "editor" },
+  { label: "Administrator", value: "admin" },
+]
+
+function PermissionSetter({ groupId, initialPermissions, onPermissionsUpdated, setGroupRole }) {
   const [permissionList, setPermissionList] = useState([]);
   const permissionOptions = useMemo(() => {
     return permissionList.map(perm => (
@@ -16,6 +25,8 @@ function PermissionSetter({ groupId, initialPermissions, onPermissionsUpdated })
   const [original, setOriginal] = useState(initialPermissions);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+
+  const [selectedGroupRole, setSelectedGroupRole] = useState(null);
 
   useEffect(() => {
     setChecked(initialPermissions);
@@ -63,6 +74,12 @@ function PermissionSetter({ groupId, initialPermissions, onPermissionsUpdated })
 
   const handleSave = async () => {
     setSaving(true);
+    
+    if (selectedGroupRole) {
+      setGroupRole(selectedGroupRole)
+      setSelectedGroupRole(null)
+    }
+
     try {
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/admin/groups/add-permissions/`
@@ -96,6 +113,7 @@ function PermissionSetter({ groupId, initialPermissions, onPermissionsUpdated })
 
   const handleCancel = () => {
     setChecked(original);
+    setSelectedGroupRole(null)
   };
 
   const changed = JSON.stringify(checked.sort()) !== JSON.stringify(original.sort());
@@ -125,21 +143,40 @@ function PermissionSetter({ groupId, initialPermissions, onPermissionsUpdated })
           </div>
         ))}
       </div>
-      {changed && (
-        <div className="flex gap-2">
-          <Button
-            label={saving ? "Saving..." : "Save"}
-            icon="pi pi-save"
-            onClick={handleSave}
-            disabled={saving}
-            className="p-button-success"
+      <div className='border-b border-gray-200 my-4' />
+      <div className='flex flex-col'>
+        <span>Set group role</span>
+        <div className='flex items-center gap-2 w-full'>
+          <Dropdown
+            className='w-[200px]'
+            options={roleOptions.filter(option => option.value !== "user")}
+            placeholder='Select role'
+            value={selectedGroupRole}
+            onChange={(e) => setSelectedGroupRole(e.value)}
+            showClear
           />
+          {/* <Button
+            disabled={!selectedGroupRole || fetchingTicketList}
+            label='Set Role'
+            onClick={setGroupRole}
+          /> */}
+        </div>
+      </div>
+      {(changed || selectedGroupRole) && (
+        <div className="flex gap-2 mt-4 justify-end">
           <Button
             label="Cancel"
             icon="pi pi-times"
             onClick={handleCancel}
             disabled={saving}
             className="p-button-secondary"
+          />
+          <Button
+            label={saving ? "Saving..." : "Save"}
+            icon="pi pi-save"
+            onClick={handleSave}
+            disabled={saving}
+          // className="p-button-success"
           />
         </div>
       )}

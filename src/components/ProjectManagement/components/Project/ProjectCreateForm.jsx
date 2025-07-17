@@ -56,9 +56,8 @@ const PlatformRow = memo(
 
     return (
       <div
-        className={`border rounded-lg overflow-hidden transition-all duration-300 ${
-          isExpanded ? "border-gray-200" : "border-gray-200 hover:border-gray-300"
-        }`}
+        className={`border rounded-lg overflow-hidden transition-all duration-300 ${isExpanded ? "border-gray-200" : "border-gray-200 hover:border-gray-300"
+          }`}
       >
         <div
           className="flex items-center justify-between p-2 bg-white cursor-pointer"
@@ -90,9 +89,8 @@ const PlatformRow = memo(
           </div>
           <div className="p-1.5 rounded-full hover:bg-gray-100 transition-colors duration-200">
             <svg
-              className={`w-4 h-4 text-gray-500 transform transition-transform duration-200 ${
-                isExpanded ? "rotate-180" : ""
-              }`}
+              className={`w-4 h-4 text-gray-500 transform transition-transform duration-200 ${isExpanded ? "rotate-180" : ""
+                }`}
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -103,24 +101,24 @@ const PlatformRow = memo(
         </div>        {isExpanded && (
           <div className="p-3 border-t border-gray-200 bg-white">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">              <div className="p-field">
-                <label htmlFor={`${platform}-app-name`} className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
-                  <i className="pi pi-mobile mr-1 text-indigo-500"></i>
-                  App Name <span className="text-red-500">*</span>
-                </label>
-                <InputText
-                  id={`${platform}-app-name`}
-                  value={platformData.app_name || ""}
-                  onChange={(e) => handleChange({
-                    target: { name: `platforms.${platform}.app_name`, value: e.target.value }
-                  })}
-                  placeholder="Enter application display name"
-                  disabled={isPlatformConfigured}
-                  className={`w-full ${errors[`platforms.${platform}.app_name`] ? 'p-invalid' : ''}`}
-                />
-                {errors[`platforms.${platform}.app_name`] && (
-                  <small className="p-error">{errors[`platforms.${platform}.app_name`]}</small>
-                )}
-              </div>              <div className="p-field">
+              <label htmlFor={`${platform}-app-name`} className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                <i className="pi pi-mobile mr-1 text-indigo-500"></i>
+                App Name <span className="text-red-500">*</span>
+              </label>
+              <InputText
+                id={`${platform}-app-name`}
+                value={platformData.app_name || ""}
+                onChange={(e) => handleChange({
+                  target: { name: `platforms.${platform}.app_name`, value: e.target.value }
+                })}
+                placeholder="Enter application display name"
+                disabled={isPlatformConfigured}
+                className={`w-full ${errors[`platforms.${platform}.app_name`] ? 'p-invalid' : ''}`}
+              />
+              {errors[`platforms.${platform}.app_name`] && (
+                <small className="p-error">{errors[`platforms.${platform}.app_name`]}</small>
+              )}
+            </div>              <div className="p-field">
                 <label htmlFor={`${platform}-app-id`} className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
                   <i className="pi pi-tag mr-1 text-indigo-500"></i>
                   App ID <span className="text-red-500">*</span>
@@ -298,6 +296,8 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
   const [excludedEventInput, setExcludedEventInput] = useState(""); // State for managing excluded events input
 
   const [iconFile, setIconFile] = useState(null);
+  const [isUploadingFile, setIsUploadingFile] = useState(false);
+  const fileInputRef = useRef(null);
 
 
   // Initialize form with existing platform data if available
@@ -417,7 +417,7 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
 
   const validateAllSteps = () => {
     const newErrors = {};
-    
+
     // Validate step 1 (required)
     if (!formData.app_project_id) {
       newErrors.app_project_id = "Project ID is required";
@@ -462,7 +462,7 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
 
       // Step 0: upload icon file if provided
       let iconUrl = null;
-      if (iconFile) {
+      if (iconFile && isUploadingFile) {
         const formData = new FormData();
         formData.append("file", iconFile);
         const uploadResponse = await fetch(`${base_url}/api/game-list/projects/icon-upload`, {
@@ -581,7 +581,7 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
         showSuccessMessage("Project and configurations created successfully!");
         setCompletedSteps((prev) => [...prev, 3]); // Mark Step 3 as completed
         setProjectCreationComplete(true);
-        
+
         // Show DAG trigger confirmation dialog
         setShowDagConfirmation(true);
       }
@@ -606,9 +606,9 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
   const handleDagTriggerConfirm = async () => {
     try {
       setLoading(true);
-      
+
       const result = await triggerDag('dim_app_info_pipeline');
-      
+
       if (result.success) {
         toast.current.show({
           severity: 'success',
@@ -634,12 +634,12 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
     } finally {
       setLoading(false);
       setShowDagConfirmation(false);
-      
+
       // Call onSuccess callback with created project data
       if (onSuccess && createdProject) {
         onSuccess(createdProject);
       }
-      
+
       // Close the form after DAG trigger attempt
       setTimeout(() => {
         onClose();
@@ -649,12 +649,12 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
 
   const handleDagTriggerCancel = () => {
     setShowDagConfirmation(false);
-    
+
     // Call onSuccess callback with created project data even if DAG is skipped
     if (onSuccess && createdProject) {
       onSuccess(createdProject);
     }
-    
+
     // Close the form if user cancels
     setTimeout(() => {
       onClose();
@@ -672,7 +672,7 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
       });
       if (response.ok) {
         const data = await response.json();
-        
+
         // Handle both array and single object responses
         if (Array.isArray(data)) {
           const project = data.find(p => p.app_project_id === appProjectId);
@@ -724,46 +724,113 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
 
   const renderStepContent = () => {
     switch (currentStep) {
-      case 1:        return (
-          <>
-            <div className="col-span-2">
-              <div className="mb-2">
-                <h3 className="text-base font-semibold mb-2 text-gray-700 dark:text-gray-300">Project Information</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">                  <div className="p-field">
-                    <label htmlFor="app_project_id" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
-                      <i className="pi pi-id-card mr-1 text-indigo-500"></i>
-                      Project ID <span className="text-red-500">*</span>
+      case 1: return (
+        <>
+          <div className="col-span-2">
+            <div className="mb-2">
+              <h3 className="text-base font-semibold mb-2 text-gray-700 dark:text-gray-300">Project Information</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">                  <div className="p-field">
+                <label htmlFor="app_project_id" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                  <i className="pi pi-id-card mr-1 text-indigo-500"></i>
+                  Project ID <span className="text-red-500">*</span>
+                </label>
+                <InputText
+                  id="app_project_id"
+                  name="app_project_id"
+                  value={formData.app_project_id}
+                  onChange={handleChange}
+                  placeholder="Enter unique project identifier"
+                  className={`w-full ${errors.app_project_id ? 'p-invalid' : ''}`}
+                  autoComplete="on"
+                />
+                {errors.app_project_id && (
+                  <small className="p-error">{errors.app_project_id}</small>
+                )}
+              </div>                  <div className="p-field">
+                  <label htmlFor="app_property_id" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                    <i className="pi pi-key mr-1 text-indigo-500"></i>
+                    Property ID <span className="text-red-500">*</span>
+                  </label>
+                  <InputText
+                    id="app_property_id"
+                    name="app_property_id"
+                    value={formData.app_property_id}
+                    onChange={handleChange}
+                    placeholder="Enter GA4 property ID"
+                    className={`w-full ${errors.app_property_id ? 'p-invalid' : ''}`}
+                    autoComplete="on"
+                  />
+                  {errors.app_property_id && (
+                    <small className="p-error">{errors.app_property_id}</small>
+                  )}
+                </div>
+                {/* --- Radio Button Field to Choose Input Type --- */}
+                <div className="p-field mb-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Icon Source</label>
+                  <div className="flex items-center space-x-4 px-2">
+                    <div className="flex items-center">
+                      <input
+                        id="source_url"
+                        name="icon_source"
+                        type="radio"
+                        checked={!isUploadingFile}
+                        onChange={() => {
+                          setIsUploadingFile(false);
+                        }}
+                        className="h-4 w-4 text-indigo-600 border-gray-300 focus:ring-indigo-500"
+                      />
+                      <label htmlFor="source_url" className="ml-2 block text-sm text-gray-900">
+                        Icon URL
+                      </label>
+                    </div>
+                    <div className="flex items-center">
+                      <input
+                        id="source_upload"
+                        name="icon_source"
+                        type="radio"
+                        checked={isUploadingFile}
+                        onChange={() => {
+                          setIsUploadingFile(true);
+                        }}
+                        className="h-4 w-4 text-indigo-600 border-gray-300 focus:ring-indigo-500"
+                      />
+                      <label htmlFor="source_upload" className="ml-2 block text-sm text-gray-900">
+                        Upload Icon
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                {/* --- Conditionally Rendered Input Fields --- */}
+                {isUploadingFile ? (
+                  // ## Icon File Upload Field ##
+                  <div className="p-field">
+                    <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                      <i className="pi pi-image mr-1 text-indigo-500"></i>
+                      Icon File
                     </label>
-                    <InputText
-                      id="app_project_id"
-                      name="app_project_id"
-                      value={formData.app_project_id}
-                      onChange={handleChange}
-                      placeholder="Enter unique project identifier"
-                      className={`w-full ${errors.app_project_id ? 'p-invalid' : ''}`}
-                      autoComplete="on"
-                    />
-                    {errors.app_project_id && (
-                      <small className="p-error">{errors.app_project_id}</small>
-                    )}
-                  </div>                  <div className="p-field">
-                    <label htmlFor="app_property_id" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
-                      <i className="pi pi-key mr-1 text-indigo-500"></i>
-                      Property ID <span className="text-red-500">*</span>
-                    </label>
-                    <InputText
-                      id="app_property_id"
-                      name="app_property_id"
-                      value={formData.app_property_id}
-                      onChange={handleChange}
-                      placeholder="Enter GA4 property ID"
-                      className={`w-full ${errors.app_property_id ? 'p-invalid' : ''}`}
-                      autoComplete="on"
-                    />
-                    {errors.app_property_id && (
-                      <small className="p-error">{errors.app_property_id}</small>
-                    )}
-                  </div>                  
+                    <div className="flex items-center space-x-3 mt-1">
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current.click()}
+                        className="w-[120px] px-4 py-2 bg-white text-sm font-medium text-gray-700 border border-gray-300 rounded-md shadow-sm hover:bg-gray-50"
+                      >
+                        Choose File
+                      </button>
+                      <input
+                        type="file"
+                        ref={fileInputRef}
+                        onChange={e => setIconFile(e.target.files[0])}
+                        className="hidden" // The actual input is hidden
+                        accept="image/*" // Optional: restrict to image files
+                      />
+                      <span className="text-sm text-gray-500">
+                        {iconFile ? iconFile.name : 'No file selected.'}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  // ## Icon URL Field (Unchanged from your snippet) ##
                   <div className="p-field">
                     <label htmlFor="icon_url" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
                       <i className="pi pi-image mr-1 text-indigo-500"></i>
@@ -779,105 +846,95 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
                       autoComplete="on"
                     />
                   </div>
-                  <div className="p-field">
-                    <label htmlFor="icon_url" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
-                      <i className="pi pi-image mr-1 text-indigo-500"></i>
-                      Icon File
-                    </label>
-                    <input
-                      type="file"
-                      onChange={e => setIconFile(e.target.files[0])}
-                      className="block w-full text-sm text-gray-500 h-12 bg-white"
-                    />
-                  </div>
-                  <div className="p-field">
-                    <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
-                      <i className="pi pi-file-edit mr-1 text-indigo-500"></i>
-                      Description
-                    </label>
-                    <InputTextarea
-                      id="description"
-                      name="description"
-                      value={formData.description}
-                      onChange={handleChange}
-                      placeholder="Enter project description"
-                      rows={2}
-                      className="w-full"
-                    />
-                  </div>
-                </div>
-                
-                {/* Excluded Events Section */}
-                <div className="mt-6">
-                  <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center">
-                    <i className="pi pi-bolt mr-1 text-red-500"></i>
-                    Excluded Events
+                )}
+                <div className="p-field">
+                  <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+                    <i className="pi pi-file-edit mr-1 text-indigo-500"></i>
+                    Description
                   </label>
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                    <div className="flex gap-2 mb-3">
-                      <InputText
-                        value={excludedEventInput}
-                        onChange={(e) => setExcludedEventInput(e.target.value)}
-                        onKeyPress={handleExcludedEventKeyPress}
-                        placeholder="Enter event name to exclude"
-                        className="flex-1"
-                      />
-                      <Button
-                        type="button"
-                        label="Add"
-                        icon="pi pi-plus"
-                        onClick={() => addExcludedEvent(excludedEventInput)}
-                        disabled={!excludedEventInput.trim() || formData.excluded_events.includes(excludedEventInput.trim())}
-                        className="p-button-sm"
-                      />
-                    </div>
-                    
-                    {formData.excluded_events.length > 0 && (
-                      <div className="space-y-2">
-                        <div className="flex flex-wrap gap-2">
-                          {formData.excluded_events.slice(0, 10).map((event, index) => (
-                            <Badge
-                              key={index}
-                              value={
-                                <div className="flex items-center gap-1">
-                                  <span>{event}</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => removeExcludedEvent(event)}
-                                    className="ml-1 text-white hover:text-red-200 focus:outline-none"
-                                    title="Remove event"
-                                  >
-                                    <i className="pi pi-times text-xs"></i>
-                                  </button>
-                                </div>
-                              }
-                              severity="warning"
-                              className="text-sm"
-                            />
-                          ))}
-                          {formData.excluded_events.length > 10 && (
-                            <Badge
-                              value={`+${formData.excluded_events.length - 10} more`}
-                              severity="info"
-                              className="text-sm"
-                            />
-                          )}
-                        </div>
-                        <small className="text-gray-500 block">
-                          {formData.excluded_events.length} event{formData.excluded_events.length !== 1 ? 's' : ''} excluded from automated data pipelines
-                        </small>
-                      </div>
-                    )}
-                    
-                    {formData.excluded_events.length === 0 && (
-                      <p className="text-gray-500 text-sm italic">No events excluded. All events will be included in automated data pipelines.</p>
-                    )}
+                  <InputTextarea
+                    id="description"
+                    name="description"
+                    value={formData.description}
+                    onChange={handleChange}
+                    placeholder="Enter project description"
+                    rows={2}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+
+              {/* Excluded Events Section */}
+              <div className="mt-6">
+                <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center">
+                  <i className="pi pi-bolt mr-1 text-red-500"></i>
+                  Excluded Events
+                </label>
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                  <div className="flex gap-2 mb-3">
+                    <InputText
+                      value={excludedEventInput}
+                      onChange={(e) => setExcludedEventInput(e.target.value)}
+                      onKeyPress={handleExcludedEventKeyPress}
+                      placeholder="Enter event name to exclude"
+                      className="flex-1"
+                    />
+                    <Button
+                      type="button"
+                      label="Add"
+                      icon="pi pi-plus"
+                      onClick={() => addExcludedEvent(excludedEventInput)}
+                      disabled={!excludedEventInput.trim() || formData.excluded_events.includes(excludedEventInput.trim())}
+                      className="p-button-sm"
+                    />
                   </div>
+
+                  {formData.excluded_events.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap gap-2">
+                        {formData.excluded_events.slice(0, 10).map((event, index) => (
+                          <Badge
+                            key={index}
+                            value={
+                              <div className="flex items-center gap-1">
+                                <span>{event}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => removeExcludedEvent(event)}
+                                  className="ml-1 text-white hover:text-red-200 focus:outline-none"
+                                  title="Remove event"
+                                >
+                                  <i className="pi pi-times text-xs"></i>
+                                </button>
+                              </div>
+                            }
+                            severity="warning"
+                            className="text-sm"
+                          />
+                        ))}
+                        {formData.excluded_events.length > 10 && (
+                          <Badge
+                            value={`+${formData.excluded_events.length - 10} more`}
+                            severity="info"
+                            className="text-sm"
+                          />
+                        )}
+                      </div>
+                      <small className="text-gray-500 block">
+                        {formData.excluded_events.length} event{formData.excluded_events.length !== 1 ? 's' : ''} excluded from automated data pipelines
+                      </small>
+                    </div>
+                  )}
+
+                  {formData.excluded_events.length === 0 && (
+                    <p className="text-gray-500 text-sm italic">No events excluded. All events will be included in automated data pipelines.</p>
+                  )}
                 </div>
               </div>
             </div>
-          </>
-        );
+          </div >
+        </>
+      );
       case 2:
         return (
           <div className="col-span-2">
@@ -977,13 +1034,12 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
                   onClick={() => onStepClick(stepNumber)}
                 >
                   <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-200 ${
-                      isCompleted
-                        ? "bg-green-600 text-white"
-                        : isCurrentStep
+                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-200 ${isCompleted
+                      ? "bg-green-600 text-white"
+                      : isCurrentStep
                         ? "bg-indigo-600 text-white"
                         : "bg-gray-200 text-gray-600"
-                    } hover:bg-opacity-80`}
+                      } hover:bg-opacity-80`}
                   >
                     {isCompleted ? (
                       <i className="pi pi-check text-sm"></i>
@@ -1000,9 +1056,8 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
                 {index < steps.length - 1 && (
                   <div className="flex-1 h-1 mx-4">
                     <div
-                      className={`h-full ${
-                        isCompleted ? "bg-green-600" : currentStep > stepNumber ? "bg-indigo-600" : "bg-gray-200"
-                      }`}
+                      className={`h-full ${isCompleted ? "bg-green-600" : currentStep > stepNumber ? "bg-indigo-600" : "bg-gray-200"
+                        }`}
                     ></div>
                   </div>
                 )}
@@ -1016,7 +1071,7 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
   return (
     <>
       <Toast ref={toast} position="top-right" className="z-[9999]" />
-      
+
       <Dialog
         header="Create New Project"
         visible={visible}
@@ -1074,7 +1129,7 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
             </div>
             <div className="flex items-center justify-center space-x-2 text-sm text-amber-700">
               <span>👉</span>
-              <Button 
+              <Button
                 label="Go to Project"
                 link
                 className="p-0 text-indigo-600 hover:text-indigo-800 font-medium"
@@ -1092,7 +1147,7 @@ const ProjectCreateForm = ({ onClose, onSuccess, existingPlatforms = [], visible
             </div>
           </div>
         )}
-        
+
         <StepIndicator
           currentStep={currentStep}
           steps={steps}
@@ -1166,9 +1221,8 @@ const DagTypeRow = memo(({ dagType, dagConfigData, expandedDagType, setExpandedD
 
   return (
     <div
-      className={`border rounded-lg overflow-hidden transition-all duration-300 ${
-        isExpanded ? "border-gray-200" : "border-gray-200 hover:border-gray-300"
-      }`}
+      className={`border rounded-lg overflow-hidden transition-all duration-300 ${isExpanded ? "border-gray-200" : "border-gray-200 hover:border-gray-300"
+        }`}
     >
       <div
         className="flex items-center justify-between p-2 bg-white cursor-pointer dark:bg-gray-700 dark:text-gray-200"
@@ -1179,9 +1233,8 @@ const DagTypeRow = memo(({ dagType, dagConfigData, expandedDagType, setExpandedD
         </div>
         <div className="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors duration-200">
           <svg
-            className={`w-4 h-4 text-gray-500 transform transition-transform duration-200 ${
-              isExpanded ? "rotate-180" : ""
-            }`}
+            className={`w-4 h-4 text-gray-500 transform transition-transform duration-200 ${isExpanded ? "rotate-180" : ""
+              }`}
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
