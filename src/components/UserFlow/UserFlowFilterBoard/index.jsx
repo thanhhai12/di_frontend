@@ -14,6 +14,13 @@ import { FaCheckCircle, FaFilter, FaCalendarAlt } from "react-icons/fa";
 import { MdOutlineSegment } from "react-icons/md";
 import { VirtualScroller } from 'primereact/virtualscroller';
 
+const formatLocalDate = (date) => {
+  const d = new Date(date);
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+};
+
 function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchingFilters }) {
   const [search, setSearch] = useState("")
   const navigate = useNavigate();
@@ -27,8 +34,8 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       name: filterValues.reportName,
       project: selectedGame.id,
 
-      start_date: filterValues.startDate.toISOString().split("T")[0],
-      end_date: filterValues.endDate.toISOString().split("T")[0],
+      start_date: formatLocalDate(filterValues.startDate),
+      end_date: formatLocalDate(filterValues.endDate),
 
       date_diff: filterValues.dateDiff.join(","),
       session: filterValues.session.join(","),

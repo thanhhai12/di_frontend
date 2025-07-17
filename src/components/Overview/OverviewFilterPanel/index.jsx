@@ -14,18 +14,19 @@ const groupByOptions = [
 ]
 const defaultGroupBy = 'app_full_name';
 
+// Default: 7 ngày gần nhất, không tính hôm nay
+function getDefaultDateRange() {
+  const today = new Date();
+  const end = new Date(today);
+  end.setDate(end.getDate() - 1); // hôm qua
+  const start = new Date(end);
+  start.setDate(start.getDate() - 6); // 7 ngày trước (bao gồm end)
+  return { start, end };
+}
+
 function OverviewFilterPanel({ onClose, filtersLoaded, localKey, appliedAdvancedFilterCount, projectList }) {
   const savedFilterValues = JSON.parse(localStorage.getItem(localKey.filterValue))
 
-  // Default: 7 ngày gần nhất, không tính hôm nay
-  function getDefaultDateRange() {
-    const today = new Date();
-    const end = new Date(today);
-    end.setDate(end.getDate() - 1); // hôm qua
-    const start = new Date(end);
-    start.setDate(start.getDate() - 6); // 7 ngày trước (bao gồm end)
-    return { start, end };
-  }
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
   const [selectedProjects, setSelectedProjects] = useState([]);
@@ -119,7 +120,7 @@ function OverviewFilterPanel({ onClose, filtersLoaded, localKey, appliedAdvanced
       <div className="flex mb-4 justify-end items-center gap-4">
         <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs">
           <div className="flex flex-col items-center">
-          <i className="pi pi-calendar text-indigo-500 text-lg mr-2" />
+            <i className="pi pi-calendar text-indigo-500 text-lg mr-2" />
             <div className="text-[10px] text-gray-500 font-semibold mb-1">Date range</div>
           </div>
           <div className="text-xs">

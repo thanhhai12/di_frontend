@@ -11,6 +11,12 @@ import { selectTicket, clearTicket } from '../../../action/TicketSelect';
 import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
 import InsetSpinner from '../../InsetSpinner';
 
+const formatLocalDate = (date) => {
+  const d = new Date(date);
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+};
 
 function AbTestTicketDetail() {
   const navigate = useNavigate();

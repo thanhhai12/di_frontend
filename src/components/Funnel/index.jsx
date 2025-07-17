@@ -11,6 +11,21 @@ const savedKey = {
   filterValue: "funnel__FilterValues",
   chartData: "funnel__ChartData",
 }
+const conditionOptions = [
+  { label: 'exacly matches', value: 'em' },
+  { label: 'begins with', value: 'bw' },
+  { label: 'ends with', value: 'ew' },
+  { label: 'contains', value: 'c' },
+  { label: 'does not exacly match', value: 'nem' },
+  { label: 'does not begin with', value: 'nbw' },
+  { label: 'does not ends with', value: 'new' },
+  { label: 'does not contain', value: 'nc' },
+  { label: '=', value: '=' },
+  { label: '<', value: '<' },
+  { label: '>', value: '>' },
+  { label: '>=', value: '>=' },
+  { label: '<=', value: '<=' },
+];
 
 function getDefaultDateRange() {
   const today = new Date();
@@ -84,6 +99,15 @@ export default function FunnelChart() {
 
   const getFilterValues = () => {
     const defaultRange = getDefaultDateRange();
+    const eventParams = []
+    const steps = (savedValues?.steps || [])
+    for (let index = 0; index < steps.length; index++) {
+      const step = steps[index];
+      for (const eventParam of step.params) {
+        const encodedParam = `${index + 1}:${eventParam.paramName}:${eventParam.condition}:${eventParam.value}`
+        eventParams.push(encodedParam)
+      }
+    }
     const values = {
       project: selectedGame?.id,
       start_date: formatLocalDate(savedValues?.startDate || defaultRange.start),
@@ -102,7 +126,8 @@ export default function FunnelChart() {
       exclude_segment: (savedValues?.excludeSegment || []).join(","),
       segment_date_diff: savedValues?.segmentDateDiff,
 
-      event: (savedValues?.steps || []).map(item => (item.eventName)).join(",")
+      event: steps.map(item => (item.eventName)).join(","),
+      event_param: eventParams.join(",")
     };
     return values;
   };
@@ -179,13 +204,20 @@ export default function FunnelChart() {
   const chartDataFinal = useMemo(() => {
     const chartData2 = chartData?.funnel_chart_data || []
     const labels = chartData2.map(item => (item.event_name))
-    const data = chartData2.map(item => ({
-      value: item.user_count, name: item.event_name, rate: item.user_rate
+    const savedSteps = savedValues.steps || []
+    const data = chartData2.map((item, itemIndex) => ({
+      value: item.user_count,
+      name: item.event_name,
+      rate: item.user_rate,
+      eventParams: savedSteps[itemIndex]?.params || []
     }))
     return {
       tooltip: {
         trigger: 'item',
-        formatter: ({ name, value, percent, rate }) => `${name}: ${value} (${percent}%)`,
+        formatter: function (params) {
+          return `${params.name}<br/>` +
+            `User rate: ${(params.data.rate * 100).toFixed(2)}%<br/>`
+        }
       },
       legend: {
         data: labels
@@ -204,7 +236,12 @@ export default function FunnelChart() {
             position: 'inside',
             fontSize: 14,
             color: '#fff',
-            formatter: '{b}: {c}' // Display name and value
+            formatter: function (params) {
+              return `${params.name}: ${params.value}\n\n` +
+                params.data.eventParams.map(ep => `${ep.name || "<Param>"} ${
+                  conditionOptions.find(opt => opt.value === ep.condition)?.label || ''
+                  } ${ep.value || "<value>"}`).join('\n');
+            },
           },
           itemStyle: {
             borderRadius: 8,

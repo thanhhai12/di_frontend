@@ -1,69 +1,75 @@
 import MyDateRangePicker from "../../../AbTestTicket/AbTestNewTicket/MyDateRangePicker";
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Dropdown } from 'primereact/dropdown';
 import { Button } from 'primereact/button';
 import { MultiSelect } from "primereact/multiselect";
 import { useNavigate } from 'react-router-dom';
 
-function AbTestOverviewFilterPanel({ onClose, chartData, localKey, appliedAdvancedFilterCount, retentionDateDiff, setRetentionDateDiff }) {
+const sourceDataOptions = [
+  { label: 'MMP', value: 'mmp' },
+  { label: 'Ingame', value: 'ingame' },
+]
+const activityMetricOptions = [
+  { name: "Ads impression", value: "ads_impression" },
+  { name: "Revenue", value: "revenue" },
+  { name: "Retention", value: "retention" },
+  { name: "IAP", value: "iap" },
+];
+
+const metricOptions = {
+  ads_impression: [
+    { name: "banner_imp", value: "banner_imp" },
+    { name: "inter_imp", value: "inter_imp" },
+    { name: "appopen_imp", value: "appopen_imp" },
+    { name: "reward_imp", value: "reward_imp" },
+  ],
+  retention: [{ name: "retention", value: "retention" }],
+  iap: [{ name: "iap_rate", value: "iap_count" }],
+  revenue: [
+    { name: "iap_rev", value: "iap_rev" },
+    { name: "reward_rev", value: "reward_rev" },
+    { name: "inter_rev", value: "inter_rev" },
+    { name: "banner_rev", value: "banner_rev" },
+    { name: "appopen_rev", value: "appopen_rev" },
+  ],
+};
+
+// Default: 7 ngày gần nhất, không tính hôm nay
+function getDefaultDateRange() {
+  const today = new Date();
+  const end = new Date(today);
+  end.setDate(end.getDate() - 1); // hôm qua
+  const start = new Date(end);
+  start.setDate(start.getDate() - 6); // 7 ngày trước (bao gồm end)
+  return { start, end };
+}
+
+function AbTestOverviewFilterPanel({ onClose, filtersLoaded, chartData, localKey, appliedAdvancedFilterCount, retentionDateDiff, setRetentionDateDiff }) {
   const navigate = useNavigate();
   const savedFilterValues = JSON.parse(localStorage.getItem(localKey.filterValue))
 
-  const sourceDataOptions = [
-    { label: 'MMP', value: 'mmp' },
-    { label: 'Ingame', value: 'ingame' },
-  ]
-  // Default: Ingame source data
-  const currentSourceData = savedFilterValues?.sourceData ?? 'ingame';
-  const [sourceData, setSourceData] = useState(currentSourceData)
+  const [sourceData, setSourceData] = useState("ingame")
+  const [startDate, setStartDate] = useState(null);
+  const [endDate, setEndDate] = useState(null);
+  const [selectedActivityMetric, setSelectedActivityMetric] = useState("retention");
+  const [selectedMetricOptions, setSelectedMetricOptions] = useState(['retention']);
 
-  // Default: 7 ngày gần nhất, không tính hôm nay
-  function getDefaultDateRange() {
-    const today = new Date();
-    const end = new Date(today);
-    end.setDate(end.getDate() - 1); // hôm qua
-    const start = new Date(end);
-    start.setDate(start.getDate() - 6); // 7 ngày trước (bao gồm end)
-    return { start, end };
-  }
-  const defaultRange = getDefaultDateRange();
-  const currentStartDate = savedFilterValues?.startDate ? new Date(savedFilterValues.startDate) : defaultRange.start;
-  const [startDate, setStartDate] = useState(currentStartDate);
-  const currentEndDate = savedFilterValues?.endDate ? new Date(savedFilterValues.endDate) : defaultRange.end;
-  const [endDate, setEndDate] = useState(currentEndDate);
+  useEffect(() => {
+    const defaultRange = getDefaultDateRange();
+    setStartDate(savedFilterValues?.startDate ? new Date(savedFilterValues.startDate) : defaultRange.start);
+    setEndDate(savedFilterValues?.endDate ? new Date(savedFilterValues.endDate) : defaultRange.end);
 
+    const currentSourceData = savedFilterValues?.sourceData ?? 'ingame';
+    setSourceData(currentSourceData)
 
-  const activityMetricOptions = [
-    { name: "Ads impression", value: "ads_impression" },
-    { name: "Revenue", value: "revenue" },
-    { name: "Retention", value: "retention" },
-    { name: "IAP", value: "iap" },
-  ];
-  // Default: Retention
-  const [selectedActivityMetric, setSelectedActivityMetric] = useState(savedFilterValues?.selectedActivityMetric ?? 'retention');
-  // Nếu là retention thì metrics mặc định là ['retention']
-  const defaultMetricOptions = (savedFilterValues?.selectedActivityMetric ?? 'retention') === 'retention'
-    ? ['retention']
-    : (savedFilterValues?.metricOptions || []);
-  const [selectedMetricOptions, setSelectedMetricOptions] = useState(defaultMetricOptions);
+    const currentMetric = savedFilterValues?.selectedActivityMetric ?? 'retention'
+    setSelectedActivityMetric(currentMetric)
 
-  const metricOptions = {
-    ads_impression: [
-      { name: "banner_imp", value: "banner_imp" },
-      { name: "inter_imp", value: "inter_imp" },
-      { name: "appopen_imp", value: "appopen_imp" },
-      { name: "reward_imp", value: "reward_imp" },
-    ],
-    retention: [{ name: "retention", value: "retention" }],
-    iap: [{ name: "iap_rate", value: "iap_count" }],
-    revenue: [
-      { name: "iap_rev", value: "iap_rev" },
-      { name: "reward_rev", value: "reward_rev" },
-      { name: "inter_rev", value: "inter_rev" },
-      { name: "banner_rev", value: "banner_rev" },
-      { name: "appopen_rev", value: "appopen_rev" },
-    ],
-  };
+    const defaultMetricOptions = (savedFilterValues?.selectedActivityMetric ?? 'retention') === 'retention'
+      ? ['retention']
+      : (savedFilterValues?.metricOptions || []);
+    setSelectedMetricOptions(defaultMetricOptions)
+  }, [filtersLoaded]);
 
   // Lấy retentionOptions từ chartData nếu có, nếu không thì mặc định [1,2,3,4,5,6,7]
   const retentionOptions = useMemo(() => {

@@ -20,6 +20,22 @@ const savedKey = {
   chartData: "overview__ChartData",
 }
 
+const formatLocalDate = (date) => {
+  const d = new Date(date);
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+};
+
+function getDefaultDateRange() {
+  const today = new Date();
+  const end = new Date(today);
+  end.setDate(end.getDate() - 1); // hôm qua
+  const start = new Date(end);
+  start.setDate(start.getDate() - 6); // 7 ngày trước (bao gồm end)
+  return { start, end };
+}
+
 function Overview() {
 
   const savedChartData = JSON.parse(
@@ -75,21 +91,7 @@ function Overview() {
   );
   const selectedGroupBy = savedValues?.groupBy || "app_full_name";
 
-  function getDefaultDateRange() {
-    const today = new Date();
-    const end = new Date(today);
-    end.setDate(end.getDate() - 1); // hôm qua
-    const start = new Date(end);
-    start.setDate(start.getDate() - 6); // 7 ngày trước (bao gồm end)
-    return { start, end };
-  }
   const getFilterValues = () => {
-    const formatLocalDate = (date) => {
-      const d = new Date(date);
-      return d.getFullYear() + '-' +
-        String(d.getMonth() + 1).padStart(2, '0') + '-' +
-        String(d.getDate()).padStart(2, '0');
-    };
     const defaultRange = getDefaultDateRange();
 
     const values = {

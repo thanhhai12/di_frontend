@@ -5,19 +5,21 @@ import 'primeicons/primeicons.css';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
+import { set } from 'date-fns';
 
 
 const conditionOptions = [
   { label: 'exacly matches', value: 'em' },
   { label: 'begins with', value: 'bw' },
-  { label: 'starts with', value: 'sw' },
+  { label: 'ends with', value: 'ew' },
   { label: 'contains', value: 'c' },
   { label: 'does not exacly match', value: 'nem' },
   { label: 'does not begin with', value: 'nbw' },
-  { label: 'does not start with', value: 'nsw' },
+  { label: 'does not ends with', value: 'new' },
   { label: 'does not contain', value: 'nc' },
   { label: '=', value: '=' },
   { label: '<', value: '<' },
+  { label: '>', value: '>' },
   { label: '>=', value: '>=' },
   { label: '<=', value: '<=' },
 ];
@@ -90,7 +92,7 @@ const FunnelFilterPanel = ({ filters, filtersLoaded, localKey, callback }) => {
   const addParam = (stepId) => {
     setSteps(steps.map((step, stepIndex) => {
       if (stepIndex === stepId) {
-        const newParam = { paramName: '', condition: 'contains', value: '' };
+        const newParam = { paramName: '', condition: 'em', value: '' };
         return { ...step, params: [...step.params, newParam] };
       }
       return step;
@@ -259,6 +261,14 @@ const FunnelFilterPanel = ({ filters, filtersLoaded, localKey, callback }) => {
           />
         </div>
       )}
+      <div className='flex justify-end mt-4 gap-2'>
+        <Button
+          label="Save"
+          icon="pi pi-check"
+          className="p-button-outlined"
+          onClick={() => setIsEditingSteps(false)}
+        />
+      </div>
 
       {/* For Debugging: Display current state */}
       {/* <div className="mt-8 p-4 bg-gray-800 text-white rounded-lg">

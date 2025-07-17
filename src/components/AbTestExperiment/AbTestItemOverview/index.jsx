@@ -24,6 +24,7 @@ function AbTestItemOverview() {
   const selectedGame = useSelector((state) => state.game.selectedGame);
 
   const [chartData, setChartData] = useState({});
+  const [filtersLoaded, setFiltersLoaded] = useState(false);
 
   const [retentionDateDiff, setRetentionDateDiff] = useState('1');
 
@@ -74,6 +75,7 @@ function AbTestItemOverview() {
         `${window.location.pathname}?${params.toString()}`
       );
     }
+    setFiltersLoaded(true)
   }, []);
   const savedValues = JSON.parse(
     localStorage.getItem(savedKey.filterValue)
@@ -140,7 +142,6 @@ function AbTestItemOverview() {
       if (!gameId) return
       try {
         setFetchingChartData(true);
-        setChartData({});
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/overview-charts?`;
         const filterId = localStorage.getItem("overviewFilterValuesID");
@@ -683,8 +684,8 @@ function AbTestItemOverview() {
             onClose={handleOnFilterBoardClose}
             localKey={savedKey}
             chartData={chartData}
+            filtersLoaded={filtersLoaded}
             appliedAdvancedFilterCount={appliedAdvancedFilterCount}
-
             retentionDateDiff={retentionDateDiff}
             setRetentionDateDiff={setRetentionDateDiff}
           />
