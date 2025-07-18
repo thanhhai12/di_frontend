@@ -36,6 +36,8 @@ import AdminGroupDetailPage from "./pages/Admin/Groups/GroupDetail";
 import OverviewPage from "./pages/Overview";
 import FunnelChartPage from "./pages/Funnel";
 import HeaderOnly from "./layout/HeaderOnly";
+import MetabaseDashboardPage from "./pages/Metabase";
+import MetabaseDashboardEmbedPage from "./pages/Metabase/MetabaseEmbed";
 
 function App() {
   const location = useLocation();
@@ -96,6 +98,10 @@ function App() {
 
         <Route path="/" element={<HeaderOnly />}>
           <Route index element={<BlankPage />} />
+
+          <Route path="metabase-dashboard" element={<MetabaseDashboardPage />}>
+            <Route path=":id" element={<MetabaseDashboardEmbedPage />} />
+          </Route>
 
           <Route exact path="overview" element={<OverviewPage />} />
 

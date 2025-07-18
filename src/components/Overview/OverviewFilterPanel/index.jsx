@@ -149,12 +149,12 @@ function OverviewFilterPanel({ onClose, filtersLoaded, localKey, appliedAdvanced
         </div>
       </div>
 
-      {/* <div className="h-[300px] overflow-auto"> */}
+      <div className="shadow ring ring-gray-200 rounded overflow-hidden">
         <DataTable
           value={projectList}
           size="small"
           emptyMessage="No project found."
-          className="shadow rounded"
+          // className="shadow rounded"
           scrollable
           scrollHeight="300px"
           selectionMode="checkbox"
@@ -241,7 +241,7 @@ function OverviewFilterPanel({ onClose, filtersLoaded, localKey, appliedAdvanced
             )}
           />
         </DataTable>
-      {/* </div> */}
+      </div>
 
       <div className="flex justify-end items-center mt-4">
         <Button

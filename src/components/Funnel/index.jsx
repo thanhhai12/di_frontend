@@ -246,7 +246,7 @@ export default function FunnelChart() {
             color: '#fff',
             formatter: function (params) {
               return `${params.name}: ${params.value}\n\n` +
-                `User rate: ${(params.data.rate * 100).toFixed(2)}%\n` +
+                `User rate: ${(params.data.rate * 100).toFixed(2)}%\n\n` +
                 params.data.eventParams.map(ep => {
                   if (!ep.paramName || !ep.value) return '';
                   return `${ep.paramName} ${conditionOptions.find(opt => opt.value === ep.condition)?.label || ''

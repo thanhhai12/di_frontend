@@ -214,10 +214,10 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
             />
             {errors.app_property_id && <small className="p-error">{errors.app_property_id}</small>}
           </div>
-          {/* --- Radio Button Field to Choose Input Type --- */}
-          <div className="p-field mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">Icon Source</label>
-            <div className="flex items-center space-x-4 px-2">
+
+          {/* --- Conditionally Rendered Input Fields --- */}
+          <div>
+            <div className="flex items-center space-x-4 px-2 mb-2">
               <div className="flex items-center">
                 <input
                   id="source_url"
@@ -249,54 +249,52 @@ const ProjectUpdateForm = ({ project, onClose, onSuccess, visible = true }) => {
                 </label>
               </div>
             </div>
-          </div>
-
-          {/* --- Conditionally Rendered Input Fields --- */}
-          {isUploadingFile ? (
-            // ## Icon File Upload Field ##
-            <div className="p-field">
-              <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+            {isUploadingFile ? (
+              // ## Icon File Upload Field ##
+              <div className="p-field">
+                {/* <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
                 <i className="pi pi-image mr-1 text-indigo-500"></i>
                 Icon File
-              </label>
-              <div className="flex items-center space-x-3 mt-1">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current.click()}
-                  className="w-[120px] px-4 py-2 bg-white text-sm font-medium text-gray-700 border border-gray-300 rounded-md shadow-sm hover:bg-gray-50"
-                >
-                  Choose File
-                </button>
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={e => setIconFile(e.target.files[0])}
-                  className="hidden" // The actual input is hidden
-                  accept="image/*" // Optional: restrict to image files
-                />
-                <span className="text-sm text-gray-500">
-                  {iconFile ? iconFile.name : 'No file selected.'}
-                </span>
+              </label> */}
+                <div className="flex items-center space-x-3 mt-1">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current.click()}
+                    className="min-w-[120px] px-4 py-2 bg-white text-sm font-medium text-gray-700 border border-gray-300 rounded-md shadow-sm hover:bg-gray-50"
+                  >
+                    Choose File
+                  </button>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={e => setIconFile(e.target.files[0])}
+                    className="hidden" // The actual input is hidden
+                    accept="image/*" // Optional: restrict to image files
+                  />
+                  <span className="text-sm text-gray-500">
+                    {iconFile ? iconFile.name : 'No file selected.'}
+                  </span>
+                </div>
               </div>
-            </div>
-          ) : (
-            // ## Icon URL Field (Unchanged from your snippet) ##
-            <div className="p-field">
-              <label htmlFor="icon_url" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
+            ) : (
+              // ## Icon URL Field (Unchanged from your snippet) ##
+              <div className="p-field">
+                {/* <label htmlFor="icon_url" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
                 <i className="pi pi-image mr-1 text-indigo-500"></i>
                 Icon URL
-              </label>
-              <InputText
-                id="icon_url"
-                name="icon_url"
-                value={formData.icon_url}
-                onChange={handleChange}
-                placeholder="Enter URL to your application icon (optional)"
-                className="w-full"
-                autoComplete="on"
-              />
-            </div>
-          )}
+              </label> */}
+                <InputText
+                  id="icon_url"
+                  name="icon_url"
+                  value={formData.icon_url}
+                  onChange={handleChange}
+                  placeholder="Enter URL to your application icon (optional)"
+                  className="w-full"
+                  autoComplete="on"
+                />
+              </div>
+            )}
+          </div>
           <div className="p-field">
             <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
               <i className="pi pi-file-edit mr-1 text-indigo-500"></i>

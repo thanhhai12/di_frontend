@@ -12,6 +12,7 @@ import { FaCheckCircle, FaFilter, FaCalendarAlt } from "react-icons/fa";
 import { MdOutlineSegment } from "react-icons/md";
 import { InputText } from "primereact/inputtext";
 import { VirtualScroller } from 'primereact/virtualscroller';
+import InsetSpinner from '../InsetSpinner';
 
 // Helper to get yesterday and 7 days before
 const getDefaultDates = () => {
@@ -509,7 +510,8 @@ function MyFilterBoard({ keepFilterKeys = [], onClose, localKey, filters, fetchi
   };
 
   const filterBoard = (
-    <div className='text-sm flex flex-col gap-y-5 max-h-[99vh] overflow-y-auto rounded-xl'>
+    <div className='relative text-sm flex flex-col gap-y-5 max-h-[99vh] overflow-y-auto rounded-xl'>
+      <InsetSpinner loading={fetchingFilters} />
       <div className="dark:bg-gray-800 shadow-xl rounded-xl border border-gray-200 dark:border-gray-700 flex flex-col bg-white">
         <div className="flex border-b bg-white">
           {tabs.map((tab, idx) => (

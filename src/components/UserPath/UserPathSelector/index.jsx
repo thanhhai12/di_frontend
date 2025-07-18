@@ -10,7 +10,7 @@ const formatLocalDate = (date) => {
     String(d.getDate()).padStart(2, '0');
 };
 
-function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters }) {
+function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters, filterPanelLoadCount }) {
   const [openFilterBoard, setOpenFilterBoard] = useState(false)
   const savedFilterValues = JSON.parse(localStorage.getItem(saveFilterKey.filterValue))
   useEffect(() => {
@@ -25,7 +25,8 @@ function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters
       const init = getDefaultDates();
       localStorage.setItem(saveFilterKey.filterValue, JSON.stringify(init))
     }
-  }, []);
+    setOpenFilterBoard(false)
+  }, [filterPanelLoadCount]);
 
 
   const getOptionsLabelValue = (key) => {

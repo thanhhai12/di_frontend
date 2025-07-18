@@ -16,6 +16,22 @@ import { InputNumber } from 'primereact/inputnumber';
 import TimelineSelector from './TimelineSelector';
 import { useNavigate } from 'react-router-dom';
 
+
+const saveHasCompare = "userPath__HasCompare"
+const saveFilterKeyPrimary = {
+  filterValue: "userPath__PrimaryCohortFilterVal",
+  filterId: "userPath__PrimaryCohortFilterId"
+}
+const saveFilterKeyComparative = {
+  filterValue: "userPath__SecondaryCohortFilterVal",
+  filterId: "userPath__SecondaryCohortFilterId"
+}
+const saveEventsKey = "userPath__savedEvents"
+const saveCustomEventsKey = "userPath__savedCEvents"
+const saveTimelineKey = "userPath__savedTimeline"
+const saveChartData = "userPath__ChartData"
+
+
 function UserPath() {
   const navigate = useNavigate();
   const selectedGame = useSelector((state) => state.game.selectedGame);
@@ -25,14 +41,22 @@ function UserPath() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [chartDataWithTimePrimary, setChartDataWithTimePrimary] = useState(null);
-  const [chartDataWithTimeComparative, setChartDataWithTimeComparative] = useState(null);
 
-  const [chartDataPrimary, setChartDataPrimary] = useState(null);
-  const [chartDataComparative, setChartDataComparative] = useState(null);
+  const savedChartData = JSON.parse(
+    localStorage.getItem(saveChartData)
+  );
+  const [chartDataWithTimePrimary, setChartDataWithTimePrimary] = useState(savedChartData?.WithTimePrimary);
+  const [chartDataWithTimeComparative, setChartDataWithTimeComparative] = useState(savedChartData?.WithTimeComparative);
+
+  const [chartDataPrimary, setChartDataPrimary] = useState(savedChartData?.Primary);
+  const [chartDataComparative, setChartDataComparative] = useState(savedChartData?.Comparative);
+
 
   const [refreshCount, setRefreshCount] = useState(0);
   const isFirstRun = useRef(true);
+
+  const [filtersLoaded, setFiltersLoaded] = useState(false);
+  const [filterPanelLoadCount, setFilterPanelLoadCount] = useState(0);
 
   const [topActionCount, setTopActionCount] = useState(3); // Số lượng event hiển thị mỗi phút
 
@@ -294,20 +318,8 @@ function UserPath() {
     ]
   };
 
-  const saveHasCompare = "userPath__HasCompare"
   const currentAdditionalCohort = JSON.parse(localStorage.getItem(saveHasCompare))
   const [additionalCohort, setAdditionalCohort] = useState(currentAdditionalCohort);
-  const saveFilterKeyPrimary = {
-    filterValue: "userPath__PrimaryCohortFilterVal",
-    filterId: "userPath__PrimaryCohortFilterId"
-  }
-  const saveFilterKeyComparative = {
-    filterValue: "userPath__SecondaryCohortFilterVal",
-    filterId: "userPath__SecondaryCohortFilterId"
-  }
-  const saveEventsKey = "userPath__savedEvents"
-  const saveCustomEventsKey = "userPath__savedCEvents"
-  const saveTimelineKey = "userPath__savedTimeline"
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -351,10 +363,36 @@ function UserPath() {
         `${window.location.pathname}?${params.toString()}`
       );
     }
+    setFiltersLoaded(true)
   }, []);
+
   useEffect(() => {
+    const fetchFilterValues = async () => {
+      try {
+        if (!selectedGame) return
+        setFetchingFilters(true);
+        const base_url = window.env.API_URL;
+        let url_builder = `${base_url}/api/filters/general-filter-with-custom-events`
+        url_builder += `?project_id=${selectedGame?.id}`;
+        const response = await fetch(url_builder);
+        if (response.ok) {
+          const data = await response.json();
+          setFilters(data);
+          setFetchingFilters(false);
+        } else {
+          const errorData = await response.json();
+          setError(errorData);
+        }
+      } catch (error) {
+        setError(error);
+        console.error(error);
+      }
+    };
     // on Game change
     if (selectedGame?.id !== prevGameIdRef.current) {
+      if (selectedGame?.id) {
+        fetchFilterValues();
+      }
       if (prevGameIdRef.current) {
         const settingLs = [
           saveFilterKeyPrimary.filterValue,
@@ -370,7 +408,13 @@ function UserPath() {
           localStorage.removeItem(settingKey)
         }
         setAdditionalCohort(false)
+        setChartDataWithTimePrimary(null)
+        setChartDataWithTimeComparative(null)
+        setChartDataPrimary(null)
+        setChartDataComparative(null)
+        setFilterPanelLoadCount(filterPanelLoadCount + 1)
       }
+      prevGameIdRef.current = selectedGame?.id;
     }
   }, [selectedGame]);
 
@@ -445,7 +489,7 @@ function UserPath() {
         if (filterId) {
           url_builder += `filter_id=${filterId}`;
         }
-        if (!isFirstRun.current) {
+        if (true) {
           url_builder += `&refresh=true`;
         }
         const token = localStorage.getItem("userToken");
@@ -461,7 +505,15 @@ function UserPath() {
           const data = await response.json();
           setTimeChart(data.chart_data.funnel_with_time);
           setClassicChart(data.chart_data.classic_funnel)
-          isFirstRun.current = false;
+
+          const savedChartData = JSON.parse(
+            localStorage.getItem(saveChartData)
+          );
+          localStorage.setItem(saveChartData, JSON.stringify({
+            ...savedChartData,
+            WithTimePrimary: data.chart_data.funnel_with_time,
+            Primary: data.chart_data.classic_funnel
+          }));
         } else {
           const errorData = await response.json();
           setError(errorData);
@@ -475,43 +527,18 @@ function UserPath() {
         }
       }
     };
-    const fetchFilterValues = async () => {
-      try {
-        if (!selectedGame) return
-        setFetchingFilters(true);
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/filters/general-filter-with-custom-events`
-        url_builder += `?project_id=${selectedGame?.id}`;
-        const response = await fetch(url_builder);
-        if (response.ok) {
-          const data = await response.json();
-          setFilters(data);
-          setFetchingFilters(false);
-        } else {
-          const errorData = await response.json();
-          setError(errorData);
-        }
-      } catch (error) {
-        setError(error);
-        console.error(error);
-      }
-    };
 
-    if (additionalCohort) {
-      fetchUserPathChart(getFilterValuesPrimary, false);
-      fetchUserPathChart(getFilterValuesComparative);
-    } else {
-      setChartDataWithTimeComparative(null)
-      setChartDataComparative(null)
-      fetchUserPathChart(getFilterValuesPrimary);
-    }
-    if (selectedGame?.id !== prevGameIdRef.current) {
-      if (selectedGame?.id) {
-        fetchFilterValues();
+    if (filtersLoaded) {
+      if (additionalCohort) {
+        fetchUserPathChart(getFilterValuesPrimary, false);
+        fetchUserPathChart(getFilterValuesComparative);
+      } else {
+        setChartDataWithTimeComparative(null)
+        setChartDataComparative(null)
+        fetchUserPathChart(getFilterValuesPrimary);
       }
-      prevGameIdRef.current = selectedGame?.id;
     }
-  }, [refreshCount, selectedGame]);
+  }, [refreshCount]);
 
   const test = () => {
     console.log("heree");
@@ -555,6 +582,7 @@ function UserPath() {
             saveFilterKey={saveFilterKeyPrimary}
             filters={filters}
             fetchingFilters={fetchingFilters}
+            filterPanelLoadCount={filterPanelLoadCount}
           />
         </div>
 

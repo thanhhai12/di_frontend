@@ -235,7 +235,7 @@ function AbTestTicket() {
             />
           </div> */}
         </div>
-        <div className="mb-4 flex justify-start">
+        <div className="flex justify-start">
           <span className="p-input-icon-right">
             <i className="pi pi-search ml-4" />
             <InputText
