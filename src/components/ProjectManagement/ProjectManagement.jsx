@@ -6,6 +6,23 @@ import InsetSpinner from "../InsetSpinner";
 import { ProjectPlatformsProvider, useProjectPlatforms } from "../../context/ProjectPlatformsContext";
 import { ProjectListTable, ProjectCreateForm, ProjectUpdateForm, ProjectDetail } from "./components/Project";
 
+const saveKeys = {
+  recentProject: "recentProjectId"
+}
+
+const updateRecentProjects = (projectId) => {
+  let recent = [];
+  try {
+    recent = JSON.parse(localStorage.getItem(saveKeys.recentProject)) || [];
+  } catch { }
+  // Remove if exists, then unshift to front
+  recent = recent.filter(id => id !== projectId);
+  recent.unshift(projectId);
+  // Keep only latest 10
+  if (recent.length > 10) recent = recent.slice(0, 10);
+  localStorage.setItem(saveKeys.recentProject, JSON.stringify(recent));
+};
+
 function GameList() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -14,11 +31,26 @@ function GameList() {
   const dispatch = useDispatch();
   const { projectPlatforms, loading, error } = useProjectPlatforms();
 
+
   const selectAGame = (game) => {
-    localStorage.setItem("selectedGame", JSON.stringify(game));
     dispatch(selectApp(game));
     navigate(redirect || `/${game.app_id}`);
+    localStorage.setItem("selectedGame", JSON.stringify(game));
+    updateRecentProjects(game.id);
   };
+
+  let sortedProjectPlatforms = projectPlatforms;
+  try {
+    const recent = JSON.parse(localStorage.getItem(saveKeys.recentProject)) || [];
+    sortedProjectPlatforms = [...projectPlatforms].sort((a, b) => {
+      const aIdx = recent.indexOf(a.id);
+      const bIdx = recent.indexOf(b.id);
+      if (aIdx === -1 && bIdx === -1) return 0;
+      if (aIdx === -1) return 1;
+      if (bIdx === -1) return -1;
+      return aIdx - bIdx;
+    });
+  } catch { }
 
   if (loading) {
     return (
@@ -90,7 +122,7 @@ function GameList() {
     <div className="relative p-6">
       <InsetSpinner loading={loading} />
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-8">
-        {projectPlatforms.map((projectPlatform) => {
+        {sortedProjectPlatforms.map((projectPlatform) => {
           const isSelected = selectedGame?.app_full_name === projectPlatform.app_full_name;
           const { platform, app_bundle_id: bundleId, project, app_id, app_full_name } = projectPlatform;
           const appProjectId = project?.app_project_id;

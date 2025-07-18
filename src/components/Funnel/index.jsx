@@ -308,6 +308,12 @@ export default function FunnelChart() {
             <InsetSpinner loading={fetchingChartData} />
           </div>
           <div className="rounded-2xl bg-white/90 shadow-lg border border-gray-100 p-4 md:p-8 flex items-center justify-center transition-all duration-300 hover:shadow-2xl">
+
+            {chartDataFinal?.series[0].data.length == 0 ?
+              (
+                <div className='font-bold text-xl'>Empty
+                </div>
+              ) : null}
             <ReactECharts
               option={chartDataFinal}
               style={{ height: '70vh', width: '100%' }}

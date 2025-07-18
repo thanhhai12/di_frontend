@@ -302,9 +302,13 @@ const FunnelFilterPanel = ({ filters, filtersLoaded, localKey, callback }) => {
               </div>
 
               {/* Parameter Summary */}
-              {step.params.length > 0 ? (
-                <div className="pl-6 border-l-2 border-gray-300 space-y-2">
-                  {step.params.map((param, paramIndex) => (
+              {(() => {
+                if (!step.params.length) {
+                  return <div className="text-sm text-gray-500 italic pl-6">No parameters added</div>;
+                }
+                const paramSummaries = step.params.map((param, paramIndex) => {
+                  if (!param.paramName || !param.value) return null;
+                  return (
                     <div
                       key={paramIndex}
                       className="flex items-center gap-2 text-sm text-gray-600"
@@ -315,11 +319,17 @@ const FunnelFilterPanel = ({ filters, filtersLoaded, localKey, callback }) => {
                       <span className="text-gray-500">{conditionOptions.find((c) => c.value === param.condition)?.label}</span>
                       <span className="text-gray-800 font-medium">{param.value}</span>
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-sm text-gray-500 italic pl-6">No parameters added</div>
-              )}
+                  );
+                });
+                const hasParams = paramSummaries.some(Boolean);
+                return hasParams ? (
+                  <div className="pl-6 border-l-2 border-gray-300 space-y-2">
+                    {paramSummaries}
+                  </div>
+                ) : (
+                  <div className="text-sm text-gray-500 italic pl-6">No parameters added</div>
+                );
+              })()}
             </div>
           ))}
         </div>

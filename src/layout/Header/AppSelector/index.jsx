@@ -5,6 +5,23 @@ import { selectApp } from "../../../action/AppSelect";
 import { selectExperiment, deselectExperiment } from "../../../action/ExperimentSelect";
 import { useParams, useLocation, useNavigate } from "react-router-dom";
 
+const saveKeys = {
+  recentProject: "recentProjectId"
+}
+
+const updateRecentProjects = (projectId) => {
+  let recent = [];
+  try {
+    recent = JSON.parse(localStorage.getItem(saveKeys.recentProject)) || [];
+  } catch { }
+  // Remove if exists, then unshift to front
+  recent = recent.filter(id => id !== projectId);
+  recent.unshift(projectId);
+  // Keep only latest 10
+  if (recent.length > 10) recent = recent.slice(0, 10);
+  localStorage.setItem(saveKeys.recentProject, JSON.stringify(recent));
+};
+
 function AppSelector() {
   const { projectId } = useParams();
   const location = useLocation();
@@ -31,6 +48,7 @@ function AppSelector() {
     const pathParts = currentPath.split("/");
     const routePath = pathParts.slice(2).join("/");
     navigate(`/${selected.app_id}/${routePath}`);
+    updateRecentProjects(selected.id); // not working
   };
 
   useEffect(() => {

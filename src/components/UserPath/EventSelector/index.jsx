@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { MultiSelect } from "primereact/multiselect";
 import { useNavigate } from 'react-router-dom';
+import './event-selector.css'
 
 
 function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey, label = "Events", treeMode }) {
@@ -75,14 +76,27 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey, label 
     const key = option.groupKey;
     const expanded = expandedGroups[key];
     return (
-      <div className="flex items-center cursor-pointer select-none" onClick={e => {
-        e.stopPropagation();
-        setExpandedGroups(prev => ({ ...prev, [key]: !prev[key] }));
-      }}>
-        <span className="mr-2 text-lg font-bold" style={{ width: 18, display: 'inline-block', textAlign: 'center' }}>
-          {expanded ? '-' : '+'}
+      <div
+        className="flex items-center cursor-pointer select-none rounded-full transition-colors hover:bg-blue-50"
+        onClick={e => {
+          e.stopPropagation();
+          setExpandedGroups(prev => ({ ...prev, [key]: !prev[key] }));
+        }}
+      >
+        <span
+          className={`h-[15px] w-[15px] mr-2 flex items-center justify-center rounded-full border border-gray-400 bg-white font-bold transition-all`}
+          style={{
+            fontSize: 14,
+            // boxShadow: expanded ? '0 2px 8px #dbeafe' : 'none',
+          }}
+        >
+          {expanded ? (
+            <span className='text-md'>–</span>
+          ) : (
+            <span className=''>+</span>
+          )}
         </span>
-        <span>{option.label}</span>
+        <span className="font-semibold text-gray-500 text-xs">{option.label}</span>
       </div>
     );
   };
@@ -108,7 +122,16 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey, label 
             onChange={e => { saveFilters(e.value); }}
             optionGroupLabel="label"
             optionGroupChildren="items"
-            virtualScrollerOptions={{ itemSize: 43 }}
+            itemTemplate={(option) => (
+              <div className="flex items-center gap-2 rounded w-[10px]">
+                <span className="text-xs text-gray-800">{option.label}</span>
+              </div>
+            )}
+            virtualScrollerOptions={{
+              itemSize: 30, // slightly larger for pretty padding
+              style: { minHeight: 200, maxHeight: 320 }
+            }}
+            panelClassName="my-event-selector-panel"
             className="w-full pr-3"
             maxSelectedLabels={0}
             placeholder="Search or select events..."
@@ -117,7 +140,6 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey, label 
             display="chip"
             showSelectAll={true}
             resetFilterOnHide
-            panelClassName="max-h-72"
             emptyMessage="No events found"
             optionGroupTemplate={groupTemplate}
           />
