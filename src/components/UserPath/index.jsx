@@ -403,6 +403,7 @@ function UserPath() {
           saveTimelineKey,
           saveHasCompare,
           saveCustomEventsKey,
+          saveChartData,
         ]
         for (const settingKey of settingLs) {
           localStorage.removeItem(settingKey)
