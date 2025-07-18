@@ -131,7 +131,8 @@ export default function FunnelChart() {
       segment_date_diff: savedValues?.segmentDateDiff,
 
       event: steps.map(item => (item.eventName)).join(","),
-      event_param: eventParams.join(",")
+      event_param: eventParams.join(","),
+      funnel_type: savedValues?.funnelType || "direct"
     };
     return values;
   };
@@ -247,8 +248,8 @@ export default function FunnelChart() {
               return `${params.name}: ${params.value}\n\n` +
                 `User rate: ${(params.data.rate * 100).toFixed(2)}%\n` +
                 params.data.eventParams.map(ep => {
-                  if (!ep.name || !ep.value) return '';
-                  return `${ep.name} ${conditionOptions.find(opt => opt.value === ep.condition)?.label || ''
+                  if (!ep.paramName || !ep.value) return '';
+                  return `${ep.paramName} ${conditionOptions.find(opt => opt.value === ep.condition)?.label || ''
                     } ${ep.value}`
                 }).join('\n');
             },

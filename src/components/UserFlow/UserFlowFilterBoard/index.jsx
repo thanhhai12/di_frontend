@@ -28,6 +28,10 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
   const [creatingTicket, setCreatingTicket] = useState(false);
   const [error, setError] = useState(null);
 
+  const [expandedEventGroups, setExpandedEventGroups] = useState({
+    default: true,
+    custom: true,
+  });
 
   const filterData = () => {
     const ticket = {
@@ -190,7 +194,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       // { key: "selectFirstOrLast", type: "single", label: "Select first or last", icon: <MdOutlineSegment className="text-blue-400" /> },
       // { key: "firstOrLastEvent", type: "single", label: "First or last event", icon: <MdOutlineSegment className="text-red-400" /> },
       { key: "event", label: "Events", icon: <MdOutlineSegment className="text-gray-400" /> },
-      { key: "customEvent", label: "Custom events", icon: <MdOutlineSegment className="text-gray-400" /> }
+      // { key: "customEvent", label: "Custom events", icon: <MdOutlineSegment className="text-gray-400" /> }
     ]
   ];
 
@@ -237,7 +241,7 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
       const events = (filters.event_metric || [])
         .map(item => ({ value: item.event_id, label: item.event_name }));
       const custom_events = (filters.custom_metric || [])
-        .map(item => ({ value: item.metric_id, label: item.metric_name }));
+        .map(item => ({ value: item.metric_id, label: item.metric_name, type: "custom" }));
       options = custom_events.concat(events)
     } else if (key == "customEvent") {
       options = (filters.custom_metric || [])
@@ -416,30 +420,99 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
           {options.length === 0 && (
             <span className="text-xs text-gray-400">No options</span>
           )}
-          {options.length > 0 && (
-            <VirtualScroller
-              items={options}
-              itemSize={38}
-              style={{ height: '240px' }}
-              itemTemplate={(opt) => (
-                <label key={opt.value} className="flex items-center gap-2 cursor-pointer rounded hover:bg-blue-50 px-2 py-1 transition w-full">
-                  <Checkbox
-                    checked={Array.isArray(value) && value.includes(opt.value)}
-                    onChange={e => {
-                      if (e.target.checked) {
-                        handleValueChange(key, [...(value || []), opt.value]);
-                      } else {
-                        handleValueChange(key, (value || []).filter(v => v !== opt.value));
-                      }
-                    }}
-                    disabled={fetchingFilters}
-                    className="accent-blue-500"
-                  />
-                  <span className="truncate max-w-[180px]" title={opt.label}>{opt.label}</span>
-                </label>
-              )}
-            />
-          )}
+          {options.length > 0 && (() => {
+            const customEvents = options.filter(x => x.type == "custom")
+            if (customEvents.length == 0) {
+              return <VirtualScroller
+                items={options}
+                itemSize={38}
+                style={{ height: '240px' }}
+                itemTemplate={(opt) => (
+                  <label key={opt.value} className="flex items-center gap-2 cursor-pointer rounded hover:bg-blue-50 px-2 py-1 transition w-full">
+                    <Checkbox
+                      checked={Array.isArray(value) && value.includes(opt.value)}
+                      onChange={e => {
+                        if (e.target.checked) {
+                          handleValueChange(key, [...(value || []), opt.value]);
+                        } else {
+                          handleValueChange(key, (value || []).filter(v => v !== opt.value));
+                        }
+                      }}
+                      disabled={fetchingFilters}
+                      className="accent-blue-500"
+                    />
+                    <span className="truncate max-w-[180px]" title={opt.label}>{opt.label}</span>
+                  </label>
+                )}
+              />
+            } else {
+              const defaultEvents = options.filter(x => x.type != "custom")
+              // Prepare grouped items for VirtualScroller
+              const groupedItems = [
+                { type: "group", groupType: "default", label: `Default Events (${defaultEvents.length})` },
+                ...(
+                  expandedEventGroups.default
+                    ? defaultEvents.map(opt => ({ ...opt, groupType: "default", type: "item" }))
+                    : []
+                ),
+                { type: "group", groupType: "custom", label: `Custom Events (${customEvents.length})` },
+                ...(
+                  expandedEventGroups.custom
+                    ? customEvents.map(opt => ({ ...opt, groupType: "custom", type: "item" }))
+                    : []
+                ),
+              ];
+              return (
+                <VirtualScroller
+                  items={groupedItems}
+                  itemSize={38}
+                  style={{ height: '240px' }}
+                  itemTemplate={(item) => {
+                    if (item.type === "group") {
+                      const expanded = expandedEventGroups[item.groupType];
+                      return (
+                        <button
+                          type="button"
+                          className={`flex items-center gap-2 px-2 py-1 rounded font-semibold text-gray-700 bg-gray-50 hover:bg-blue-50 transition w-full`}
+                          style={{ cursor: "pointer" }}
+                          onClick={() =>
+                            setExpandedEventGroups(prev => ({
+                              ...prev,
+                              [item.groupType]: !prev[item.groupType],
+                            }))
+                          }
+                        >
+                          <span className={item.groupType === "custom" ? "text-pink-500" : "text-blue-500"}>
+                            {expanded ? "▼" : "▶"}
+                          </span>
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    }
+                    // Render event item
+                    return (
+                      <label key={item.value} className={`flex items-center gap-2 cursor-pointer rounded hover:bg-${item.groupType === "custom" ? "pink" : "blue"}-50 px-2 py-1 transition w-full`}>
+                        <Checkbox
+                          checked={Array.isArray(value) && value.includes(item.value)}
+                          onChange={e => {
+                            if (e.target.checked) {
+                              handleValueChange(key, [...(value || []), item.value]);
+                            } else {
+                              handleValueChange(key, (value || []).filter(v => v !== item.value));
+                            }
+                          }}
+                          disabled={fetchingFilters}
+                          className={item.groupType === "custom" ? "accent-pink-500" : "accent-blue-500"}
+                        />
+                        <span className="truncate max-w-[180px]" title={item.label}>{item.label}</span>
+                      </label>
+                    );
+                  }}
+                />
+              );
+            }
+          }
+          )()}
         </div>
       </div>
     );

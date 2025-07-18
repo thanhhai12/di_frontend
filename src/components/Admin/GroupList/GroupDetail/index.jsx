@@ -276,23 +276,14 @@ function AdminGroupDetail() {
 
       {/* Group detail header */}
       <div className="mb-4">
-        <h1 className="text-2xl font-bold text-blue-800">{groupDetail.name}</h1>
+        <h1 className="text-2xl font-bold">{groupDetail.name}</h1>
         <p className="text-gray-600">{groupDetail.description}</p>
       </div>
 
-      <div className='flex'>
+      <div className='flex bg-white rounded-xl p-4'>
         <div className='w-full'>
-          <div className="flex justify-between items-center">
-            <h2 className="text-xl font-semibold">Users in Group</h2>
-            <Button
-              label="Add User"
-              icon="pi pi-user-plus"
-              onClick={toggleCreateNew}
-              className="p-button-info"
-            />
-          </div>
 
-          <div className="flex items-center gap-2 mb-2">
+          <div className="flex items-center justify-between gap-2 mb-2">
             <span className="p-input-icon-left w-full max-w-xs">
               <InputText
                 value={searchTerm}
@@ -302,6 +293,12 @@ function AdminGroupDetail() {
               />
               <i className="pi pi-search ml-3" />
             </span>
+            <Button
+              label="Add User"
+              icon="pi pi-user-plus"
+              onClick={toggleCreateNew}
+              className="p-button-info"
+            />
           </div>
 
           <div className='relative'>
@@ -346,7 +343,8 @@ function AdminGroupDetail() {
         </div> */}
           </div>
         </div>
-        <div className='relative w-[500px] bg-white ml-10 rounded-xl p-4'>
+        <div className="hidden md:block border-l border-gray-200 mx-4 ml-8"></div>
+        <div className='relative w-[500px] bg-white rounded-xl p-4'>
           <InsetSpinner loading={fetchingDetail} />
           <PermissionSetter
             groupId={id}

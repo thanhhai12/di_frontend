@@ -201,6 +201,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
       // if (fetchingChartData) return;
       try {
         setFetchingChartData(true);
+        setChartData(placeholderChartData);
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/custom-report/metrics-variant-comparision_v2`;
         url_builder += `?id=${ticketInfo.id}`
@@ -260,7 +261,7 @@ function AbTestChart({ ticketInfo, refreshCount }) {
               </span>
             }
           >
-            <div className="flex flex-wrap gap-6">
+            <div className="flex flex-wrap justify-between gap-6">
               <div className='flex justify-center w-full'>
                 {Object.entries(value).length == 0 ? "No data." : null}
               </div>

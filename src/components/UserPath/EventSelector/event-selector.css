@@ -19,3 +19,7 @@
     width: 20px;
     height: 20px;
 }
+
+.my-event-selector-panel .p-multiselect-item-group {
+    padding: 6px;
+}

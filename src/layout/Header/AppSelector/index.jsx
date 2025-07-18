@@ -48,7 +48,7 @@ function AppSelector() {
     const pathParts = currentPath.split("/");
     const routePath = pathParts.slice(2).join("/");
     navigate(`/${selected.app_id}/${routePath}`);
-    updateRecentProjects(selected.id); // not working
+    updateRecentProjects(selected.id);
   };
 
   useEffect(() => {

@@ -190,7 +190,7 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
     <div className="w-full lg:w-1/2 flex flex-col">
       <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-sm p-2 sm:p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow min-w-0 max-w-full">
         <InsetSpinner loading={fetchingChartData} />
-        <div className="flex items-center mb-2 justify-between">
+        <div className="flex items-center mb-2 justify-between h-[50px]">
           <div>
             <div className="font-semibold text-gray-700 dark:text-gray-200 flex items-center gap-2 text-base text-sm">
               Cohort metrics

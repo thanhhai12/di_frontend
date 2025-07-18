@@ -27,14 +27,14 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey, label 
       groups.push({
         label: 'Default events',
         groupKey: 'Default',
-        items: filters.firebase.map(item => ({ value: item.event_id || item.metric_id, label: item.event_name || item.metric_name }))
+        items: filters.firebase.map(item => ({ value: item.event_id, label: item.event_name, type: "custom" }))
       });
     }
     if (filters.custom && Array.isArray(filters.custom) && filters.custom.length > 0) {
       groups.push({
         label: 'Custom events',
         groupKey: 'Custom',
-        items: filters.custom.map(item => ({ value: item.event_id || item.metric_id, label: item.event_name || item.metric_name }))
+        items: filters.custom.map(item => ({ value: item.metric_id, label: item.metric_name }))
       });
     }
     return groups;
@@ -91,7 +91,7 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey, label 
           }}
         >
           {expanded ? (
-            <span className='text-md'>–</span>
+            <span className='text-sm'>–</span>
           ) : (
             <span className=''>+</span>
           )}
@@ -116,6 +116,8 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey, label 
       <div className="flex items-center w-full">
         <div className="relative">
           <MultiSelect
+            selectAll={false}
+            showSelectAll={true}
             loading={fetchingFilters}
             options={filteredEventOptions}
             value={savedEventsLocal}
@@ -138,7 +140,6 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey, label 
             filter
             filterPlaceholder="Type to search"
             display="chip"
-            showSelectAll={true}
             resetFilterOnHide
             emptyMessage="No events found"
             optionGroupTemplate={groupTemplate}

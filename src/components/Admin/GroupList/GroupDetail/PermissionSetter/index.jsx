@@ -162,20 +162,20 @@ function PermissionSetter({ groupId, initialPermissions, onPermissionsUpdated, s
           /> */}
         </div>
       </div>
-      {(changed || selectedGroupRole) && (
+      {(true) && (
         <div className="flex gap-2 mt-4 justify-end">
           <Button
             label="Cancel"
             icon="pi pi-times"
             onClick={handleCancel}
-            disabled={saving}
+            disabled={saving || !(changed || selectedGroupRole)}
             className="p-button-secondary"
           />
           <Button
             label={saving ? "Saving..." : "Save"}
             icon="pi pi-save"
             onClick={handleSave}
-            disabled={saving}
+            disabled={saving || !(changed || selectedGroupRole)}
           // className="p-button-success"
           />
         </div>
