@@ -13,6 +13,7 @@ import OverviewPnLChart from "./PnLChart";
 import OverviewActivityChart from "./ActivityMetricChart";
 import './overview-dashboard.css'
 import CohortMetricChart from "./CohortMetricChart";
+import { Card } from 'primereact/card';
 
 const savedKey = {
   filterValue: "overview__FilterValues",
@@ -332,7 +333,7 @@ function Overview() {
 
       {/* Chart Controls */}
       <div className="mt-4 sm:mt-6 overview-dashboard text-sm">
-        <div className="w-full flex flex-col lg:flex-row gap-4 md:gap-5 justify-center bg-white p-5 rounded-sm shadow ring-1 ring-gray-200 text-xs">
+        <div className="p-card-body p-card w-full flex flex-col lg:flex-row gap-4 md:gap-5 justify-center bg-white p-5 text-xs">
           <OverviewPnLChart
             refreshCount={refreshCount}
             filtersLoaded={filtersLoaded}
@@ -356,7 +357,7 @@ function Overview() {
             </div>
           </div>
         </div>
-        <div className="w-full flex bg-white p-5 rounded-sm gap-4 md:gap-5 justify-center mt-4">
+        <div className="p-card-body p-card w-full flex bg-white p-5 rounded-sm gap-4 md:gap-5 justify-center mt-4">
           <OverviewActivityChart
             refreshCount={refreshCount}
             filtersLoaded={filtersLoaded}
