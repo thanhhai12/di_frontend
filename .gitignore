@@ -7,3 +7,4 @@ dist-ssr
 .env.dev
 .env.production
 env.js
+.github

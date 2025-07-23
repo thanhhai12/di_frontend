@@ -19,6 +19,13 @@
   padding: 6px;
 }
 
+/* Reset standalone dropdowns to PrimeReact defaults */
+.p-dropdown:not(.filter-board .p-dropdown) .p-dropdown-label {
+  padding: 0.5rem 0.75rem !important;
+  font-size: 1rem !important;
+  line-height: 1.5 !important;
+}
+
 .p-datepicker-trigger.p-button,
 .p-datepicker-trigger.p-button.p-component.p-button-icon-only {
   border: none !important;

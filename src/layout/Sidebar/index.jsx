@@ -2,11 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import arrow from "../../images/favicon.png";
 
-function Sidebar({
-  sidebarOpen,
-  setSidebarOpen,
-  variant = 'default',
-}) {
+function Sidebar({ sidebarOpen, setSidebarOpen, variant = "default" }) {
   const location = useLocation();
   const { pathname } = location;
 
@@ -14,7 +10,9 @@ function Sidebar({
   const sidebar = useRef(null);
 
   const storedSidebarExpanded = localStorage.getItem("sidebar-expanded");
-  const [sidebarExpanded, setSidebarExpanded] = useState(storedSidebarExpanded === null ? false : storedSidebarExpanded === "true");
+  const [sidebarExpanded, setSidebarExpanded] = useState(
+    storedSidebarExpanded === null ? false : storedSidebarExpanded === "true"
+  );
 
   // close on click outside
   useEffect(() => {
@@ -37,13 +35,13 @@ function Sidebar({
     return () => document.removeEventListener("keydown", keyHandler);
   });
 
-
   return (
     <div className="min-w-fit">
       {/* Sidebar backdrop (mobile only) */}
       <div
-        className={`fixed inset-0 bg-gray-900/30 z-40 lg:hidden lg:z-auto transition-opacity duration-200 ${sidebarOpen ? "opacity-100" : "opacity-0 pointer-events-none"
-          }`}
+        className={`fixed inset-0 bg-gray-900/30 z-40 lg:hidden lg:z-auto transition-opacity duration-200 ${
+          sidebarOpen ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
         aria-hidden="true"
       ></div>
 
@@ -51,7 +49,9 @@ function Sidebar({
       <div
         id="sidebar"
         ref={sidebar}
-        className={`w-64 flex lg:flex! flex-col absolute z-40 left-0 top-0 lg:static lg:left-auto lg:top-auto lg:translate-x-0 h-[100dvh] overflow-y-scroll lg:overflow-y-auto no-scrollbar lg:w-20 lg:sidebar-expanded:!w-64 2xl:w-64! shrink-0 bg-white dark:bg-gray-800 p-4 transition-all duration-200 ease-in-out ${sidebarOpen ? "translate-x-0" : "-translate-x-64"} ${variant === 'v2' ? 'border-r border-gray-200 dark:border-gray-700/60' : 'rounded-r-2xl shadow-xs'}`}
+        className={`w-64 flex lg:flex! flex-col absolute z-40 left-0 top-0 lg:static lg:left-auto lg:top-auto lg:translate-x-0 h-[100dvh] overflow-y-scroll lg:overflow-y-auto no-scrollbar lg:w-20 lg:sidebar-expanded:!w-64 2xl:w-64! shrink-0 bg-white dark:bg-gray-800 p-4 transition-all duration-200 ease-in-out ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-64"
+        } ${variant === "v2" ? "border-r border-gray-200 dark:border-gray-700/60" : "rounded-r-2xl shadow-xs"}`}
       >
         {/* Sidebar header */}
         <div className="flex justify-between mb-10 pr-3 sm:px-2">
@@ -81,7 +81,10 @@ function Sidebar({
           {/* Pages group */}
           <div>
             <h3 className="text-xs uppercase text-gray-400 dark:text-gray-500 font-semibold pl-3">
-              <span className="hidden lg:block lg:sidebar-expanded:hidden 2xl:hidden text-center w-6" aria-hidden="true">
+              <span
+                className="hidden lg:block lg:sidebar-expanded:hidden 2xl:hidden text-center w-6"
+                aria-hidden="true"
+              >
                 •••
               </span>
               <span className="lg:hidden lg:sidebar-expanded:block 2xl:block">MKT Performance</span>
@@ -89,9 +92,12 @@ function Sidebar({
             <ul className="mt-3">
               {/* MKT Operation */}
               <li className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r`}>
-                <NavLink end to="/"
-                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
-                    }`}
+                <NavLink
+                  end
+                  to="/"
+                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${
+                    pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
+                  }`}
                 >
                   <div className="flex items-center">
                     <span className="text-sm font-medium ml-4 lg:opacity-0 lg:sidebar-expanded:opacity-100 2xl:opacity-100 duration-200">
@@ -103,9 +109,12 @@ function Sidebar({
 
               {/* User acquisition */}
               <li className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r`}>
-                <NavLink end to="/"
-                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
-                    }`}
+                <NavLink
+                  end
+                  to="/"
+                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${
+                    pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
+                  }`}
                 >
                   <div className="flex items-center">
                     <span className="text-sm font-medium ml-4 lg:opacity-0 lg:sidebar-expanded:opacity-100 2xl:opacity-100 duration-200">
@@ -117,9 +126,12 @@ function Sidebar({
 
               {/* Monetization */}
               <li className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r`}>
-                <NavLink end to="/"
-                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
-                    }`}
+                <NavLink
+                  end
+                  to="/"
+                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${
+                    pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
+                  }`}
                 >
                   <div className="flex items-center">
                     <span className="text-sm font-medium ml-4 lg:opacity-0 lg:sidebar-expanded:opacity-100 2xl:opacity-100 duration-200">
@@ -131,9 +143,12 @@ function Sidebar({
 
               {/* Cohort */}
               <li className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r`}>
-                <NavLink end to="/"
-                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
-                    }`}
+                <NavLink
+                  end
+                  to="/"
+                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${
+                    pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
+                  }`}
                 >
                   <div className="flex items-center">
                     <span className="text-sm font-medium ml-4 lg:opacity-0 lg:sidebar-expanded:opacity-100 2xl:opacity-100 duration-200">
@@ -142,12 +157,14 @@ function Sidebar({
                   </div>
                 </NavLink>
               </li>
-
             </ul>
 
             <br />
             <h3 className="text-xs uppercase text-gray-400 dark:text-gray-500 font-semibold pl-3">
-              <span className="hidden lg:block lg:sidebar-expanded:hidden 2xl:hidden text-center w-6" aria-hidden="true">
+              <span
+                className="hidden lg:block lg:sidebar-expanded:hidden 2xl:hidden text-center w-6"
+                aria-hidden="true"
+              >
                 •••
               </span>
               <span className="lg:hidden lg:sidebar-expanded:block 2xl:block">Game Analytics</span>
@@ -158,8 +175,9 @@ function Sidebar({
                 <NavLink
                   end
                   to="/"
-                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
-                    }`}
+                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${
+                    pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
+                  }`}
                 >
                   <div className="flex items-center">
                     <span className="text-sm font-medium ml-4 lg:opacity-0 lg:sidebar-expanded:opacity-100 2xl:opacity-100 duration-200">
@@ -169,15 +187,19 @@ function Sidebar({
                 </NavLink>
               </li>
 
-
-
               {/* Retention */}
-              <li className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${pathname.includes("calendar") && "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"}`}>
+              <li
+                className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${
+                  pathname.includes("calendar") &&
+                  "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"
+                }`}
+              >
                 <NavLink
                   end
                   to="/"
-                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
-                    }`}
+                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${
+                    pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
+                  }`}
                 >
                   <div className="flex items-center">
                     <span className="text-sm font-medium ml-4 lg:opacity-0 lg:sidebar-expanded:opacity-100 2xl:opacity-100 duration-200">
@@ -187,15 +209,19 @@ function Sidebar({
                 </NavLink>
               </li>
 
-
-
               {/* Session */}
-              <li className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${pathname.includes("calendar") && "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"}`}>
+              <li
+                className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${
+                  pathname.includes("calendar") &&
+                  "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"
+                }`}
+              >
                 <NavLink
                   end
                   to="/"
-                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
-                    }`}
+                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${
+                    pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
+                  }`}
                 >
                   <div className="flex items-center">
                     <span className="text-sm font-medium ml-4 lg:opacity-0 lg:sidebar-expanded:opacity-100 2xl:opacity-100 duration-200">
@@ -205,15 +231,19 @@ function Sidebar({
                 </NavLink>
               </li>
 
-
-
               {/* Time in app */}
-              <li className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${pathname.includes("calendar") && "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"}`}>
+              <li
+                className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${
+                  pathname.includes("calendar") &&
+                  "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"
+                }`}
+              >
                 <NavLink
                   end
                   to="/"
-                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
-                    }`}
+                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${
+                    pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
+                  }`}
                 >
                   <div className="flex items-center">
                     <span className="text-sm font-medium ml-4 lg:opacity-0 lg:sidebar-expanded:opacity-100 2xl:opacity-100 duration-200">
@@ -223,15 +253,19 @@ function Sidebar({
                 </NavLink>
               </li>
 
-
-
               {/* Funnel */}
-              <li className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${pathname.includes("calendar") && "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"}`}>
+              <li
+                className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${
+                  pathname.includes("calendar") &&
+                  "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"
+                }`}
+              >
                 <NavLink
                   end
                   to="/"
-                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
-                    }`}
+                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${
+                    pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
+                  }`}
                 >
                   <div className="flex items-center">
                     <span className="text-sm font-medium ml-4 lg:opacity-0 lg:sidebar-expanded:opacity-100 2xl:opacity-100 duration-200">
@@ -240,28 +274,37 @@ function Sidebar({
                   </div>
                 </NavLink>
               </li>
-
-
-
             </ul>
 
             <br />
             <h3 className="text-xs uppercase text-gray-400 dark:text-gray-500 font-semibold pl-3">
-              <span className="hidden lg:block lg:sidebar-expanded:hidden 2xl:hidden text-center w-6" aria-hidden="true">
+              <span
+                className="hidden lg:block lg:sidebar-expanded:hidden 2xl:hidden text-center w-6"
+                aria-hidden="true"
+              >
                 •••
               </span>
               <span className="lg:hidden lg:sidebar-expanded:block 2xl:block">AB Testing</span>
             </h3>
             <ul className="mt-3">
-
-              <li className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${pathname.includes("calendar") && "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"}`}>
+              <li
+                className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${
+                  pathname.includes("ab-test-overview") &&
+                  "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"
+                }`}
+              >
                 <NavLink
                   end
-                  to="/ab-test-custom-report"
-                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
-                    }`}
+                  to="ab-test-overview"
+                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${
+                    pathname.includes("ab-test-overview") ? "" : "hover:text-gray-900 dark:hover:text-white"
+                  }`}
                 >
-                  <div className={`flex items-center ${pathname.includes('overview') ? 'text-violet-500' : 'text-gray-500 dark:text-gray-600'}`}>
+                  <div
+                    className={`flex items-center ${
+                      pathname.includes("ab-test-overview") ? "text-violet-500" : "text-gray-500 dark:text-gray-600"
+                    }`}
+                  >
                     <span className="text-sm font-medium ml-4 lg:opacity-0 lg:sidebar-expanded:opacity-100 2xl:opacity-100 duration-200">
                       Overview
                     </span>
@@ -269,16 +312,27 @@ function Sidebar({
                 </NavLink>
               </li>
 
-
               {/* Custom report */}
-              <li className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${pathname.includes("calendar") && "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"}`}>
+              <li
+                className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${
+                  pathname.includes("ab-test-custom-report") &&
+                  "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"
+                }`}
+              >
                 <NavLink
                   end
-                  to="/ab-test-custom-report"
-                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
-                    }`}
+                  to="ab-test-custom-report"
+                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${
+                    pathname.includes("ab-test-custom-report") ? "" : "hover:text-gray-900 dark:hover:text-white"
+                  }`}
                 >
-                  <div className={`flex items-center ${pathname.includes('custom-report') ? 'text-violet-500' : 'text-gray-500 dark:text-gray-600'}`}>
+                  <div
+                    className={`flex items-center ${
+                      pathname.includes("ab-test-custom-report")
+                        ? "text-violet-500"
+                        : "text-gray-500 dark:text-gray-600"
+                    }`}
+                  >
                     <span className="text-sm font-medium ml-4 lg:opacity-0 lg:sidebar-expanded:opacity-100 2xl:opacity-100 duration-200">
                       Custom report
                     </span>
@@ -287,25 +341,35 @@ function Sidebar({
               </li>
             </ul>
 
-
-
             <br />
             <h3 className="text-xs uppercase text-gray-400 dark:text-gray-500 font-semibold pl-3">
-              <span className="hidden lg:block lg:sidebar-expanded:hidden 2xl:hidden text-center w-6" aria-hidden="true">
+              <span
+                className="hidden lg:block lg:sidebar-expanded:hidden 2xl:hidden text-center w-6"
+                aria-hidden="true"
+              >
                 •••
               </span>
               <span className="lg:hidden lg:sidebar-expanded:block 2xl:block">Custom workspace</span>
             </h3>
             <ul className="mt-3">
-
-              <li className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${pathname.includes("calendar") && "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"}`}>
+              <li
+                className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${
+                  pathname.includes("calendar") &&
+                  "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"
+                }`}
+              >
                 <NavLink
                   end
                   to="/ab-test-custom-report"
-                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
-                    }`}
+                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${
+                    pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
+                  }`}
                 >
-                  <div className={`flex items-center ${pathname.includes('overview') ? 'text-violet-500' : 'text-gray-500 dark:text-gray-600'}`}>
+                  <div
+                    className={`flex items-center ${
+                      pathname.includes("overview") ? "text-violet-500" : "text-gray-500 dark:text-gray-600"
+                    }`}
+                  >
                     <span className="text-sm font-medium ml-4 lg:opacity-0 lg:sidebar-expanded:opacity-100 2xl:opacity-100 duration-200">
                       Custom dashboard
                     </span>
@@ -313,25 +377,31 @@ function Sidebar({
                 </NavLink>
               </li>
 
-
               {/* Custom report */}
-              <li className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${pathname.includes("calendar") && "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"}`}>
+              <li
+                className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${
+                  pathname.includes("calendar") &&
+                  "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"
+                }`}
+              >
                 <NavLink
                   end
                   to="/ab-test-custom-report"
-                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
-                    }`}
+                  className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${
+                    pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
+                  }`}
                 >
-                  <div className={`flex items-center ${pathname.includes('metabase') ? 'text-violet-500' : 'text-gray-500 dark:text-gray-600'}`}>
+                  <div
+                    className={`flex items-center ${
+                      pathname.includes("metabase") ? "text-violet-500" : "text-gray-500 dark:text-gray-600"
+                    }`}
+                  >
                     <span className="text-sm font-medium ml-4 lg:opacity-0 lg:sidebar-expanded:opacity-100 2xl:opacity-100 duration-200">
                       Metabase
                     </span>
                   </div>
                 </NavLink>
               </li>
-
-
-
             </ul>
           </div>
         </div>

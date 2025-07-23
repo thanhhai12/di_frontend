@@ -11,9 +11,9 @@ function ExperimentSelector() {
   const { pathname } = location;
   const selectedExperiment = useSelector((state) => state.experiment.selectedExperiment);
   const [experimentList, setExperimentList] = useState([]);
-  const experimentOptions = experimentList.map((experiment) => ({
-    value: experiment.ab_test,
-    name: experiment.ab_test,
+  const experimentOptions = (experimentList || []).map((experiment) => ({
+    value: experiment.name,
+    name: experiment.name
   }));
   const [loading, setLoading] = useState(false);
   const selectedGame = useSelector((state) => state.game.selectedGame);
@@ -32,17 +32,36 @@ function ExperimentSelector() {
         if (!selectedGame) return
         setLoading(true);
         dispatch(deselectExperiment());
-        const base_url = window.env.API_URL;
+        const token = localStorage.getItem("userToken");
+        const base_url = window.env?.API_URL || '';
         let url_builder = `${base_url}/api/ab-test/experiments`
-        url_builder += `?project_id=${selectedGame.id}`
+        url_builder += `?app_id=${selectedGame.id}`
 
-        const response = await fetch(url_builder);
+        const response = await fetch(url_builder, {
+          headers: {
+            'Authorization': `Token ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
         if (response.ok) {
           const data = await response.json();
-          setExperimentList(data);
+          console.log('ExperimentSelector - Fetched data:', data);
+          // Handle new response format - extract experiments array
+          if (data.results && Array.isArray(data.results)) {
+            setExperimentList(data.results);
+          } else if (data.experiments && Array.isArray(data.experiments)) {
+            setExperimentList(data.experiments);
+          } else if (Array.isArray(data)) {
+            // Fallback for old response format
+            setExperimentList(data);
+          } else {
+            console.warn('Unexpected response format:', data);
+            setExperimentList([]);
+          }
         } else {
           const errorData = await response.json();
-          setError(errorData);
+          console.error('Error response:', errorData);
+          setExperimentList([]);
         }
         setLoading(false);
       } catch (error) {

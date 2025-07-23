@@ -1,23 +1,42 @@
 import { useState, useEffect, useRef } from 'react';
-import { DataTable } from 'primereact/datatable';
-import { Column } from 'primereact/column';
-import { Button } from 'primereact/button';
-import { useSelector, useDispatch } from "react-redux";
+import { useSelector } from "react-redux";
 import { useNavigate } from 'react-router-dom';
 import ErrorMessage from '../ErrorMessage';
-import { Paginator } from 'primereact/paginator';
-import { selectExperiment, deselectExperiment } from '../../action/ExperimentSelect';
-import InsetSpinner from '../InsetSpinner'
+import ExperimentList from './components/ExperimentList';
+import { getExperiments } from './api/experimentApi';
 
-function AbTestExperiment() {
+function AbTestExperiment({ searchFilter, statusFilter, onRefreshReady }) {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const prevGameIdRef = useRef();
-  const [experimentList, setExperimentList] = useState([null, null, null, null, null]);
+  const [experimentList, setExperimentList] = useState([]);
+  const [filteredExperiments, setFilteredExperiments] = useState([]);
+  const [experimentData, setExperimentData] = useState(null);
   const [totalTickets, setTotalTickets] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  // Filter experiments based on search and status
+  useEffect(() => {
+    let filtered = [...experimentList];
+    
+    // Apply search filter
+    if (searchFilter && searchFilter.trim()) {
+      const search = searchFilter.toLowerCase().trim();
+      filtered = filtered.filter(exp => 
+        (exp.name || exp.ab_test || '').toLowerCase().includes(search) ||
+        (exp.description || '').toLowerCase().includes(search) ||
+        (exp.firebase_experiment_id || '').toLowerCase().includes(search)
+      );
+    }
+    
+    // Apply status filter
+    if (statusFilter && statusFilter !== 'all') {
+      filtered = filtered.filter(exp => exp.status === statusFilter);
+    }
+    
+    setFilteredExperiments(filtered);
+  }, [experimentList, searchFilter, statusFilter]);
 
   const [first, setFirst] = useState(0);
   const [page, setPage] = useState(1);
@@ -43,37 +62,62 @@ function AbTestExperiment() {
     }
   }, [selectedGame]);
 
-  const rowSelected = (e) => {
-    console.log(e);
-    dispatch(selectExperiment(e.value.ab_test))
-    navigate(`/${selectedGame.app_id}/ab-test-overview/${e.value.ab_test}`);
-  }
+  // Define fetchExperiments function outside useEffect so it can be reused
+  const fetchExperiments = async (page, ticketPerPage) => {
+    try {
+      if (!selectedGame) return
+      setLoading(true)
+      setError(null) // Clear previous errors
+
+      // Use the API function instead of direct fetch
+      const data = await getExperiments(selectedGame.id);
+        
+        // Handle DRF paginated response format
+        if (data.results && Array.isArray(data.results)) {
+          // DRF pagination response
+          setExperimentList(data.results);
+          setExperimentData(data);
+          setTotalTickets(data.count || data.results.length);
+        } else if (data.experiments && Array.isArray(data.experiments)) {
+          setExperimentList(data.experiments);
+          setExperimentData(data);
+          setTotalTickets(data.total_count || data.experiments.length);
+        } else if (Array.isArray(data)) {
+          // Direct array response
+          setExperimentList(data);
+          setTotalTickets(data.length);
+          setExperimentData({ experiments: data, total_count: data.length });
+        } else {
+          console.warn('Unexpected response format:', data);
+          setExperimentList([]);
+          setTotalTickets(0);
+          setExperimentData(null);
+        }
+        setLoading(false)
+      } catch (error) {
+        console.error('Error fetching experiments:', error);
+        
+        // Handle authentication errors specifically
+        if (error.message.includes('authentication') || error.message.includes('token')) {
+          setError({
+            detail: 'Please log in to view experiments. Your session may have expired.',
+            type: 'authentication'
+          });
+        } else {
+          setError({
+            detail: error.message || 'Failed to fetch experiments',
+            type: 'api'
+          });
+        }
+        
+        setExperimentList([]);
+        setTotalTickets(0);
+        setExperimentData(null);
+        setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchExperiments = async (page, ticketPerPage) => {
-      try {
-        if (!selectedGame) return
-        setLoading(true)
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/ab-test/experiments`
-        url_builder += `?project_id=${selectedGame.id}`
-
-        const response = await fetch(url_builder);
-        if (response.ok) {
-          const data = await response.json();
-          setExperimentList(data);
-          setLoading(false)
-        } else {
-          const errorData = await response.json();
-          setError(errorData);
-          setLoading(false)
-          return;
-        }
-      } catch (error) {
-        console.error('Error fetching projects:', error);
-      }
-    };
-
     fetchExperiments(page, ticketPerPage);
     if (selectedGame?.id !== prevGameIdRef.current) {
       if (prevGameIdRef.current && selectedGame?.id) {
@@ -83,24 +127,26 @@ function AbTestExperiment() {
     }
   }, [page, ticketPerPage, selectedGame]);
 
-  const test = () => {
-    console.log(experimentList);
+  const handleRefresh = () => {
+    console.log('handleRefresh called, fetching experiments...');
+    fetchExperiments(page, ticketPerPage);
+  };
 
-  }
+  // Expose refresh function to parent component
+  useEffect(() => {
+    if (onRefreshReady) {
+      onRefreshReady(handleRefresh);
+    }
+  }, [onRefreshReady]);
 
   return (
-    <div >
-      <div className='relative'>
-        <InsetSpinner loading={loading} />
-        <DataTable
-          value={experimentList}
-          selectionMode="single"
-          onSelectionChange={rowSelected}
-        >
-          <Column field="ab_test" header="Experiment"></Column>
-        </DataTable>
-      </div>
-
+    <div className="p-0">
+      <ExperimentList 
+        experiments={filteredExperiments} 
+        loading={loading} 
+        onRefresh={handleRefresh}
+      />
+      
       {error && (
         <ErrorMessage
           message={error}
