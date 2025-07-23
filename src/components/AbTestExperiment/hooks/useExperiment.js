@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getExperiments, getExperimentById, updateExperiment, deleteExperiment } from '../api';
+import { getExperiments, getExperimentById, updateExperiment } from '../api';
 
 /**
  * Custom hook for managing Firebase A/B Test experiments (Read-only, data comes from BigQuery)

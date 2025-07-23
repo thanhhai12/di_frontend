@@ -3,10 +3,10 @@ import { Column } from "primereact/column";
 import { useSelector, useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { selectExperiment } from "../../../action/ExperimentSelect";
-import InsetSpinner from "../../InsetSpinner";
-import ExperimentUpdateForm from "./ExperimentUpdateForm";
-import { getTypeConfig, getStatusConfig } from "../constants";
+import { selectExperiment } from "../../../../action/ExperimentSelect";
+import InsetSpinner from "../../../InsetSpinner";
+import ExperimentUpdateForm from "../ExperimentUpdateForm";
+import { getTypeConfig, getStatusConfig } from "../../constants";
 
 function ExperimentList({ experiments, loading, onRefresh }) {
   const navigate = useNavigate();

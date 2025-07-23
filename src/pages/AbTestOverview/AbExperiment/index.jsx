@@ -1,9 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import Header from "../../layout/Header";
-import Sidebar from "../../layout/Sidebar";
-import { useSelector, useDispatch } from "react-redux";
-import Tabs from "../../layout/Tabs";
-import AbTestExperiment from "../../components/AbTestExperiment";
+import { useSelector } from "react-redux";
+import AbTestExperiment from "../../../components/AbTestExperiment";
 import { Outlet } from "react-router-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { InputText } from "primereact/inputtext";
@@ -12,7 +9,7 @@ import { Button } from "primereact/button";
 import { Badge } from "primereact/badge";
 import { Toast } from "primereact/toast";
 
-function AbTestOverview() {
+function AbExperiment() {
   const navigate = useNavigate();
   const toast = useRef(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -197,4 +194,4 @@ function AbTestOverview() {
   );
 }
 
-export default AbTestOverview;
+export default AbExperiment;

@@ -8,8 +8,8 @@ import { Dropdown } from "primereact/dropdown";
 import { Calendar } from "primereact/calendar";
 import { Toast } from "primereact/toast";
 import { ProgressSpinner } from "primereact/progressspinner";
-import { getExperimentByName, updateExperiment, getExperimentById } from "../api/experimentApi";
-import { STATUS_OPTIONS, TYPE_OPTIONS, EXPERIMENT_STATUS, getStatusIcon, getTypeIcon } from "../constants";
+import { getExperimentByName, updateExperiment, getExperimentById } from "../../api/experimentApi";
+import { STATUS_OPTIONS, TYPE_OPTIONS, EXPERIMENT_STATUS, getStatusIcon, getTypeIcon } from "../../constants";
 
 const ExperimentUpdateForm = ({ experimentId, onClose, onSuccess, visible = false }) => {
   const toast = useRef(null);

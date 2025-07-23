@@ -14,7 +14,7 @@ import CustomReport from "./pages/CustomReport";
 import CustomEventMngmtPage from "./pages/CustomEventManagement";
 import CustomReportItem from "./pages/CustomReport/ItemView";
 import IntegrationStatusPage from "./pages/IntegrationStatus";
-import AbTestOverview from "./pages/AbTestOverview";
+import AbExperiment from "./pages/AbTestOverview/AbExperiment";
 import BlankPage from "./pages/Blank";
 import AbTestItemOverviewPage from "./pages/AbTestOverview/ItemOverview";
 import LoginPage from "./pages/Auth/Login";
@@ -129,7 +129,7 @@ function App() {
             <Route index element={<></>} />
             <Route path=":id" element={<UserFlowDetailPage />} />
           </Route>
-          <Route path="ab-test-overview" element={<AbTestOverview />}>
+          <Route path="ab-test-overview" element={<AbExperiment />}>
             <Route index element={<></>} />
             <Route path=":id" element={<AbTestItemOverviewPage />} />
           </Route>

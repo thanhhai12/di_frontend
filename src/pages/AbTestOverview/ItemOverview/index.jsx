@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from "react-redux";
 import { useNavigate } from 'react-router-dom';
-import AbTestItemOverview from '../../../components/AbTestExperiment/AbTestItemOverview';
+import AbTestItemOverview from '../../../components/AbTestExperiment/components/AbTestItemOverview';
 
 function AbTestItemOverviewPage() {
     const navigate = useNavigate();
