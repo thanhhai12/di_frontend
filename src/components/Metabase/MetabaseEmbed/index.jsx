@@ -25,7 +25,7 @@ function MetabaseEmbed() {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
-            "Authorization": `Token ${token}`,
+            "Authorization": `Bearer ${token}`,
           },
         });
         if (response.ok) {

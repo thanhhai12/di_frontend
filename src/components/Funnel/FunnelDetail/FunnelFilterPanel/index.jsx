@@ -31,14 +31,35 @@ const funnelTypeOptions = [
 
 
 // --- MAIN COMPONENT ---
-const FunnelFilterPanel = ({ filters, filtersLoaded, localKey, callback }) => {
-  const savedValues = JSON.parse(
-    localStorage.getItem(localKey.filterValue)
-  );
+const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
+
   useEffect(() => {
-    setSteps(savedValues?.steps || [])
-    setFunnelType(savedValues?.funnelType || funnelTypeOptions[0].value)
-  }, [filtersLoaded]);
+    const steps = []
+    try {
+      for (const event of (ticketDetail.event || "").split(',').filter(x => x != "")) {
+        steps.push({
+          "eventName": event,
+          "params": []
+        })
+      }
+      for (const ep of (ticketDetail.event_param || "").split(',').filter(x => x != "")) {
+        const [index1, epName, epCond, epVal] = ep.split(":")
+        steps[index1 - 1].params.push({
+          "paramName": epName,
+          "condition": epCond,
+          "value": epVal
+        })
+      }
+    }
+    catch (error) {
+      setError(error);
+      console.error("Error setting steps:", error);
+    }
+    console.log(steps);
+
+    setSteps(steps)
+    setFunnelType(ticketDetail.funnel_type)
+  }, [ticketDetail]);
 
   const [isEditingSteps, setIsEditingSteps] = useState(false)
 
@@ -121,48 +142,22 @@ const FunnelFilterPanel = ({ filters, filtersLoaded, localKey, callback }) => {
   };
 
 
-  const filterData = () => {
-    const ticket = {
-      ...savedValues,
-      steps: steps,
-      funnelType: funnelType,
-    }
-
-    let change = false
-    Object.entries(ticket).forEach(([key, value]) => {
-      if (savedValues &&
-        JSON.stringify(savedValues[key]) != JSON.stringify(value)
-      ) {
-        change = true
-      }
-    })
-
-    if (!change && savedValues) {
-      return {
-        ticket: ticket,
-        validate: true,
-        message: "CANCEL"
-      }
-    }
-    return {
-      ticket: ticket,
-      validate: true,
-      message: "OK"
-    }
-  }
   const saveSteps = () => {
-    const data = filterData()
-    if (!data.validate) {
-      return
+    const eventParams = []
+    for (let index = 0; index < steps.length; index++) {
+      const step = steps[index];
+      for (const eventParam of step.params) {
+        const encodedParam = `${index + 1}:${eventParam.paramName}:${eventParam.condition}:${eventParam.value}`
+        eventParams.push(encodedParam)
+      }
     }
-    localStorage.setItem(localKey.filterValue, JSON.stringify(data.ticket))
-    const params = new URLSearchParams(window.location.search);
-    params.set(localKey.filterValue, JSON.stringify(data.ticket));
-    window.history.replaceState(
-      {},
-      '',
-      `${window.location.pathname}?${params.toString()}`
-    );
+    const data = {
+      event: steps.map(item => (item.eventName)).join(","),
+      event_param: eventParams.join(","),
+      funnel_type: funnelType || "direct"
+    }
+    callbackUpdate(data)
+    setIsEditingSteps(false)
   }
 
   const renderEditSteps = (
@@ -266,7 +261,7 @@ const FunnelFilterPanel = ({ filters, filtersLoaded, localKey, callback }) => {
           label="Save"
           icon="pi pi-check"
           className="p-button-outlined"
-          onClick={() => setIsEditingSteps(false)}
+          onClick={saveSteps}
         />
       </div>
 
@@ -351,25 +346,22 @@ const FunnelFilterPanel = ({ filters, filtersLoaded, localKey, callback }) => {
           placeholder="Funnel type"
           className='w-[130px]'
         />
-        <Button
-          disabled={isEditingSteps}
-          label="Step editor"
-          outlined={!isEditingSteps}
-          icon="pi pi-pencil"
-          onClick={() => setIsEditingSteps(!isEditingSteps)}
-        />
-        <Button
-          label="More filter"
-          outlined
-          icon="pi pi-filter"
-          onClick={() => { saveSteps(); callback({ status: "MORE_FILTERS" }) }}
-        />
-        <Button
-          label="Refresh"
-          outlined
-          icon="pi pi-refresh"
-          onClick={() => { saveSteps(); callback({ status: "PANEL_REFRESH" }) }}
-        />
+        {isEditingSteps ?
+          <Button
+            label="Save"
+            icon="pi pi-check"
+            className="p-button-outlined"
+            onClick={saveSteps}
+          />
+          :
+          <Button
+            disabled={isEditingSteps}
+            label="Step editor"
+            outlined={!isEditingSteps}
+            icon="pi pi-pencil"
+            onClick={() => setIsEditingSteps(!isEditingSteps)}
+          />
+        }
       </div>
 
       {isEditingSteps ? renderEditSteps : renderSteps()}

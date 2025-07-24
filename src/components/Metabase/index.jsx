@@ -50,7 +50,7 @@ function MetabaseDashboardList() {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
-            "Authorization": `Token ${token}`,
+            "Authorization": `Bearer ${token}`,
           },
         });
         if (response.ok) {
@@ -88,7 +88,7 @@ function MetabaseDashboardList() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Token ${token}`,
+          'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify(formData),
       });
@@ -119,7 +119,7 @@ function MetabaseDashboardList() {
             method: 'DELETE',
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': `Token ${token}`,
+              'Authorization': `Bearer ${token}`,
             },
           }
         );

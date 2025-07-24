@@ -1,5 +1,5 @@
 * {
-  font-family:  Rubik, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: Rubik, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 
@@ -11,6 +11,10 @@
 .p-multiselect-filter {
   padding: 3px;
   font-size: small
+}
+
+.p-dropdown-label {
+  padding-right: 0;
 }
 
 .filter-board .p-multiselect-label,
@@ -471,7 +475,8 @@ td,
   border: none !important;
   box-shadow: none !important;
 }
-.p-menubar .p-menubar-root-list > .p-menuitem > .p-menuitem-content {
+
+.p-menubar .p-menubar-root-list>.p-menuitem>.p-menuitem-content {
   border-radius: 0.5rem 0.5rem 0 0;
   transition: background 0.2s, color 0.2s;
   position: relative;
@@ -480,17 +485,20 @@ td,
   font-weight: 500;
   color: #222;
 }
-.p-menubar .p-menubar-root-list > .p-menuitem > .p-menuitem-content:hover {
+
+.p-menubar .p-menubar-root-list>.p-menuitem>.p-menuitem-content:hover {
   background: #f3f4f6;
   color: #2563eb;
 }
-.p-menubar .p-menubar-root-list > .p-menuitem.p-focus > .p-menuitem-content,
-.p-menubar .p-menubar-root-list > .p-menuitem.p-menuitem-active > .p-menuitem-content {
+
+.p-menubar .p-menubar-root-list>.p-menuitem.p-focus>.p-menuitem-content,
+.p-menubar .p-menubar-root-list>.p-menuitem.p-menuitem-active>.p-menuitem-content {
   background: #fff;
   color: #2563eb;
 }
-.p-menubar .p-menubar-root-list > .p-menuitem.p-focus > .p-menuitem-content::after,
-.p-menubar .p-menubar-root-list > .p-menuitem.p-menuitem-active > .p-menuitem-content::after {
+
+.p-menubar .p-menubar-root-list>.p-menuitem.p-focus>.p-menuitem-content::after,
+.p-menubar .p-menubar-root-list>.p-menuitem.p-menuitem-active>.p-menuitem-content::after {
   content: "";
   display: block;
   position: absolute;
@@ -501,21 +509,25 @@ td,
   background: #fff;
   border-radius: 2px 2px 0 0;
 }
+
 /* Dark mode adjustments */
-.dark .p-menubar .p-menubar-root-list > .p-menuitem > .p-menuitem-content {
+.dark .p-menubar .p-menubar-root-list>.p-menuitem>.p-menuitem-content {
   color: #e5e7eb;
   background: transparent;
 }
-.dark .p-menubar .p-menubar-root-list > .p-menuitem > .p-menuitem-content:hover {
+
+.dark .p-menubar .p-menubar-root-list>.p-menuitem>.p-menuitem-content:hover {
   background: #374151;
   color: #60a5fa;
 }
-.dark .p-menubar .p-menubar-root-list > .p-menuitem.p-focus > .p-menuitem-content,
-.dark .p-menubar .p-menubar-root-list > .p-menuitem.p-menuitem-active > .p-menuitem-content {
+
+.dark .p-menubar .p-menubar-root-list>.p-menuitem.p-focus>.p-menuitem-content,
+.dark .p-menubar .p-menubar-root-list>.p-menuitem.p-menuitem-active>.p-menuitem-content {
   background: #1f2937;
   color: #60a5fa;
 }
-.dark .p-menubar .p-menubar-root-list > .p-menuitem.p-focus > .p-menuitem-content::after,
-.dark .p-menubar .p-menubar-root-list > .p-menuitem.p-menuitem-active > .p-menuitem-content::after {
+
+.dark .p-menubar .p-menubar-root-list>.p-menuitem.p-focus>.p-menuitem-content::after,
+.dark .p-menubar .p-menubar-root-list>.p-menuitem.p-menuitem-active>.p-menuitem-content::after {
   background: #fff;
 }
