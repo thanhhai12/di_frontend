@@ -14,6 +14,7 @@ import FunnelTopFilterBoard from './FunnelTopFilterPanel';
 import { Card } from 'primereact/card';
 import { Divider } from 'primereact/divider';
 import { useNavigate, useParams } from 'react-router-dom';
+import './funnel-detail.css'
 
 const savedKey = {
   filterValue: "funnel__FilterValues",
@@ -48,8 +49,8 @@ export default function FunnelChart() {
   const [refreshCount, setRefreshCount] = useState(0);
   const [error, setError] = useState(null);
 
-  const [fetchingFilters, setFetchingFilters] = useState(false);
-  const [filters, setFilters] = useState({});
+  const filters = useSelector((state) => state.filter.filters)
+  const fetchingFilters = !filters
 
   const selectedGame = useSelector((state) => state.game.selectedGame);
 
@@ -160,31 +161,6 @@ export default function FunnelChart() {
       fetchTicketDetail()
     }
   }, [refreshCount]);
-
-  useEffect(() => {
-    const fetchFilterValues = async () => {
-      try {
-        if (!selectedGame) return
-        setFetchingFilters(true);
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/filters/general-filter-with-custom-events`
-        url_builder += `?project_id=${selectedGame?.id}`;
-        const response = await fetch(url_builder);
-        if (response.ok) {
-          const data = await response.json();
-          setFilters(data);
-          setFetchingFilters(false);
-        } else {
-          const errorData = await response.json();
-          setError(errorData);
-        }
-      } catch (error) {
-        console.error("Error fetching projects:", error);
-      }
-    };
-
-    fetchFilterValues(); // to do move to App.jsx
-  }, [selectedGame]);
 
   const calculateChartDataFinal = useCallback((chartDataRaw, isPrimary) => {
     const chartData2 = chartDataRaw
@@ -415,12 +391,12 @@ export default function FunnelChart() {
           onClick={() => navigate(`/${ticketDetail?.project?.app_id}/funnel`)}
         />
         <div className='font-bold text-sm'>
-          report name
+          {ticketDetail.name}
         </div>
       </div>
       <Card className="relative">
         <InsetSpinner loading={fetchingTicket} />
-        <div className="flex w-full gap-4 h-[150px]">
+        <div className="flex w-full gap-4">
           <div className="w-1/2">
             <div className="flex items-center gap-2 mb-3">
               <i className="pi pi-users text-blue-500"></i>

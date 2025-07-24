@@ -5,7 +5,6 @@ import 'primeicons/primeicons.css';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
-import './funnel-filter-panel.css'
 import InsetSpinner from '../../../InsetSpinner';
 
 
@@ -82,15 +81,15 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
   const [funnelType, setFunnelType] = useState(funnelTypeOptions[0].value);
 
   const eventOptions = useMemo(() => {
-    const events = (filters.event_metric || [])
+    const events = (filters?.event_metric || [])
       .map(item => ({ value: item.event_id, label: item.event_name }));
-    const custom_events = (filters.custom_metric || [])
+    const custom_events = (filters?.custom_metric || [])
       .map(item => ({ value: item.metric_id, label: item.metric_name }));
     return custom_events.concat(events)
   }, [filters]);
 
   const eventParamOptions = useCallback((eventId) => {
-    const events = (filters.event_params || [])
+    const events = (filters?.event_params || [])
       .filter(item => item.event_name == eventId)
       .map(item => ({ value: item.event_params_key, label: item.event_params_key }));
     return events
@@ -302,7 +301,7 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
                 {step.params.length > 0 && (
                   <div className="pl-6 border-l-2 border-gray-200 space-y-3">
                     {step.params.map((param, paramIndex) => (
-                      <div key={paramIndex} className="relative p-3 bg-gray-50 rounded-md flex">
+                      <div key={paramIndex} className="relative p-3 bg-gray-50 rounded-md flex gap-2">
                         {/* <InsetSpinner loading={fetchingEpValues} /> */}
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
                           <Dropdown
@@ -344,8 +343,6 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
                           className="p-button-text p-button-danger p-button-sm"
                           onClick={() => removeParam(stepIndex, paramIndex)}
                         />
-                        <div className="flex justify-end mt-2">
-                        </div>
                       </div>
                     ))}
                   </div>

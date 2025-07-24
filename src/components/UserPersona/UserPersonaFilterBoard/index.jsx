@@ -60,7 +60,7 @@ function UserPersonaFilterBoard({ currentTicket, onClose, localKey, filters, fet
   const itemOptionMapper = (item) => ({ value: item, label: item });
   const getOptions = (key) => {
     if (key === "includeSegment" || key === "excludeSegment") {
-      return (filters.event_metric || []).filter(x => x.event_name.includes(search)).map(item => ({ value: item.event_id, label: item.event_name }));
+      return (filters?.event_metric || []).filter(x => x.event_name.includes(search)).map(item => ({ value: item.event_id, label: item.event_name }));
     }
     if (key == "dateDiff" || key == "session") return [...Array(30)].map((item, idx) => ({ value: idx, label: String(idx) })).filter(x => x.label.includes(search));
     if (key === "segmentDateDiff") return [];

@@ -31,8 +31,8 @@ function UserFlowTicketList() {
   const [refreshCount, setRefreshCount] = useState(0);
   const isDetailView = pathname.includes('/user-flow/');
 
-  const [fetchingFilters, setFetchingFilters] = useState(false);
-  const [filters, setFilters] = useState({});
+  const filters = useSelector((state) => state.filter.filters)
+  const fetchingFilters = !filters
 
   const navigateToSankey = (item) => {
     // console.log(item);
@@ -78,31 +78,8 @@ function UserFlowTicketList() {
   }, [page, ticketPerPage, selectedGame, refreshCount]);
 
   useEffect(() => {
-    const fetchFilterValues = async () => {
-      try {
-        if (!selectedGame) return
-        setFetchingFilters(true);
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/filters/general-filter-with-custom-events`
-        url_builder += `?project_id=${selectedGame?.id}`;
-        const response = await fetch(url_builder);
-        if (response.ok) {
-          const data = await response.json();
-          setFilters(data);
-          setFetchingFilters(false);
-        } else {
-          const errorData = await response.json();
-          setError(errorData);
-        }
-      } catch (error) {
-        console.error("Error fetching projects:", error);
-      }
-    };
-
-
     if (selectedGame?.id !== prevGameIdRef.current) {
       if (selectedGame?.id) {
-        fetchFilterValues();
         if (prevGameIdRef.current) {
           navigate(`/${selectedGame.app_id}/user-flow`)
         }
@@ -436,7 +413,7 @@ function UserFlowTicketList() {
                   return v !== undefined && v !== null && v !== '';
                 })
                 .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`);
-              if (!selectedFilters.length) {
+              if (!selectedfilters?.length) {
                 return (
                   <span
                     className="block truncate"
@@ -448,16 +425,16 @@ function UserFlowTicketList() {
                 );
               }
               // Hiển thị tất cả filter đã chọn trên 1 dòng, cách nhau bởi dấu phẩy
-              const displayText = selectedFilters.join('; ');
+              const displayText = selectedfilters?.join('; ');
               // Tooltip: mỗi dòng tối đa 8 filter, tối đa 5 dòng
               const maxValuesPerLine = 3;
               const maxLines = 3;
               const maxValues = maxValuesPerLine * maxLines;
               let tooltipLines = [];
-              for (let i = 0; i < Math.min(selectedFilters.length, maxValues); i += maxValuesPerLine) {
-                tooltipLines.push(selectedFilters.slice(i, i + maxValuesPerLine).join(', '));
+              for (let i = 0; i < Math.min(selectedfilters?.length, maxValues); i += maxValuesPerLine) {
+                tooltipLines.push(selectedfilters?.slice(i, i + maxValuesPerLine).join(', '));
               }
-              if (selectedFilters.length > maxValues) {
+              if (selectedfilters?.length > maxValues) {
                 tooltipLines[tooltipLines.length - 1] += ', ..';
               }
               const tooltip = tooltipLines.join('\n');
@@ -468,7 +445,7 @@ function UserFlowTicketList() {
                   title={tooltip}
                 >
                   {displayText}
-                  {selectedFilters.length > maxValues && ' ...'}
+                  {selectedfilters?.length > maxValues && ' ...'}
                 </span>
               );
             }}

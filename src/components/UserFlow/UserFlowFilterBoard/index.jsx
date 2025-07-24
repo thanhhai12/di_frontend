@@ -238,13 +238,13 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
   const getOptionsLabelValue = (key) => {
     let options = []
     if (["includeSegment", "excludeSegment", "event"].includes(key)) {
-      const events = (filters.event_metric || [])
+      const events = (filters?.event_metric || [])
         .map(item => ({ value: item.event_id, label: item.event_name }));
-      const custom_events = (filters.custom_metric || [])
+      const custom_events = (filters?.custom_metric || [])
         .map(item => ({ value: item.metric_id, label: item.metric_name, type: "custom" }));
       options = custom_events.concat(events)
     } else if (key == "customEvent") {
-      options = (filters.custom_metric || [])
+      options = (filters?.custom_metric || [])
         .map(item => ({ value: item.metric_id, label: item.metric_name }));
     } else if (["dateDiff", "session"].includes(key)) {
       options = [...Array(30)]
@@ -271,9 +271,9 @@ function UserFlowFilterBoard({ currentTicket, onClose, localKey, filters, fetchi
 
   const eventOptions = useMemo(() => {
     let options = []
-    const events = (filters.event_metric || [])
+    const events = (filters?.event_metric || [])
       .map(item => ({ value: item.event_id, label: item.event_name }));
-    const custom_events = (filters.custom_metric || [])
+    const custom_events = (filters?.custom_metric || [])
       .map(item => ({ value: item.metric_id, label: item.metric_name }));
     options = custom_events.concat(events)
     return options

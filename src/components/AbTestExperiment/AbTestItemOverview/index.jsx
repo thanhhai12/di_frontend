@@ -6,7 +6,6 @@ import { MultiSelect } from "primereact/multiselect";
 import { useSelector, useDispatch } from "react-redux";
 import { useParams } from "react-router-dom";
 import { selectExperiment } from "../../../action/ExperimentSelect";
-import AbTestOverviewFilterBoard from "./AbTestOverviewFilterBoard";
 import { Checkbox } from "primereact/checkbox";
 import InsetSpinner from "../../InsetSpinner";
 import AbTestOverviewFilterPanel from "./AbTestOverviewFilterPanel";
@@ -43,8 +42,8 @@ function AbTestItemOverview() {
   const [refreshCount, setRefreshCount] = useState(0);
   const [error, setError] = useState(null);
 
-  const [fetchingFilters, setFetchingFilters] = useState(false);
-  const [filters, setFilters] = useState({});
+  const filters = useSelector((state) => state.filter.filters)
+  const fetchingFilters = !filters
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -179,32 +178,9 @@ function AbTestItemOverview() {
         setFetchingChartData(false);
       }
     };
-    const fetchFilterValues = async () => {
-      try {
-        if (!gameId) return
-        setFetchingFilters(true);
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/filters/general-filter-with-custom-events`
-        url_builder += `?project_id=${gameId}`;
-        const response = await fetch(url_builder);
-        if (response.ok) {
-          const data = await response.json();
-          setFilters(data);
-          setFetchingFilters(false);
-        } else {
-          const errorData = await response.json();
-          setError(errorData);
-        }
-      } catch (error) {
-        console.error("Error fetching projects:", error);
-      }
-    };
 
     if (filtersLoaded) {
       fetchChartData();
-    }
-    if (Object.keys(filters).length == 0) {
-      fetchFilterValues();
     }
     dispatch(selectExperiment(id));
   }, [refreshCount]);

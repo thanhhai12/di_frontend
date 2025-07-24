@@ -36,8 +36,9 @@ function UserPath() {
   const navigate = useNavigate();
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const prevGameIdRef = useRef();
-  const [filters, setFilters] = useState({});
-  const [fetchingFilters, setFetchingFilters] = useState(false);
+  
+  const filters = useSelector((state) => state.filter.filters)
+  const fetchingFilters = !filters
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -367,32 +368,8 @@ function UserPath() {
   }, []);
 
   useEffect(() => {
-    const fetchFilterValues = async () => {
-      try {
-        if (!selectedGame) return
-        setFetchingFilters(true);
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/filters/general-filter-with-custom-events`
-        url_builder += `?project_id=${selectedGame?.id}`;
-        const response = await fetch(url_builder);
-        if (response.ok) {
-          const data = await response.json();
-          setFilters(data);
-          setFetchingFilters(false);
-        } else {
-          const errorData = await response.json();
-          setError(errorData);
-        }
-      } catch (error) {
-        setError(error);
-        console.error(error);
-      }
-    };
     // on Game change
     if (selectedGame?.id !== prevGameIdRef.current) {
-      if (selectedGame?.id) {
-        fetchFilterValues();
-      }
       if (prevGameIdRef.current) {
         const settingLs = [
           saveFilterKeyPrimary.filterValue,
@@ -573,7 +550,7 @@ function UserPath() {
 
   const renderCohortSection = () => (
     <Card className="mb-6 shadow-2">
-      <div className="flex w-full gap-4 h-[150px]">
+      <div className="flex w-full gap-4">
         <div className="w-1/2">
           <div className="flex items-center gap-2 mb-3">
             <i className="pi pi-users text-blue-500"></i>
@@ -647,8 +624,8 @@ function UserPath() {
       </div>
       <UserPathEventSelector
         filters={{
-          firebase: filters.event_metric,
-          custom: filters.custom_metric
+          firebase: filters?.event_metric,
+          custom: filters?.custom_metric
         }}
         fetchingFilters={fetchingFilters}
         saveEventsKey={saveEventsKey}

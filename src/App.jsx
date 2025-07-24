@@ -38,12 +38,40 @@ import FunnelListPage from "./pages/Funnel";
 import HeaderOnly from "./layout/HeaderOnly";
 import MetabaseDashboardPage from "./pages/Metabase";
 import MetabaseDashboardEmbedPage from "./pages/Metabase/MetabaseEmbed";
+import { setFilters, clearFilters } from "./action/FilterSelect";
 
 function App() {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const guestViews = ["/login", "/invitation"];
+  const selectedGame = useSelector((state) => state.game.selectedGame);
+
+  useEffect(() => {
+    const fetchFilterValues = async () => {
+      try {
+        dispatch(clearFilters());
+        const base_url = window.env.API_URL;
+        let url_builder = `${base_url}/api/filters/general-filter-with-custom-events`
+        url_builder += `?project_id=${selectedGame?.id}`;
+        const response = await fetch(url_builder);
+        if (response.ok) {
+          const data = await response.json();
+          dispatch(setFilters(data));
+        } else {
+          const errorData = await response.json();
+          setError(errorData);
+        }
+      } catch (error) {
+        console.error("Error fetching filters:", error);
+      }
+    };
+
+    if (selectedGame) {
+      fetchFilterValues()
+    }
+  }, [selectedGame]);
+
 
   const onLaunchNotLoggedIn = () => {
     if (guestViews.includes(location.pathname)) {
@@ -119,7 +147,7 @@ function App() {
           <Route path="config-custom-events" element={<CustomEventMngmtPage />} />
 
           <Route index element={<BlankPage />} />
-          
+
           <Route path="funnel" element={<FunnelListPage />}>
             <Route index element={<></>} />
             <Route path=":id" element={<FunnelChartPage />} />

@@ -31,8 +31,8 @@ function AbTestTicketDetail() {
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
   const [error, setError] = useState(null);
 
-  const [fetchingFilters, setFetchingFilters] = useState(false);
-  const [filters, setFilters] = useState({});
+  const filters = useSelector((state) => state.filter.filters)
+  const fetchingFilters = !!filters
 
   const handleDelete = async () => {
     const base_url = window.env.API_URL;
@@ -77,31 +77,10 @@ function AbTestTicketDetail() {
       const gameId = data.project?.id
       if (gameId != prevGameIdRef.current) {
         prevGameIdRef.current = gameId;
-        fetchFilterValues(gameId);
       }
       setFetchingTicketInfo(false);
     } catch (error) {
       console.error('Error fetching projects:', error);
-    }
-  };
-  const fetchFilterValues = async (gameId) => {
-    try {
-      setFetchingFilters(true);
-      const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/ab-test/custom-report-ticket/filter-list`;
-      url_builder += `?project_id=${gameId}`;
-      // url_builder += `&refresh=true`;
-      const response = await fetch(url_builder);
-      if (response.ok) {
-        const data = await response.json();
-        setFilters(data);
-        setFetchingFilters(false);
-      } else {
-        const errorData = await response.json();
-        setError(errorData);
-      }
-    } catch (error) {
-      console.error("Error fetching projects:", error);
     }
   };
 
@@ -130,9 +109,9 @@ function AbTestTicketDetail() {
   }
   const displayEvents = (value) => {
     if (!value) return ""
-    const events = (filters.event_metric || [])
+    const events = (filters?.event_metric || [])
       .map(item => ({ value: item.event_id, label: item.event_name }));
-    const custom_events = (filters.custom_metric || [])
+    const custom_events = (filters?.custom_metric || [])
       .map(item => ({ value: item.metric_id, label: item.metric_name }));
     const options = custom_events.concat(events)
     const metricName = value.split(',')

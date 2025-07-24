@@ -17,24 +17,24 @@ function UserPathEventSelector({ filters, fetchingFilters, saveEventsKey, label 
       // Fallback: flat list
       if (!filters) return [];
       if (Array.isArray(filters)) {
-        return filters.map(item => ({ value: item.event_id || item.metric_id, label: item.event_name || item.metric_name }));
+        return filters?.map(item => ({ value: item.event_id || item.metric_id, label: item.event_name || item.metric_name }));
       }
       return [];
     }
     // Tree mode: group by firebase & custom
     const groups = [];
-    if (filters.firebase && Array.isArray(filters.firebase) && filters.firebase.length > 0) {
+    if (filters?.firebase && Array.isArray(filters?.firebase) && filters?.firebase.length > 0) {
       groups.push({
         label: 'Default events',
         groupKey: 'Default',
-        items: filters.firebase.map(item => ({ value: item.event_id, label: item.event_name, type: "custom" }))
+        items: filters?.firebase.map(item => ({ value: item.event_id, label: item.event_name, type: "custom" }))
       });
     }
-    if (filters.custom && Array.isArray(filters.custom) && filters.custom.length > 0) {
+    if (filters?.custom && Array.isArray(filters?.custom) && filters?.custom.length > 0) {
       groups.push({
         label: 'Custom events',
         groupKey: 'Custom',
-        items: filters.custom.map(item => ({ value: item.metric_id, label: item.metric_name }))
+        items: filters?.custom.map(item => ({ value: item.metric_id, label: item.metric_name }))
       });
     }
     return groups;

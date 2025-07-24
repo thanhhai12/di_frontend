@@ -45,8 +45,8 @@ function UserPersonaUserList() {
   const [sortField, setSortField] = useState(null);
   const [sortOrder, setSortOrder] = useState(null);
 
-  const [filters, setFilters] = useState({});
-  const [fetchingFilters, setFetchingFilters] = useState(false);
+  const filters = useSelector((state) => state.filter.filters)
+  const fetchingFilters = !filters
 
   const saveFilterKey = {
     filterValue: "savedUserPersonaFilterValues",
@@ -177,30 +177,8 @@ function UserPersonaUserList() {
   }, [page, ticketPerPage, selectedGame, refreshCount, debouncedSearch, sortField, sortOrder]);
 
   useEffect(() => {
-    const fetchFilterValues = async () => {
-      try {
-        if (!selectedGame) return
-        setFetchingFilters(true);
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/filters/general-filter-with-custom-events`
-        url_builder += `?project_id=${selectedGame?.id}`;
-        const response = await fetch(url_builder);
-        if (response.ok) {
-          const data = await response.json();
-          setFilters(data);
-          setFetchingFilters(false);
-        } else {
-          const errorData = await response.json();
-          setError(errorData);
-        }
-      } catch (error) {
-        console.error("Error fetching projects:", error);
-      }
-    };
-
     if (selectedGame?.id !== prevGameIdRef.current) {
       if (selectedGame?.id) {
-        fetchFilterValues();
         if (prevGameIdRef.current) {
           navigate(`/${selectedGame.app_id}/user-persona`)
         }

@@ -63,13 +63,13 @@ function FunnelTopFilterBoard({ ticketDetail, ticketNewData, filterkey, isSecond
   const getOptionsLabelValue = (key) => {
     let options = []
     if (["includeSegment", "excludeSegment", "event"].includes(key)) {
-      const events = (filters.event_metric || [])
+      const events = (filters?.event_metric || [])
         .map(item => ({ value: item.event_id, label: item.event_name }));
-      const custom_events = (filters.custom_metric || [])
+      const custom_events = (filters?.custom_metric || [])
         .map(item => ({ value: item.metric_id, label: item.metric_name }));
       options = custom_events.concat(events)
     } else if (key == "customEvent") {
-      options = (filters.custom_metric || [])
+      options = (filters?.custom_metric || [])
         .map(item => ({ value: item.metric_id, label: item.metric_name }));
     } else if (["dateDiff", "session"].includes(key)) {
       options = [...Array(30)]
@@ -83,7 +83,7 @@ function FunnelTopFilterBoard({ ticketDetail, ticketNewData, filterkey, isSecond
   }
 
   return (
-    <div className="h-full flex items-start absolute w-[45%] z-2">
+    <div className={`h-full flex items-start ${openFilterBoard ? "absolute w-[47%] z-23" : "z-22"} `}>
       <div
         className="bg-white hover:bg-gray-50 transition-colors duration-200
         shadow-sm hover:shadow-md rounded-xl p-4
@@ -119,15 +119,20 @@ function FunnelTopFilterBoard({ ticketDetail, ticketNewData, filterkey, isSecond
         </div>
 
         {openFilterBoard ? (
-          <MyFilterBoard
-            filters={filters}
-            fetchingFilters={fetchingFilters}
-            fullscreen={false}
-            showDatePicker={"vertical"}
+          <>
+            <div className='fixed inset-0'
+              onClick={() => setOpenFilterBoard(false)}
+            ></div>
+            <MyFilterBoard
+              filters={filters}
+              fetchingFilters={fetchingFilters}
+              fullscreen={false}
+              showDatePicker={"vertical"}
 
-            savedFilterValues_={savedFilterValues}
-            onClose={onFilterBoardClose}
-          />
+              savedFilterValues_={savedFilterValues}
+              onClose={onFilterBoardClose}
+            />
+          </>
         ) : (
           <div className="flex flex-wrap gap-2 p-2 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-xs min-h-[44px]">
             {(() => {
