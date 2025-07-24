@@ -83,7 +83,7 @@ function FunnelTopFilterBoard({ ticketDetail, ticketNewData, filterkey, isSecond
   }
 
   return (
-    <div className="w-full h-full flex items-start">
+    <div className="h-full flex items-start absolute w-[45%] z-99">
       <div
         className="bg-white hover:bg-gray-50 transition-colors duration-200
         shadow-sm hover:shadow-md rounded-xl p-4

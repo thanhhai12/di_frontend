@@ -573,7 +573,7 @@ function UserPath() {
 
   const renderCohortSection = () => (
     <Card className="mb-6 shadow-2">
-      <div className="flex w-full gap-4">
+      <div className="flex w-full gap-4 h-[150px]">
         <div className="w-1/2">
           <div className="flex items-center gap-2 mb-3">
             <i className="pi pi-users text-blue-500"></i>

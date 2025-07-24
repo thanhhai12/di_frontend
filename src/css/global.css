@@ -2,6 +2,9 @@
   font-family: Rubik, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+body.modal-open {
+  overflow: hidden;
+}
 
 /* =================================================================
    PRIMEREACT COMPONENT OVERRIDES

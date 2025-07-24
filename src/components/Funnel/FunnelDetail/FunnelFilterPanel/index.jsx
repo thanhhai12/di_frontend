@@ -5,7 +5,8 @@ import 'primeicons/primeicons.css';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
-import { set } from 'date-fns';
+import './funnel-filter-panel.css'
+import InsetSpinner from '../../../InsetSpinner';
 
 
 const conditionOptions = [
@@ -22,6 +23,7 @@ const conditionOptions = [
   { label: '>', value: '>' },
   { label: '>=', value: '>=' },
   { label: '<=', value: '<=' },
+  // { label: 'is one of', value: 'ioo' }, // value is multiple selection
 ];
 
 const funnelTypeOptions = [
@@ -32,6 +34,8 @@ const funnelTypeOptions = [
 
 // --- MAIN COMPONENT ---
 const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
+  const [epValues, setEpValues] = useState({})
+  const [fetchingEpValues, setFetchingEpValues] = useState(false)
 
   useEffect(() => {
     const steps = []
@@ -157,120 +161,225 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
       funnel_type: funnelType || "direct"
     }
     callbackUpdate(data)
-    setIsEditingSteps(false)
+    setIsEditingSteps(null)
   }
 
-  const renderEditSteps = (
-    <>
-      <div className="space-y-4">
-        {steps.map((step, stepIndex) => (
-          <div key={stepIndex} className="bg-white p-3 rounded-lg border border-gray-200 shadow-sm transition-all duration-300">
-            <div className="flex justify-between items-start mb-4">
-              <div className="flex items-center">
-                <span className="flex items-center justify-center bg-blue-500 text-white rounded-full h-8 w-8 text-sm font-bold mr-3">{stepIndex + 1}</span>
-                <h2 className="text-lg font-semibold text-gray-700">Step {stepIndex + 1}</h2>
-              </div>
-              {steps.length > 1 && (
-                <Button
-                  icon="pi pi-times"
-                  className="p-button-rounded p-button-text p-button-danger"
-                  aria-label="Remove Step"
-                  tooltip="Remove this step"
-                  onClick={() => removeStep(stepIndex)}
-                />
-              )}
-            </div>
+  const cancelStepsSave = () => {
+    setSteps(isEditingSteps)
+    setIsEditingSteps(null)
+  }
 
-            {/* Event Selector */}
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-600 mb-1">Event</label>
+  const getEpValues = async (epKey) => {
+    if (Object.keys(epValues).includes(epKey)) return
+
+    try {
+      setFetchingEpValues(true);
+      const base_url = window.env.API_URL;
+      let url_builder = `${base_url}/api/filters/ep-values`;
+      url_builder += `?project_id=${ticketDetail?.project?.id}`
+      url_builder += `&ep_key=${epKey}`
+      const token = localStorage.getItem("userToken");
+      const response = await fetch(url_builder, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const data = await response.json();
+      if (response.ok) {
+        setEpValues(
+          {
+            ...epValues,
+            [epKey]: data
+          }
+        )
+      } else {
+        // setError(data);
+      }
+    } catch (error) {
+      // setError(error);
+      console.error("Error fetching projects:", error);
+    } finally {
+      setFetchingEpValues(false);
+    }
+  }
+
+  useEffect(() => {
+    if (isEditingSteps) {
+      document.body.classList.add('modal-open');
+    } else {
+      document.body.classList.remove('modal-open');
+    }
+
+    // Cleanup function: remove the class when the component unmounts
+    return () => {
+      document.body.classList.remove('modal-open');
+    };
+  }, [isEditingSteps]); // Effect runs whenever isEditingSteps changes
+
+  const stepEditor = (
+    // This is the full-screen backdrop.
+    // We transition its opacity and use `pointer-events` to make it non-interactive when hidden.
+    <div
+      className={`
+      fixed inset-0 z-50  bg-gray-900/50 
+      transition-opacity duration-300
+      ${isEditingSteps ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}
+    `}
+    >
+      <div className='absolute inset-0' onClick={cancelStepsSave}></div>
+      {/* This is the sliding panel itself. */}
+      <div
+        className={`
+        relative w-[900px] h-screen overflow-auto bg-white shadow-lg border border-gray-100 p-6
+        transition-transform duration-300 ease-in-out
+        ${isEditingSteps ? 'transform-none' : '-translate-x-full'}
+      `}
+      >
+
+        <div className="font-sans w-full max-w-2xl mx-auto">
+
+          <div className="flex justify-between items-center mb-6 mt-16">
+            <h1 className="text-2xl font-bold text-gray-800">Step editor</h1>
+          </div>
+
+          <div className='z-2 flex mb-6 bg-white rounded-xl p-2 justify-between shadow fixed top-0 left-0'>
+            <div>
+              Funnel type {' '}
               <Dropdown
-                filter
-                value={step.eventName}
-                options={eventOptions}
-                onChange={(e) => handleStepEventChange(stepIndex, e.value)}
-                placeholder="Select an Event"
-                className="w-full"
-                virtualScrollerOptions={{ itemSize: 43 }}
+                value={funnelType}
+                options={funnelTypeOptions}
+                onChange={(e) => setFunnelType(e.value)}
+                placeholder="Funnel type"
+                className='w-[130px]'
               />
             </div>
-
-            {/* Parameters Section */}
-            {step.params.length > 0 && (
-              <div className="pl-6 border-l-2 border-gray-200 space-y-3">
-                {step.params.map((param, paramIndex) => (
-                  <div key={paramIndex} className="p-3 bg-gray-50 rounded-md">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
-                      <Dropdown
-                        value={param.paramName}
-                        options={eventParamOptions(step.eventName)}
-                        onChange={(e) => handleParamChange(stepIndex, paramIndex, 'paramName', e.value)}
-                        placeholder="Parameter"
-                      />
-                      <Dropdown
-                        value={param.condition}
-                        options={conditionOptions}
-                        onChange={(e) => handleParamChange(stepIndex, paramIndex, 'condition', e.value)}
-                        placeholder="Condition"
-                      />
-                      <InputText
-                        value={param.value}
-                        onChange={(e) => handleParamChange(stepIndex, paramIndex, 'value', e.target.value)}
-                        placeholder="Value"
-                      />
-                    </div>
-                    <div className="flex justify-end mt-2">
-                      <Button
-                        label="Remove"
-                        icon="pi pi-trash"
-                        className="p-button-text p-button-danger p-button-sm"
-                        onClick={() => removeParam(stepIndex, paramIndex)}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Add Parameter Button */}
-            <div className="mt-4 pl-6">
+            <div className='ml-142'>
               <Button
-                label="Add event parameter"
-                icon="pi pi-plus-circle"
-                className="p-button-text p-button-info"
-                onClick={() => addParam(stepIndex)}
+                label="Save"
+                icon="pi pi-check"
+                // className="p-button-outlined"
+                onClick={saveSteps}
               />
             </div>
           </div>
-        ))}
-      </div>
 
-      {/* Add Step Button */}
-      {steps.length < 10 && (
-        <div className="mt-6">
-          <Button
-            label="Add Step"
-            icon="pi pi-plus"
-            className="w-full p-button-secondary p-button-outlined"
-            onClick={addStep}
-          />
+          <div className="space-y-4">
+            {steps.map((step, stepIndex) => (
+              <div key={stepIndex} className="bg-white p-3 rounded-lg border border-gray-200 shadow-sm transition-all duration-300">
+                <div className="flex justify-between items-start mb-4">
+                  <div className="flex items-center">
+                    <span className="flex items-center justify-center bg-blue-500 text-white rounded-full h-8 w-8 text-sm font-bold mr-3">{stepIndex + 1}</span>
+                    <h2 className="text-lg font-semibold text-gray-700">Step {stepIndex + 1}</h2>
+                  </div>
+                  {steps.length > 1 && (
+                    <Button
+                      icon="pi pi-times"
+                      className="p-button-rounded p-button-text p-button-danger"
+                      aria-label="Remove Step"
+                      tooltip="Remove this step"
+                      onClick={() => removeStep(stepIndex)}
+                    />
+                  )}
+                </div>
+
+                {/* Event Selector */}
+                <div className="mb-4">
+                  <label className="block text-sm font-medium text-gray-600 mb-1">Event</label>
+                  <Dropdown
+                    filter
+                    value={step.eventName}
+                    options={eventOptions}
+                    onChange={(e) => handleStepEventChange(stepIndex, e.value)}
+                    placeholder="Select an Event"
+                    className="w-full"
+                    virtualScrollerOptions={{ itemSize: 43 }}
+                  />
+                </div>
+
+                {/* Parameters Section */}
+                {step.params.length > 0 && (
+                  <div className="pl-6 border-l-2 border-gray-200 space-y-3">
+                    {step.params.map((param, paramIndex) => (
+                      <div key={paramIndex} className="relative p-3 bg-gray-50 rounded-md flex">
+                        {/* <InsetSpinner loading={fetchingEpValues} /> */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+                          <Dropdown
+                            value={param.paramName}
+                            options={eventParamOptions(step.eventName)}
+                            onChange={(e) => {
+                              handleParamChange(stepIndex, paramIndex, 'paramName', e.value)
+                              getEpValues(e.value)
+                            }}
+                            placeholder="Parameter"
+                          />
+                          <Dropdown
+                            value={param.condition}
+                            options={conditionOptions}
+                            onChange={(e) => handleParamChange(stepIndex, paramIndex, 'condition', e.value)}
+                            placeholder="Condition"
+                          />
+                          {
+                            (epValues[param.paramName] || []).length > 0 ?
+                              <Dropdown
+                                value={param.value}
+                                options={epValues[param.paramName]}
+                                onChange={(e) => handleParamChange(stepIndex, paramIndex, 'value', e.value)}
+                                placeholder="Value"
+                                virtualScrollerOptions={{ itemSize: 43 }}
+                                filter
+                              /> :
+                              <InputText
+                                value={param.value}
+                                onChange={(e) => handleParamChange(stepIndex, paramIndex, 'value', e.target.value)}
+                                placeholder="Value"
+                                className='h-[41px]'
+                              />
+                          }
+                        </div>
+                        <Button
+                          label=""
+                          icon="pi pi-trash"
+                          className="p-button-text p-button-danger p-button-sm"
+                          onClick={() => removeParam(stepIndex, paramIndex)}
+                        />
+                        <div className="flex justify-end mt-2">
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Add Parameter Button */}
+                <div className="mt-4 pl-6">
+                  <Button
+                    label="Add event parameter"
+                    icon="pi pi-plus-circle"
+                    className="p-button-text p-button-info"
+                    onClick={() => addParam(stepIndex)}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Add Step Button */}
+          {steps.length < 10 && (
+            <div className="mt-6">
+              <Button
+                label="Add Step"
+                icon="pi pi-plus"
+                className="w-full p-button-secondary p-button-outlined"
+                onClick={addStep}
+              />
+            </div>
+          )}
+
+          {/* {isEditingSteps ? renderEditSteps : renderSteps()} */}
         </div>
-      )}
-      <div className='flex justify-end mt-4 gap-2'>
-        <Button
-          label="Save"
-          icon="pi pi-check"
-          className="p-button-outlined"
-          onClick={saveSteps}
-        />
       </div>
-
-      {/* For Debugging: Display current state */}
-      {/* <div className="mt-8 p-4 bg-gray-800 text-white rounded-lg">
-        <h3 className="font-bold mb-2">Current Filter State (for API)</h3>
-        <pre className="text-xs whitespace-pre-wrap">{JSON.stringify(steps, null, 2)}</pre>
-      </div> */}
-    </>
+    </div >
   )
 
   const renderSteps = () => {
@@ -333,38 +442,36 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
   };
 
   return (
-    <div className="p-4 md:p-6 font-sans w-full max-w-2xl mx-auto">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Funnel Exploration</h1>
-      </div>
+    <div className={``}>
+      {stepEditor}
+      <div className="relative rounded-2xl bg-white/90 shadow-lg border border-gray-100 p-6 transition-all duration-300 hover:shadow-2xl">
+        <div className="p-4 md:p-6 font-sans w-full max-w-2xl mx-auto">
+          <div className="flex justify-between items-center mb-6">
+            <h1 className="text-2xl font-bold text-gray-800">Funnel Exploration</h1>
+          </div>
 
-      <div className='flex mb-6 gap-4 bg-white rounded-xl p-2 justify-between shadow'>
-        <Dropdown
-          value={funnelType}
-          options={funnelTypeOptions}
-          onChange={(e) => setFunnelType(e.value)}
-          placeholder="Funnel type"
-          className='w-[130px]'
-        />
-        {isEditingSteps ?
-          <Button
-            label="Save"
-            icon="pi pi-check"
-            className="p-button-outlined"
-            onClick={saveSteps}
-          />
-          :
-          <Button
-            disabled={isEditingSteps}
-            label="Step editor"
-            outlined={!isEditingSteps}
-            icon="pi pi-pencil"
-            onClick={() => setIsEditingSteps(!isEditingSteps)}
-          />
-        }
-      </div>
+          <div className='flex mb-6 gap-4 bg-white rounded-xl p-2 justify-between items-center shadow'>
+            {/* <Dropdown
+              value={funnelType}
+              options={funnelTypeOptions}
+              onChange={(e) => setFunnelType(e.value)}
+              placeholder="Funnel type"
+              className='w-[130px]'
+            /> */}
+            {funnelTypeOptions.filter(x => x.value == funnelType)[0]?.label} funnel
+            <Button
+              disabled={isEditingSteps}
+              label="Step editor"
+              outlined={!isEditingSteps}
+              icon="pi pi-pencil"
+              onClick={() => setIsEditingSteps(steps)} // save steps for cancelling
+            />
+          </div>
+          {renderSteps()}
 
-      {isEditingSteps ? renderEditSteps : renderSteps()}
+          {/* {isEditingSteps ? renderEditSteps : renderSteps()} */}
+        </div>
+      </div>
     </div>
   );
 };

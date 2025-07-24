@@ -8,6 +8,8 @@ import ErrorMessage from '../../ErrorMessage';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
+import { ColumnGroup } from 'primereact/columngroup';
+import { Row } from 'primereact/row';
 import FunnelTopFilterBoard from './FunnelTopFilterPanel';
 import { Card } from 'primereact/card';
 import { Divider } from 'primereact/divider';
@@ -31,6 +33,7 @@ const conditionOptions = [
   { label: '>', value: '>' },
   { label: '>=', value: '>=' },
   { label: '<=', value: '<=' },
+  { label: 'is one of', value: 'ioo' }, // value is multiple selection
 ];
 
 
@@ -371,16 +374,21 @@ export default function FunnelChart() {
     return calculateChartDataFinal(comparativeChartData || [], false)
   }, [comparativeChartData])
   const bottomTableData = useMemo(() => {
-    const data1 = (chartData || []).map(item => ({ ...item, type: "Primary" }))
-    const data2 = (comparativeChartData || []).map(item => ({ ...item, type: "Comparative" }))
-    return data1.concat(data2)
+    // const data1 = (chartData || []).map(item => ({ ...item, type: "Primary" }))
+    // const data2 = (comparativeChartData || []).map(item => ({ ...item, type: "Comparative" }))
+    // return data1.concat(data2)
+    return (chartData || []).map((item, idx) => ({
+      ...item,
+      user_count_compare: (comparativeChartData || [])[idx]?.user_count,
+      user_rate_compare: (comparativeChartData || [])[idx]?.user_rate
+    }))
   }, [chartData, comparativeChartData])
 
 
   const addComparativeCohort = () => {
     setTicketNewData({
       ...ticketNewData,
-      comparative_filter: ticketNewData.primary_filter || ticketDetail.primary_filter
+      comparative_filter: ticketNewData.primary_filter || ticketDetail.primary_filter || "{}"
     })
   }
   const removeComparativeCohort = () => {
@@ -412,7 +420,7 @@ export default function FunnelChart() {
       </div>
       <Card className="relative">
         <InsetSpinner loading={fetchingTicket} />
-        <div className="flex w-full gap-4">
+        <div className="flex w-full gap-4 h-[150px]">
           <div className="w-1/2">
             <div className="flex items-center gap-2 mb-3">
               <i className="pi pi-users text-blue-500"></i>
@@ -483,24 +491,23 @@ export default function FunnelChart() {
         <div className='bg-white rounded-xl'>
           <Button
             label="Refresh"
-            outlined
+            // outlined
             icon="pi pi-refresh"
             onClick={() => setRefreshCount(refreshCount + 1)}
           />
         </div>
       </div>
       <div className="flex gap-4 w-full shadow-2xl rounded-3xl p-6 transition-all duration-300">
-        <div className="flex-shrink-0 w-[35%]">
-          <div className="relative rounded-2xl bg-white/90 shadow-lg border border-gray-100 p-6 transition-all duration-300 hover:shadow-2xl">
-            <InsetSpinner loading={fetchingTicket} />
-            <FunnelFilterPanel
-              filters={filters}
-              localKey={savedKey}
 
-              ticketDetail={ticketDetail}
-              callbackUpdate={updateTicketData}
-            />
-          </div>
+        <div className='relative w-[35%]'>
+          <InsetSpinner loading={fetchingTicket} />
+          <FunnelFilterPanel
+            filters={filters}
+            localKey={savedKey}
+
+            ticketDetail={ticketDetail}
+            callbackUpdate={updateTicketData}
+          />
         </div>
 
         <div className="hidden md:block border-l border-gray-200 mx-4"></div>
@@ -534,8 +541,29 @@ export default function FunnelChart() {
               value={bottomTableData}
               size="small"
               className='w-full'
+              headerColumnGroup={
+                comparativeChartData?.length > 0 ?
+                  <ColumnGroup>
+                    <Row>
+                      <Column
+                        header="Name"
+                        rowSpan={2}
+                      />
+                      <Column header="Primary" colSpan={2}
+                      />
+                      <Column header="Comparative" colSpan={2}
+                      />
+                    </Row>
+                    <Row>
+                      <Column header="User Count" />
+                      <Column header="User Rate" />
+                      <Column header="User Count" />
+                      <Column header="User Rate" />
+                    </Row>
+                  </ColumnGroup>
+                  : null
+              }
             >
-              <Column field="type" header="Chart" />
               <Column field="event_name" header="Event Name" />
               <Column field="user_count" header="User Count" sortable />
               <Column field="user_rate" header="User Rate" sortable
@@ -547,17 +575,17 @@ export default function FunnelChart() {
                   )
                 }}
               />
-              {/* <Column field="user_count" header="Percentage" sortable
+              <Column field="user_count_compare" />
+              <Column field="user_rate_compare"
                 body={(rowData) => {
-                  const total = chartData?.funnel_chart_data[0]?.user_count || 0
-                  const now = rowData.user_count
+                  if (!rowData.user_rate_compare) return null
                   return (
                     <span>
-                      {(now / total * 100).toFixed(2)}%
+                      {(rowData.user_rate_compare * 100).toFixed(2)}%
                     </span>
                   )
                 }}
-              /> */}
+              />
             </DataTable>
           </div>
           <div>

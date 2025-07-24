@@ -103,7 +103,8 @@ function FunnelTicketList() {
       const token = localStorage.getItem('userToken');
       const data = {
         name: formData.name,
-        project_id: selectedGame.id
+        project_id: selectedGame.id,
+        funnel_type: "direct"
       }
       const response = await fetch(`${base_url}/api/funnel/`, {
         method: 'POST',
