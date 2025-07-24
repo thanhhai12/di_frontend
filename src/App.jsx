@@ -5,11 +5,9 @@ import { setUserProfile } from "./action/UserProfile";
 
 import "./css/style.css";
 import "./css/global.css";
-import "./lib/charts/ChartjsConfig";
 import "primeicons/primeicons.css";
 
 // Import pages
-import Dashboard from "./pages/Dashboard";
 import CustomReport from "./pages/CustomReport";
 import CustomEventMngmtPage from "./pages/CustomEventManagement";
 import CustomReportItem from "./pages/CustomReport/ItemView";
@@ -34,7 +32,8 @@ import ProjectDetailPage from "./pages/Blank/ProjectDetail";
 import UserGroupPage from "./pages/Admin/Groups";
 import AdminGroupDetailPage from "./pages/Admin/Groups/GroupDetail";
 import OverviewPage from "./pages/Overview";
-import FunnelChartPage from "./pages/Funnel";
+import FunnelChartPage from "./pages/Funnel/FunnelDetail";
+import FunnelListPage from "./pages/Funnel";
 import HeaderOnly from "./layout/HeaderOnly";
 import MetabaseDashboardPage from "./pages/Metabase";
 import MetabaseDashboardEmbedPage from "./pages/Metabase/MetabaseEmbed";
@@ -97,7 +96,7 @@ function App() {
         <Route exact path="/google-callback" element={<GoogleAuthCallback />} />
 
         <Route path="/" element={<HeaderOnly />}>
-          <Route index element={<BlankPage />} />
+          <Route index element={<ProjectListPage />} />
 
           <Route path="metabase-dashboard" element={<MetabaseDashboardPage />}>
             <Route path=":id" element={<MetabaseDashboardEmbedPage />} />
@@ -119,7 +118,12 @@ function App() {
           <Route path="config-custom-events" element={<CustomEventMngmtPage />} />
 
           <Route index element={<BlankPage />} />
-          <Route exact path="funnel" element={<FunnelChartPage />} />
+          
+          <Route path="funnel" element={<FunnelListPage />}>
+            <Route index element={<></>} />
+            <Route path=":id" element={<FunnelChartPage />} />
+          </Route>
+
           <Route exact path="user-path" element={<UserPathPage />} />
           <Route path="user-persona" element={<UserPersona />}>
             <Route index element={<></>} />

@@ -1,375 +1,328 @@
-// FunnelChartPage.jsx
-import { useState, useEffect, useMemo, useRef } from 'react';
-import ReactECharts from 'echarts-for-react';
-import FunnelFilterPanel from './FunnelFilterPanel';
-import { useSelector, useDispatch } from "react-redux";
-import InsetSpinner from '../InsetSpinner';
-import ErrorMessage from '../ErrorMessage';
-import MyFilterBoard from '../MyFilterBoard';
+import { useState, useEffect, useRef } from 'react';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
+import { Button } from 'primereact/button';
+import { useSelector, useDispatch } from "react-redux";
+import { useNavigate, useLocation, useParams } from 'react-router-dom';
+import ErrorMessage from '../ErrorMessage';
+import { Paginator } from 'primereact/paginator';
+import InsetSpinner from '../InsetSpinner'
+import { Dialog } from 'primereact/dialog';
+import { InputText } from 'primereact/inputtext';
 
-const savedKey = {
-  filterValue: "funnel__FilterValues",
-  chartData: "funnel__ChartData",
-}
-const conditionOptions = [
-  { label: 'exacly matches', value: 'em' },
-  { label: 'begins with', value: 'bw' },
-  { label: 'ends with', value: 'ew' },
-  { label: 'contains', value: 'c' },
-  { label: 'does not exacly match', value: 'nem' },
-  { label: 'does not begin with', value: 'nbw' },
-  { label: 'does not ends with', value: 'new' },
-  { label: 'does not contain', value: 'nc' },
-  { label: '=', value: '=' },
-  { label: '<', value: '<' },
-  { label: '>', value: '>' },
-  { label: '>=', value: '>=' },
-  { label: '<=', value: '<=' },
-];
+function FunnelTicketList() {
+  const { id } = useParams();  // Get ticket ID from URL
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
 
-function getDefaultDateRange() {
-  const today = new Date();
-  const end = new Date(today);
-  end.setDate(end.getDate() - 1); // hôm qua
-  const start = new Date(end);
-  start.setDate(start.getDate() - 6); // 7 ngày trước (bao gồm end)
-  return { start, end };
-}
-const formatLocalDate = (date) => {
-  const d = new Date(date);
-  return d.getFullYear() + '-' +
-    String(d.getMonth() + 1).padStart(2, '0') + '-' +
-    String(d.getDate()).padStart(2, '0');
-};
-
-export default function FunnelChart() {
-  const savedChartData = JSON.parse(
-    localStorage.getItem(savedKey.chartData)
-  );
-  const [chartData, setChartData] = useState(savedChartData || []);
-  const [filtersLoaded, setFiltersLoaded] = useState(false);
-  const [filterPanelLoadCount, setFilterPanelLoadCount] = useState(0);
-
-  const [fetchingChartData, setFetchingChartData] = useState(false);
-  const [openFilterBoard, setOpenFilterBoard] = useState(false);
-  const [refreshCount, setRefreshCount] = useState(0);
+  const [itemList, setItemList] = useState([{}, {}, {}, {}, {},]);
+  const [totalItems, setTotalItems] = useState(0);
   const [error, setError] = useState(null);
+  const [fetchingList, setFetchingList] = useState(false);
 
-  const [fetchingFilters, setFetchingFilters] = useState(false);
-  const [filters, setFilters] = useState({});
+  const [first, setFirst] = useState(0);
+  const [page, setPage] = useState(1);
+  const [ticketPerPage, setTicketPerPage] = useState(50);
+
+  const [formData, setFormData] = useState(null); // create new
+  const [creating, setCreating] = useState(false)
+  const editing = formData?.id
+
+  const [refreshCount, setRefreshCount] = useState(0);
+  const isDetailView = pathname.includes('/funnel/');
 
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const prevGameIdRef = useRef();
 
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const settingLs = [
-      savedKey.filterValue,
-    ]
-    let settingsFromUrl = false
-    for (const settingKey of settingLs) {
-      const settingVal = params.get(settingKey)
-      if (settingVal) {
-        settingsFromUrl = true
-      }
-    }
-    if (settingsFromUrl) {
-      for (const settingKey of settingLs) {
-        const settingVal = params.get(settingKey)
-        if (settingVal) {
-          localStorage.setItem(settingKey, settingVal);
-        }
-      }
-    } else {
-      const params = new URLSearchParams(window.location.search);
-      for (const settingKey of settingLs) {
-        params.set(settingKey, localStorage.getItem(settingKey));
-      }
-      window.history.replaceState(
-        {},
-        '',
-        `${window.location.pathname}?${params.toString()}`
-      );
-    }
-    setFiltersLoaded(true)
-    setFilterPanelLoadCount(filterPanelLoadCount + 1)
-  }, []);
 
-  const savedValues = JSON.parse(
-    localStorage.getItem(savedKey.filterValue)
-  );
-
-  const getFilterValues = () => {
-    const defaultRange = getDefaultDateRange();
-    const eventParams = []
-    const steps = (savedValues?.steps || [])
-    for (let index = 0; index < steps.length; index++) {
-      const step = steps[index];
-      for (const eventParam of step.params) {
-        const encodedParam = `${index + 1}:${eventParam.paramName}:${eventParam.condition}:${eventParam.value}`
-        eventParams.push(encodedParam)
-      }
-    }
-    const values = {
-      project: selectedGame?.id,
-      start_date: formatLocalDate(savedValues?.startDate || defaultRange.start),
-      end_date: formatLocalDate(savedValues?.endDate || defaultRange.end),
-      date_diff: (savedValues?.dateDiff || []).join(","),
-      session: (savedValues?.session || []).join(","),
-      ab_test: savedValues?.experiment,
-      variant: (savedValues?.variant || []).join(","),
-      version: (savedValues?.version || []).join(","),
-      country: (savedValues?.country || []).join(","),
-      channel: (savedValues?.channel || []).join(","),
-      campaign: (savedValues?.campaign || []).join(","),
-      adgroup: (savedValues?.adgroup || []).join(","),
-      creative: (savedValues?.creative || []).join(","),
-      include_segment: (savedValues?.includeSegment || []).join(","),
-      exclude_segment: (savedValues?.excludeSegment || []).join(","),
-      segment_date_diff: savedValues?.segmentDateDiff,
-
-      event: steps.map(item => (item.eventName)).join(","),
-      event_param: eventParams.join(","),
-      funnel_type: savedValues?.funnelType || "direct"
-    };
-    return values;
-  };
+  const navigateTo = (item) => {
+    // console.log(item);
+    navigate(`/${selectedGame.app_id}/funnel/${item.id}`);
+  }
 
   useEffect(() => {
-    const fetchChartData = async () => {
+    const fetchItems = async (page, ticketPerPage) => {
       try {
-        setFetchingChartData(true);
+        setFetchingList(true);
         const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/funnel/chart`;
-        const payload = getFilterValues();
-        const token = localStorage.getItem("userToken");
+        let url_builder = `${base_url}/api/funnel/?`
+        url_builder += `&project_id=${selectedGame.id}`
+        url_builder += `&page=${page}`
+        url_builder += `&limit=${ticketPerPage}`
+
+        const token = localStorage.getItem('userToken');
         const response = await fetch(url_builder, {
-          method: "POST",
+          method: 'GET',
           headers: {
-            "Content-Type": "application/json",
-            Authorization: `Token ${token}`,
+            'Content-Type': 'application/json',
+            "Authorization": `Bearer ${token}`,
           },
-          body: JSON.stringify(payload),
         });
-        const data = await response.json();
-        if (response.ok) {
-          setChartData(data);
-          localStorage.setItem(savedKey.chartData, JSON.stringify(data));
-        } else {
-          setError(data);
-        }
-      } catch (error) {
-        setError(error);
-        console.error("Error fetching projects:", error);
-      } finally {
-        setFetchingChartData(false);
-      }
-    };
-
-    if (filtersLoaded && selectedGame) {
-      fetchChartData();
-    }
-  }, [refreshCount]);
-
-  useEffect(() => {
-    const fetchFilterValues = async () => {
-      try {
-        if (!selectedGame) return
-        setFetchingFilters(true);
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/filters/general-filter-with-custom-events`
-        url_builder += `?project_id=${selectedGame?.id}`;
-        const response = await fetch(url_builder);
         if (response.ok) {
           const data = await response.json();
-          setFilters(data);
-          setFetchingFilters(false);
+          setItemList(data.results);
+          setTotalItems(data.total)
         } else {
           const errorData = await response.json();
           setError(errorData);
         }
       } catch (error) {
-        console.error("Error fetching projects:", error);
+        console.error('Error fetching projects:', error);
+      } finally {
+        setFetchingList(false);
       }
     };
+    if (selectedGame) {
+      fetchItems(page, ticketPerPage);
+    }
+  }, [page, ticketPerPage, refreshCount, selectedGame]);
 
+  useEffect(() => {
     if (selectedGame?.id !== prevGameIdRef.current) {
       if (selectedGame?.id) {
-        fetchFilterValues();
         if (prevGameIdRef.current) {
-          localStorage.removeItem(savedKey.filterValue)
-          setFilterPanelLoadCount(filterPanelLoadCount + 1)
-          setChartData({})
-          localStorage.removeItem(savedKey.chartData)
+          navigate(`/${selectedGame.app_id}/funnel`)
         }
       }
       prevGameIdRef.current = selectedGame?.id;
     }
   }, [selectedGame]);
 
-  const chartDataFinal = useMemo(() => {
-    const chartData2 = chartData?.funnel_chart_data || []
-    const labels = chartData2.map(item => (item.event_name))
-    const savedSteps = savedValues?.steps || []
-    const data = chartData2.map((item, itemIndex) => ({
-      value: item.user_count,
-      name: item.event_name,
-      rate: item.user_rate,
-      eventParams: savedSteps[itemIndex]?.params || []
-    }))
-    return {
-      tooltip: {
-        trigger: 'item',
-        formatter: function (params) {
-          return `${params.name}<br/>` +
-            `User rate: ${(params.data.rate * 100).toFixed(2)}%<br/>`
-        }
-      },
-      legend: {
-        data: labels
-      },
-      series: [
-        {
-          type: 'funnel',
-          left: '10%',
-          top: 60,
-          bottom: 20,
-          width: '80%',
-          sort: 'descending',
-          gap: 6,
-          label: {
-            show: true,
-            position: 'inside',
-            fontSize: 14,
-            color: '#fff',
-            formatter: function (params) {
-              return `${params.name}: ${params.value}\n\n` +
-                `User rate: ${(params.data.rate * 100).toFixed(2)}%\n\n` +
-                params.data.eventParams.map(ep => {
-                  if (!ep.paramName || !ep.value) return '';
-                  return `${ep.paramName} ${conditionOptions.find(opt => opt.value === ep.condition)?.label || ''
-                    } ${ep.value}`
-                }).join('\n');
-            },
-          },
-          itemStyle: {
-            borderRadius: 8,
-            borderColor: '#fff',
-            borderWidth: 2,
-            shadowColor: 'rgba(0, 0, 0, 0.1)',
-            shadowBlur: 5,
-          },
-          emphasis: {
-            label: {
-              fontSize: 16,
-              fontWeight: 'bold',
-            },
-          },
-          data: data,
-        },
-      ],
-    }
-  }, [chartData])
 
-  const handleFilterPanelCallback = (e) => {
-    console.log(e);
-    if (e.status === "MORE_FILTERS") {
-      setOpenFilterBoard(true);
-      return;
-    }
-    setOpenFilterBoard(false);
-    if (e.status == "CANCEL") return;
-    if (e.status == "PANEL_REFRESH") {
-      setRefreshCount(refreshCount + 1);
+  const onPageChange = (e) => {
+    setFirst(e.first)
+    setPage(e.page + 1)
+    setTicketPerPage(e.rows)
+  };
+
+
+  const handleCreate = async () => {
+    try {
+      setCreating(true)
+      const base_url = window.env.API_URL;
+      const token = localStorage.getItem('userToken');
+      const data = {
+        name: formData.name,
+        project_id: selectedGame.id
+      }
+      const response = await fetch(`${base_url}/api/funnel/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(data),
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setFormData(null);
+        setRefreshCount(c => c + 1);
+        navigateTo(data)
+      } else {
+        const errorData = await response.json();
+        setError(errorData?.detail || 'Create failed');
+      }
+    } catch (err) {
+      setError('Create failed');
+    } finally {
+      setCreating(false)
     }
   };
-  console.log(chartData);
+  const handleEdit = async () => {
+    try {
+      setCreating(true)
+      const base_url = window.env.API_URL;
+      const token = localStorage.getItem('userToken');
+      const data = {
+        name: formData.name
+      }
+      const response = await fetch(`${base_url}/api/funnel/${formData.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(data),
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setFormData(null);
+        setRefreshCount(c => c + 1);
+      } else {
+        const errorData = await response.json();
+        setError(errorData?.detail || 'Edit failed');
+      }
+    } catch (err) {
+      setError('Edit failed');
+    } finally {
+      setCreating(false)
+    }
+  };
+
+  const handleDelete = async (rowData) => {
+    if (window.confirm('Are you sure you want to delete this funnel report?')) {
+      try {
+        const base_url = window.env.API_URL;
+        const token = localStorage.getItem('userToken');
+        const response = await fetch(
+          `${base_url}/api/funnel/${rowData?.id}`,
+          {
+            method: 'DELETE',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`,
+            },
+          }
+        );
+        if (response.ok) {
+          setRefreshCount(c => c + 1);
+        } else {
+          const errorData = await response.json();
+          setError(errorData?.detail || 'Delete failed');
+        }
+      } catch (err) {
+        setError('Delete failed');
+      }
+    }
+  }
+
+  if (isDetailView) return (
+    null
+  );
 
 
   return (
-    <div className="bg-gradient-to-br from-gray-50 to-blue-50 flex justify-center py-10 px-2">
-      <div className="flex gap-4 w-full shadow-2xl rounded-3xl p-6 transition-all duration-300">
-        <div className="flex-shrink-0 w-[630px]">
-          <div className="rounded-2xl bg-white/90 shadow-lg border border-gray-100 p-6 transition-all duration-300 hover:shadow-2xl">
-            <FunnelFilterPanel
-              filters={filters}
-              filtersLoaded={filterPanelLoadCount}
-              localKey={savedKey}
-              callback={handleFilterPanelCallback}
+    <div className="w-full px-4 mx-auto">
+      <Dialog
+        dismissableMask
+        header={editing ? "Edit Funnel" : "New Funnel"}
+        visible={formData}
+        style={{ width: '600px' }}
+        onHide={() => setFormData(null)}
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button label="Cancel" onClick={() => setFormData(null)} className="p-button-text" />
+            <Button
+              label={creating ? "Loading..." : editing ? "Save" : "Create"}
+              onClick={editing ? handleEdit : handleCreate}
+              disabled={creating || !formData?.name}
+            />
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <div>
+            <label className="block mb-1 font-semibold text-sm">Name</label>
+            <InputText
+              value={formData?.name}
+              onChange={e => setFormData({ ...formData, name: e.target.value })}
+              className="w-full"
+              placeholder="Funnel report name"
             />
           </div>
         </div>
+      </Dialog>
 
-        <div className="hidden md:block border-l border-gray-200 mx-4"></div>
-
-        <div className="flex-1 flex flex-col relative">
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <InsetSpinner loading={fetchingChartData} />
-          </div>
-          <div className="rounded-2xl bg-white/90 shadow-lg border border-gray-100 p-4 md:p-8 flex items-center justify-center transition-all duration-300 hover:shadow-2xl">
-
-            {chartDataFinal?.series[0].data.length == 0 ?
-              (
-                <div className='font-bold text-xl'>Empty
-                </div>
-              ) : null}
-            <ReactECharts
-              option={chartDataFinal}
-              style={{ height: '70vh', width: '100%' }}
-            />
-          </div>
-
-          <div className="flex rounded-xl shadow max-w-screen overflow-x-auto justify-center bg-white mt-5">
-            <DataTable
-              value={chartData.funnel_chart_data}
-              size="small"
-              className='w-full'
-            >
-              <Column field="event_name" header="Event Name" />
-              <Column field="user_count" header="User Count" sortable />
-              <Column field="user_rate" header="User Rate" sortable
-                body={(rowData) => {
-                  return (
-                    <span>
-                      {(rowData.user_rate * 100).toFixed(2)}%
-                    </span>
-                  )
-                }}
-              />
-              <Column field="user_count" header="Percentage" sortable
-                body={(rowData) => {
-                  const total = chartData?.funnel_chart_data[0]?.user_count || 0
-                  const now = rowData.user_count
-                  return (
-                    <span>
-                      {(now / total * 100).toFixed(2)}%
-                    </span>
-                  )
-                }}
-              />
-            </DataTable>
-          </div>
-          <div>
-
-          </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2">
+        <div className="text-2xl font-bold text-gray-800">Funnel Dashboards</div>
+        <div className="flex gap-2">
+          <Button
+            icon="pi pi-plus"
+            label="New Funnel"
+            outlined
+            className="p-button-primary p-button-sm"
+            onClick={() => setFormData({ name: '' })}
+          />
         </div>
       </div>
-      {openFilterBoard &&
-        <MyFilterBoard
-          filters={filters}
-          fetchingFilters={fetchingFilters}
-          localKey={savedKey}
-          keepFilterKeys={["steps", "funnelType"]}
-          onClose={handleFilterPanelCallback}
-        />
-      }
+
+      <div className="bg-white rounded-xl shadow ring-1 ring-gray-200 mb-6 relative overflow-hidden">
+        <InsetSpinner loading={fetchingList} />
+        <div className="flex flex-wrap items-center justify-between px-4 py-2 border-b border-gray-100 bg-gray-50">
+          <div className="font-medium text-gray-700">
+            Total: <span className="font-bold">{totalItems}</span>
+          </div>
+          <div>
+            {/* You can add search/filter controls here */}
+          </div>
+        </div>
+        <DataTable
+          value={itemList}
+          selectionMode="single"
+          onSelectionChange={e => navigateTo(e.value)}
+          size="medium"
+          className="p-datatable-sm"
+          scrollable
+          scrollHeight="400px"
+          emptyMessage="No embed dashboard found."
+          rowClassName={rowData => (String(rowData?.id) === id ? 'bg-blue-50' : '')}
+        >
+          <Column
+            field="id"
+            header="#"
+          />
+          <Column
+            field="name"
+            header="Name"
+          // style={{ width: '400px' }}
+          />
+          <Column
+            field="created_by"
+            header="Created by"
+            body={(rowData) => (
+              <span>
+                {rowData.created_by?.display_name}
+              </span>
+            )}
+          />
+          <Column
+            field="created_at"
+            header="Created At"
+          />
+          <Column
+            header="Actions"
+            style={{ width: 1 }}
+            body={rowData => (
+              <div className="flex justify-center">
+                <Button
+                  icon="pi pi-pencil"
+                  className="p-button-text p-button-sm"
+                  tooltip="Edit name"
+                  tooltipOptions={{ position: 'top' }}
+                  onClick={() => setFormData({ name: rowData.name, id: rowData.id })}
+                />
+                <Button
+                  icon="pi pi-trash"
+                  className="p-button-text p-button-sm p-button-danger"
+                  tooltip="Delete"
+                  tooltipOptions={{ position: 'top' }}
+                  onClick={() => handleDelete(rowData)}
+                />
+              </div>
+            )}
+          />
+        </DataTable>
+
+        <div className="px-4 py-2 bg-gray-50 border-t border-gray-100">
+          <Paginator
+            first={first}
+            rows={ticketPerPage}
+            totalRecords={totalItems}
+            rowsPerPageOptions={[20, 50, 100]}
+            onPageChange={onPageChange}
+            template="RowsPerPageDropdown FirstPageLink PrevPageLink CurrentPageReport NextPageLink LastPageLink"
+            currentPageReportTemplate="{first} to {last} of {totalRecords}"
+          />
+        </div>
+      </div>
+
       <ErrorMessage
         message={error}
         onClose={() => setError(null)}
         duration={10000}
       />
-    </div>
+    </div >
   );
 }
+
+export default FunnelTicketList;

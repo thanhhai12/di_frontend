@@ -11,26 +11,28 @@ import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 
 function AbTestChart({ ticketInfo, refreshCount }) {
-  const placeholderChartData = [
-    "date_metrics",
-    "cohort_metrics",
-    "avg_action_metrics",
-    "conversion_metrics",
-    "custom_metrics",
-  ].reduce((o, item) => {
-    const metric_ls = (ticketInfo[item] || "").split(",")
-    o[item] = metric_ls.reduce((o, metric) => {
-      const a = (ticketInfo.variant || "").split(",")
-      o[metric] = {
-        metric_name: metric,
-        variants: a.slice(0, a.length - 1).map(item => ({}))
-      }
+  const placeholderChartData = useMemo(() => {
+    return [
+      "date_metrics",
+      "cohort_metrics",
+      "avg_action_metrics",
+      "conversion_metrics",
+      "custom_metrics",
+    ].reduce((o, item) => {
+      const metric_ls = (ticketInfo[item] || "").split(",")
+      o[item] = metric_ls.reduce((o, metric) => {
+        const a = (ticketInfo.variant || "").split(",")
+        o[metric] = {
+          metric_name: metric,
+          variants: a.slice(0, a.length - 1).map(item => ({}))
+        }
+        return o
+      }, {});
       return o
     }, {});
-    return o
-  }, {});
+  }, [ticketInfo])
 
-  const [chartData, setChartData] = useState(placeholderChartData);
+  const [chartData, setChartData] = useState({});
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [error, setError] = useState(null);
   const [selectedChartZoomIn, setSelectedChartZoomIn] = useState(null);

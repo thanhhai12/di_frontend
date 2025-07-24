@@ -1,19 +1,18 @@
 import React, { useState, useEffect } from 'react'
-import FunnelChart from '../../components/Funnel';
+import FunnelTicketList from '../../components/Funnel';
+import { Outlet } from 'react-router-dom';
 
-function FunnelChartPage() {
+function FunnelListPage() {
   useEffect(() => {
     document.title = "Funnel";
   }, []);
 
   return (
-    <div className="flex">
-      <div className="relative flex flex-col flex-1">
-
-        <FunnelChart />
-      </div>
+    <div className="p-6">
+      <FunnelTicketList />
+      <Outlet />
     </div>
   );
 }
 
-export default FunnelChartPage;
+export default FunnelListPage;

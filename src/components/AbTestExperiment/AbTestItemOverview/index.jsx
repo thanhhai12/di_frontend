@@ -16,6 +16,13 @@ import { useNavigate } from 'react-router-dom';
 import MyFilterBoard from "../../MyFilterBoard";
 import { FaCalendarAlt, FaFilter } from "react-icons/fa";
 import { MdOutlineSegment } from "react-icons/md";
+import { getDefaultDateRange, formatLocalDate } from '../../../utils/datetime'
+
+const savedKey = {
+  // key is used in another place
+  filterValue: "abOverview__FilterValues",
+  filterId: "abOverview__FilterId"
+}
 
 function AbTestItemOverview() {
   const navigate = useNavigate();
@@ -39,11 +46,6 @@ function AbTestItemOverview() {
   const [fetchingFilters, setFetchingFilters] = useState(false);
   const [filters, setFilters] = useState({});
 
-  const savedKey = {
-    // key is used in another place
-    filterValue: "abOverview__FilterValues",
-    filterId: "abOverview__FilterId"
-  }
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const settingLs = [
@@ -82,20 +84,16 @@ function AbTestItemOverview() {
   );
 
   const getFilterValues = () => {
-    const formatLocalDate = (date) => {
-      const d = new Date(date);
-      return d.getFullYear() + '-' +
-        String(d.getMonth() + 1).padStart(2, '0') + '-' +
-        String(d.getDate()).padStart(2, '0');
-    };
+
+    const defaultRange = getDefaultDateRange();
 
     const values = {
       source_data: savedValues?.sourceData || "mmp",
       ab_test: id,
       project: gameId,
 
-      start_date: formatLocalDate(savedValues?.startDate || new Date()),
-      end_date: formatLocalDate(savedValues?.endDate || new Date()),
+      start_date: formatLocalDate(savedValues?.startDate || defaultRange.start),
+      end_date: formatLocalDate(savedValues?.endDate || defaultRange.end),
 
       date_diff: (savedValues?.dateDiff || []).join(","),
       session: (savedValues?.session || []).join(","),
@@ -137,6 +135,11 @@ function AbTestItemOverview() {
       setGameId(selectedGame.id);
     }
   }, [selectedGame]);
+  useEffect(() => {
+    if (gameId && filtersLoaded) {
+      setRefreshCount(refreshCount + 1)
+    }
+  }, [gameId, filtersLoaded]);
   useEffect(() => {
     const fetchChartData = async () => {
       if (!gameId) return
@@ -204,7 +207,7 @@ function AbTestItemOverview() {
       fetchFilterValues();
     }
     dispatch(selectExperiment(id));
-  }, [refreshCount, gameId, filtersLoaded]);
+  }, [refreshCount]);
 
 
   // Helper: get line style based on p-value

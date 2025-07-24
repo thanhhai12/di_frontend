@@ -23,11 +23,22 @@ const getDefaultDates = () => {
   return { startDate: start, endDate: end };
 };
 
-function MyFilterBoard({ keepFilterKeys = [], onClose, localKey, filters, fetchingFilters, fullscreen = true, showDatePicker = true, tabs_, tabFilterGroups_ }) {
+function MyFilterBoard({
+  savedFilterValues_,
+  keepFilterKeys = [],
+  onClose,
+  localKey,
+  filters,
+  fetchingFilters,
+  fullscreen = true,
+  showDatePicker = true,
+  tabs_,
+  tabFilterGroups_
+}) {
   const [search, setSearch] = useState("")
   const [error, setError] = useState(null);
 
-  const savedFilterValues = JSON.parse(localStorage.getItem(localKey.filterValue))
+  const savedFilterValues = savedFilterValues_ || JSON.parse(localStorage.getItem(localKey.filterValue))
 
   const [expandedEventGroups, setExpandedEventGroups] = useState({
     default: true,
@@ -483,30 +494,37 @@ function MyFilterBoard({ keepFilterKeys = [], onClose, localKey, filters, fetchi
     }
     return {
       ticket,
-      validate: true,
-      message: change ? "OK" : "CANCEL"
+      validated: true,
+      hasChanges: change,
     };
   };
 
   const onSave = () => {
     const data = filterData();
-    if (!data.validate) return;
-    if (data.message === "CANCEL") {
+    if (!data.validated) return;
+    if (!data.hasChanges) {
       onClose({ status: "CANCEL" });
       return;
     }
-    localStorage.setItem(localKey.filterValue, JSON.stringify(data.ticket));
-    const filterId = JSON.stringify(Date.now())
-    localStorage.setItem(localKey.filterId, filterId);
-    const params = new URLSearchParams(window.location.search);
-    params.set(localKey.filterValue, JSON.stringify(data.ticket));
-    params.set(localKey.filterId, filterId);
-    window.history.replaceState(
-      {},
-      '',
-      `${window.location.pathname}?${params.toString()}`
-    );
-    onClose({ status: "SAVED" });
+    if (localKey) {
+      localStorage.setItem(localKey.filterValue, JSON.stringify(data.ticket));
+      const filterId = JSON.stringify(Date.now())
+      localStorage.setItem(localKey.filterId, filterId);
+      const params = new URLSearchParams(window.location.search);
+      params.set(localKey.filterValue, JSON.stringify(data.ticket));
+      params.set(localKey.filterId, filterId);
+      window.history.replaceState(
+        {},
+        '',
+        `${window.location.pathname}?${params.toString()}`
+      );
+      onClose({ status: "SAVED" });
+    } else {
+      onClose({
+        data: data.ticket,
+        status: "OK"
+      });
+    }
   };
 
   const filterBoard = (
