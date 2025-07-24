@@ -1,0 +1,326 @@
+import React, { useState, useEffect } from 'react';
+import { Dropdown } from 'primereact/dropdown';
+import { getGoalMetrics } from '../../../api/experimentApi';
+import MetricBadge from '../../MetricBadge';
+
+const GoalsStep = ({ formData, errors, onInputChange, loading }) => {
+  const [showBestPractices, setShowBestPractices] = useState(true);
+  const [metrics, setMetrics] = useState([]);
+  const [metricsLoading, setMetricsLoading] = useState(true);
+  const [metricsError, setMetricsError] = useState(null);
+
+  // Fetch goal metrics on component mount
+  useEffect(() => {
+    const fetchMetrics = async () => {
+      try {
+        setMetricsLoading(true);
+        setMetricsError(null);
+        
+        // Get app_id from formData if available
+        const appId = formData?.app?.id || null;
+        console.log('Fetching goal metrics for appId:', appId);
+        const response = await getGoalMetrics(appId);
+        
+        // Convert API response to the format expected by dropdowns
+        const allMetricsData = response.all_metrics || [];
+        const formattedMetrics = allMetricsData.map(metric => ({
+          label: metric.name,
+          value: metric.value,
+          category: metric.category,
+          isBuiltIn: metric.category !== 'in_app_event'
+        }));
+        
+        setMetrics(formattedMetrics);
+      } catch (error) {
+        console.error('Error fetching goal metrics:', error);
+        setMetricsError(error.message);
+        
+        // Fallback to empty array or could fallback to hardcoded metrics
+        setMetrics([]);
+      } finally {
+        setMetricsLoading(false);
+      }
+    };
+
+    fetchMetrics();
+  }, [formData?.app?.id]);
+
+  // Use fetched metrics for both primary and secondary options
+  const primaryMetricOptions = metrics;
+
+  // Split current goals into primary and secondary
+  const primaryMetric = formData.primary_metric || null;
+  const secondaryMetrics = formData.secondary_metrics || [];
+
+  // Filter secondary metrics to exclude the selected primary metric
+  const availableSecondaryMetrics = metrics.map(metric => ({
+    ...metric,
+    disabled: metric.value === primaryMetric
+  }));
+
+  const handlePrimaryMetricChange = (value) => {
+    onInputChange("primary_metric", value);
+  };
+
+  const handleSecondaryMetricsChange = (values) => {
+    // Limit to maximum 8 secondary metrics
+    if (values.length <= 8) {
+      onInputChange("secondary_metrics", values);
+    }
+  };
+
+  // Show loading state while fetching metrics
+  if (metricsLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-center p-8">
+          <div className="flex items-center gap-3">
+            <i className="pi pi-spin pi-spinner text-blue-600"></i>
+            <span className="text-gray-600">Loading goal metrics...</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error state if metrics failed to load
+  if (metricsError) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-center p-8">
+          <div className="text-center">
+            <div className="flex items-center justify-center w-12 h-12 bg-red-100 rounded-full mb-3 mx-auto">
+              <i className="pi pi-exclamation-triangle text-red-600"></i>
+            </div>
+            <h3 className="text-sm font-medium text-gray-900 mb-1">Failed to Load Metrics</h3>
+            <p className="text-xs text-gray-500 mb-3">{metricsError}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="text-xs text-blue-600 hover:text-blue-800"
+            >
+              Try refreshing the page
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      
+      {/* Primary and Secondary Metrics Row */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Primary Metric */}
+        <div className="space-y-2">
+          <label htmlFor="primaryMetric" className="block text-sm font-semibold text-gray-700">
+            Primary Metric
+            <span className="text-red-500 ml-1">*</span>
+          </label>
+          
+          <Dropdown
+            id="primaryMetric"
+            value={null} // Always show as unselected to match Firebase behavior
+            options={primaryMetricOptions}
+            onChange={(e) => handlePrimaryMetricChange(e.value)}
+            placeholder="Add primary metric"
+            className="w-full"
+            disabled={loading || metricsLoading}
+            showClear={false}
+            filter
+            filterBy="label"
+            filterPlaceholder="Search metrics..."
+            itemTemplate={(option) => (
+              <div className="flex items-center gap-2">
+                <div className="flex items-center justify-center w-6 h-6">
+                  {primaryMetric === option.value ? (
+                    <i className="pi pi-check text-blue-600 text-sm"></i>
+                  ) : (
+                    <div className="w-4 h-4 border border-gray-300 rounded"></div>
+                  )}
+                </div>
+                <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${
+                  option.isBuiltIn 
+                    ? 'bg-blue-100 text-blue-600' 
+                    : 'bg-purple-100 text-purple-600'
+                }`}>
+                  <i className={`text-sm ${
+                    option.isBuiltIn 
+                      ? 'pi pi-chart-line' 
+                      : 'pi pi-mobile'
+                  }`}></i>
+                </div>
+                <div>
+                  <div className="text-sm font-medium text-gray-900">{option.label}</div>
+                  <div className="text-xs text-gray-500">
+                    {option.isBuiltIn ? 'Firebase Built-in Goal' : 'In-App Event'}
+                  </div>
+                </div>
+              </div>
+            )}
+            valueTemplate={() => (
+              <span className="text-gray-500 text-sm">Add primary metric</span>
+            )}
+          />
+          {errors.primary_metric && (
+            <small className="text-red-600 flex items-center gap-1">
+              <i className="pi pi-exclamation-triangle text-xs"></i>
+              {errors.primary_metric}
+            </small>
+          )}
+          <small className="text-gray-500 text-xs">
+            The main metric that determines experiment success
+          </small>
+        </div>
+
+        {/* Secondary Metrics */}
+        <div className="space-y-2">
+          <label htmlFor="secondaryMetrics" className="block text-sm font-semibold text-gray-700">
+            Secondary Metrics
+          </label>
+          
+          <Dropdown
+            id="secondaryMetrics"
+            value={null} // Always show as unselected to match Firebase behavior
+            options={availableSecondaryMetrics.filter(option => !option.disabled)} // Hide disabled options
+            onChange={(e) => {
+              if (e.value && !secondaryMetrics.includes(e.value) && secondaryMetrics.length < 8) {
+                handleSecondaryMetricsChange([...secondaryMetrics, e.value]);
+              }
+            }}
+            placeholder={
+              secondaryMetrics.length >= 8 
+                ? "Maximum 8 metrics selected" 
+                : "Add secondary metric"
+            }
+            className={`w-full ${errors.secondary_metrics ? "p-invalid" : ""}`}
+            disabled={loading || metricsLoading || secondaryMetrics.length >= 8}
+            showClear={false}
+            filter
+            filterBy="label"
+            filterPlaceholder="Search metrics..."
+            itemTemplate={(option) => (
+              <div className="flex items-center gap-2">
+                <div className="flex items-center justify-center w-6 h-6">
+                  {secondaryMetrics.includes(option.value) ? (
+                    <i className="pi pi-check text-green-600 text-sm"></i>
+                  ) : (
+                    <div className="w-4 h-4 border border-gray-300 rounded"></div>
+                  )}
+                </div>
+                <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${
+                  option.isBuiltIn 
+                    ? 'bg-blue-100 text-blue-600' 
+                    : 'bg-purple-100 text-purple-600'
+                }`}>
+                  <i className={`text-sm ${
+                    option.isBuiltIn 
+                      ? 'pi pi-chart-line' 
+                      : 'pi pi-mobile'
+                  }`}></i>
+                </div>
+                <div>
+                  <div className="text-sm font-medium text-gray-900">{option.label}</div>
+                  <div className="text-xs text-gray-500">
+                    {option.isBuiltIn ? 'Firebase Built-in Goal' : 'In-App Event'}
+                  </div>
+                </div>
+              </div>
+            )}
+            valueTemplate={() => (
+              <span className="text-gray-500 text-sm">
+                {secondaryMetrics.length >= 8 ? "Maximum 8 metrics selected" : "Add secondary metric"}
+              </span>
+            )}
+          />
+          {errors.secondary_metrics && (
+            <small className="text-red-600 flex items-center gap-1">
+              <i className="pi pi-exclamation-triangle text-xs"></i>
+              {errors.secondary_metrics}
+            </small>
+          )}
+          <small className="text-gray-500 text-xs">
+            Additional metrics to monitor for side effects (max 8)
+          </small>
+        </div>
+      </div>
+
+      {/* Metric Summary */}
+      {(primaryMetric || secondaryMetrics.length > 0) && (
+        <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+          <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
+            <i className="pi pi-chart-line text-blue-600"></i>
+            Metrics Summary
+          </h4>
+          
+          {primaryMetric && (
+            <div className="mb-3">
+              <span className="text-xs font-medium text-gray-700 mb-2">Primary Metric: </span>
+              {(() => {
+                const selectedOption = primaryMetricOptions.find(m => m.value === primaryMetric);
+                return (
+                  <MetricBadge
+                    label={selectedOption?.label}
+                    value={primaryMetric}
+                    isBuiltIn={selectedOption?.isBuiltIn}
+                    onRemove={() => handlePrimaryMetricChange(null)}
+                    disabled={loading || metricsLoading}
+                  />
+                );
+              })()}
+            </div>
+          )}
+          
+          {secondaryMetrics.length > 0 && (
+            <div>
+              <span className="text-xs font-medium text-gray-700 mb-2">Secondary Metrics:</span>
+              <div className="flex flex-wrap gap-2">
+                {secondaryMetrics.map((metric, index) => {
+                  const metricOption = metrics.find(m => m.value === metric);
+                  return (
+                    <MetricBadge
+                      key={index}
+                      label={metricOption?.label}
+                      value={metric}
+                      isBuiltIn={metricOption?.isBuiltIn}
+                      onRemove={(metricValue) => {
+                        const newMetrics = secondaryMetrics.filter(m => m !== metricValue);
+                        handleSecondaryMetricsChange(newMetrics);
+                      }}
+                      disabled={loading || metricsLoading}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Goal Setting Tips */}
+      {showBestPractices && (
+        <div className="bg-blue-50 rounded-lg p-4 border border-blue-200 relative">
+          <button
+            type="button"
+            onClick={() => setShowBestPractices(false)}
+            className="absolute top-2 right-2 p-1 text-blue-600 hover:text-blue-800 hover:bg-blue-100 rounded transition-colors"
+            title="Close tips"
+          >
+            <i className="pi pi-times text-sm"></i>
+          </button>
+          <h4 className="text-sm font-semibold text-blue-900 mb-2 flex items-center gap-2 pr-8">
+            <i className="pi pi-lightbulb text-blue-600"></i>
+            Goal Setting Best Practices
+          </h4>
+          <ul className="text-xs text-blue-800 space-y-1">
+            <li>• Choose a primary metric that directly impacts your business goals</li>
+            <li>• Limit secondary metrics to avoid multiple testing issues (max 8)</li>
+            <li>• Use the search function to quickly find specific metrics</li>
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default GoalsStep;

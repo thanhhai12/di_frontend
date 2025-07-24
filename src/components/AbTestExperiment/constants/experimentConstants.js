@@ -55,7 +55,7 @@ export const STATUS_CONFIG = {
     text: "text-red-800",
     dot: "bg-red-500",
     label: "Archived",
-    icon: "pi-archive text-red-600"
+    icon: "pi-server text-red-600"
   }
 };
 
@@ -100,6 +100,34 @@ export const TYPE_CONFIG = {
 };
 
 /**
+ * Experiment Source Constants and Configurations
+ */
+
+// Source values and their configurations
+export const EXPERIMENT_SOURCE = {
+  DI_CREATED: 'DI_CREATED',
+  FIREBASE_CREATED: 'FIREBASE_CREATED'
+};
+
+// Source options for dropdowns
+export const SOURCE_OPTIONS = [
+  { label: "DI Created", value: EXPERIMENT_SOURCE.DI_CREATED },
+  { label: "Firebase Created", value: EXPERIMENT_SOURCE.FIREBASE_CREATED }
+];
+
+// Source configurations for display (colors, icons, etc.)
+export const SOURCE_CONFIG = {
+  [EXPERIMENT_SOURCE.DI_CREATED]: {
+    color: "bg-blue-600",
+    label: "DI Created"
+  },
+  [EXPERIMENT_SOURCE.FIREBASE_CREATED]: {
+    color: "bg-orange-600",
+    label: "Firebase Created"
+  }
+};
+
+/**
  * Helper functions
  */
 
@@ -118,6 +146,14 @@ export const getTypeConfig = (type) => {
   };
 };
 
+// Get source configuration by source value
+export const getSourceConfig = (source) => {
+  return SOURCE_CONFIG[source] || {
+    color: "bg-gray-600",
+    label: "Unknown"
+  };
+};
+
 // Get status icon class
 export const getStatusIcon = (status) => {
   const config = getStatusConfig(status);
@@ -128,4 +164,10 @@ export const getStatusIcon = (status) => {
 export const getTypeIcon = (type) => {
   const config = getTypeConfig(type);
   return `pi ${config.icon} ${config.color}`;
+};
+
+// Get source color class
+export const getSourceColor = (source) => {
+  const config = getSourceConfig(source);
+  return config.color;
 };

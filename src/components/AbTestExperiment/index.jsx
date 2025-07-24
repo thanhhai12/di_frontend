@@ -24,7 +24,8 @@ function AbTestExperiment({ searchFilter, statusFilter, onRefreshReady }) {
     if (searchFilter && searchFilter.trim()) {
       const search = searchFilter.toLowerCase().trim();
       filtered = filtered.filter(exp => 
-        (exp.name || exp.ab_test || '').toLowerCase().includes(search) ||
+        (exp.name || '').toLowerCase().includes(search) ||
+        (exp.experiment_key || exp.ab_test || '').toLowerCase().includes(search) ||
         (exp.description || '').toLowerCase().includes(search) ||
         (exp.firebase_experiment_id || '').toLowerCase().includes(search)
       );

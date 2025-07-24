@@ -14,20 +14,29 @@ export const activityMetricOptions = [
 
 // Metric options mapping
 export const metricOptions = {
-  ads_impression: [
-    { name: "banner_imp", value: "banner_imp" },
-    { name: "inter_imp", value: "inter_imp" },
-    { name: "appopen_imp", value: "appopen_imp" },
-    { name: "reward_imp", value: "reward_imp" },
+  // ads_impression: [
+  //   { name: "banner_imp", value: "banner_imp" },
+  //   { name: "inter_imp", value: "inter_imp" },
+  //   { name: "appopen_imp", value: "appopen_imp" },
+  //   { name: "reward_imp", value: "reward_imp" },
+  // ],
+  retention: [
+    { name: "retention_1", value: "retention_1" },
+    { name: "retention_3", value: "retention_3" },
+    { name: "retention_7", value: "retention_7" },
+    { name: "retention_14", value: "retention_14" },
+    { name: "retention_15_plus", value: "retention_15_plus" },
   ],
-  retention: [{ name: "retention", value: "retention" }],
-  iap: [{ name: "iap_rate", value: "iap_count" }],
+  // iap: [{ name: "iap_count", value: "iap_count" }],
   revenue: [
-    { name: "iap_rev", value: "iap_rev" },
-    { name: "reward_rev", value: "reward_rev" },
-    { name: "inter_rev", value: "inter_rev" },
-    { name: "banner_rev", value: "banner_rev" },
-    { name: "appopen_rev", value: "appopen_rev" },
+    { name: "total_revenue", value: "total_revenue" },
+    { name: "ad_revenue", value: "ad_revenue" },
+    { name: "purchase_revenue", value: "purchase_revenue" },
+    // { name: "iap_rev", value: "iap_rev" },
+    // { name: "reward_rev", value: "reward_rev" },
+    // { name: "inter_rev", value: "inter_rev" },
+    // { name: "banner_rev", value: "banner_rev" },
+    // { name: "appopen_rev", value: "appopen_rev" },
   ],
 };
 

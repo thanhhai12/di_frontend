@@ -12,8 +12,8 @@ function ExperimentSelector() {
   const selectedExperiment = useSelector((state) => state.experiment.selectedExperiment);
   const [experimentList, setExperimentList] = useState([]);
   const experimentOptions = (experimentList || []).map((experiment) => ({
-    value: experiment.name,
-    name: experiment.name
+    value: experiment.experiment_key,
+    name: experiment.experiment_key || undefined,
   }));
   const [loading, setLoading] = useState(false);
   const selectedGame = useSelector((state) => state.game.selectedGame);
