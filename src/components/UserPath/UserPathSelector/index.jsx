@@ -1,4 +1,3 @@
-import UserPathFilterBoard from "./UserPathFilterBoard"
 import { useState, useEffect } from 'react';
 import { Button } from 'primereact/button';
 import MyFilterBoard from "../../MyFilterBoard";
@@ -52,7 +51,13 @@ function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters
   }
 
   return (
-    <div className="h-full flex items-start absolute w-[43%] z-99">
+    <div className='z-2'>
+    <div className="h-full flex items-start absolute w-[43%] z-22">
+      {/* {openFilterBoard ?
+        <div className='fixed inset-0 bg-black'
+        onClick={() => setOpenFilterBoard(false)}
+        ></div> : null
+      } */}
       <div
         className="bg-white hover:bg-gray-50 transition-colors duration-200
         shadow-sm hover:shadow-md rounded-xl p-4
@@ -180,6 +185,7 @@ function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters
           </div>
         )}
       </div>
+    </div>
     </div>
   );
 }
