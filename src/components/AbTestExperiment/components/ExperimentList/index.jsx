@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback } from "react";
 import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
 import { useSelector, useDispatch } from "react-redux";
@@ -13,29 +13,35 @@ function ExperimentList({ experiments, loading, onRefresh }) {
   const dispatch = useDispatch();
   const selectedGame = useSelector((state) => state.game.selectedGame);
 
-  const rowSelected = useCallback((e) => {
-    console.log(e);
-    const experiment = e.value;
-    // Use experiment_key for navigation (primary identifier)
-    const experimentKey = experiment.experiment_key || experiment.name;
-    
-    // Navigate first, then update state to avoid render issues
-    navigate(`/${selectedGame.app_id}/ab-test-overview/${experimentKey}`);
-    
-    // Update state after navigation
-    dispatch(selectExperiment(experimentKey));
-  }, [navigate, selectedGame.app_id, dispatch]);
+  const rowSelected = useCallback(
+    (e) => {
+      console.log(e);
+      const experiment = e.value;
+      // Use experiment_key for navigation (primary identifier)
+      const experimentKey = experiment.experiment_key || experiment.name;
 
-  const handleEdit = useCallback((rowData) => {
-    return (e) => {
-      e.stopPropagation(); // Prevent row selection
+      // Navigate first, then update state to avoid render issues
+      navigate(`/${selectedGame.app_id}/ab-test-overview/${experimentKey}`);
 
-      // Use the actual experiment ID for navigation to ensure accuracy
-      const experimentId = rowData.id || rowData.experiment_key || rowData.name;
-      console.log("Navigating to config with experiment:", experimentId, rowData);
-      navigate(`/${selectedGame.app_id}/ab-test/experiment-config/${experimentId}`);
-    };
-  }, [navigate, selectedGame.app_id]);
+      // Update state after navigation
+      dispatch(selectExperiment(experimentKey));
+    },
+    [navigate, selectedGame.app_id, dispatch]
+  );
+
+  const handleEdit = useCallback(
+    (rowData) => {
+      return (e) => {
+        e.stopPropagation(); // Prevent row selection
+
+        // Use the actual experiment ID for navigation to ensure accuracy
+        const experimentId = rowData.id || rowData.experiment_key || rowData.name;
+        console.log("Navigating to config with experiment:", experimentId, rowData);
+        navigate(`/${selectedGame.app_id}/ab-test/experiment-config/${experimentId}`);
+      };
+    },
+    [navigate, selectedGame.app_id]
+  );
 
   return (
     <div className="relative">
@@ -108,25 +114,33 @@ function ExperimentList({ experiments, loading, onRefresh }) {
             if (!primaryMetric) {
               return <span className="text-gray-400 text-xs italic">No primary metric</span>;
             }
-            
+
             // Determine if it's a built-in metric based on common metric patterns
             const builtInMetrics = [
-              'banner_imp', 'inter_imp', 'appopen_imp', 'reward_imp',
-              'retention', 'iap_count', 'iap_rev', 'reward_rev', 'inter_rev',
-              'banner_rev', 'appopen_rev', 'conversion_rate', 'retention_rate',
-              'revenue', 'engagement_rate', 'click_through_rate', 'time_in_app',
-              'session_length', 'dau', 'mau'
+              "banner_imp",
+              "inter_imp",
+              "appopen_imp",
+              "reward_imp",
+              "retention",
+              "iap_count",
+              "iap_rev",
+              "reward_rev",
+              "inter_rev",
+              "banner_rev",
+              "appopen_rev",
+              "conversion_rate",
+              "retention_rate",
+              "revenue",
+              "engagement_rate",
+              "click_through_rate",
+              "time_in_app",
+              "session_length",
+              "dau",
+              "mau",
             ];
             const isBuiltIn = builtInMetrics.includes(primaryMetric);
-            
-            return (
-              <MetricBadge
-                value={primaryMetric}
-                label={primaryMetric}
-                isBuiltIn={isBuiltIn}
-                removable={false}
-              />
-            );
+
+            return <MetricBadge value={primaryMetric} label={primaryMetric} isBuiltIn={isBuiltIn} removable={false} />;
           }}
         />
         <Column
@@ -197,7 +211,7 @@ function ExperimentList({ experiments, loading, onRefresh }) {
 
             return (
               <div className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-full ${config.bg} ${config.text}`}>
-                <i className={`pi ${config.icon.split(' ')[0]} text-xs`}></i>
+                <i className={`pi ${config.icon.split(" ")[0]} text-xs`}></i>
                 <span className="text-xs font-semibold">{config.label}</span>
               </div>
             );

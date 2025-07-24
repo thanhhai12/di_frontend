@@ -8,7 +8,7 @@ const MetricBadge = ({
   disabled = false,
   removable = true 
 }) => {
-  const baseClasses = "inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium";
+  const baseClasses = "inline-flex items-center gap-1 px-1 py-1 rounded-full text-xs font-medium";
   const colorClasses = isBuiltIn 
     ? 'bg-blue-100 text-blue-800 border border-blue-200' 
     : 'bg-purple-100 text-purple-800 border border-purple-200';
@@ -24,7 +24,7 @@ const MetricBadge = ({
         <button
           type="button"
           onClick={() => onRemove(value)}
-          className={`ml-1 p-0.5 rounded-full transition-colors ${buttonColorClasses}`}
+          className={`ml-1 mt-0.5 rounded-full transition-colors ${buttonColorClasses}`}
           disabled={disabled}
           title="Remove metric"
         >
