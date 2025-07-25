@@ -31,7 +31,7 @@ function AbTestTicketDetail() {
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
   const [error, setError] = useState(null);
 
-  const filters = useSelector((state) => state.filter.filters)
+  const filters = useSelector((state) => state.filter.filters) || {}
   const fetchingFilters = !!filters
 
   const handleDelete = async () => {
@@ -109,9 +109,9 @@ function AbTestTicketDetail() {
   }
   const displayEvents = (value) => {
     if (!value) return ""
-    const events = (filters?.event_metric || [])
+    const events = (filters.event_metric || [])
       .map(item => ({ value: item.event_id, label: item.event_name }));
-    const custom_events = (filters?.custom_metric || [])
+    const custom_events = (filters.custom_metric || [])
       .map(item => ({ value: item.metric_id, label: item.metric_name }));
     const options = custom_events.concat(events)
     const metricName = value.split(',')

@@ -31,7 +31,7 @@ function UserFlowTicketList() {
   const [refreshCount, setRefreshCount] = useState(0);
   const isDetailView = pathname.includes('/user-flow/');
 
-  const filters = useSelector((state) => state.filter.filters)
+  const filters = useSelector((state) => state.filter.filters) || {}
   const fetchingFilters = !filters
 
   const navigateToSankey = (item) => {

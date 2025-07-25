@@ -85,16 +85,16 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
   const options = useMemo(() => {
     return {
       dataSource: ["ingame", "mmp"],
-      activityMetric: filters?.activity_metric
-        ? filters?.activity_metric.map((obj) => {
+      activityMetric: filters.activity_metric
+        ? filters.activity_metric.map((obj) => {
           return { id: obj.metric_id, name: obj.metric_name };
         }) : [],
-      eventMetric: filters?.event_metric
-        ? filters?.event_metric.map((obj) => {
+      eventMetric: filters.event_metric
+        ? filters.event_metric.map((obj) => {
           return { id: obj.event_id, name: obj.event_name };
         }) : [],
-      customMetric: filters?.custom_metric
-        ? filters?.custom_metric.map((obj) => {
+      customMetric: filters.custom_metric
+        ? filters.custom_metric.map((obj) => {
           return { id: obj.metric_id, name: obj.metric_name };
         })
         : [],
@@ -272,7 +272,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
 
   useEffect(() => {
     if (filterValues.variant.length == 0) {
-      const v = filters?.variant || []
+      const v = filters.variant || []
       handleValueChange("variant", v)
       handleValueChange("baseline", v.includes("0") ? "0" : v[0])
       handleValueChange("significant", 0.05)
@@ -363,13 +363,13 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
   const getOptionsLabelValue = (key) => {
     let options = []
     if (["includeSegment", "excludeSegment", "event"].includes(key)) {
-      const events = (filters?.event_metric || [])
+      const events = (filters.event_metric || [])
         .map(item => ({ value: item.event_id, label: item.event_name }));
-      const custom_events = (filters?.custom_metric || [])
+      const custom_events = (filters.custom_metric || [])
         .map(item => ({ value: item.metric_id, label: item.metric_name, type: "custom" }));
       options = custom_events.concat(events)
     } else if (key == "customEvent") {
-      options = (filters?.custom_metric || [])
+      options = (filters.custom_metric || [])
         .map(item => ({ value: item.metric_id, label: item.metric_name }));
     } else if (["dateDiff", "session"].includes(key)) {
       options = [...Array(30)]

@@ -45,7 +45,7 @@ function UserPersonaUserList() {
   const [sortField, setSortField] = useState(null);
   const [sortOrder, setSortOrder] = useState(null);
 
-  const filters = useSelector((state) => state.filter.filters)
+  const filters = useSelector((state) => state.filter.filters) || {}
   const fetchingFilters = !filters
 
   const saveFilterKey = {

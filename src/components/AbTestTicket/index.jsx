@@ -29,7 +29,7 @@ function AbTestTicket() {
   const [createNew, setCreateNew] = useState(false);
   const [globalFilter, setGlobalFilter] = useState('');
   
-  const filters = useSelector((state) => state.filter.filters)
+  const filters = useSelector((state) => state.filter.filters) || {}
   const fetchingFilters = !filters
 
   const gameId = () => {

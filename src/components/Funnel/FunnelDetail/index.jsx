@@ -49,7 +49,7 @@ export default function FunnelChart() {
   const [refreshCount, setRefreshCount] = useState(0);
   const [error, setError] = useState(null);
 
-  const filters = useSelector((state) => state.filter.filters)
+  const filters = useSelector((state) => state.filter.filters) || {}
   const fetchingFilters = !filters
 
   const selectedGame = useSelector((state) => state.game.selectedGame);

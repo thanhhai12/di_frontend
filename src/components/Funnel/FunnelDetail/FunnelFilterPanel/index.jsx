@@ -81,15 +81,15 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
   const [funnelType, setFunnelType] = useState(funnelTypeOptions[0].value);
 
   const eventOptions = useMemo(() => {
-    const events = (filters?.event_metric || [])
+    const events = (filters.event_metric || [])
       .map(item => ({ value: item.event_id, label: item.event_name }));
-    const custom_events = (filters?.custom_metric || [])
+    const custom_events = (filters.custom_metric || [])
       .map(item => ({ value: item.metric_id, label: item.metric_name }));
     return custom_events.concat(events)
   }, [filters]);
 
   const eventParamOptions = useCallback((eventId) => {
-    const events = (filters?.event_params || [])
+    const events = (filters.event_params || [])
       .filter(item => item.event_name == eventId)
       .map(item => ({ value: item.event_params_key, label: item.event_params_key }));
     return events

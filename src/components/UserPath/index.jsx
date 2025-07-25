@@ -37,7 +37,7 @@ function UserPath() {
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const prevGameIdRef = useRef();
   
-  const filters = useSelector((state) => state.filter.filters)
+  const filters = useSelector((state) => state.filter.filters) || {}
   const fetchingFilters = !filters
 
   const [loading, setLoading] = useState(false);
@@ -624,8 +624,8 @@ function UserPath() {
       </div>
       <UserPathEventSelector
         filters={{
-          firebase: filters?.event_metric,
-          custom: filters?.custom_metric
+          firebase: filters.event_metric,
+          custom: filters.custom_metric
         }}
         fetchingFilters={fetchingFilters}
         saveEventsKey={saveEventsKey}
