@@ -6,7 +6,7 @@ const BASE_URL = window.env?.API_URL || "";
  * @returns {Object} Headers object with token
  * @throws {Error} If no token is found
  */
-const getAuthHeaders = () => {
+export const getAuthHeaders = () => {
   const token = localStorage.getItem("userToken");
   if (!token) {
     throw new Error("No authentication token found");

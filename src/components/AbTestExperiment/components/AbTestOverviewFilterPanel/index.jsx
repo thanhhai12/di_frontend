@@ -17,6 +17,26 @@ function getDefaultDateRange() {
 }
 
 function AbTestOverviewFilterPanel({ onClose, filtersLoaded, chartData, localKey, appliedAdvancedFilterCount, retentionDateDiff, setRetentionDateDiff }) {
+  
+  // Hardcoded options for source data and activity metrics
+  const metricOptions = {
+    ads_impression: [
+      { name: "banner_imp", value: "banner_imp" },
+      { name: "inter_imp", value: "inter_imp" },
+      { name: "appopen_imp", value: "appopen_imp" },
+      { name: "reward_imp", value: "reward_imp" },
+    ],
+    retention: [{ name: "retention", value: "retention" }],
+    iap: [{ name: "iap_rate", value: "iap_count" }],
+    revenue: [
+      { name: "iap_rev", value: "iap_rev" },
+      { name: "reward_rev", value: "reward_rev" },
+      { name: "inter_rev", value: "inter_rev" },
+      { name: "banner_rev", value: "banner_rev" },
+      { name: "appopen_rev", value: "appopen_rev" },
+    ],
+  };
+
   const navigate = useNavigate();
   const savedFilterValues = JSON.parse(localStorage.getItem(localKey.filterValue))
 

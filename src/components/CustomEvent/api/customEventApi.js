@@ -2,16 +2,16 @@
   APIs for Custom Event Report
 */
 
-import { getAirflowToken, triggerDagRun } from "../../../services/airflow/api/airflowApi";
+import { getAirflowToken, triggerDagRun } from "../../../services/airflow/api";
 
 export const triggerCustomEventDag = async (dagId, formData, airflowToken = null) => {
   try {
     // Get token if not provided, otherwise use the centralized triggerDagRun function
-    const token = airflowToken || await getAirflowToken();
+    const token = airflowToken || (await getAirflowToken());
     const result = await triggerDagRun(dagId, formData, token);
     return result;
   } catch (error) {
-    console.error('Failed to trigger custom event DAG:', error);
+    console.error("Failed to trigger custom event DAG:", error);
     throw new Error(`Failed to trigger DAG: ${error.message}`);
   }
 };
@@ -19,7 +19,7 @@ export const triggerCustomEventDag = async (dagId, formData, airflowToken = null
 // If appId is provided, fetch custom metrics for that app. If not, fetch all custom metrics for all apps.
 export const fetchCustomEvents = async (appId) => {
   try {
-    const base_url = window.env?.API_URL || 'http://127.0.0.1:8000';
+    const base_url = window.env?.API_URL || "http://127.0.0.1:8000";
     const token = localStorage.getItem("userToken");
     let url = `${base_url}/api/ab-test/metrics?metric_category=custom`;
     if (appId) {
@@ -89,161 +89,9 @@ export const createCustomEvent = async (data) => {
   }
 };
 
-export const fetchEventNames = async (firebaseAppId) => {
-  try {
-    const base_url = window.env?.API_URL || 'http://127.0.0.1:8000';
-    const token = localStorage.getItem("userToken");
-    const url = `${base_url}/api/ab-test/event-names?firebase_app_id=${encodeURIComponent(firebaseAppId)}`;
-
-    const response = await fetch(url, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Token ${token}`,
-      },
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.detail || "Failed to fetch event names");
-    }
-    const data = await response.json();
-
-    // The new API returns {"event_names": [...]} format
-    if (!data || typeof data !== "object") {
-      throw new Error("Invalid response format: expected object");
-    }
-
-    if (!data.hasOwnProperty("event_names")) {
-      throw new Error("Invalid response format: missing event_names property");
-    }
-
-    if (!Array.isArray(data.event_names)) {
-      throw new Error("Invalid response format: event_names is not an array");
-    }
-
-    return data.event_names.map((eventName) => ({
-      label: eventName,
-      value: eventName,
-    }));
-  } catch (error) {
-    throw new Error(`Failed to fetch event names: ${error.message}`);
-  }
-};
-
-export const fetchEventParameters = async (firebaseAppId, eventName) => {
-  try {
-    // Validate required parameters
-    if (
-      !firebaseAppId ||
-      !eventName ||
-      firebaseAppId === null ||
-      firebaseAppId === undefined ||
-      firebaseAppId === "" ||
-      eventName === null ||
-      eventName === undefined ||
-      eventName === "" ||
-      (typeof eventName === "string" && eventName.trim() === "")
-    ) {
-      throw new Error("Both firebaseAppId and eventName are required and cannot be empty");
-    }
-
-    const base_url = window.env?.API_URL || 'http://127.0.0.1:8000';
-    const token = localStorage.getItem("userToken");
-
-    const response = await fetch(
-      `${base_url}/api/ab-test/event-params?firebase_app_id=${encodeURIComponent(
-        firebaseAppId
-      )}&event_name=${encodeURIComponent(eventName)}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Token ${token}`,
-        },
-      }
-    );
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.detail || "Failed to fetch event parameters");
-    }
-
-    const data = await response.json();
-
-    // Extract unique parameter keys from the event parameters
-    const uniqueParams = [...new Set(data.map((item) => item.event_params_key))];
-
-    return uniqueParams.map((paramKey) => ({
-      label: paramKey,
-      value: paramKey,
-    }));
-  } catch (error) {
-    throw new Error(`Failed to fetch event parameters: ${error.message}`);
-  }
-};
-
-export const fetchParameterValues = async (firebaseAppId, eventName, parameterKey) => {
-  try {
-    // Validate required parameters
-    if (
-      !firebaseAppId ||
-      !eventName ||
-      !parameterKey ||
-      firebaseAppId === null ||
-      firebaseAppId === undefined ||
-      firebaseAppId === "" ||
-      eventName === null ||
-      eventName === undefined ||
-      eventName === "" ||
-      parameterKey === null ||
-      parameterKey === undefined ||
-      parameterKey === "" ||
-      (typeof eventName === "string" && eventName.trim() === "") ||
-      (typeof parameterKey === "string" && parameterKey.trim() === "")
-    ) {
-      throw new Error("firebaseAppId, eventName, and parameterKey are all required and cannot be empty");
-    }
-
-    const base_url = window.env?.API_URL || 'http://127.0.0.1:8000';
-    const token = localStorage.getItem("userToken");
-
-    const response = await fetch(
-      `${base_url}/api/ab-test/event-params?firebase_app_id=${encodeURIComponent(
-        firebaseAppId
-      )}&event_name=${encodeURIComponent(eventName)}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Token ${token}`,
-        },
-      }
-    );
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.detail || "Failed to fetch parameter values");
-    }
-
-    const data = await response.json();
-
-    // Filter by parameter key and extract unique values
-    const paramValues = data.filter((item) => item.event_params_key === parameterKey);
-    const uniqueValues = [...new Set(paramValues.map((item) => item.event_params_value))];
-
-    return uniqueValues.map((value) => ({
-      label: value,
-      value: value,
-    }));
-  } catch (error) {
-    throw new Error(`Failed to fetch parameter values: ${error.message}`);
-  }
-};
-
 export const validateSqlQuery = async (sql) => {
   try {
-    const base_url = window.env?.API_URL || 'http://127.0.0.1:8000';
+    const base_url = window.env?.API_URL || "http://127.0.0.1:8000";
     const token = localStorage.getItem("userToken");
 
     const response = await fetch(`${base_url}/api/ab-test/validate-sql`, {
@@ -263,7 +111,7 @@ export const validateSqlQuery = async (sql) => {
         status: response.status,
         statusText: response.statusText,
         contentType,
-        body: textResponse
+        body: textResponse,
       });
       throw new Error(`Server returned non-JSON response (${response.status}): ${response.statusText}`);
     }
@@ -279,7 +127,7 @@ export const validateSqlQuery = async (sql) => {
           status: response.status,
           statusText: response.statusText,
           body: textResponse,
-          parseError: parseError.message
+          parseError: parseError.message,
         });
         throw new Error(`Server error (${response.status}): ${response.statusText}`);
       }
@@ -305,7 +153,7 @@ export const validateSqlQuery = async (sql) => {
 // Note: updateCustomMetric and deleteCustomMetric expect the Django PK 'id' as the first argument, not 'metric_id'.
 export const updateCustomMetric = async (metricId, data) => {
   try {
-    const base_url = window.env?.API_URL || 'http://127.0.0.1:8000';
+    const base_url = window.env?.API_URL || "http://127.0.0.1:8000";
     const token = localStorage.getItem("userToken");
     const response = await fetch(`${base_url}/api/ab-test/metrics/${metricId}`, {
       method: "PATCH",
@@ -327,7 +175,7 @@ export const updateCustomMetric = async (metricId, data) => {
 
 export const deleteCustomEvent = async (metricId) => {
   try {
-    const base_url = window.env?.API_URL || 'http://127.0.0.1:8000';
+    const base_url = window.env?.API_URL || "http://127.0.0.1:8000";
     const token = localStorage.getItem("userToken");
     const response = await fetch(`${base_url}/api/ab-test/metrics/${metricId}`, {
       method: "DELETE",

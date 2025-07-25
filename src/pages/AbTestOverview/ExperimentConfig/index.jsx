@@ -1,16 +1,37 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Toast } from 'primereact/toast';
-import { Button } from 'primereact/button';
-import { getExperimentByName, updateExperiment, getExperimentById, getExperimentByKey } from '../../../components/AbTestExperiment/api/experimentApi';
-import { StepNavigation, BasicStep, GoalsStep, FunnelsStep } from '../../../components/AbTestExperiment/components/ExperimentConfig';
-import InsetSpinner from '../../../components/InsetSpinner';
+import React, { useState, useEffect, useRef } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { Toast } from "primereact/toast";
+import { Button } from "primereact/button";
+import {
+  getExperimentByName,
+  updateExperiment,
+  getExperimentById,
+  getExperimentByKey,
+} from "../../../components/AbTestExperiment/api/experimentApi";
+import { createFunnel, updateFunnel, getFunnelsByExperiment } from "../../../components/AbTestExperiment/api/funnelApi";
+import {
+  StepNavigation,
+  BasicStep,
+  TargetingStep,
+  GoalsStep,
+} from "../../../components/AbTestExperiment/components/ExperimentConfig";
+import ConversionFunnelStep from "../../../components/AbTestExperiment/components/ExperimentConfig/steps/ConversionFunnelStep";
+import InsetSpinner from "../../../components/InsetSpinner";
+
+// Normalize backend funnels to frontend format
+const normalizeFunnels = (fetchedFunnels) =>
+  fetchedFunnels.map((funnel) => ({
+    name: funnel.name || '',
+    id: funnel.id,
+    index: funnel.index,
+    steps: Array.isArray(funnel.steps) ? funnel.steps : [],
+  }));
 
 const ExperimentConfig = () => {
   const { id: experimentId } = useParams();
   const navigate = useNavigate();
   const toast = useRef(null);
-  
+
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
@@ -23,7 +44,15 @@ const ExperimentConfig = () => {
     description: "",
     source: "",
     app: null,
-    metrics: [],
+    targeting: {
+      buildNumber: {
+        operator: "",
+        values: [],
+      },
+      activationEvent: null,
+    },
+    primary_metric: null,
+    secondary_metrics: [],
     status: "",
     type: "",
     start_date: null,
@@ -32,20 +61,43 @@ const ExperimentConfig = () => {
   });
 
   const [errors, setErrors] = useState({});
+  const [funnelConfig, setFunnelConfig] = useState([
+    Object.assign(
+      [
+        {
+          event: "",
+          params: [{ param: "", operator: "", value: [] }],
+        },
+      ],
+      { name: "Funnel 1" }
+    ),
+  ]);
 
   const steps = [
-    { number: 1, title: 'Basic Information', component: BasicStep },
-    { number: 2, title: 'Goals', component: GoalsStep },
-    { number: 3, title: 'Funnels', component: FunnelsStep },
+    { number: 1, title: "Basic Information", component: BasicStep },
+    { number: 2, title: "Targeting", component: TargetingStep },
+    { number: 3, title: "Goals", component: GoalsStep },
+    { number: 4, title: "Conversion Funnels", component: ConversionFunnelStep },
   ];
 
   // Load experiment data when component mounts
   useEffect(() => {
-    console.log("ExperimentConfig mounted with experimentId:", experimentId);
     if (experimentId) {
       loadExperimentData();
+      // Fetch existing funnels for this experiment
+      getFunnelsByExperiment(experimentId)
+        .then((fetchedFunnels) => {
+          if (Array.isArray(fetchedFunnels) && fetchedFunnels.length > 0) {
+            setFunnelConfig(normalizeFunnels(fetchedFunnels));
+          }
+        })
+        .catch((err) => {
+          console.error("Error fetching funnels:", err);
+        });
     }
   }, [experimentId]);
+
+  // Remove the useEffect that redirects on formData.app change
 
   const loadExperimentData = async () => {
     try {
@@ -64,7 +116,6 @@ const ExperimentConfig = () => {
 
       if (isNumericId) {
         try {
-          console.log("Fetching by ID:", experimentId);
           experiment = await getExperimentById(experimentId);
         } catch (error) {
           throw new Error(`Failed to load experiment with ID ${experimentId}: ${error.message}`);
@@ -72,20 +123,16 @@ const ExperimentConfig = () => {
       } else {
         try {
           // First try to find by experiment_key (most likely case)
-          console.log("Fetching by key:", experimentId);
           experiment = await getExperimentByKey(experimentId);
         } catch (error) {
           // If that fails, try to find by name as fallback
           try {
-            console.log("Fetching by name:", experimentId);
             experiment = await getExperimentByName(experimentId);
           } catch (nameError) {
             throw new Error(`Experiment not found: "${experimentId}"`);
           }
         }
       }
-
-      console.log("Loaded experiment:", experiment);
 
       const formDataToSet = {
         id: experiment.id || experiment.experiment_id || null,
@@ -94,6 +141,13 @@ const ExperimentConfig = () => {
         description: experiment.description || "",
         source: experiment.source || "",
         app: experiment.app || null,
+        targeting: experiment.targeting || {
+          buildNumber: {
+            operator: "",
+            values: [],
+          },
+          activationEvent: null,
+        },
         primary_metric: experiment.primary_metric || null,
         secondary_metrics: Array.isArray(experiment.secondary_metrics) ? experiment.secondary_metrics : [],
         status: experiment.status || "draft",
@@ -103,7 +157,6 @@ const ExperimentConfig = () => {
         variants_count: experiment.variants_count || 2,
       };
 
-      console.log("Setting form data:", formDataToSet);
       setFormData(formDataToSet);
     } catch (error) {
       console.error("Error loading experiment:", error);
@@ -121,7 +174,7 @@ const ExperimentConfig = () => {
 
   const handleInputChange = (field, value) => {
     console.log(`Field: ${field}, Value:`, value);
-    
+
     setFormData((prev) => ({
       ...prev,
       [field]: value,
@@ -164,30 +217,63 @@ const ExperimentConfig = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleNext = () => {
-    if (validateCurrentStep()) {
-      setCurrentStep(prev => Math.min(prev + 1, steps.length));
+  const validateFunnels = (funnels) => {
+    for (const funnel of funnels || []) {
+      for (const step of funnel.steps || []) {
+        if (!step.event || !step.event.trim()) return false;
+        if (!Array.isArray(step.params) || step.params.length === 0) return false;
+        for (const param of step.params) {
+          if (!param.param || !param.operator) return false;
+        }
+      }
     }
+    return true;
+  };
+
+  const handleNext = () => {
+    if (!validateCurrentStep()) return;
+    setCurrentStep((prev) => {
+      // If on step 1, skip to step 3
+      if (prev === 1) return 3;
+      // Otherwise, normal next (but don't go past last step)
+      return Math.min(prev + 1, steps.length);
+    });
   };
 
   const handlePrevious = () => {
-    setCurrentStep(prev => Math.max(prev - 1, 1));
+    setCurrentStep((prev) => {
+      // If on step 3, skip back to step 1
+      if (prev === 3) return 1;
+      // Otherwise, normal previous (but don't go below 1)
+      return Math.max(prev - 1, 1);
+    });
   };
 
   const handleSave = async () => {
     if (!validateCurrentStep()) {
       return;
     }
-
+    // Validate funnel steps before saving
+    if (!validateFunnels(funnelConfig)) {
+      toast.current?.show({
+        severity: "error",
+        summary: "Validation Error",
+        detail: "Please fill in all required fields in every funnel step before saving.",
+        life: 5000,
+      });
+      return;
+    }
     try {
       setLoading(true);
       setError(null);
-
+      // Debug log for funnelConfig
+      console.log("funnelConfig at save:", funnelConfig);
       const updateData = {
         experiment_key: formData.experiment_key || "",
         name: formData.name?.trim() || "",
         description: formData.description?.trim() || "",
         source: formData.source,
+        targeting: formData.targeting,
         primary_metric: formData.primary_metric || null,
         secondary_metrics: Array.isArray(formData.secondary_metrics) ? formData.secondary_metrics : [],
         status: formData.status,
@@ -195,35 +281,43 @@ const ExperimentConfig = () => {
         start_date: formData.start_date ? formData.start_date.toISOString().split("T")[0] : null,
         end_date: formData.end_date ? formData.end_date.toISOString().split("T")[0] : null,
       };
-
-      console.log("FormData before submit:", formData);
-      console.log("UpdateData being sent:", updateData);
-
       if (!formData.id) {
         throw new Error("No experiment ID available for update");
       }
-
       await updateExperiment(formData.id, updateData);
-
+      // Save funnel config
+      if (funnelConfig && funnelConfig.length > 0) {
+        for (let i = 0; i < funnelConfig.length; i++) {
+          const funnel = funnelConfig[i];
+          const payload = {
+            experiment: formData.id,
+            index: funnel.index !== undefined ? funnel.index : i,
+            name: funnel.name || '',
+            steps: (funnel.steps || []).map((step) => ({ event: step.event, params: step.params })),
+          };
+          if (funnel.id) {
+            await updateFunnel(funnel.id, payload);
+          } else {
+            await createFunnel(formData.id, payload);
+          }
+        }
+      }
       toast.current?.show({
         severity: "success",
         summary: "Success",
-        detail: "Experiment updated successfully",
+        detail: "Experiment and funnel config updated successfully",
         life: 3000,
       });
-
-      // Navigate back to experiment list or overview
       setTimeout(() => {
-        navigate(-1); // Go back to previous page
+        navigate(-1);
       }, 1000);
-
     } catch (error) {
-      console.error("Error updating experiment:", error);
+      console.error("Error updating experiment or funnel config:", error);
       setError(error.message);
       toast.current?.show({
         severity: "error",
         summary: "Error",
-        detail: error.message || "Failed to update experiment",
+        detail: error.message || "Failed to update experiment or funnel config",
         life: 5000,
       });
     } finally {
@@ -251,12 +345,7 @@ const ExperimentConfig = () => {
         </div>
         <h3 className="text-lg font-semibold text-gray-900 mb-2">Failed to Load</h3>
         <p className="text-gray-600 mb-4">{error}</p>
-        <Button 
-          label="Try Again" 
-          icon="pi pi-refresh" 
-          onClick={loadExperimentData} 
-          className="p-button-outlined"
-        />
+        <Button label="Try Again" icon="pi pi-refresh" onClick={loadExperimentData} className="p-button-outlined" />
       </div>
     );
   }
@@ -266,7 +355,7 @@ const ExperimentConfig = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       <Toast ref={toast} />
-      
+
       {/* Header */}
       <div className="border-b border-gray-200 p-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -279,28 +368,20 @@ const ExperimentConfig = () => {
                 tooltip="Back to experiments"
               />
               <div>
-                <h1 className="text-xl font-semibold text-gray-900">
-                  Experiment Configuration
-                </h1>
+                <h1 className="text-xl font-semibold text-gray-900">Experiment Configuration</h1>
                 <p className="text-sm text-gray-500">
-                  {formData.experiment_key || 'Configure your A/B test experiment'}
+                  {formData.experiment_key || "Configure your A/B test experiment"}
                 </p>
               </div>
             </div>
-            
+
+            {/* In the header, remove the Save Changes button, only keep Cancel */}
             <div className="flex items-center gap-2">
               <Button
                 label="Cancel"
                 icon="pi pi-times"
-                className="p-button-outlined p-button-sm"
+                className="p-button-danger p-button-sm w-full"
                 onClick={handleCancel}
-                disabled={loading}
-              />
-              <Button
-                label={loading ? "Saving..." : "Save Changes"}
-                icon={loading ? "pi pi-spin pi-spinner" : "pi pi-check"}
-                className="p-button-primary p-button-sm"
-                onClick={handleSave}
                 disabled={loading}
               />
             </div>
@@ -313,11 +394,7 @@ const ExperimentConfig = () => {
         <div className="flex gap-8">
           {/* Step Navigation */}
           <div className="w-64 flex-shrink-0">
-            <StepNavigation
-              steps={steps}
-              currentStep={currentStep}
-              onStepClick={setCurrentStep}
-            />
+            <StepNavigation steps={steps} currentStep={currentStep} onStepClick={setCurrentStep} />
           </div>
 
           {/* Step Content */}
@@ -328,9 +405,7 @@ const ExperimentConfig = () => {
                   <div className="flex items-center justify-center w-8 h-8 bg-blue-100 text-blue-600 rounded-full font-semibold">
                     {currentStep}
                   </div>
-                  <h2 className="text-lg font-semibold text-gray-900">
-                    {steps[currentStep - 1].title}
-                  </h2>
+                  <h2 className="text-lg font-semibold text-gray-900">{steps[currentStep - 1].title}</h2>
                 </div>
               </div>
 
@@ -340,6 +415,9 @@ const ExperimentConfig = () => {
                   errors={errors}
                   onInputChange={handleInputChange}
                   loading={loading}
+                  {...(CurrentStepComponent === ConversionFunnelStep
+                    ? { funnels: funnelConfig, setFunnels: setFunnelConfig }
+                    : {})}
                 />
               </div>
 
@@ -348,22 +426,32 @@ const ExperimentConfig = () => {
                 <Button
                   label="Previous"
                   icon="pi pi-chevron-left"
-                  className="p-button-outlined"
+                  className="p-button-outlined p-button-sm"
                   onClick={handlePrevious}
                   disabled={currentStep === 1 || loading}
                 />
-                
+
                 <div className="flex items-center gap-2 text-sm text-gray-500">
                   Step {currentStep} of {steps.length}
                 </div>
 
-                <Button
-                  label={currentStep === steps.length ? "Finish" : "Next"}
-                  icon={currentStep === steps.length ? "pi pi-check" : "pi pi-chevron-right"}
-                  iconPos={currentStep === steps.length ? "left" : "right"}
-                  onClick={currentStep === steps.length ? handleSave : handleNext}
-                  disabled={loading}
-                />
+                {currentStep < steps.length ? (
+                  <Button
+                    label="Next"
+                    icon="pi pi-chevron-right"
+                    className="p-button-primary p-button-sm"
+                    onClick={handleNext}
+                    disabled={loading}
+                  />
+                ) : (
+                  <Button
+                    label={loading ? "Saving..." : "Finish"}
+                    icon={loading ? "pi pi-spin pi-spinner" : "pi pi-check"}
+                    className="p-button-primary p-button-sm"
+                    onClick={handleSave}
+                    disabled={loading}
+                  />
+                )}
               </div>
             </div>
           </div>

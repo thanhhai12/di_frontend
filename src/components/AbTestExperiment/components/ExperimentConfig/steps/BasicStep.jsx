@@ -14,9 +14,9 @@ import {
 
 const BasicStep = ({ formData, errors, onInputChange, loading }) => {
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 p-2 md:p-4 lg:p-6">
       {/* Experiment Name and Source Row */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
         {/* Experiment Name */}
         <div className="space-y-2">
           <label htmlFor="name" className="block text-sm font-semibold text-gray-700">
@@ -46,7 +46,7 @@ const BasicStep = ({ formData, errors, onInputChange, loading }) => {
           <Dropdown
             id="source"
             value={formData.source}
-            options={SOURCE_OPTIONS}
+            options={Array.isArray(SOURCE_OPTIONS) ? SOURCE_OPTIONS : []}
             onChange={(e) => onInputChange("source", e.value)}
             placeholder="Select experiment source"
             className="w-full"
@@ -72,7 +72,7 @@ const BasicStep = ({ formData, errors, onInputChange, loading }) => {
       </div>
 
       {/* Status and Type Row */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
         {/* Status */}
         <div className="space-y-2">
           <label htmlFor="status" className="block text-sm font-semibold text-gray-700">
@@ -81,7 +81,7 @@ const BasicStep = ({ formData, errors, onInputChange, loading }) => {
           <Dropdown
             id="status"
             value={formData.status}
-            options={STATUS_OPTIONS}
+            options={Array.isArray(STATUS_OPTIONS) ? STATUS_OPTIONS : []}
             onChange={(e) => onInputChange("status", e.value)}
             placeholder="Select status"
             className={`w-full ${errors.status ? "p-invalid" : ""}`}
@@ -119,7 +119,7 @@ const BasicStep = ({ formData, errors, onInputChange, loading }) => {
           <Dropdown
             id="type"
             value={formData.type}
-            options={TYPE_OPTIONS}
+            options={Array.isArray(TYPE_OPTIONS) ? TYPE_OPTIONS : []}
             onChange={(e) => onInputChange("type", e.value)}
             placeholder="Select type"
             className={`w-full ${errors.type ? "p-invalid" : ""}`}
@@ -151,10 +151,10 @@ const BasicStep = ({ formData, errors, onInputChange, loading }) => {
       </div>
 
       {/* Timeline and Description Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
         {/* Timeline Section */}
         <div className="lg:col-span-1 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
             {/* Start Date */}
             <div className="space-y-2">
               <label htmlFor="startDate" className="block text-sm font-semibold text-gray-700">

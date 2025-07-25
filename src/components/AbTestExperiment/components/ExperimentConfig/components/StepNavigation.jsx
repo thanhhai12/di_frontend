@@ -13,8 +13,10 @@ const StepNavigation = ({ steps, currentStep, onStepClick }) => {
           {steps.map((step, index) => {
             const isActive = currentStep === step.number;
             const isCompleted = currentStep > step.number;
-            const isClickable = true;
-            
+            // Step 2 is locked
+            const isLocked = step.number === 2;
+            const isClickable = !isLocked;
+
             return (
               <button
                 key={step.number}
@@ -22,8 +24,10 @@ const StepNavigation = ({ steps, currentStep, onStepClick }) => {
                 className={`
                   relative w-full flex items-center gap-4 text-left transition-all duration-200
                   ${isClickable ? 'cursor-pointer hover:scale-105' : 'cursor-not-allowed opacity-50'}
+                  ${isLocked ? 'opacity-50 cursor-not-allowed' : ''}
                 `}
-                disabled={!isClickable}
+                disabled={isLocked}
+                tabIndex={isLocked ? -1 : 0}
               >
                 {/* Step Circle */}
                 <div className={`
@@ -41,7 +45,7 @@ const StepNavigation = ({ steps, currentStep, onStepClick }) => {
                     step.number
                   )}
                 </div>
-                
+
                 {/* Step Content */}
                 <div className="flex-1 min-w-0">
                   <div className={`
@@ -50,18 +54,19 @@ const StepNavigation = ({ steps, currentStep, onStepClick }) => {
                   `}>
                     {step.title}
                   </div>
-                  
+
                   {/* Step Description - smaller and more subtle */}
                   <div className={`
                     text-xs mt-0.5 transition-colors duration-200
                     ${isActive ? 'text-blue-600' : isCompleted ? 'text-green-600' : 'text-gray-400'}
                   `}>
                     {step.number === 1 && "Basic settings"}
-                    {step.number === 2 && "Tracking goals"}
-                    {step.number === 3 && "Conversion funnels"}
+                    {step.number === 2 && "Targeting (not available yet)"}
+                    {step.number === 3 && "Tracking goals"}
+                    {step.number === 4 && "Conversion funnels"}
                   </div>
                 </div>
-                
+
                 {/* Active Indicator - pulsing dot */}
                 {isActive && (
                   <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>

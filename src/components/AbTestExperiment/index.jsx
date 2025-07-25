@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useSelector } from "react-redux";
 import { useNavigate } from 'react-router-dom';
 import ErrorMessage from '../ErrorMessage';
@@ -15,6 +15,11 @@ function AbTestExperiment({ searchFilter, statusFilter, onRefreshReady }) {
   const [totalTickets, setTotalTickets] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  // Early return if no game is selected
+  if (!selectedGame) {
+    return <div className="p-4 text-center text-gray-500">Please select a game/project to view experiments.</div>;
+  }
 
   // Filter experiments based on search and status
   useEffect(() => {
@@ -128,17 +133,17 @@ function AbTestExperiment({ searchFilter, statusFilter, onRefreshReady }) {
     }
   }, [page, ticketPerPage, selectedGame]);
 
-  const handleRefresh = () => {
+  const handleRefresh = useCallback(() => {
     console.log('handleRefresh called, fetching experiments...');
     fetchExperiments(page, ticketPerPage);
-  };
+  }, [page, ticketPerPage]);
 
   // Expose refresh function to parent component
   useEffect(() => {
     if (onRefreshReady) {
       onRefreshReady(handleRefresh);
     }
-  }, [onRefreshReady]);
+  }, [onRefreshReady, handleRefresh]);
 
   return (
     <div className="p-0">

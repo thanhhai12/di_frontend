@@ -107,10 +107,10 @@ const GoalsStep = ({ formData, errors, onInputChange, loading }) => {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 p-2 md:p-4 lg:p-6">
       
       {/* Primary and Secondary Metrics Row */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
         {/* Primary Metric */}
         <div className="space-y-2">
           <label htmlFor="primaryMetric" className="block text-sm font-semibold text-gray-700">
@@ -121,7 +121,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading }) => {
           <Dropdown
             id="primaryMetric"
             value={null} // Always show as unselected to match Firebase behavior
-            options={primaryMetricOptions}
+            options={Array.isArray(primaryMetricOptions) ? primaryMetricOptions : []}
             onChange={(e) => handlePrimaryMetricChange(e.value)}
             placeholder="Add primary metric"
             className="w-full"
@@ -182,7 +182,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading }) => {
           <Dropdown
             id="secondaryMetrics"
             value={null} // Always show as unselected to match Firebase behavior
-            options={availableSecondaryMetrics.filter(option => !option.disabled)} // Hide disabled options
+            options={Array.isArray(availableSecondaryMetrics) ? availableSecondaryMetrics.filter(option => !option.disabled) : []} // Hide disabled options
             onChange={(e) => {
               if (e.value && !secondaryMetrics.includes(e.value) && secondaryMetrics.length < 8) {
                 handleSecondaryMetricsChange([...secondaryMetrics, e.value]);
@@ -247,7 +247,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading }) => {
 
       {/* Metric Summary */}
       {(primaryMetric || secondaryMetrics.length > 0) && (
-        <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+        <div className="bg-gray-50 rounded-lg p-3 md:p-4 border border-gray-200">
           <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
             <i className="pi pi-chart-line text-blue-600"></i>
             Metrics Summary
@@ -299,7 +299,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading }) => {
 
       {/* Goal Setting Tips */}
       {showBestPractices && (
-        <div className="bg-blue-50 rounded-lg p-4 border border-blue-200 relative">
+        <div className="bg-blue-50 rounded-lg p-3 md:p-4 border border-blue-200 relative">
           <button
             type="button"
             onClick={() => setShowBestPractices(false)}
