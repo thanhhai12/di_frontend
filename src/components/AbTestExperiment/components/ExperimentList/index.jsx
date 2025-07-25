@@ -110,37 +110,20 @@ function ExperimentList({ experiments, loading, onRefresh }) {
           header="Primary Metric"
           style={{ width: "140px", maxWidth: "140px" }}
           body={(rowData) => {
-            const primaryMetric = rowData.primary_metric;
-            if (!primaryMetric) {
+            const primaryConfig = Array.isArray(rowData.metric_configs)
+              ? rowData.metric_configs.find(cfg => cfg.role === "primary")
+              : null;
+            if (!primaryConfig || !primaryConfig.metric) {
               return <span className="text-gray-400 text-xs italic">No primary metric</span>;
             }
-
-            // Determine if it's a built-in metric based on common metric patterns
-            const builtInMetrics = [
-              "banner_imp",
-              "inter_imp",
-              "appopen_imp",
-              "reward_imp",
-              "retention",
-              "iap_count",
-              "iap_rev",
-              "reward_rev",
-              "inter_rev",
-              "banner_rev",
-              "appopen_rev",
-              "conversion_rate",
-              "retention_rate",
-              "revenue",
-              "engagement_rate",
-              "click_through_rate",
-              "time_in_app",
-              "session_length",
-              "dau",
-              "mau",
-            ];
-            const isBuiltIn = builtInMetrics.includes(primaryMetric);
-
-            return <MetricBadge value={primaryMetric} label={primaryMetric} isBuiltIn={isBuiltIn} removable={false} />;
+            return (
+              <MetricBadge
+                value={primaryConfig.metric.id}
+                label={primaryConfig.metric.name}
+                type={primaryConfig.metric.type}
+                removable={false}
+              />
+            );
           }}
         />
         <Column

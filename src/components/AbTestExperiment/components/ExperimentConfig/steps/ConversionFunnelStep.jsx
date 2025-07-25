@@ -3,7 +3,7 @@ import { Button } from "primereact/button";
 import { Dropdown } from "primereact/dropdown";
 import { InputText } from "primereact/inputtext";
 import { MultiSelect } from "primereact/multiselect";
-import { conditionOptions } from "../constants/experimentConfigConstants";
+import { conditionOptions } from "../../../constants/experimentConfigConstants";
 import { platformApi } from "../../../../ProjectManagement/api/platformApi";
 import { sortEventParamValues } from "../../../../../utils/eventParams/sortEventParamValues";
 import PropTypes from "prop-types";

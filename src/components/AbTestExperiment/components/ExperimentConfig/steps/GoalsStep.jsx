@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { Dropdown } from 'primereact/dropdown';
 import { getGoalMetrics } from '../../../api/experimentApi';
 import MetricBadge from '../../MetricBadge';
+import { METRIC_TYPE_STYLES } from '../../../constants/metricTypeStyles';
 
-const GoalsStep = ({ formData, errors, onInputChange, loading }) => {
+const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }) => {
   const [showBestPractices, setShowBestPractices] = useState(true);
   const [metrics, setMetrics] = useState([]);
   const [metricsLoading, setMetricsLoading] = useState(true);
   const [metricsError, setMetricsError] = useState(null);
+  const [secondaryDropdownValue, setSecondaryDropdownValue] = useState(null);
 
   // Fetch goal metrics on component mount
   useEffect(() => {
@@ -18,19 +20,20 @@ const GoalsStep = ({ formData, errors, onInputChange, loading }) => {
         
         // Get app_id from formData if available
         const appId = formData?.app?.id || null;
-        console.log('Fetching goal metrics for appId:', appId);
         const response = await getGoalMetrics(appId);
         
         // Convert API response to the format expected by dropdowns
-        const allMetricsData = response.all_metrics || [];
+        const allMetricsData = response.metrics || [];
         const formattedMetrics = allMetricsData.map(metric => ({
           label: metric.name,
-          value: metric.value,
+          value: metric.id,
           category: metric.category,
-          isBuiltIn: metric.category !== 'in_app_event'
+          type: metric.type
         }));
-        
         setMetrics(formattedMetrics);
+        if (typeof onMetricsLoaded === 'function') {
+          onMetricsLoaded(formattedMetrics);
+        }
       } catch (error) {
         console.error('Error fetching goal metrics:', error);
         setMetricsError(error.message);
@@ -49,8 +52,9 @@ const GoalsStep = ({ formData, errors, onInputChange, loading }) => {
   const primaryMetricOptions = metrics;
 
   // Split current goals into primary and secondary
+  // Ensure these are always IDs (string/number)
   const primaryMetric = formData.primary_metric || null;
-  const secondaryMetrics = formData.secondary_metrics || [];
+  const secondaryMetrics = Array.isArray(formData.secondary_metrics) ? formData.secondary_metrics : [];
 
   // Filter secondary metrics to exclude the selected primary metric
   const availableSecondaryMetrics = metrics.map(metric => ({
@@ -120,9 +124,9 @@ const GoalsStep = ({ formData, errors, onInputChange, loading }) => {
           
           <Dropdown
             id="primaryMetric"
-            value={null} // Always show as unselected to match Firebase behavior
+            value={primaryMetric} // Use metric ID
             options={Array.isArray(primaryMetricOptions) ? primaryMetricOptions : []}
-            onChange={(e) => handlePrimaryMetricChange(e.value)}
+            onChange={(e) => handlePrimaryMetricChange(e.value)} // e.value is metric ID
             placeholder="Add primary metric"
             className="w-full"
             disabled={loading || metricsLoading}
@@ -130,34 +134,27 @@ const GoalsStep = ({ formData, errors, onInputChange, loading }) => {
             filter
             filterBy="label"
             filterPlaceholder="Search metrics..."
-            itemTemplate={(option) => (
-              <div className="flex items-center gap-2">
-                <div className="flex items-center justify-center w-6 h-6">
-                  {primaryMetric === option.value ? (
-                    <i className="pi pi-check text-blue-600 text-sm"></i>
-                  ) : (
-                    <div className="w-4 h-4 border border-gray-300 rounded"></div>
-                  )}
-                </div>
-                <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${
-                  option.isBuiltIn 
-                    ? 'bg-blue-100 text-blue-600' 
-                    : 'bg-purple-100 text-purple-600'
-                }`}>
-                  <i className={`text-sm ${
-                    option.isBuiltIn 
-                      ? 'pi pi-chart-line' 
-                      : 'pi pi-mobile'
-                  }`}></i>
-                </div>
-                <div>
-                  <div className="text-sm font-medium text-gray-900">{option.label}</div>
-                  <div className="text-xs text-gray-500">
-                    {option.isBuiltIn ? 'Firebase Built-in Goal' : 'In-App Event'}
+            itemTemplate={(option) => {
+              const style = METRIC_TYPE_STYLES[option.type] || METRIC_TYPE_STYLES.default;
+              return (
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-center w-6 h-6">
+                    {primaryMetric === option.value ? (
+                      <i className="pi pi-check text-blue-600 text-sm"></i>
+                    ) : (
+                      <div className="w-4 h-4 border border-gray-300 rounded"></div>
+                    )}
+                  </div>
+                  <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${style.colorClass}`}>
+                    <i className={`text-sm ${style.iconClass}`}></i>
+                  </div>
+                  <div>
+                    <div className="text-sm font-medium text-gray-900">{option.label}</div>
+                    <div className="text-xs text-gray-500">{style.label}</div>
                   </div>
                 </div>
-              </div>
-            )}
+              );
+            }}
             valueTemplate={() => (
               <span className="text-gray-500 text-sm">Add primary metric</span>
             )}
@@ -178,15 +175,15 @@ const GoalsStep = ({ formData, errors, onInputChange, loading }) => {
           <label htmlFor="secondaryMetrics" className="block text-sm font-semibold text-gray-700">
             Secondary Metrics
           </label>
-          
           <Dropdown
             id="secondaryMetrics"
-            value={null} // Always show as unselected to match Firebase behavior
-            options={Array.isArray(availableSecondaryMetrics) ? availableSecondaryMetrics.filter(option => !option.disabled) : []} // Hide disabled options
+            value={secondaryDropdownValue}
+            options={Array.isArray(availableSecondaryMetrics) ? availableSecondaryMetrics.filter(option => !option.disabled) : []}
             onChange={(e) => {
               if (e.value && !secondaryMetrics.includes(e.value) && secondaryMetrics.length < 8) {
                 handleSecondaryMetricsChange([...secondaryMetrics, e.value]);
               }
+              setSecondaryDropdownValue(null); // Reset after selection
             }}
             placeholder={
               secondaryMetrics.length >= 8 
@@ -199,34 +196,27 @@ const GoalsStep = ({ formData, errors, onInputChange, loading }) => {
             filter
             filterBy="label"
             filterPlaceholder="Search metrics..."
-            itemTemplate={(option) => (
-              <div className="flex items-center gap-2">
-                <div className="flex items-center justify-center w-6 h-6">
-                  {secondaryMetrics.includes(option.value) ? (
-                    <i className="pi pi-check text-green-600 text-sm"></i>
-                  ) : (
-                    <div className="w-4 h-4 border border-gray-300 rounded"></div>
-                  )}
-                </div>
-                <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${
-                  option.isBuiltIn 
-                    ? 'bg-blue-100 text-blue-600' 
-                    : 'bg-purple-100 text-purple-600'
-                }`}>
-                  <i className={`text-sm ${
-                    option.isBuiltIn 
-                      ? 'pi pi-chart-line' 
-                      : 'pi pi-mobile'
-                  }`}></i>
-                </div>
-                <div>
-                  <div className="text-sm font-medium text-gray-900">{option.label}</div>
-                  <div className="text-xs text-gray-500">
-                    {option.isBuiltIn ? 'Firebase Built-in Goal' : 'In-App Event'}
+            itemTemplate={(option) => {
+              const style = METRIC_TYPE_STYLES[option.type] || METRIC_TYPE_STYLES.default;
+              return (
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-center w-6 h-6">
+                    {secondaryMetrics.includes(option.value) ? (
+                      <i className="pi pi-check text-green-600 text-sm"></i>
+                    ) : (
+                      <div className="w-4 h-4 border border-gray-300 rounded"></div>
+                    )}
+                  </div>
+                  <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${style.colorClass}`}>
+                    <i className={`text-sm ${style.iconClass}`}></i>
+                  </div>
+                  <div>
+                    <div className="text-sm font-medium text-gray-900">{option.label}</div>
+                    <div className="text-xs text-gray-500">{style.label}</div>
                   </div>
                 </div>
-              </div>
-            )}
+              );
+            }}
             valueTemplate={() => (
               <span className="text-gray-500 text-sm">
                 {secondaryMetrics.length >= 8 ? "Maximum 8 metrics selected" : "Add secondary metric"}
@@ -262,7 +252,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading }) => {
                   <MetricBadge
                     label={selectedOption?.label}
                     value={primaryMetric}
-                    isBuiltIn={selectedOption?.isBuiltIn}
+                    type={selectedOption?.type}
                     onRemove={() => handlePrimaryMetricChange(null)}
                     disabled={loading || metricsLoading}
                   />
@@ -282,7 +272,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading }) => {
                       key={index}
                       label={metricOption?.label}
                       value={metric}
-                      isBuiltIn={metricOption?.isBuiltIn}
+                      type={metricOption?.type}
                       onRemove={(metricValue) => {
                         const newMetrics = secondaryMetrics.filter(m => m !== metricValue);
                         handleSecondaryMetricsChange(newMetrics);

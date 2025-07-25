@@ -11,8 +11,7 @@ import { EXPERIMENT_STATUS, STATUS_OPTIONS } from "../../../components/AbTestExp
 function ExperimentTicketPage() {
   const navigate = useNavigate();
   const toast = useRef(null);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const selectedGame = useSelector((state) => state.game.selectedGame);
+  const selectedGame = useSelector((state) => state.game.selectedGame || null);
   const { pathname } = useLocation();
   const isDetailView = pathname.includes("/ab-test-overview/") && !pathname.endsWith("/ab-test-overview");
   const isCreateView = pathname.includes("/ab-test-overview/create");
@@ -122,95 +121,98 @@ function ExperimentTicketPage() {
       <Toast ref={toast} />
       <div className="min-h-screen p-4 bg-gray-50 flex flex-col items-center justify-start py-2">
         <div className="w-full">
-          <div className={`${isDetailView || isCreateView ? "hidden" : ""}`}>
-            {/* Header */}
-            <div className="m-2 p-4 mb-2">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-                <div className="mb-2 sm:mb-0">
-                  <h1 className="text-xl font-bold text-gray-900">A/B Testing</h1>
-                  <p className="text-sm text-gray-600">Manage and analyze Firebase's experiments</p>
-                </div>
-                <div className="flex gap-4">
-                  <Button
-                    label={syncing ? "Syncing..." : "Sync from BigQuery"}
-                    icon={syncing ? "pi pi-spin pi-spinner" : "pi pi-refresh"}
-                    onClick={handleSync}
-                    disabled={syncing || !selectedGame}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Content */}
-            <div className="p-4">
-              {/* Modern Data Table Card */}
-              <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-                {/* Table Header with controls */}
-                <div className="px-6 py-4 border-b border-gray-100">
-                  <div className="flex items-center justify-between">
-                    {/* Search */}
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center justify-center">
-                        <i className="pi pi-search text-gray-400 text-sm"></i>
-                      </div>
-                      <div>
-                        <InputText
-                          value={searchValue}
-                          onChange={(e) => setSearchValue(e.target.value)}
-                          placeholder="Search name or description"
-                          className="h-10 w-80 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent px-4"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Status Filter Buttons */}
-                    <div className="flex items-center gap-2">
-                      {/* Dynamic status buttons */}
-                      {STATUS_OPTIONS.map((statusOption) => (
-                        <Button
-                          key={statusOption.value}
-                          label={`${statusOption.label} (${experimentCounts[statusOption.value] || 0})`}
-                          onClick={() => setStatusFilter(statusOption.value)}
-                          className={`px-4 py-2 text-sm ${
-                            statusFilter === statusOption.value
-                              ? "bg-blue-100 text-blue-700 border-blue-200"
-                              : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200"
-                          }`}
-                          outlined
-                          size="small"
-                        />
-                      ))}
-
-                      {/* All button */}
-                      <Button
-                        label="All"
-                        onClick={() => setStatusFilter("all")}
-                        className={`px-4 py-2 text-sm ${
-                          statusFilter === "all"
-                            ? "bg-blue-600 text-white border-blue-600"
-                            : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200"
-                        }`}
-                        outlined={statusFilter !== "all"}
-                        size="small"
-                      />
-                    </div>
+          {/* Only render the experiment list/table if not in detail or create view */}
+          {!(isDetailView || isCreateView) && (
+            <div>
+              {/* Header */}
+              <div className="m-2 p-4 mb-2">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                  <div className="mb-2 sm:mb-0">
+                    <h1 className="text-xl font-bold text-gray-900">A/B Testing</h1>
+                    <p className="text-sm text-gray-600">Manage and analyze Firebase's experiments</p>
+                  </div>
+                  <div className="flex gap-4">
+                    <Button
+                      label={syncing ? "Syncing..." : "Sync from BigQuery"}
+                      icon={syncing ? "pi pi-spin pi-spinner" : "pi pi-refresh"}
+                      onClick={handleSync}
+                      disabled={syncing || !selectedGame}
+                    />
                   </div>
                 </div>
+              </div>
 
-                {/* Table Content */}
-                <div>
-                  <AbTestExperiment
-                    searchFilter={searchValue}
-                    statusFilter={statusFilter}
-                    onRefreshReady={setRefreshExperiments}
-                    onExperimentCountsChange={setExperimentCounts}
-                  />
+              {/* Content */}
+              <div className="p-4">
+                {/* Modern Data Table Card */}
+                <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                  {/* Table Header with controls */}
+                  <div className="px-6 py-4 border-b border-gray-100">
+                    <div className="flex items-center justify-between">
+                      {/* Search */}
+                      <div className="flex items-center gap-3">
+                        <div className="flex items-center justify-center">
+                          <i className="pi pi-search text-gray-400 text-sm"></i>
+                        </div>
+                        <div>
+                          <InputText
+                            value={searchValue}
+                            onChange={(e) => setSearchValue(e.target.value)}
+                            placeholder="Search name or description"
+                            className="h-10 w-80 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent px-4"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Status Filter Buttons */}
+                      <div className="flex items-center gap-2">
+                        {/* Dynamic status buttons */}
+                        {STATUS_OPTIONS.map((statusOption) => (
+                          <Button
+                            key={statusOption.value}
+                            label={`${statusOption.label} (${experimentCounts[statusOption.value] || 0})`}
+                            onClick={() => setStatusFilter(statusOption.value)}
+                            className={`px-4 py-2 text-sm ${
+                              statusFilter === statusOption.value
+                                ? "bg-blue-100 text-blue-700 border-blue-200"
+                                : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200"
+                            }`}
+                            outlined
+                            size="small"
+                          />
+                        ))}
+
+                        {/* All button */}
+                        <Button
+                          label="All"
+                          onClick={() => setStatusFilter("all")}
+                          className={`px-4 py-2 text-sm ${
+                            statusFilter === "all"
+                              ? "bg-blue-600 text-white border-blue-600"
+                              : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200"
+                          }`}
+                          outlined={statusFilter !== "all"}
+                          size="small"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Table Content */}
+                  <div>
+                    <AbTestExperiment
+                      searchFilter={searchValue}
+                      statusFilter={statusFilter}
+                      onRefreshReady={setRefreshExperiments}
+                      onExperimentCountsChange={setExperimentCounts}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          )}
+          <Outlet />
         </div>
-        <Outlet />
       </div>
     </>
   );

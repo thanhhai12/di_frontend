@@ -15,8 +15,16 @@ function AbTestExperiment({ searchFilter, statusFilter, onRefreshReady }) {
   const [totalTickets, setTotalTickets] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [first, setFirst] = useState(0);
+  const [page, setPage] = useState(1);
+  const [ticketPerPage, setTicketPerPage] = useState(10);
 
-  // Early return if no game is selected
+  const savedKey = {
+    filterValue: "abOverview__FilterValues",
+    filterId: "abOverview__FilterId"
+  };
+
+  // Early return if no game is selected (after all hooks)
   if (!selectedGame) {
     return <div className="p-4 text-center text-gray-500">Please select a game/project to view experiments.</div>;
   }
@@ -44,16 +52,6 @@ function AbTestExperiment({ searchFilter, statusFilter, onRefreshReady }) {
     setFilteredExperiments(filtered);
   }, [experimentList, searchFilter, statusFilter]);
 
-  const [first, setFirst] = useState(0);
-  const [page, setPage] = useState(1);
-  const [ticketPerPage, setTicketPerPage] = useState(10);
-
-
-  const savedKey = {
-    // key is used in another place
-    filterValue: "abOverview__FilterValues",
-    filterId: "abOverview__FilterId"
-  }
   useEffect(() => {
     if (selectedGame?.id !== prevGameIdRef.current) {
       if (prevGameIdRef.current) {

@@ -21,7 +21,7 @@ import InsetSpinner from "../../../components/InsetSpinner";
 // Normalize backend funnels to frontend format
 const normalizeFunnels = (fetchedFunnels) =>
   fetchedFunnels.map((funnel) => ({
-    name: funnel.name || '',
+    name: funnel.name || "",
     id: funnel.id,
     index: funnel.index,
     steps: Array.isArray(funnel.steps) ? funnel.steps : [],
@@ -72,6 +72,7 @@ const ExperimentConfig = () => {
       { name: "Funnel 1" }
     ),
   ]);
+  const [allMetrics, setAllMetrics] = useState([]);
 
   const steps = [
     { number: 1, title: "Basic Information", component: BasicStep },
@@ -148,8 +149,11 @@ const ExperimentConfig = () => {
           },
           activationEvent: null,
         },
-        primary_metric: experiment.primary_metric || null,
-        secondary_metrics: Array.isArray(experiment.secondary_metrics) ? experiment.secondary_metrics : [],
+        // Always use ID for metrics
+        primary_metric: experiment.primary_metric?.id || experiment.primary_metric || null,
+        secondary_metrics: Array.isArray(experiment.secondary_metrics)
+          ? experiment.secondary_metrics.map(m => m?.id ?? m)
+          : [],
         status: experiment.status || "draft",
         type: experiment.type || "",
         start_date: experiment.start_date ? new Date(experiment.start_date) : null,
@@ -249,6 +253,10 @@ const ExperimentConfig = () => {
     });
   };
 
+  const handleGoalsMetricsLoaded = (metrics) => {
+    setAllMetrics(metrics);
+  };
+
   const handleSave = async () => {
     if (!validateCurrentStep()) {
       return;
@@ -268,6 +276,11 @@ const ExperimentConfig = () => {
       setError(null);
       // Debug log for funnelConfig
       console.log("funnelConfig at save:", funnelConfig);
+      // Build metricsById map
+      const metricsById = {};
+      allMetrics.forEach((metric) => {
+        metricsById[metric.id] = metric;
+      });
       const updateData = {
         experiment_key: formData.experiment_key || "",
         name: formData.name?.trim() || "",
@@ -284,7 +297,7 @@ const ExperimentConfig = () => {
       if (!formData.id) {
         throw new Error("No experiment ID available for update");
       }
-      await updateExperiment(formData.id, updateData);
+      await updateExperiment(formData.id, updateData, metricsById);
       // Save funnel config
       if (funnelConfig && funnelConfig.length > 0) {
         for (let i = 0; i < funnelConfig.length; i++) {
@@ -292,7 +305,7 @@ const ExperimentConfig = () => {
           const payload = {
             experiment: formData.id,
             index: funnel.index !== undefined ? funnel.index : i,
-            name: funnel.name || '',
+            name: funnel.name || "",
             steps: (funnel.steps || []).map((step) => ({ event: step.event, params: step.params })),
           };
           if (funnel.id) {
@@ -415,6 +428,7 @@ const ExperimentConfig = () => {
                   errors={errors}
                   onInputChange={handleInputChange}
                   loading={loading}
+                  onMetricsLoaded={CurrentStepComponent === GoalsStep ? handleGoalsMetricsLoaded : undefined}
                   {...(CurrentStepComponent === ConversionFunnelStep
                     ? { funnels: funnelConfig, setFunnels: setFunnelConfig }
                     : {})}

@@ -174,78 +174,70 @@ export const getExperimentByKey = async (experimentKey) => {
 };
 
 /**
+ * Helper to build experiment payload for saving/updating
+ * @param {Object} formData - The experiment form data
+ * @param {Object} metricsById - Map of metric id to {type, ...} for lookup
+ * @returns {Object} - Payload for API
+ */
+export function buildExperimentPayload(formData, metricsById = {}) {
+  // Build metric_configs array
+  let metric_configs = [];
+  if (formData.metric_configs && Array.isArray(formData.metric_configs)) {
+    metric_configs = formData.metric_configs.map(cfg => ({
+      metric_id: cfg.metric_id || cfg.metric || cfg.id,
+      role: cfg.role,
+      note: cfg.note || ""
+    })).filter(cfg => cfg.metric_id && cfg.role);
+  } else {
+    // Fallback: build from primary/secondary fields if present
+    if (formData.primary_metric) {
+      metric_configs.push({
+        metric_id: formData.primary_metric,
+        role: "primary",
+        note: ""
+      });
+    }
+    if (Array.isArray(formData.secondary_metrics)) {
+      formData.secondary_metrics.forEach(mid => {
+        metric_configs.push({
+          metric_id: mid,
+          role: "secondary",
+          note: ""
+        });
+      });
+    }
+  }
+  return {
+    ...formData,
+    metric_configs,
+  };
+}
+
+/**
  * Update an existing Firebase A/B Test experiment
  * @param {string} experimentId - The experiment ID
- * @param {Object} experimentData - Updated experiment data
+ * @param {Object} formData - Experiment form data (raw)
+ * @param {Object} metricsById - Map of metric id to {type, ...} for lookup
  * @returns {Promise} - API response
  */
-export const updateExperiment = async (experimentId, experimentData) => {
+export const updateExperiment = async (experimentId, formData, metricsById = {}) => {
   try {
+    const payload = buildExperimentPayload(formData, metricsById);
     const response = await fetch(`${BASE_URL}/api/ab-test/experiments/${experimentId}/`, {
       method: "PUT",
       headers: getAuthHeaders(),
-      body: JSON.stringify(experimentData),
+      body: JSON.stringify(payload),
     });
     if (!response.ok) {
       let errorMessage = "Failed to update experiment";
-
       try {
         const errorData = await response.json();
-        console.log("Error response data:", errorData);
-
-        // Check if this is a metric validation error that we want to ignore
-        const isMetricValidationError = (errorData) => {
-          if (typeof errorData === "object") {
-            // Check for primary_metric or secondary_metrics validation errors
-            const hasMetricErrors = Object.keys(errorData).some(field => 
-              (field === 'primary_metric' || field === 'secondary_metrics') &&
-              String(errorData[field]).includes('is not a valid metric')
-            );
-            if (hasMetricErrors) {
-              console.log("Ignoring metric validation errors - custom metrics allowed");
-              return true;
-            }
-          }
-          return false;
-        };
-
-        // If this is just a metric validation error, ignore it and return success
-        if (isMetricValidationError(errorData)) {
-          console.log("Bypassing metric validation error, treating as successful update");
-          return { success: true, message: "Update completed (metric validation bypassed)" };
-        }
-
-        // Extract detailed error information for non-metric errors
-        if (errorData.detail) {
-          errorMessage = errorData.detail;
-        } else if (errorData.message) {
-          errorMessage = errorData.message;
-        } else if (errorData.error) {
-          errorMessage = errorData.error;
-        } else if (typeof errorData === "object") {
-          // Handle field-specific errors (excluding metric validation errors)
-          const fieldErrors = Object.entries(errorData)
-            .filter(([field, errors]) => {
-              // Skip metric validation errors
-              if ((field === 'primary_metric' || field === 'secondary_metrics') && 
-                  String(errors).includes('is not a valid metric')) {
-                return false;
-              }
-              return true;
-            })
-            .map(([field, errors]) => `${field}: ${Array.isArray(errors) ? errors.join(", ") : errors}`)
-            .join("; ");
-          if (fieldErrors) {
-            errorMessage = `Validation errors - ${fieldErrors}`;
-          }
-        }
-      } catch (parseError) {
-        errorMessage = `HTTP ${response.status}: ${response.statusText}`;
-      }
-
+        if (errorData.detail) errorMessage = errorData.detail;
+        else if (errorData.message) errorMessage = errorData.message;
+        else if (errorData.error) errorMessage = errorData.error;
+      } catch {}
       throw new Error(errorMessage);
     }
-
     const result = await response.json();
     return result;
   } catch (error) {
