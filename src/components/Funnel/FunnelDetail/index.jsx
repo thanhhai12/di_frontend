@@ -174,7 +174,7 @@ export default function FunnelChart() {
           "params": []
         })
       }
-      for (const ep of (ticketDetail.event_param || "").split(',').filter(x => x != "")) {
+      for (const ep of (ticketDetail.event_param || "").split(';').filter(x => x != "")) {
         const [index1, epName, epCond, epVal] = ep.split(":")
         steps[index1 - 1].params.push({
           "paramName": epName,
@@ -540,23 +540,47 @@ export default function FunnelChart() {
                   : null
               }
             >
-              <Column field="event_name" header="Event Name" />
-              <Column field="user_count" header="User Count" sortable />
+              <Column field="event_name" header="Event Name"
+                body={(rowData) => {
+                  return (
+                    <span className='flex justify-center'>
+                      {rowData.event_name}
+                    </span>
+                  )
+                }}
+              />
+              <Column field="user_count" header="User Count" sortable
+                body={(rowData) => {
+                  return (
+                    <span className='flex justify-center'>
+                      {rowData.user_count}
+                    </span>
+                  )
+                }}
+              />
               <Column field="user_rate" header="User Rate" sortable
                 body={(rowData) => {
                   return (
-                    <span>
+                    <span className='flex justify-center'>
                       {(rowData.user_rate * 100).toFixed(2)}%
                     </span>
                   )
                 }}
               />
-              <Column field="user_count_compare" />
+              <Column field="user_count_compare"
+                body={(rowData) => {
+                  return (
+                    <span className='flex justify-center'>
+                      {rowData.user_count_compare}
+                    </span>
+                  )
+                }}
+              />
               <Column field="user_rate_compare"
                 body={(rowData) => {
                   if (!rowData.user_rate_compare) return null
                   return (
-                    <span>
+                    <span className='flex justify-center'>
                       {(rowData.user_rate_compare * 100).toFixed(2)}%
                     </span>
                   )

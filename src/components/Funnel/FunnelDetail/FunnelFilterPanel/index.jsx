@@ -45,7 +45,7 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
           "params": []
         })
       }
-      for (const ep of (ticketDetail.event_param || "").split(',').filter(x => x != "")) {
+      for (const ep of (ticketDetail.event_param || "").split(';').filter(x => x != "")) {
         const [index1, epName, epCond, epVal] = ep.split(":")
         steps[index1 - 1].params.push({
           "paramName": epName,
@@ -55,7 +55,7 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
       }
     }
     catch (error) {
-      setError(error);
+      // setError(error);
       console.error("Error setting steps:", error);
     }
     console.log(steps);
@@ -156,7 +156,7 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
     }
     const data = {
       event: steps.map(item => (item.eventName)).join(","),
-      event_param: eventParams.join(","),
+      event_param: eventParams.join(";"),
       funnel_type: funnelType || "direct"
     }
     callbackUpdate(data)
