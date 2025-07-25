@@ -512,7 +512,7 @@ export default function FunnelChart() {
 
           </div>
 
-          <div className="flex rounded-xl shadow max-w-screen overflow-x-auto justify-center bg-white mt-5">
+          <div className="funnel-table flex rounded-xl shadow max-w-screen overflow-x-auto justify-center bg-white mt-5">
             <DataTable
               value={bottomTableData}
               size="small"

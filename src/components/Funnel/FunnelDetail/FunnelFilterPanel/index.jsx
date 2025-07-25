@@ -22,7 +22,7 @@ const conditionOptions = [
   { label: '>', value: '>' },
   { label: '>=', value: '>=' },
   { label: '<=', value: '<=' },
-  // { label: 'is one of', value: 'ioo' }, // value is multiple selection
+  { label: 'is one of', value: 'ioo' }, // value is multiple selection
 ];
 
 const funnelTypeOptions = [

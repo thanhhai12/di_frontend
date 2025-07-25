@@ -413,7 +413,7 @@ function UserFlowTicketList() {
                   return v !== undefined && v !== null && v !== '';
                 })
                 .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`);
-              if (!selectedfilters?.length) {
+              if (!selectedFilters?.length) {
                 return (
                   <span
                     className="block truncate"
@@ -425,16 +425,16 @@ function UserFlowTicketList() {
                 );
               }
               // Hiển thị tất cả filter đã chọn trên 1 dòng, cách nhau bởi dấu phẩy
-              const displayText = selectedfilters?.join('; ');
+              const displayText = selectedFilters?.join('; ');
               // Tooltip: mỗi dòng tối đa 8 filter, tối đa 5 dòng
               const maxValuesPerLine = 3;
               const maxLines = 3;
               const maxValues = maxValuesPerLine * maxLines;
               let tooltipLines = [];
-              for (let i = 0; i < Math.min(selectedfilters?.length, maxValues); i += maxValuesPerLine) {
-                tooltipLines.push(selectedfilters?.slice(i, i + maxValuesPerLine).join(', '));
+              for (let i = 0; i < Math.min(selectedFilters?.length, maxValues); i += maxValuesPerLine) {
+                tooltipLines.push(selectedFilters?.slice(i, i + maxValuesPerLine).join(', '));
               }
-              if (selectedfilters?.length > maxValues) {
+              if (selectedFilters?.length > maxValues) {
                 tooltipLines[tooltipLines.length - 1] += ', ..';
               }
               const tooltip = tooltipLines.join('\n');
@@ -445,7 +445,7 @@ function UserFlowTicketList() {
                   title={tooltip}
                 >
                   {displayText}
-                  {selectedfilters?.length > maxValues && ' ...'}
+                  {selectedFilters?.length > maxValues && ' ...'}
                 </span>
               );
             }}
