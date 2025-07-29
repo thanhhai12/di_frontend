@@ -1,12 +1,12 @@
 import InsetSpinner from "../../InsetSpinner";
 import { useState, useEffect, useMemo } from "react";
-import Plot from "react-plotly.js";
+import ReactECharts from 'echarts-for-react';
 import ErrorMessage from "../../ErrorMessage";
 import { Dropdown } from "primereact/dropdown";
 import { MultiSelect } from "primereact/multiselect";
 
 const groupByOptions = [
-  { label: "None", value: "''" },
+  { label: "All", value: "''" },
   { label: "Project", value: "app_full_name" },
   { label: "Channel", value: "channel_id" },
   { label: "Campaign", value: "campaign_network" },
@@ -122,59 +122,125 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
   }, [refreshCount, filtersLoaded, selectedGroupBy, refreshCount2, selectedMetric, selectedDateDiff]);
 
 
-  const chartDataFinal = useMemo(() => {
-    const groupedByChart = (chartData?.cohort_chart_data || []).reduce((acc, item) => {
-      if (!acc[item.dimension]) {
-        acc[item.dimension] = [item];
-      } else {
-        acc[item.dimension].push(item);
-      }
+  const chartOptions = useMemo(() => {
+    if (!chartData?.cohort_chart_data) return {};
+    // Helper: format tiền USD ngắn gọn
+    function formatUSD(value) {
+      if (value == null) return '';
+      if (Math.abs(value) >= 1e9) return `$${(value/1e9).toFixed(2)}B`;
+      if (Math.abs(value) >= 1e6) return `$${(value/1e6).toFixed(2)}M`;
+      if (Math.abs(value) >= 1e3) return `$${(value/1e3).toFixed(1)}K`;
+      return `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
+    }
+
+    // Rút gọn ngày ở trục x
+    function formatShortDate(dateStr) {
+      const d = new Date(dateStr);
+      if (isNaN(d)) return dateStr;
+      return d.toLocaleString('en-US', { month: 'short', day: 'numeric' });
+    }
+
+    // Group data by dimension
+    const grouped = (chartData.cohort_chart_data || []).reduce((acc, item) => {
+      const key = item.dimension || 'All';
+      if (!acc[key]) acc[key] = [];
+      acc[key].push(item);
       return acc;
     }, {});
+
+    // X axis: use all unique dates, rút gọn
+    const allDatesRaw = Array.from(new Set((chartData.cohort_chart_data || []).map(item => item["date"]))).sort();
+    const allDates = allDatesRaw.map(formatShortDate);
+
+    // Color palette
+    const colors = [
+      '#6366f1', '#f87171', '#34d399', '#fbbf24', '#60a5fa', '#a78bfa', '#f472b6', '#10b981', '#f59e42', '#eab308', '#3b82f6', '#ef4444', '#22d3ee', '#d946ef', '#84cc16', '#e11d48'
+    ];
+
+    const series = Object.keys(grouped).map((key, idx) => {
+      const y = grouped[key].map(item => item[selectedMetric] * (selectedMetric === "pay_rate" ? 100 : 1));
+      return {
+        name: key.length > 10 ? key.slice(0, 10) + '...' : key,
+        type: 'line',
+        data: y,
+        smooth: true,
+        symbol: 'circle',
+        symbolSize: 8,
+        lineStyle: { width: 3, color: colors[idx % colors.length] },
+        itemStyle: { color: colors[idx % colors.length], borderColor: '#fff', borderWidth: 1 },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0, y: 0, x2: 0, y2: 1,
+            colorStops: [
+              { offset: 0, color: colors[idx % colors.length] + '55' },
+              { offset: 1, color: 'rgba(255,255,255,0.05)' }
+            ]
+          }
+        },
+        z: 3,
+      };
+    });
+
     return {
-      data: Object.keys(groupedByChart).map(key => {
-        const x = groupedByChart[key].map((item) => item["date"]);
-        const y = groupedByChart[key].map((item) => item[selectedMetric])
-        return {
-          x,
-          y,
-          name: key.length > 10 ? key.slice(0, 10) + '...' : key,
-          type: "scatter",
-          mode: "lines+markers",
-          marker: { size: 7, symbol: "circle" },
-          line: {
-            dash: "solid",
-            width: 2,
-            shape: "spline",
-            color: undefined,
-          },
-          hovertemplate: `<b>%{text}</b><br>Date: %{x}<br>Value: %{y:.3f}<extra></extra>`,
-          text: x.map(() => (key.length > 10 ? key.slice(0, 10) + '...' : key)),
-        };
-      }),
-      layout:
-      {
-        yaxis: {
-          tickformat: selectedMetric == "pay_rate" ? ".0%" : null,
-          title: "Metric Value",
-          gridcolor: "#e5e7eb",
+      animation: true,
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: '#fff',
+        borderWidth: 1,
+        textStyle: { color: '#222', fontSize: 13 },
+        formatter: params => {
+          function formatShortDate(dateStr) {
+            const d = new Date(dateStr);
+            if (isNaN(d)) return dateStr;
+            return d.toLocaleString('en-US', { month: 'short', day: 'numeric' });
+          }
+          let str = `<b>Date: ${formatShortDate(allDatesRaw[params[0].dataIndex])}</b><br/>`;
+          params.forEach(p => {
+            let val = p.data;
+            if (selectedMetric === "pay_rate") val = val + '%';
+            else if (["LTV"].includes(selectedMetric)) val = formatUSD(val);
+            else if (["Retention"].includes(selectedMetric)) val = Number(val).toLocaleString(undefined, { maximumFractionDigits: 2 });
+            else val = Number(val).toLocaleString(undefined, { maximumFractionDigits: 2 });
+            str += `<span style=\"color:${p.color}\">●</span> ${p.seriesName}: <b>${val}</b><br/>`;
+          });
+          return str;
+        }
+      },
+      grid: { left: 40, right: 20, top: 20, bottom: 30 },
+      xAxis: {
+        type: 'category',
+        data: allDates,
+        axisLabel: { color: '#555', fontWeight: 500 },
+        axisLine: { lineStyle: { color: '#555' } },
+      },
+      yAxis: {
+        type: 'value',
+        axisLabel: {
+          color: '#555',
+          formatter: function(value) {
+            if (selectedMetric === "pay_rate") return value + '%';
+            else if (["LTV"].includes(selectedMetric)) return formatUSD(value);
+            else if (["Retention"].includes(selectedMetric)) return Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
+            return Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
+          }
         },
-        legend: {
-          orientation: 'v',        // Vertical legend
-          // x: -0.3,                 // Shift legend to the left
-          y: 1,                    // Align top of legend with top of plot
-          yanchor: 'top',
-          xanchor: 'left',
-          itemwidth: 5,
-          font: { size: 11 },         // Max width for each legend item before wrapping
-        },
-        margin: { l: 40, r: 20, t: 10, b: 40 },
-        // plot_bgcolor: "#f9fafb",
-        // paper_bgcolor: "#f9fafb",
-        hovermode: "x unified",
-      }
-    }
-  }, [chartData, selectedMetric]);
+        splitLine: { lineStyle: { color: '#e5e7eb' } },
+      },
+      series,
+      backgroundColor: '#fff',
+      responsive: true,
+      legend: {
+        type: 'scroll',
+        orient: 'horizontal',
+        right: 0,
+        top: 0,
+        itemWidth: 20,
+        itemHeight: 10,
+        textStyle: { fontSize: 10 },
+      },
+    };
+  }, [chartData, selectedMetric, selectedGroupBy]);
 
   // Helper: Tooltip component
   const Tooltip = ({ text, children }) => (
@@ -188,90 +254,109 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
 
   return (
     <div className="w-full lg:w-1/2 flex flex-col">
-      <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-sm p-2 sm:p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow min-w-0 max-w-full">
+      <div className="relative flex flex-col bg-white dark:bg-gray-900 rounded-sm p-4 ring-1 ring-indigo-100 dark:ring-gray-700 shadow-md min-w-0 max-w-full transition-all duration-300">
         <InsetSpinner loading={fetchingChartData} />
-        <div className="flex items-center mb-2 justify-between h-[50px]">
-          <div>
-            <div className="font-semibold text-gray-700 dark:text-gray-200 flex items-center gap-2 text-base text-sm">
-              Cohort metrics
-              <Tooltip text="Cohort metrics chart.">
-                <i className="pi pi-info-circle text-gray-400" />
-              </Tooltip>
-            </div>
+        <div className="mb-2">
+          <div className="font-semibold text-gray-700 dark:text-gray-200 flex items-center gap-2 text-base text-sm">
+            Cohort metrics
+            <Tooltip text="Cohort metrics chart.">
+              <i className="pi pi-info-circle text-gray-400" />
+            </Tooltip>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-0 w-[500px]">
-            <div>
-              Group by:
-              <Dropdown
-                value={selectedGroupBy}
-                options={groupByOptions}
-                onChange={(e) => setSelectedGroupBy(e.value)}
-              />
-            </div>
-            <div>
-              Metric:
-              <Dropdown
-                value={selectedMetric}
-                options={metricOptions}
-                onChange={(e) => setSelectedMetric(e.value)}
-              />
-            </div>
-            <div>
-              Date diff:
-              <Dropdown
-                value={selectedDateDiff}
-                options={dateDiffOptions}
-                onChange={(e) => setSelectedDateDiff(e.value)}
-              />
-            </div>
-            {
-              selectedMetric === "LTV" && (
+          <div className="flex items-center gap-2 mt-3 text-xs">
+            <div className="flex gap-2">
+              <label className="flex items-center gap-1">
+                Group by:
+                <Dropdown
+                  value={selectedGroupBy}
+                  options={groupByOptions}
+                  onChange={e => setSelectedGroupBy(e.value)}
+                  optionLabel="label"
+                  optionValue="value"
+                  className="w-30 text-xs font-medium border border-gray-300 rounded-md"
+                  style={{ minWidth: 120, borderRadius: 4, border: '1px solid #d1d5db', fontSize: 12 }}
+                  panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"
+                  dropdownIcon="pi pi-chevron-down"
+                />
+              </label>
+              <label className="flex items-center gap-1">
+                Metric:
+                <Dropdown
+                  value={selectedMetric}
+                  options={metricOptions}
+                  onChange={e => setSelectedMetric(e.value)}
+                  optionLabel="label"
+                  optionValue="value"
+                  className="w-30 text-xs font-medium border border-gray-300 rounded-md"
+                  style={{ minWidth: 120, borderRadius: 4, border: '1px solid #d1d5db', fontSize: 12 }}
+                  panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"
+                  dropdownIcon="pi pi-chevron-down"
+                />
+              </label>
+              <label className="flex items-center gap-1">
+                Date diff:
+                <Dropdown
+                  value={selectedDateDiff}
+                  options={dateDiffOptions}
+                  onChange={e => setSelectedDateDiff(e.value)}
+                  className="w-24 text-xs font-medium border border-gray-300 rounded-md"
+                  style={{ minWidth: 70, borderRadius: 4, border: '1px solid #d1d5db', fontSize: 12 }}
+                  panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"
+                  dropdownIcon="pi pi-chevron-down"
+                />
+              </label>
+              {selectedMetric === "LTV" && (
                 <>
-                  <div>
+                  <label className="flex items-center gap-1">
                     Ad type:
                     <MultiSelect
                       value={selectedFormat}
                       options={formatOptions}
-                      onChange={(e) => { setSelectedFormat(e.value); setDropdownChanged(true) }}
+                      onChange={e => { setSelectedFormat(e.value); setDropdownChanged(true) }}
                       maxSelectedLabels={2}
+                      className="w-24 text-xs font-medium border border-gray-300 rounded-md"
+                      style={{ minWidth: 70, borderRadius: 4, border: '1px solid #d1d5db', fontSize: 12 }}
+                      panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"
+                      dropdownIcon="pi pi-chevron-down"
                       onHide={() => {
                         if (dropdownChanged) {
                           setRefreshCount2((prev) => prev + 1);
                           setDropdownChanged(false);
                         }
                       }}
-
                     />
-                  </div>
-                  {
-                    selectedFormat.includes("IAA") && (
-                      <div>
-                        Ad format:
-                        <MultiSelect
-                          value={selectedAdFormat}
-                          options={adFormatOptions}
-                          onChange={(e) => { setSelectedAdFormat(e.value); setDropdownChanged(true) }}
-                          maxSelectedLabels={1}
-                          onHide={() => {
-                            if (dropdownChanged) {
-                              setRefreshCount2((prev) => prev + 1);
-                              setDropdownChanged(false);
-                            }
-                          }}
-                        />
-                      </div>
-                    )
-                  }
+                  </label>
+                  {selectedFormat.includes("IAA") && (
+                    <label className="flex items-center gap-1">
+                      Ad format:
+                      <MultiSelect
+                        value={selectedAdFormat}
+                        options={adFormatOptions}
+                        onChange={e => { setSelectedAdFormat(e.value); setDropdownChanged(true) }}
+                        maxSelectedLabels={1}
+                        className="w-24 text-xs font-medium border border-gray-300 rounded-md"
+                        style={{ minWidth: 70, borderRadius: 4, border: '1px solid #d1d5db', fontSize: 12 }}
+                        panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"
+                        dropdownIcon="pi pi-chevron-down"
+                        onHide={() => {
+                          if (dropdownChanged) {
+                            setRefreshCount2((prev) => prev + 1);
+                            setDropdownChanged(false);
+                          }
+                        }}
+                      />
+                    </label>
+                  )}
                 </>
-              )
-            }
+              )}
+            </div>
           </div>
         </div>
-        <Plot
-          data={chartDataFinal.data}
-          layout={chartDataFinal.layout}
-          className="w-full h-[420px] activity-metric-chart"
-          config={{ displaylogo: false, responsive: true }}
+        <ReactECharts
+          option={chartOptions}
+          style={{ width: '100%', height: 420 }}
+          notMerge={true}
+          lazyUpdate={true}
         />
       </div>
     </div>

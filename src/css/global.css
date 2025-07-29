@@ -27,11 +27,11 @@ body.modal-open {
 }
 
 /* Reset standalone dropdowns to PrimeReact defaults */
-.p-dropdown:not(.filter-board .p-dropdown) .p-dropdown-label {
+/* .p-dropdown:not(.filter-board .p-dropdown) .p-dropdown-label {
   padding: 0.5rem 0.75rem !important;
   font-size: 1rem !important;
   line-height: 1.5 !important;
-}
+} */
 
 .p-datepicker-trigger.p-button,
 .p-datepicker-trigger.p-button.p-component.p-button-icon-only {
@@ -100,6 +100,28 @@ body.modal-open {
   font-size: 0.75rem !important;
 }
 
+.p-dropdown-item-label,
+.p-dropdown-label {
+  font-size: 0.75rem !important;
+}
+
+.p-multiselect-label {
+  font-size: 0.75rem !important;
+}
+
+.p-multiselect-item {
+  font-size: 0.75rem !important;
+}
+
+/* .p-multiselect-checkbox .p-checkbox-box {
+  width: 1rem !important;
+  height: 1rem !important;
+}
+.p-checkbox .p-component .p-highlightt {
+  width: 1rem !important;
+  height: 1rem !important;
+} */
+
 /* Page number buttons styling */
 .p-datatable .p-paginator .p-paginator-page,
 .p-datatable .p-paginator .p-paginator-first,
@@ -114,7 +136,7 @@ body.modal-open {
 
 /* --- Global Button Styling --- */
 .p-button {
-  padding: 0.75rem 0.75rem !important;
+  padding: 0.5rem 0.5rem !important;
   min-height: 1.75rem !important;
   height: auto !important;
   font-size: 0.85rem !important;
@@ -122,7 +144,7 @@ body.modal-open {
 }
 
 .p-button.p-button-sm {
-  padding: 0.75rem 0.75rem !important;
+  padding: 0.5rem 0.5rem !important;
   min-height: 2rem !important;
   font-size: 0.75rem !important;
 }
