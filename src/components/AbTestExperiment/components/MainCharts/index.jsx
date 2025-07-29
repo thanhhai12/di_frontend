@@ -270,40 +270,7 @@ const MainCharts = ({
   return (
     <div className="p-4 bg-white dark:bg-gray-800 rounded-lg">
       <div className="w-full flex flex-col lg:flex-row gap-8 justify-center">
-        <div className="w-full lg:w-1/2 flex flex-col">
-          {/* Enhanced chart container */}
-          <div className="flex flex-col min-w-0 max-w-full">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-1 h-6 bg-blue-500 rounded-full"></div>
-              <span className="font-semibold text-gray-900 dark:text-gray-100 text-lg">
-                {compareMode ? "Relative Change (Cohort)" : "Metric Cohort"}
-              </span>
-              <Tooltip
-                text={
-                  compareMode
-                    ? "Shows percentage change vs baseline by days since user entered test."
-                    : "Shows metric change by days since user entered test."
-                }
-              >
-                <i className="pi pi-info-circle text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors" />
-              </Tooltip>
-            </div>
-            {loading ? (
-              <div className="relative bg-gray-50 dark:bg-gray-700 rounded-lg p-4" style={{ height: "350px" }}>
-                <InsetSpinner loading={loading} />
-              </div>
-            ) : (
-              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-                <ReactECharts
-                  key={`${instanceId}-cohort`}
-                  option={getMetricCohortOption()}
-                  style={{ height: "350px", width: "100%", maxHeight: "350px", background: "transparent" }}
-                  opts={{ renderer: "canvas" }}
-                />
-              </div>
-            )}
-          </div>
-        </div>
+        {/* Metric Activity (move to left) */}
         <div className="w-full lg:w-1/2 flex flex-col">
           {/* Enhanced chart container */}
           <div className="flex flex-col min-w-0 max-w-full">
@@ -331,6 +298,41 @@ const MainCharts = ({
                 <ReactECharts
                   key={`${instanceId}-activity`}
                   option={getMetricActivityOption()}
+                  style={{ height: "350px", width: "100%", maxHeight: "350px", background: "transparent" }}
+                  opts={{ renderer: "canvas" }}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+        {/* Metric Cohort (move to right) */}
+        <div className="w-full lg:w-1/2 flex flex-col">
+          {/* Enhanced chart container */}
+          <div className="flex flex-col min-w-0 max-w-full">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-1 h-6 bg-blue-500 rounded-full"></div>
+              <span className="font-semibold text-gray-900 dark:text-gray-100 text-lg">
+                {compareMode ? "Relative Change (Cohort)" : "Metric Cohort"}
+              </span>
+              <Tooltip
+                text={
+                  compareMode
+                    ? "Shows percentage change vs baseline by days since user entered test."
+                    : "Shows metric change by days since user entered test."
+                }
+              >
+                <i className="pi pi-info-circle text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors" />
+              </Tooltip>
+            </div>
+            {loading ? (
+              <div className="relative bg-gray-50 dark:bg-gray-700 rounded-lg p-4" style={{ height: "350px" }}>
+                <InsetSpinner loading={loading} />
+              </div>
+            ) : (
+              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+                <ReactECharts
+                  key={`${instanceId}-cohort`}
+                  option={getMetricCohortOption()}
                   style={{ height: "350px", width: "100%", maxHeight: "350px", background: "transparent" }}
                   opts={{ renderer: "canvas" }}
                 />

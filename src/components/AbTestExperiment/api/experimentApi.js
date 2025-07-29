@@ -139,7 +139,7 @@ export const updateExperiment = async (experimentId, formData, metricsById = {})
     const payload = buildExperimentPayload(formData, metricsById);
     const baseUrl = getBaseUrl();
     const response = await fetch(`${baseUrl}/api/ab-test/experiments/${experimentId}/`, {
-      method: "PUT",
+      method: "PATCH", // <-- Use PATCH
       headers: getAuthHeaders(),
       body: JSON.stringify(payload),
     });
