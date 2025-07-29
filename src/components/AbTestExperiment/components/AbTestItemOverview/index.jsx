@@ -703,6 +703,13 @@ function AbTestItemOverview() {
           getMetricFilterValues={getMetricFilterValues}
           loading={fetchingChartData}
           compareMode={compareMode}
+          experimentId={experimentId}
+          experimentKey={experimentKey}
+          selectedApp={selectedApp}
+          onMetricsUpdated={() => {
+            // Trigger reload of experiment data
+            setRefreshCount(prev => prev + 1);
+          }}
         />
       </Panel>
 

@@ -9,7 +9,7 @@ import "primeicons/primeicons.css";
 
 // Import pages
 import CustomReport from "./pages/CustomReport";
-import CustomEventMngmtPage from "./pages/CustomEventManagement";
+import CustomEventMngmtPage from "./pages/CustomEventMngmt";
 import CustomReportItem from "./pages/CustomReport/ItemView";
 import IntegrationStatusPage from "./pages/IntegrationStatus";
 import ExperimentTicketPage from "./pages/AbTestOverview/ExperimentTicket";

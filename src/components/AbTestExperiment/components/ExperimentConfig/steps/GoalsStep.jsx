@@ -17,11 +17,11 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
       try {
         setMetricsLoading(true);
         setMetricsError(null);
-        
+
         // Get app_id from formData if available
         const appId = formData?.app?.id || null;
         const response = await getGoalMetrics(appId);
-        
+
         // Convert API response to the format expected by dropdowns
         const allMetricsData = response.metrics || [];
         const formattedMetrics = allMetricsData.map(metric => ({
@@ -37,7 +37,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
       } catch (error) {
         console.error('Error fetching goal metrics:', error);
         setMetricsError(error.message);
-        
+
         // Fallback to empty array or could fallback to hardcoded metrics
         setMetrics([]);
       } finally {
@@ -56,13 +56,24 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
   const primaryMetric = formData.primary_metric || null;
   const secondaryMetrics = Array.isArray(formData.secondary_metrics) ? formData.secondary_metrics : [];
 
-  // Filter secondary metrics to exclude the selected primary metric
+  // Filter secondary metrics to show as disabled instead of excluding
   const availableSecondaryMetrics = metrics.map(metric => ({
     ...metric,
-    disabled: metric.value === primaryMetric
+    disabled: metric.value === primaryMetric || secondaryMetrics.includes(metric.value)
+  }));
+
+  // Filter primary metrics to show secondary metrics as disabled
+  const availablePrimaryMetrics = metrics.map(metric => ({
+    ...metric,
+    disabled: secondaryMetrics.includes(metric.value)
   }));
 
   const handlePrimaryMetricChange = (value) => {
+    // Check if the selected value is disabled
+    const selectedOption = availablePrimaryMetrics.find(opt => opt.value === value);
+    if (selectedOption && selectedOption.disabled) {
+      return; // Don't allow selection of disabled options
+    }
     onInputChange("primary_metric", value);
   };
 
@@ -111,8 +122,8 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
   }
 
   return (
-    <div className="space-y-4 p-2 md:p-4 lg:p-6">
-      
+    <div className="space-y-4">
+
       {/* Primary and Secondary Metrics Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
         {/* Primary Metric */}
@@ -121,11 +132,11 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
             Primary Metric
             <span className="text-red-500 ml-1">*</span>
           </label>
-          
+
           <Dropdown
             id="primaryMetric"
             value={primaryMetric} // Use metric ID
-            options={Array.isArray(primaryMetricOptions) ? primaryMetricOptions : []}
+            options={Array.isArray(availablePrimaryMetrics) ? availablePrimaryMetrics : []}
             onChange={(e) => handlePrimaryMetricChange(e.value)} // e.value is metric ID
             placeholder="Add primary metric"
             className="w-full"
@@ -137,7 +148,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
             itemTemplate={(option) => {
               const style = METRIC_TYPE_STYLES[option.type] || METRIC_TYPE_STYLES.default;
               return (
-                <div className="flex items-center gap-2">
+                <div className={`flex items-center gap-2 ${option.disabled ? 'opacity-80 cursor-not-allowed' : ''}`}>
                   <div className="flex items-center justify-center w-6 h-6">
                     {primaryMetric === option.value ? (
                       <i className="pi pi-check text-blue-600 text-sm"></i>
@@ -145,12 +156,17 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
                       <div className="w-4 h-4 border border-gray-300 rounded"></div>
                     )}
                   </div>
-                  <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${style.colorClass}`}>
+                  <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${option.disabled ? 'opacity-80' : ''} ${style.colorClass}`}>
                     <i className={`text-sm ${style.iconClass}`}></i>
                   </div>
-                  <div>
-                    <div className="text-sm font-medium text-gray-900">{option.label}</div>
-                    <div className="text-xs text-gray-500">{style.label}</div>
+                  <div className="flex-1">
+                    <div className={`text-sm font-medium ${option.disabled ? 'text-gray-400' : 'text-gray-900'}`}>{option.label}</div>
+                    <div className={`text-xs ${option.disabled ? 'text-gray-400' : 'text-gray-500'}`}>{style.label}</div>
+                    {option.disabled && (
+                      <div className="text-xs text-gray-400 italic mt-1">
+                        {secondaryMetrics.includes(option.value) ? 'Already selected as secondary' : 'Already selected as primary'}
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -178,16 +194,22 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
           <Dropdown
             id="secondaryMetrics"
             value={secondaryDropdownValue}
-            options={Array.isArray(availableSecondaryMetrics) ? availableSecondaryMetrics.filter(option => !option.disabled) : []}
+            options={Array.isArray(availableSecondaryMetrics) ? availableSecondaryMetrics : []}
             onChange={(e) => {
-              if (e.value && !secondaryMetrics.includes(e.value) && secondaryMetrics.length < 8) {
-                handleSecondaryMetricsChange([...secondaryMetrics, e.value]);
+              if (e.value) {
+                const selectedOption = availableSecondaryMetrics.find(opt => opt.value === e.value);
+                // Only allow selection if not disabled, not already selected, and under limit
+                if (!selectedOption?.disabled &&
+                  !secondaryMetrics.includes(e.value) &&
+                  secondaryMetrics.length < 8) {
+                  handleSecondaryMetricsChange([...secondaryMetrics, e.value]);
+                }
               }
               setSecondaryDropdownValue(null); // Reset after selection
             }}
             placeholder={
-              secondaryMetrics.length >= 8 
-                ? "Maximum 8 metrics selected" 
+              secondaryMetrics.length >= 8
+                ? "Maximum 8 metrics selected"
                 : "Add secondary metric"
             }
             className={`w-full ${errors.secondary_metrics ? "p-invalid" : ""}`}
@@ -199,7 +221,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
             itemTemplate={(option) => {
               const style = METRIC_TYPE_STYLES[option.type] || METRIC_TYPE_STYLES.default;
               return (
-                <div className="flex items-center gap-2">
+                <div className={`flex items-center gap-2 ${option.disabled ? 'opacity-80 cursor-not-allowed' : ''}`}>
                   <div className="flex items-center justify-center w-6 h-6">
                     {secondaryMetrics.includes(option.value) ? (
                       <i className="pi pi-check text-green-600 text-sm"></i>
@@ -207,12 +229,17 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
                       <div className="w-4 h-4 border border-gray-300 rounded"></div>
                     )}
                   </div>
-                  <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${style.colorClass}`}>
+                  <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${option.disabled ? 'opacity-80' : ''} ${style.colorClass}`}>
                     <i className={`text-sm ${style.iconClass}`}></i>
                   </div>
-                  <div>
-                    <div className="text-sm font-medium text-gray-900">{option.label}</div>
-                    <div className="text-xs text-gray-500">{style.label}</div>
+                  <div className="flex-1">
+                    <div className={`text-sm font-medium ${option.disabled ? 'text-gray-400' : 'text-gray-900'}`}>{option.label}</div>
+                    <div className={`text-xs ${option.disabled ? 'text-gray-400' : 'text-gray-500'}`}>{style.label}</div>
+                    {option.disabled && (
+                      <div className="text-xs text-gray-400 italic mt-1">
+                        {option.value === primaryMetric ? 'Already selected as primary' : 'Already selected as secondary'}
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -242,7 +269,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
             <i className="pi pi-chart-line text-blue-600"></i>
             Metrics Summary
           </h4>
-          
+
           {primaryMetric && (
             <div className="mb-3">
               <span className="text-xs font-medium text-gray-700 mb-2">Primary Metric: </span>
@@ -260,7 +287,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
               })()}
             </div>
           )}
-          
+
           {secondaryMetrics.length > 0 && (
             <div>
               <span className="text-xs font-medium text-gray-700 mb-2">Secondary Metrics:</span>
