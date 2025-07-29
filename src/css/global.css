@@ -16,9 +16,6 @@ body.modal-open {
   font-size: small
 }
 
-.p-dropdown-label {
-  padding-right: 0;
-}
 
 .filter-board .p-multiselect-label,
 .filter-board .p-dropdown-label,
@@ -97,12 +94,13 @@ body.modal-open {
 
 .p-datatable .p-paginator .p-dropdown .p-dropdown-label {
   padding: 0.125rem 0.25rem !important;
-  font-size: 0.75rem !important;
+  font-size: 0.9rem !important;
 }
 
 .p-dropdown-item-label,
+.p-dropdown-item,
 .p-dropdown-label {
-  font-size: 0.75rem !important;
+  font-size: 0.9rem !important;
 }
 
 .p-multiselect-label {
@@ -110,7 +108,7 @@ body.modal-open {
 }
 
 .p-multiselect-item {
-  font-size: 0.75rem !important;
+  font-size: 0.9rem !important;
 }
 
 /* .p-multiselect-checkbox .p-checkbox-box {
@@ -140,7 +138,7 @@ body.modal-open {
   min-height: 1.75rem !important;
   height: auto !important;
   font-size: 0.85rem !important;
-  border-radius: 0.75rem;
+  border-radius: 0.4rem;
 }
 
 .p-button.p-button-sm {
