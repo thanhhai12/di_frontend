@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { Dropdown } from "primereact/dropdown";
 import { selectApp } from "../../../action/AppSelect";
-import { selectExperiment, deselectExperiment } from "../../../action/ExperimentSelect";
 import { useParams, useLocation, useNavigate } from "react-router-dom";
 
 const saveKeys = {

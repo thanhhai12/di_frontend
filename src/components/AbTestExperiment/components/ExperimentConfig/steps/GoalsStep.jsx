@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Dropdown } from 'primereact/dropdown';
 import { getGoalMetrics } from '../../../api/experimentApi';
 import MetricBadge from '../../MetricBadge';
-import { METRIC_TYPE_STYLES } from '../../../constants/metricTypeStyles';
+import { METRIC_TYPE_STYLES } from '../../../constants/experimentConfigConstants';
 
 const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }) => {
   const [showBestPractices, setShowBestPractices] = useState(true);

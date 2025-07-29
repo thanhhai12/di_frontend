@@ -1,11 +1,11 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useSelector } from "react-redux";
-import { useNavigate } from 'react-router-dom';
-import ErrorMessage from '../ErrorMessage';
-import ExperimentList from './components/ExperimentList';
-import { getExperiments } from './api/experimentApi';
+import { useNavigate } from "react-router-dom";
+import ErrorMessage from "../ErrorMessage";
+import ExperimentList from "./components/ExperimentList";
+import { getExperiments } from "./api/experimentApi";
 
-function AbTestExperiment({ searchFilter, statusFilter, onRefreshReady }) {
+function AbTestExperiment({ searchFilter, statusFilter, onRefreshReady, onExperimentCountsChange }) {
   const navigate = useNavigate();
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const prevGameIdRef = useRef();
@@ -15,67 +15,79 @@ function AbTestExperiment({ searchFilter, statusFilter, onRefreshReady }) {
   const [totalTickets, setTotalTickets] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [first, setFirst] = useState(0);
   const [page, setPage] = useState(1);
   const [ticketPerPage, setTicketPerPage] = useState(10);
 
   const savedKey = {
     filterValue: "abOverview__FilterValues",
-    filterId: "abOverview__FilterId"
+    filterId: "abOverview__FilterId",
   };
-
-  // Early return if no game is selected (after all hooks)
-  if (!selectedGame) {
-    return <div className="p-4 text-center text-gray-500">Please select a game/project to view experiments.</div>;
-  }
 
   // Filter experiments based on search and status
   useEffect(() => {
     let filtered = [...experimentList];
-    
+
     // Apply search filter
     if (searchFilter && searchFilter.trim()) {
       const search = searchFilter.toLowerCase().trim();
-      filtered = filtered.filter(exp => 
-        (exp.name || '').toLowerCase().includes(search) ||
-        (exp.experiment_key || exp.ab_test || '').toLowerCase().includes(search) ||
-        (exp.description || '').toLowerCase().includes(search) ||
-        (exp.firebase_experiment_id || '').toLowerCase().includes(search)
+      filtered = filtered.filter(
+        (exp) =>
+          (exp.name || "").toLowerCase().includes(search) ||
+          (exp.experiment_key || "").toLowerCase().includes(search) ||
+          (exp.description || "").toLowerCase().includes(search)
       );
     }
-    
+
     // Apply status filter
-    if (statusFilter && statusFilter !== 'all') {
-      filtered = filtered.filter(exp => exp.status === statusFilter);
+    if (statusFilter && statusFilter !== "all") {
+      filtered = filtered.filter((exp) => exp.status === statusFilter);
     }
-    
+
     setFilteredExperiments(filtered);
-  }, [experimentList, searchFilter, statusFilter]);
+
+    // Calculate counts for each status and call onExperimentCountsChange
+    if (typeof onExperimentCountsChange === "function") {
+      const counts = {
+        running: 0,
+        completed: 0,
+        draft: 0,
+        paused: 0,
+        archived: 0,
+        total: 0,
+      };
+      experimentList.forEach((exp) => {
+        const status = (exp.status || "").toLowerCase();
+        if (counts.hasOwnProperty(status)) {
+          counts[status]++;
+        }
+        counts.total++;
+      });
+      onExperimentCountsChange(counts);
+    }
+  }, [experimentList, searchFilter, statusFilter, onExperimentCountsChange]);
 
   useEffect(() => {
     if (selectedGame?.id !== prevGameIdRef.current) {
       if (prevGameIdRef.current) {
-        const settingLs = [
-          savedKey.filterValue,
-          savedKey.filterId,
-        ]
+        const settingLs = [savedKey.filterValue, savedKey.filterId];
         for (const settingKey of settingLs) {
-          localStorage.removeItem(settingKey)
+          localStorage.removeItem(settingKey);
         }
       }
     }
   }, [selectedGame]);
 
   // Define fetchExperiments function outside useEffect so it can be reused
-  const fetchExperiments = async (page, ticketPerPage) => {
-    try {
-      if (!selectedGame) return
-      setLoading(true)
-      setError(null) // Clear previous errors
+  const fetchExperiments = useCallback(
+    async (page, ticketPerPage) => {
+      try {
+        if (!selectedGame) return;
+        setLoading(true);
+        setError(null); // Clear previous errors
 
-      // Use the API function instead of direct fetch
-      const data = await getExperiments(selectedGame.id);
-        
+        // Use the API function instead of direct fetch
+        const data = await getExperiments(selectedGame.id);
+
         // Handle DRF paginated response format
         if (data.results && Array.isArray(data.results)) {
           // DRF pagination response
@@ -92,49 +104,51 @@ function AbTestExperiment({ searchFilter, statusFilter, onRefreshReady }) {
           setTotalTickets(data.length);
           setExperimentData({ experiments: data, total_count: data.length });
         } else {
-          console.warn('Unexpected response format:', data);
+          console.warn("Unexpected response format:", data);
           setExperimentList([]);
           setTotalTickets(0);
           setExperimentData(null);
         }
-        setLoading(false)
+        setLoading(false);
       } catch (error) {
-        console.error('Error fetching experiments:', error);
-        
+        console.error("Error fetching experiments:", error);
+
         // Handle authentication errors specifically
-        if (error.message.includes('authentication') || error.message.includes('token')) {
+        if (error.message.includes("authentication") || error.message.includes("token")) {
           setError({
-            detail: 'Please log in to view experiments. Your session may have expired.',
-            type: 'authentication'
+            detail: "Please log in to view experiments. Your session may have expired.",
+            type: "authentication",
           });
         } else {
           setError({
-            detail: error.message || 'Failed to fetch experiments',
-            type: 'api'
+            detail: error.message || "Failed to fetch experiments",
+            type: "api",
           });
         }
-        
+
         setExperimentList([]);
         setTotalTickets(0);
         setExperimentData(null);
         setLoading(false);
-    }
-  };
+      }
+    },
+    [selectedGame]
+  );
 
   useEffect(() => {
     fetchExperiments(page, ticketPerPage);
     if (selectedGame?.id !== prevGameIdRef.current) {
       if (prevGameIdRef.current && selectedGame?.id) {
-        navigate(`/${selectedGame.app_id}/ab-test-overview`)
+        navigate(`/${selectedGame.app_id}/ab-test-overview`);
       }
       prevGameIdRef.current = selectedGame?.id;
     }
-  }, [page, ticketPerPage, selectedGame]);
+  }, [page, ticketPerPage, selectedGame, fetchExperiments]);
 
   const handleRefresh = useCallback(() => {
-    console.log('handleRefresh called, fetching experiments...');
+    console.log("handleRefresh called, fetching experiments...");
     fetchExperiments(page, ticketPerPage);
-  }, [page, ticketPerPage]);
+  }, [fetchExperiments, page, ticketPerPage]);
 
   // Expose refresh function to parent component
   useEffect(() => {
@@ -143,20 +157,16 @@ function AbTestExperiment({ searchFilter, statusFilter, onRefreshReady }) {
     }
   }, [onRefreshReady, handleRefresh]);
 
+  // Move the early return to the render body below, so all hooks are always called
   return (
     <div className="p-0">
-      <ExperimentList 
-        experiments={filteredExperiments} 
-        loading={loading} 
-        onRefresh={handleRefresh}
-      />
-      
-      {error && (
-        <ErrorMessage
-          message={error}
-          onClose={() => setError(null)}
-          duration={10000}
-        />
+      {!selectedGame ? (
+        <div className="p-4 text-center text-gray-500">Please select an app to view experiments.</div>
+      ) : (
+        <>
+          <ExperimentList experiments={filteredExperiments} loading={loading} onRefresh={handleRefresh} />
+          {error && <ErrorMessage message={error} onClose={() => setError(null)} duration={10000} />}
+        </>
       )}
     </div>
   );

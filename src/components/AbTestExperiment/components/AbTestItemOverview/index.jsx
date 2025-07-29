@@ -1,60 +1,188 @@
-import { Button } from "primereact/button";
-import { Dropdown } from "primereact/dropdown";
 import { useState, useEffect, useMemo } from "react";
-import Plot from "react-plotly.js";
-import { MultiSelect } from "primereact/multiselect";
 import { useSelector, useDispatch } from "react-redux";
 import { useParams } from "react-router-dom";
 import { selectExperiment } from "../../../../action/ExperimentSelect";
-import { Checkbox } from "primereact/checkbox";
-import InsetSpinner from "../../../InsetSpinner";
-import AbTestOverviewFilterPanel from "../AbTestOverviewFilterPanel";
-import PValueTable from "../PValueTable";
-import ErrorMessage from '../../../ErrorMessage';
-import { useNavigate } from 'react-router-dom';
+import ErrorMessage from "../../../ErrorMessage";
+import { useNavigate } from "react-router-dom";
 import MyFilterBoard from "../../../MyFilterBoard";
-import { FaCalendarAlt, FaFilter } from "react-icons/fa";
-import { MdOutlineSegment } from "react-icons/md";
-import {
-  useAbTestOverviewFilters,
-  useAbTestOverviewChartData
-} from '../../hooks';
-import {
-  defaultChartLayout,
-  tabFilterGroups
-} from '../../constants';
+import { getDefaultDateRange, formatLocalDate } from "../../../../utils/datetime";
+import { getMetricsByExperimentId, getExperimentByKey } from "../../api/experimentApi";
+import AbTestSummaryCard from "../AbTestSummaryCard";
+import AbTestOverviewFilterPanel from "../AbTestOverviewFilterPanel";
+import MetricsList from "../MetricsList";
+import ExperimentFunnelCharts from "../ExperimentFunnelCharts";
+import { Panel } from "primereact/panel";
+
+const savedKey = {
+  // key is used in another place
+  filterValue: "abOverview__FilterValues",
+  filterId: "abOverview__FilterId",
+};
 
 function AbTestItemOverview() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { id } = useParams(); // Get ticket ID from URL
-  const selectedGame = useSelector((state) => state.game.selectedGame);
+  const { id: experimentKey } = useParams(); // Get experiment key from URL
+  const selectedApp = useSelector((state) => state.game.selectedGame);
 
-  const [retentionDateDiff, setRetentionDateDiff] = useState('1');
-  const [gameId, setGameId] = useState(null);
+  // New: store experiment metrics
+  const [experimentMetrics, setExperimentMetrics] = useState([]); // [{id, label, ...}]
+  const [experimentLoaded, setExperimentLoaded] = useState(false);
+  const [experimentId, setExperimentId] = useState(null); // Store numeric experiment ID
+  const [experimentDetails, setExperimentDetails] = useState(null); // Store experiment details
+
+  // Fetch experiment details first to get numeric ID
+  useEffect(() => {
+    async function fetchExperimentDetails() {
+      try {
+        const experiment = await getExperimentByKey(experimentKey);
+        setExperimentId(experiment.id);
+        setExperimentDetails(experiment);
+      } catch (err) {
+        setExperimentLoaded(true);
+      }
+    }
+    fetchExperimentDetails();
+  }, [experimentKey]);
+
+  // Fetch experiment metrics using numeric ID
+  useEffect(() => {
+    async function fetchExperimentMetrics() {
+      if (!experimentId) return;
+
+      try {
+        const metricsData = await getMetricsByExperimentId(experimentId);
+
+        // Compose metrics: primary first, then secondary
+        const metrics = [];
+        // Handle paginated response format: {count, next, previous, results: [...]}
+        const results = metricsData.results || metricsData;
+
+        if (Array.isArray(results)) {
+          results.forEach((config) => {
+            metrics.push({
+              id: config.metric.id,
+              label: config.metric.name || config.metric.id,
+              ...config.metric,
+              role: config.role,
+            });
+          });
+        }
+        setExperimentMetrics(metrics);
+        setExperimentLoaded(true);
+      } catch (err) {
+        console.error("Error fetching experiment metrics:", err);
+        setExperimentMetrics([]);
+        setExperimentLoaded(true);
+      }
+    }
+    fetchExperimentMetrics();
+  }, [experimentId]);
+
+  const [chartData, setChartData] = useState({});
+  const [filtersLoaded, setFiltersLoaded] = useState(false);
+
+  const [retentionDateDiff, setRetentionDateDiff] = useState("1");
+
   const baseline = "0";
+  const [fetchingChartData, setFetchingChartData] = useState(false);
   const [openFilterBoard, setOpenFilterBoard] = useState(false);
   const [compareMode, setCompareMode] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
-  const filters = useSelector((state) => state.filter.filters) || {}
-  const fetchingFilters = !filters
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [error, setError] = useState(null);
+  const [isPanelCollapsed, setIsPanelCollapsed] = useState(false);
+  const [isFunnelPanelCollapsed, setIsFunnelPanelCollapsed] = useState(false);
 
-  // Use custom hooks for filter and chart data management
-  const {
-    filtersLoaded,
-    savedValues,
-    getFilterValues,
-    getAppliedAdvancedFilterCount,
-    savedKey
-  } = useAbTestOverviewFilters(id, gameId);
+  const filters = useSelector((state) => state.filter.filters) || {};
+  const fetchingFilters = !filters;
 
-  const {
-    chartData,
-    fetchingChartData,
-    error,
-    setError
-  } = useAbTestOverviewChartData(getFilterValues, gameId, filtersLoaded, refreshCount);
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const settingLs = [savedKey.filterValue, savedKey.filterId];
+    let settingsFromUrl = false;
+    for (const settingKey of settingLs) {
+      const settingVal = params.get(settingKey);
+      if (settingVal) {
+        settingsFromUrl = true;
+      }
+    }
+    if (settingsFromUrl) {
+      for (const settingKey of settingLs) {
+        const settingVal = params.get(settingKey);
+        if (settingVal) {
+          localStorage.setItem(settingKey, settingVal);
+        }
+      }
+    } else {
+      const params = new URLSearchParams(window.location.search);
+      for (const settingKey of settingLs) {
+        params.set(settingKey, localStorage.getItem(settingKey));
+      }
+      window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
+    }
+    setFiltersLoaded(true);
+  }, []);
+  const savedValues = JSON.parse(localStorage.getItem(savedKey.filterValue));
 
+  const getFilterValues = () => {
+    const defaultRange = getDefaultDateRange();
+
+    const values = {
+      source_data: "ingame", // Set source filter to 'ingame' as requested
+      ab_test: experimentKey,
+      project: appId,
+
+      start_date: formatLocalDate(savedValues?.startDate || defaultRange.start),
+      end_date: formatLocalDate(savedValues?.endDate || defaultRange.end),
+
+      date_diff: (savedValues?.dateDiff || []).join(","),
+      session: (savedValues?.session || []).join(","),
+
+      variant: (savedValues?.variant || []).join(","),
+      version: (savedValues?.version || []).join(","),
+      country: (savedValues?.country || []).join(","),
+
+      channel: (savedValues?.channel || []).join(","),
+      campaign: (savedValues?.campaign || []).join(","),
+      adgroup: (savedValues?.adgroup || []).join(","),
+      creative: (savedValues?.creative || []).join(","),
+
+      include_segment: (savedValues?.includeSegment || []).join(","),
+      exclude_segment: (savedValues?.excludeSegment || []).join(","),
+      segment_date_diff: savedValues?.segmentDateDiff,
+
+      // Set default activity metric - will be overridden for each specific metric
+      selected_activity_metric: "retention",
+    };
+    return values;
+  };
+
+  // Get filter values for a specific metric
+  const getFilterValuesForMetric = (metricId) => {
+    const baseValues = getFilterValues();
+
+    // Determine the activity metric type based on the metric ID
+    let activityMetric = "retention"; // default
+
+    // Convert metricId to string to safely use .includes()
+    const metricIdStr = String(metricId);
+
+    if (metricIdStr === "retention") {
+      activityMetric = "retention";
+    } else if (metricIdStr.includes("imp") || metricIdStr.includes("impression")) {
+      activityMetric = "ads_impression";
+    } else if (metricIdStr.includes("rev") || metricIdStr.includes("revenue")) {
+      activityMetric = "revenue";
+    } else if (metricIdStr.includes("iap")) {
+      activityMetric = "iap";
+    }
+
+    return {
+      ...baseValues,
+      selected_activity_metric: activityMetric,
+    };
+  };
   const handleOnFilterBoardClose = (e) => {
     console.log(e);
     if (e.status === "MORE_FILTERS") {
@@ -68,101 +196,166 @@ function AbTestItemOverview() {
     }
   };
 
+  const [appId, setAppId] = useState(null);
   useEffect(() => {
-    if (gameId == null && selectedGame != null) {
-      setGameId(selectedGame.id);
+    if (selectedApp != null) {
+      setAppId(selectedApp.id);
     }
-  }, [selectedGame]);
+  }, [selectedApp]);
 
+  // Only triggered by refresh button or initial load
+  useEffect(() => {
+    const fetchChartData = async () => {
+      if (!appId || experimentMetrics.length === 0) return;
+      try {
+        setFetchingChartData(true);
+        const base_url = window.env.API_URL;
+        let url_builder = `${base_url}/api/ab-test/overview-charts?`;
+        const filterId = localStorage.getItem("overviewFilterValuesID");
+        if (filterId) {
+          url_builder += `filter_id=${filterId}`;
+        }
+        if (refreshCount != 0) {
+          url_builder += "&refresh=true";
+        }
+        // Use the correct activity metric based on the primary metric
+        const primaryMetric = experimentMetrics.find((m) => m.role === "primary") || experimentMetrics[0];
+        const payload = primaryMetric ? getFilterValuesForMetric(primaryMetric.id) : getFilterValues();
+
+        // DEBUG: Log the API payload being sent
+        console.log("API Payload being sent:", payload);
+
+        const token = localStorage.getItem("userToken");
+        const response = await fetch(url_builder, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Token ${token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await response.json();
+
+        if (response.ok) {
+          setChartData(data);
+          console.log("SQL Query for debugging:", data.sql);
+        } else {
+          setError(data);
+        }
+      } catch (error) {
+        setError(error);
+        console.error("Error fetching projects:", error);
+      } finally {
+        setFetchingChartData(false);
+      }
+    };
+
+    // Fetch data when all required dependencies are available
+    if (filtersLoaded && experimentMetrics.length > 0 && appId) {
+      fetchChartData();
+      if (isInitialLoad) {
+        setIsInitialLoad(false);
+      }
+    }
+    dispatch(selectExperiment(experimentKey));
+  }, [refreshCount, filtersLoaded, experimentMetrics, appId]);
+
+  // Reset initial load state when experiment changes
+  useEffect(() => {
+    setIsInitialLoad(true);
+  }, [experimentKey]);
 
   // Helper: get line style based on p-value
   const getLineStyle = (pValue) => {
     if (pValue == null) return { dash: "dot", width: 3 };
-    return pValue
-      ? { dash: "solid", width: 4 }
-      : { dash: "dot", width: 3 };
+    return pValue ? { dash: "solid", width: 4 } : { dash: "dot", width: 3 };
   };
 
   const layout = {
-    ...defaultChartLayout,
     yaxis: {
-      ...defaultChartLayout.yaxis,
       tickformat: compareMode ? ".0%" : null,
-      title: compareMode ? "Relative Change" : "Metric Value",
-    }
+      title: "Metric Value",
+      gridcolor: "#e5e7eb",
+    },
+    legend: {
+      x: 0.5,
+      xanchor: "center",
+      y: -0.1,
+      orientation: "h",
+      font: { size: 14 },
+    },
+    margin: { l: 40, r: 20, t: 10, b: 1 },
+    plot_bgcolor: "#f9fafb",
+    paper_bgcolor: "#f9fafb",
+    hovermode: "x unified",
   };
 
-  const sam = savedValues?.selectedActivityMetric;
-  const metric_name = sam == "ads_impression" ? "total_imp" :
-    sam == "revenue" ? "total_rev" :
-      sam == "retention" ? "retention" :
-        sam == "iap" ? "iap_count" : "";
+  // Calculate chart data for metric by date
+  const calculateByDateChartData = (chart, x_value, metricId) => {
+    if (!chart || !metricId) return { data: [], layout: {} };
 
-  // Enhanced: calculateByDateChartData with p-value based line style
-  const calculateByDateChartDataEnhanced = (chart, x_value) => {
     return {
-      data: Object.keys(chart).map(key => {
+      data: Object.keys(chart).map((key) => {
         let x = [];
+        const metricData = chart[key][metricId] || [];
+
         try {
-          x = chart[key][metric_name].map((item) => item[x_value]);
-        } catch { }
-        const y = compareMode ?
-          (chart[key][metric_name] || []).map((item, index) => {
-            let value = null
-            try {
-              value = item["metric_value"] / chart[baseline][metric_name][index]["metric_value"] - 1
-            } catch { }
-            return value
-          })
-          : (chart[key][metric_name] || []).map((item) => item["metric_value"])
-        let pValue = false
+          x = metricData.map((item) => item[x_value]);
+        } catch (error) {
+          console.error(`Error extracting x values for ${metricId}:`, error);
+        }
+
+        const y = metricData.map((item) => item["metric_value"]);
+        let pValue = false;
         try {
-          pValue = chartData.variant_compare[metric_name].filter(x => x.variant == key)[0].is_significant
-        } catch { }
+          pValue = (chartData.variant_compare || {})[metricId]?.filter((x) => x.variant == key)[0]?.is_significant;
+        } catch {}
 
         return {
           x,
           y,
-          name: key == baseline ? "Baseline" : `Variant ${key}`,
+          name: key == "0" ? "Baseline" : `Variant ${key}`,
           type: "scatter",
           mode: "lines+markers",
-          marker: { size: 7, symbol: key == baseline ? "diamond" : "circle" },
+          marker: { size: 7, symbol: key == "0" ? "diamond" : "circle" },
           line: {
             ...getLineStyle(pValue),
             shape: "spline",
-            color: key === baseline ? "#6366f1" : undefined,
+            color: key === "0" ? "#6366f1" : undefined,
           },
           hovertemplate: `<b>%{text}</b><br>Date: %{x}<br>Value: %{y:.3f}<extra></extra>`,
-          text: x.map(() => (key === baseline ? "Baseline" : `Variant ${key}`)),
+          text: x.map(() => (key === "0" ? "Baseline" : `Variant ${key}`)),
         };
       }),
       layout: layout,
     };
   };
 
+  // Calculate chart data for metric by date retention
   const calculateMetricByDateRetention = () => {
-    const chart = chartData?.metric_by_date_retention || {}
+    const chart = chartData?.metric_by_date_retention || {};
     return {
-      data: Object.keys(chart).map(key => {
-        const byDateDiff = chart[key][retentionDateDiff] || []
+      data: Object.keys(chart).map((key) => {
+        const byDateDiff = chart[key][retentionDateDiff] || [];
         let x = [];
         try {
           x = byDateDiff.map((item) => item["date"]);
-        } catch { }
+        } catch {}
 
-        const y = compareMode ?
-          byDateDiff.map((item, index) => {
-            let value = null
-            try {
-              value = item["metric_value"] / chart[baseline][retentionDateDiff][index]["metric_value"] - 1
-            } catch { }
-            return value
-          })
-          : byDateDiff.map((item) => item["metric_value"])
-        let pValue = false
+        const y = compareMode
+          ? byDateDiff.map((item, index) => {
+              let value = null;
+              try {
+                value = item["metric_value"] / chart[baseline][retentionDateDiff][index]["metric_value"] - 1;
+              } catch {}
+              return value;
+            })
+          : byDateDiff.map((item) => item["metric_value"]);
+        let pValue = false;
         try {
-          pValue = chartData.variant_compare_retention[retentionDateDiff].filter(x => x.variant == key)[0].is_significant
-        } catch { }
+          pValue = chartData.variant_compare_retention[retentionDateDiff].filter((x) => x.variant == key)[0]
+            .is_significant;
+        } catch {}
         return {
           x,
           y,
@@ -183,50 +376,101 @@ function AbTestItemOverview() {
     };
   };
 
-  // Use enhanced chart data
-  const metricByDateChartData = savedValues?.selectedActivityMetric == "retention" ?
-    calculateMetricByDateRetention() : calculateByDateChartDataEnhanced(
-      chartData?.metrics_by_date || {},
-      "date"
-    );
-  const metricByDateDiffChartData = calculateByDateChartDataEnhanced(
-    chartData?.metrics_by_date_diff || {},
-    "date_diff"
-  );
+  // Helper function to get primary metric significance
+  const getPrimaryMetricSignificance = () => {
+    if (!experimentMetrics || experimentMetrics.length === 0) {
+      return { isSignificant: false, winningVariant: null };
+    }
 
-  // Smart summary
+    // Find primary metric
+    const primaryMetric = experimentMetrics.find((m) => m.role === "primary") || experimentMetrics[0];
+    if (!primaryMetric) {
+      return { isSignificant: false, winningVariant: null };
+    }
+
+    // Get p-value data for primary metric
+    const pValueData = getPvalueDataForMetric(primaryMetric.id);
+
+    // Check if any variant is significant
+    const significantVariants = pValueData.filter((item) => item.is_significant);
+    const isSignificant = significantVariants.length > 0;
+
+    // Get winning variant (first significant one, or highest probability)
+    let winningVariant = null;
+
+    if (isSignificant) {
+      // Find the variant with highest probability or first significant one
+      const bestVariant = pValueData.reduce((best, current) => {
+        if (current.is_significant && (!best || current.winner_prob > best.winner_prob)) {
+          return current;
+        }
+        return best;
+      }, null);
+
+      if (bestVariant) {
+        winningVariant = bestVariant.variant;
+      }
+    }
+    return { isSignificant, winningVariant };
+  };
+
+  // Smart summary with primary metric significance
   const summary = chartData?.summary || {};
-  const winner = summary?.is_significant ? summary?.winning_variant : "N/A";
-  const winnerProb = summary?.winner_prob
-    ? (summary.winner_prob * 100).toFixed(2)
-    : null;
-  const testStatus = summary?.finished ? "FINISHED" : "NOT FINISHED";
-  const significance = summary?.is_significant ? "SIGNIFICANT" : "INSIGNIFICANT";
-  const nVariants = summary?.n_variant - 1 || "N/A";
-  const userCount = summary?.user_count?.toLocaleString() || "N/A";
-  const startDate = summary?.start_date || "N/A";
-  const endDate = summary?.end_date || "Ongoing";
+  const primaryMetricSignificance = getPrimaryMetricSignificance();
+  
+  // Console log summary data for debugging
+  console.log("Summary Data:", summary);
+  // Exclude 'sql' key from chartData when logging
+  if (chartData) {
+    const { sql, ...chartDataWithoutSql } = chartData;
+    console.log("Full Chart Data (excluding sql):", chartDataWithoutSql);
+  }
 
-  // Helper: Tooltip component
-  const Tooltip = ({ text, children }) => (
-    <span className="relative group cursor-help">
-      {children}
-      <span className="absolute z-50 left-1/2 -translate-x-1/2 mt-2 w-max min-w-[180px] bg-gray-900 text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity">
-        {text}
-      </span>
-    </span>
-  );
+  let winner = primaryMetricSignificance.isSignificant ? primaryMetricSignificance.winningVariant : "0";
+  const testStatus = summary?.finished ? "FINISHED" : "NOT FINISHED";
+  let significance = primaryMetricSignificance.isSignificant ? "SIGNIFICANT" : "NOT SIGNIFICANT";
+
+  // If winning_variant is "0", override display
+  if (winner === "0") {
+    winner = "No winner yet";
+    significance = "INSIGNIFICANT";
+  }
+
+  // Use experiment details for more accurate data
+  const nVariants = experimentDetails?.variants_count || summary?.n_variant - 1 || "0";
+  const userCount = summary?.user_count?.toLocaleString() || "0";
+
+  // Use experiment dates for period
+  const startDate = experimentDetails?.start_date || summary?.start_date || "0";
+  const endDate = experimentDetails?.end_date || summary?.end_date || "Ongoing";
+
+  // Calculate days left (today - end_date)
+  const getDaysLeft = () => {
+    if (fetchingChartData) return "0";
+    if (!endDate || endDate === "Ongoing") return "Ongoing";
+    try {
+      const endDateObj = new Date(endDate);
+      const today = new Date();
+      const diffTime = endDateObj - today;
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      return diffDays > 0 ? diffDays.toString() : "0";
+    } catch (error) {
+      return "0";
+    }
+  };
 
   // Export CSV
   const handleExportCSV = () => {
     if (!chartData?.metrics_by_date) return;
     const rows = [];
     Object.entries(chartData.metrics_by_date).forEach(([variant, metrics]) => {
-      (metrics[savedValues?.metricOptions?.[0]] || []).forEach((row, i) => {
+      // Use the first available metric for export
+      const firstMetric = Object.keys(metrics)[0];
+      (metrics[firstMetric] || []).forEach((row, i) => {
         rows.push({
           variant: variant === "0" ? "Baseline" : `Variant ${variant}`,
           date: row.date,
-          metric: savedValues?.metricOptions?.[0],
+          metric: firstMetric,
           value: row.metric_value,
           p_value: row.p_value,
         });
@@ -234,12 +478,7 @@ function AbTestItemOverview() {
     });
     const csv =
       "Variant,Date,Metric,Value,P-Value\n" +
-      rows
-        .map(
-          (r) =>
-            `${r.variant},${r.date},${r.metric},${r.value ?? ""},${r.p_value ?? ""}`
-        )
-        .join("\n");
+      rows.map((r) => `${r.variant},${r.date},${r.metric},${r.value ?? ""},${r.p_value ?? ""}`).join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -249,401 +488,248 @@ function AbTestItemOverview() {
     URL.revokeObjectURL(url);
   };
 
-  // Topline metric summary cards
-  const metricSummaries = summary?.metric_summaries || [];
-  const topVariant = summary?.top_variant;
-  const topVariantName =
-    topVariant === "0" ? "Baseline" : topVariant ? `Variant ${topVariant}` : "";
-
-  // Confidence interval helper
-  const renderCI = (ci) =>
-    ci
-      ? `(${ci[0]?.toFixed(3)} – ${ci[1]?.toFixed(3)})`
-      : <span className="text-gray-400">N/A</span>;
-
-  // Alert for significance
-  const showSignificanceAlert =
-    summary?.significant && !summary?.finished && summary?.winner;
-
-  // Annotation example (stretch)
-  const annotations = chartData?.annotations || [];
-
+  // Đếm số filter nâng cao được áp dụng
+  const getAppliedAdvancedFilterCount = () => {
+    const saved = JSON.parse(localStorage.getItem(savedKey.filterValue)) || {};
+    // Các key filter nâng cao (không tính date, source, metric)
+    const advancedKeys = [
+      "dateDiff",
+      "session",
+      "variant",
+      "version",
+      "country",
+      "channel",
+      "campaign",
+      "adgroup",
+      "creative",
+      "includeSegment",
+      "excludeSegment",
+      "segmentDateDiff",
+    ];
+    let count = 0;
+    advancedKeys.forEach((key) => {
+      const val = saved[key];
+      if (Array.isArray(val) && val.length > 0) count++;
+      else if (val && !Array.isArray(val)) count++;
+    });
+    return count;
+  };
   const appliedAdvancedFilterCount = getAppliedAdvancedFilterCount();
 
-  const getPvalueData = () => {
-    let data = []
-    if (sam == "retention") {
-      data = ((chartData?.variant_compare_retention || {})[retentionDateDiff] || [])
-    } else {
-      data = ((chartData?.variant_compare || {})[metric_name] || [])
+  // Helper functions to extract chart data for a given metricId
+  function getMetricActivityChartData(metricId) {
+    // Check if this is a retention metric
+    if (metricId === "retention") {
+      return calculateMetricByDateRetention();
     }
-    data = data?.error ? [] : data
-    return data
+
+    // Find the metric name from the experiment metrics
+    const metric = experimentMetrics.find((m) => m.id === metricId);
+    const metricName = metric?.name || metricId;
+
+    // For other metrics, use the enhanced function with metric name
+    const metricActivityChartData = calculateByDateChartData(chartData?.metrics_by_date || {}, "date", metricName);
+
+    return metricActivityChartData;
   }
 
+  function getMetricCohortChartData(metricId) {
+    // Check if this is a retention metric
+    if (metricId === "retention") {
+      // For retention, use the retention-specific cohort data
+      const chart = chartData?.metric_by_date_retention || {};
+      return {
+        data: Object.keys(chart).map((key) => {
+          const byDateDiff = chart[key][retentionDateDiff] || [];
+          let x = [];
+          try {
+            x = byDateDiff.map((item) => item["date_diff"]);
+          } catch {}
+
+          const y = compareMode
+            ? byDateDiff.map((item, index) => {
+                let value = null;
+                try {
+                  value = item["metric_value"] / chart[baseline][retentionDateDiff][index]["metric_value"] - 1;
+                } catch {}
+                return value;
+              })
+            : byDateDiff.map((item) => item["metric_value"]);
+          let pValue = false;
+          try {
+            pValue = chartData.variant_compare_retention[retentionDateDiff].filter((x) => x.variant == key)[0]
+              .is_significant;
+          } catch {}
+          return {
+            x,
+            y,
+            name: key == baseline ? "Baseline" : `Variant ${key}`,
+            type: "scatter",
+            mode: "lines+markers",
+            marker: { size: 7, symbol: key == baseline ? "diamond" : "circle" },
+            line: {
+              ...getLineStyle(pValue),
+              shape: "spline",
+              color: key === baseline ? "#6366f1" : undefined,
+            },
+            hovertemplate: `<b>%{text}</b><br>Days: %{x}<br>Value: %{y:.3f}<extra></extra>`,
+            text: x.map(() => (key === baseline ? "Baseline" : `Variant ${key}`)),
+          };
+        }),
+        layout: layout,
+      };
+    }
+
+    // Find the metric name from the experiment metrics
+    const metric = experimentMetrics.find((m) => m.id === metricId);
+    const metricName = metric?.name || metricId;
+
+    // For other metrics, use the enhanced function with metric name
+    const metricCohortChartData = calculateByDateChartData(
+      chartData?.metrics_by_date_diff || {},
+      "date_diff",
+      metricName
+    );
+    return metricCohortChartData;
+  }
+
+  function getPvalueDataForMetric(metricId) {
+    let data = [];
+    if (metricId === "retention") {
+      data = (chartData?.variant_compare_retention || {})[retentionDateDiff] || [];
+    } else {
+      // Find the metric name from the experiment metrics
+      const metric = experimentMetrics.find((m) => m.id === metricId);
+      const metricName = metric?.name || metricId;
+      data = (chartData?.variant_compare || {})[metricName] || [];
+    }
+    data = data?.error ? [] : data;
+    return data;
+  }
+
+  // Helper function to get metric-specific filter values for API calls
+  function getMetricFilterValues(metricId) {
+    return getFilterValuesForMetric(metricId);
+  }
+
+  // Helper: Sort metrics so primary is first, then secondaries
+  const sortedExperimentMetrics = useMemo(() => {
+    if (!experimentMetrics || experimentMetrics.length === 0) return [];
+    // Find primary metric (role === 'primary')
+    const primary = experimentMetrics.find((m) => m.role === "primary") || experimentMetrics[0];
+    const secondaries = experimentMetrics.filter((m) => m.id !== primary.id);
+    return [primary, ...secondaries];
+  }, [experimentMetrics]);
+
+  // Main content redesign: use smaller components
   return (
-    <div>
-      {/* Alerts */}
-      {showSignificanceAlert && (
-        <div className="mb-4 p-3 rounded bg-green-50 border border-green-200 text-green-800 flex items-center gap-2">
-          <i className="pi pi-bell text-lg" />
-          <span>
-            <b>Statistical significance reached!</b> {winner} is likely the best variant.
-          </span>
-        </div>
+    <div className="w-full max-w-full overflow-hidden space-y-6">
+      {/* Combined Status Cards and Filter Panel */}
+      <div className="grid grid-cols-12 gap-4 mb-4">
+        {/* A/B Test Summary Card */}
+        <AbTestSummaryCard
+          summary={summary}
+          experiment={
+            experimentDetails
+              ? {
+                  name: experimentDetails.name || undefined,
+                  experiment_key: experimentKey,
+                }
+              : null
+          }
+          loading={fetchingChartData}
+          primaryMetricSignificance={primaryMetricSignificance}
+          winner={winner}
+          significance={significance}
+          testStatus={testStatus}
+          nVariants={nVariants}
+          userCount={userCount}
+          experimentStartDate={startDate}
+          experimentEndDate={endDate}
+          getDaysLeft={getDaysLeft}
+        />
+
+        {/* Filter Panel */}
+        <AbTestOverviewFilterPanel
+          onClose={handleOnFilterBoardClose}
+          filtersLoaded={filtersLoaded}
+          chartData={chartData}
+          localKey={savedKey}
+          appliedAdvancedFilterCount={appliedAdvancedFilterCount}
+          compareMode={compareMode}
+          onCompareModeChange={setCompareMode}
+          onExportCSV={handleExportCSV}
+        />
+      </div>
+
+      {/* Filter Board Modal */}
+      {openFilterBoard && (
+        <MyFilterBoard
+          onClose={handleOnFilterBoardClose}
+          filters={filters}
+          fetchingFilters={fetchingFilters}
+          localKey={savedKey}
+          showDatePicker={false}
+          keepFilterKeys={["startDate", "endDate", "sourceData", "selectedActivityMetric", "metricOptions"]}
+        />
       )}
 
-      {/* Topline Metric Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
-        {metricSummaries.map((m) => (
+      {/* Experiment Results Panel */}
+      <Panel
+        header={
           <div
-            key={m.metric}
-            className={`rounded-xl shadow bg-white dark:bg-gray-800 border ${m.top_variant === "0"
-              ? "border-indigo-300"
-              : m.top_variant
-                ? "border-green-300"
-                : "border-gray-200"
-              } p-3 sm:p-4 flex flex-col gap-1`}
+            onClick={() => setIsPanelCollapsed((prev) => !prev)}
+            className="flex items-center gap-2 w-full cursor-pointer select-none"
           >
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-gray-700 dark:text-gray-200">
-                {m.metric_display || m.metric}
-              </span>
-              <Tooltip text="Metric definition and calculation details.">
-                <i className="pi pi-info-circle text-gray-400" />
-              </Tooltip>
-            </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-indigo-700 dark:text-indigo-300">
-                {m.top_value?.toLocaleString(undefined, { maximumFractionDigits: 3 })}
-              </span>
-              <span className="text-xs text-gray-500">
-                {renderCI(m.top_ci)}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span
-                className={`px-2 py-0.5 rounded text-xs font-semibold ${m.top_variant === "0"
-                  ? "bg-indigo-100 text-indigo-800"
-                  : "bg-green-100 text-green-800"
-                  }`}
-              >
-                {m.top_variant === "0" ? "Baseline" : `Variant ${m.top_variant}`}
-              </span>
-              {m.uplift != null && (
-                <span
-                  className={`text-xs font-semibold ${m.uplift > 0
-                    ? "text-green-600"
-                    : m.uplift < 0
-                      ? "text-red-600"
-                      : "text-gray-500"
-                    }`}
-                >
-                  {m.uplift > 0 && "+"}
-                  {(m.uplift * 100).toFixed(2)}% uplift
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
-              <Tooltip text="P-value: probability observed difference is due to chance. <0.05 is typically significant.">
-                <span>
-                  p-value:{" "}
-                  <span
-                    className={
-                      m.p_value < 0.05
-                        ? "text-green-700 font-semibold"
-                        : "text-gray-700"
-                    }
-                  >
-                    {m.p_value?.toExponential(2) ?? "N/A"}
-                  </span>
-                </span>
-              </Tooltip>
-              {m.ci && (
-                <Tooltip text="95% confidence interval for the metric.">
-                  <span>CI: {renderCI(m.ci)}</span>
-                </Tooltip>
-              )}
-              <Tooltip text="Sample size for this metric.">
-                <span>n={m.n?.toLocaleString() ?? "N/A"}</span>
-              </Tooltip>
-            </div>
+            <i
+              className={`pi ${
+                isPanelCollapsed ? "pi-chevron-right" : "pi-chevron-down"
+              } text-gray-500 dark:text-gray-400 transition-transform duration-200`}
+            ></i>
+            <span className="text-lg font-semibold text-gray-900 dark:text-white">Experiment Results</span>
           </div>
-        ))}
-      </div>
+        }
+        collapsed={isPanelCollapsed}
+        toggleable
+        onToggle={(e) => setIsPanelCollapsed(e.value)}
+        className="shadow-sm"
+      >
+        <MetricsList
+          experimentLoaded={experimentLoaded}
+          sortedExperimentMetrics={sortedExperimentMetrics}
+          getMetricActivityChartData={getMetricActivityChartData}
+          getMetricCohortChartData={getMetricCohortChartData}
+          getPvalueDataForMetric={getPvalueDataForMetric}
+          getMetricFilterValues={getMetricFilterValues}
+          loading={fetchingChartData}
+          compareMode={compareMode}
+        />
+      </Panel>
 
-      {/* Main Cards */}
-      <div className="p-2 sm:p-4 md:p-6 xl:p-8 bg-gradient-to-br from-indigo-50 via-white to-blue-50 dark:from-gray-900 dark:to-gray-800 rounded-xl shadow-xl">
-        <div className="flex flex-col xl:flex-row gap-4 md:gap-6">
-          {/* Test Status Card */}
-          <div className="w-full space-y-3 sm:space-y-4">
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-3 sm:p-4 md:p-5 shadow border border-indigo-100 dark:border-gray-700">
-              <div className="flex justify-between items-center mb-3">
-                <span className="text-gray-600 dark:text-gray-300 font-medium">
-                  Test Status
-                </span>
-                <div className="flex items-center gap-2">
-                  <Tooltip text="Significant: p-value < 0.05. Insignificant: not enough evidence to declare a winner.">
-                    <span
-                      className={`px-2 py-1 rounded text-sm font-semibold ${significance === "SIGNIFICANT"
-                        ? "bg-green-100 text-green-800"
-                        : "bg-red-100 text-red-800"
-                        }`}
-                    >
-                      {significance}
-                    </span>
-                  </Tooltip>
-                </div>
-              </div>
-              <p className="text-gray-700 dark:text-gray-200">
-                {winner !== "N/A" ? (
-                  <>
-                    <span className="font-semibold text-indigo-600 dark:text-indigo-400">
-                      Variant {winner}
-                    </span>{" "}
-                    is the winner.
-                    {winnerProb && (
-                      <span className="font-semibold text-green-600 ml-1">
-                        {winnerProb}% probability to be best
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  <span className="italic text-gray-400">No winner yet.</span>
-                )}
-              </p>
-              {summary?.remaining_samples && (
-                <div className="mt-2 text-xs text-gray-500">
-                  <Tooltip text="Estimated users needed to reach significance.">
-                    <span>
-                      Est. users to finish:{" "}
-                      <span className="font-semibold text-indigo-700">
-                        {summary.remaining_samples.toLocaleString()}
-                      </span>
-                    </span>
-                  </Tooltip>
-                </div>
-              )}
-              {summary?.est_days_left && (
-                <div className="text-xs text-gray-500">
-                  <Tooltip text="Estimated days remaining to finish the test.">
-                    <span>
-                      Est. days left:{" "}
-                      <span className="font-semibold text-indigo-700">
-                        {summary.est_days_left}
-                      </span>
-                    </span>
-                  </Tooltip>
-                </div>
-              )}
-            </div>
+      {/* Conversion Funnel Panel */}
+      {/* <Panel
+        header={
+          <div
+            onClick={() => setIsFunnelPanelCollapsed((prev) => !prev)}
+            className="flex items-center gap-2 w-full cursor-pointer select-none"
+          >
+            <i
+              className={`pi ${
+                isFunnelPanelCollapsed ? "pi-chevron-right" : "pi-chevron-down"
+              } text-gray-500 dark:text-gray-400 transition-transform duration-200`}
+            ></i>
+            <span className="text-lg font-semibold text-gray-900 dark:text-white">Conversion Funnel</span>
           </div>
+        }
+        collapsed={isFunnelPanelCollapsed}
+        toggleable
+        onToggle={(e) => setIsFunnelPanelCollapsed(e.value)}
+        className="shadow-sm"
+      >
+        <ExperimentFunnelCharts chartId="ab-test-funnel" experimentId={experimentId} filterData={getFilterValues()} />
+      </Panel> */}
 
-          {/* Experiment Stats Card */}
-          <div className="w-full bg-white dark:bg-gray-800 rounded-lg p-3 sm:p-4 md:p-5 shadow border border-indigo-100 dark:border-gray-700 mt-3 xl:mt-0">
-            <div className="flex flex-col gap-3">
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600 dark:text-gray-300">
-                  Number of Variations
-                </span>
-                <span className="font-semibold text-gray-900 dark:text-gray-100">
-                  {nVariants}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600 dark:text-gray-300">
-                  User Count
-                </span>
-                <Tooltip text="Total unique users included in this test.">
-                  <span className="font-semibold text-gray-900 dark:text-gray-100 underline decoration-dotted cursor-help">
-                    {userCount}
-                  </span>
-                </Tooltip>
-              </div>
-              {summary?.confidence_level && (
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-600 dark:text-gray-300">
-                    Confidence Level
-                  </span>
-                  <Tooltip text="Statistical confidence level (e.g., 95%).">
-                    <span className="font-semibold text-gray-900 dark:text-gray-100">
-                      {summary.confidence_level * 100}%
-                    </span>
-                  </Tooltip>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Date Range Card */}
-          <div className="w-full bg-white dark:bg-gray-800 rounded-lg p-3 sm:p-4 md:p-5 shadow border border-indigo-100 dark:border-gray-700 mt-3 xl:mt-0">
-            <div className="flex flex-col gap-3">
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600 dark:text-gray-300">
-                  Start Date
-                </span>
-                <span className="font-semibold text-gray-900 dark:text-gray-100">
-                  {startDate}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600 dark:text-gray-300">
-                  End Date
-                </span>
-                <span
-                  className={`px-2 py-1 rounded text-sm font-semibold ${endDate === "Ongoing"
-                    ? "bg-blue-100 text-blue-800"
-                    : "bg-green-100 text-green-800"
-                    }`}
-                >
-                  {endDate}
-                </span>
-              </div>
-              {summary?.duration_days && (
-                <div className="flex justify-between items-center text-xs text-gray-500">
-                  <span>Duration</span>
-                  <span>{summary.duration_days} days</span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Controls */}
-      <div className="mt-3 sm:mt-4">
-        <div className="flex flex-col md:flex-row mb-2 md:mb-3 items-center w-full relative gap-2 md:gap-0">
-          {/* Date range filter và Source filter */}
-          <AbTestOverviewFilterPanel
-            onClose={handleOnFilterBoardClose}
-            localKey={savedKey}
-            chartData={chartData}
-            filtersLoaded={filtersLoaded}
-            appliedAdvancedFilterCount={appliedAdvancedFilterCount}
-            retentionDateDiff={retentionDateDiff}
-            setRetentionDateDiff={setRetentionDateDiff}
-          />
-        </div>
-        {/* Filter Board Modal */}
-        {openFilterBoard && (
-          <MyFilterBoard
-            onClose={handleOnFilterBoardClose}
-            filters={filters}
-            fetchingFilters={fetchingFilters}
-            localKey={savedKey}
-            showDatePicker={false}
-            keepFilterKeys={["startDate", "endDate", "sourceData", "selectedActivityMetric", "metricOptions"]}
-            tabFilterGroups_={tabFilterGroups}
-          />
-        )}
-
-        <div className="flex flex-col md:flex-row justify-between items-center gap-3 md:gap-4">
-          {/* Đã gộp Date diff vào filter panel, không render menu Date diff ở ngoài nữa */}
-          <div></div>
-          <div className="flex items-center gap-2 sm:w-auto justify-end">
-            <Checkbox
-              inputId="compare-mode"
-              onChange={() => setCompareMode(!compareMode)}
-              checked={compareMode}
-            />
-            <label
-              htmlFor="compare-mode"
-              className="ml-2 font-medium text-gray-700 dark:text-gray-200 text-base sm:text-base md:text-lg"
-            >
-              Compare mode
-            </label>
-            <Button
-              icon="pi pi-download"
-              label="Export CSV"
-              className="p-button-sm p-button-text"
-              onClick={handleExportCSV}
-              tooltip="Export current metrics as CSV"
-              tooltipOptions={{ position: "top" }}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Chart Controls */}
-      <div className="mt-4 sm:mt-6">
-        <div className="w-full flex flex-col lg:flex-row gap-4 md:gap-5 justify-center">
-          <div className="w-full lg:w-1/2 flex flex-col">
-            <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-l p-2 sm:p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow min-w-0 max-w-full">
-              <InsetSpinner loading={fetchingChartData} />
-              <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center gap-2 text-base sm:text-lg">
-                Metric cohort
-                <Tooltip text="Shows metric change by days since user entered test.">
-                  <i className="pi pi-info-circle text-gray-400" />
-                </Tooltip>
-              </div>
-              <Plot
-                data={metricByDateDiffChartData.data}
-                layout={{
-                  ...metricByDateDiffChartData.layout,
-                  annotations: annotations
-                    .filter((a) => a.type === "date_diff")
-                    .map((a) => ({
-                      x: a.x,
-                      y: a.y,
-                      text: a.text,
-                      showarrow: true,
-                      arrowhead: 2,
-                      ax: 0,
-                      ay: -30,
-                      bgcolor: "#fef08a",
-                      bordercolor: "#facc15",
-                    })),
-                }}
-                className="w-full h-[400px]"
-                config={{ displaylogo: false, responsive: true }}
-              />
-            </div>
-          </div>
-          <div className="w-full lg:w-1/2 flex flex-col">
-            <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-l p-2 sm:p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow min-w-0 max-w-full">
-              <InsetSpinner loading={fetchingChartData} />
-              <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center gap-2 text-base sm:text-lg">
-                Metric activitiy
-                <Tooltip text="Shows metric trend by calendar date.">
-                  <i className="pi pi-info-circle text-gray-400" />
-                </Tooltip>
-              </div>
-              <Plot
-                data={metricByDateChartData.data}
-                layout={{
-                  ...metricByDateChartData.layout,
-                  annotations: annotations
-                    .filter((a) => a.type === "date")
-                    .map((a) => ({
-                      x: a.x,
-                      y: a.y,
-                      text: a.text,
-                      showarrow: true,
-                      arrowhead: 2,
-                      ax: 0,
-                      ay: -30,
-                      bgcolor: "#fef08a",
-                      bordercolor: "#facc15",
-                    })),
-                }}
-                className="w-full h-[400px]"
-                config={{ displaylogo: false, responsive: true }}
-              />
-            </div>
-          </div>
-        </div>
-        <div className="relative">
-          <InsetSpinner loading={fetchingChartData} />
-          <PValueTable
-            pValueData={getPvalueData()}
-          />
-        </div>
-      </div>
-      <ErrorMessage
-        message={error}
-        onClose={() => setError(null)}
-        duration={10000}
-      />
+      <ErrorMessage message={error} onClose={() => setError(null)} duration={10000} />
     </div>
   );
 }

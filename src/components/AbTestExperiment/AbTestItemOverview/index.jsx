@@ -1,12 +1,7 @@
-import { Button } from "primereact/button";
-import { Dropdown } from "primereact/dropdown";
 import { useState, useEffect, useMemo } from "react";
-import Plot from "react-plotly.js";
-import { MultiSelect } from "primereact/multiselect";
 import { useSelector, useDispatch } from "react-redux";
 import { useParams } from "react-router-dom";
 import { selectExperiment } from "../../../action/ExperimentSelect";
-import { Checkbox } from "primereact/checkbox";
 import InsetSpinner from "../../InsetSpinner";
 import AbTestOverviewFilterPanel from "./AbTestOverviewFilterPanel";
 import PvalueViewer from "./PValueTable";
@@ -16,6 +11,7 @@ import MyFilterBoard from "../../MyFilterBoard";
 import { FaCalendarAlt, FaFilter } from "react-icons/fa";
 import { MdOutlineSegment } from "react-icons/md";
 import { getDefaultDateRange, formatLocalDate } from '../../../utils/datetime'
+import MainCharts from "../components/MainCharts";
 
 const savedKey = {
   // key is used in another place
@@ -231,7 +227,18 @@ function AbTestItemOverview() {
           (chart[key][metric_name] || []).map((item, index) => {
             let value = null
             try {
-              value = item["metric_value"] / chart[baseline][metric_name][index]["metric_value"] - 1
+              // Baseline should always be 0% in compare mode
+              if (key === baseline) {
+                value = 0
+              } else {
+                // For other variants, calculate relative change vs baseline
+                const baselineValue = chart[baseline][metric_name][index]["metric_value"]
+                if (baselineValue && baselineValue !== 0) {
+                  value = (item["metric_value"] / baselineValue - 1) * 100 // Convert to percentage
+                } else {
+                  value = null
+                }
+              }
             } catch { }
             return value
           })
@@ -253,7 +260,9 @@ function AbTestItemOverview() {
             shape: "spline",
             color: key === baseline ? "#6366f1" : undefined,
           },
-          hovertemplate: `<b>%{text}</b><br>Date: %{x}<br>Value: %{y:.3f}<extra></extra>`,
+          hovertemplate: compareMode 
+            ? `<b>%{text}</b><br>Date: %{x}<br>Relative Change: %{y:.1f}%<extra></extra>`
+            : `<b>%{text}</b><br>Date: %{x}<br>Value: %{y:.3f}<extra></extra>`,
           text: x.map(() => (key === baseline ? "Baseline" : `Variant ${key}`)),
         };
       }),
@@ -274,7 +283,18 @@ function AbTestItemOverview() {
           byDateDiff.map((item, index) => {
             let value = null
             try {
-              value = item["metric_value"] / chart[baseline][retentionDateDiff][index]["metric_value"] - 1
+              // Baseline should always be 0% in compare mode
+              if (key === baseline) {
+                value = 0
+              } else {
+                // For other variants, calculate relative change vs baseline
+                const baselineValue = chart[baseline][retentionDateDiff][index]["metric_value"]
+                if (baselineValue && baselineValue !== 0) {
+                  value = (item["metric_value"] / baselineValue - 1) * 100 // Convert to percentage
+                } else {
+                  value = null
+                }
+              }
             } catch { }
             return value
           })
@@ -295,7 +315,9 @@ function AbTestItemOverview() {
             shape: "spline",
             color: key === baseline ? "#6366f1" : undefined,
           },
-          hovertemplate: `<b>%{text}</b><br>Date: %{x}<br>Value: %{y:.3f}<extra></extra>`,
+          hovertemplate: compareMode 
+            ? `<b>%{text}</b><br>Date: %{x}<br>Relative Change: %{y:.1f}%<extra></extra>`
+            : `<b>%{text}</b><br>Date: %{x}<br>Value: %{y:.3f}<extra></extra>`,
           text: x.map(() => (key === baseline ? "Baseline" : `Variant ${key}`)),
         };
       }),
@@ -303,16 +325,21 @@ function AbTestItemOverview() {
     };
   };
 
-  // Use enhanced chart data
-  const metricByDateChartData = savedValues?.selectedActivityMetric == "retention" ?
-    calculateMetricByDateRetention() : calculateByDateChartDataEnhanced(
-      chartData?.metrics_by_date || {},
-      "date"
+  // Use enhanced chart data - recalculate when compareMode changes
+  const metricByDateChartData = useMemo(() => {
+    return savedValues?.selectedActivityMetric == "retention" ?
+      calculateMetricByDateRetention() : calculateByDateChartDataEnhanced(
+        chartData?.metrics_by_date || {},
+        "date"
+      );
+  }, [chartData?.metrics_by_date, savedValues?.selectedActivityMetric, compareMode, retentionDateDiff]);
+
+  const metricByDateDiffChartData = useMemo(() => {
+    return calculateByDateChartDataEnhanced(
+      chartData?.metrics_by_date_diff || {},
+      "date_diff"
     );
-  const metricByDateDiffChartData = calculateByDateChartDataEnhanced(
-    chartData?.metrics_by_date_diff || {},
-    "date_diff"
-  );
+  }, [chartData?.metrics_by_date_diff, compareMode]);
 
   // Smart summary
   const summary = chartData?.summary || {};
@@ -322,10 +349,10 @@ function AbTestItemOverview() {
     : null;
   const testStatus = summary?.finished ? "FINISHED" : "NOT FINISHED";
   const significance = summary?.is_significant ? "SIGNIFICANT" : "INSIGNIFICANT";
-  const nVariants = summary?.n_variant - 1 || "N/A";
-  const userCount = summary?.user_count?.toLocaleString() || "N/A";
+  const nVariants = summary?.n_variant - 1 || "1";
+  const userCount = summary?.user_count?.toLocaleString() || "0";
   const startDate = summary?.start_date || "N/A";
-  const endDate = summary?.end_date || "Ongoing";
+  const endDate = summary?.end_date || "N/A";
 
   // Helper: Tooltip component
   const Tooltip = ({ text, children }) => (
@@ -342,11 +369,13 @@ function AbTestItemOverview() {
     if (!chartData?.metrics_by_date) return;
     const rows = [];
     Object.entries(chartData.metrics_by_date).forEach(([variant, metrics]) => {
-      (metrics[selectedMetricOptions[0]] || []).forEach((row, i) => {
+      // Use the current metric name for export
+      const currentMetric = metric_name || "retention";
+      (metrics[currentMetric] || []).forEach((row, i) => {
         rows.push({
           variant: variant === "0" ? "Baseline" : `Variant ${variant}`,
           date: row.date,
-          metric: selectedMetricOptions[0],
+          metric: currentMetric,
           value: row.metric_value,
           p_value: row.p_value,
         });
@@ -669,6 +698,9 @@ function AbTestItemOverview() {
             appliedAdvancedFilterCount={appliedAdvancedFilterCount}
             retentionDateDiff={retentionDateDiff}
             setRetentionDateDiff={setRetentionDateDiff}
+            compareMode={compareMode}
+            onCompareModeChange={setCompareMode}
+            onExportCSV={handleExportCSV}
           />
         </div>
         {/* Filter Board Modal */}
@@ -703,101 +735,32 @@ function AbTestItemOverview() {
           />
         )}
 
-        <div className="flex flex-col md:flex-row justify-between items-center gap-3 md:gap-4">
-          {/* Đã gộp Date diff vào filter panel, không render menu Date diff ở ngoài nữa */}
-          <div></div>
-          <div className="flex items-center gap-2 sm:w-auto justify-end">
-            <Checkbox
-              inputId="compare-mode"
-              onChange={() => setCompareMode(!compareMode)}
-              checked={compareMode}
-            />
-            <label
-              htmlFor="compare-mode"
-              className="ml-2 font-medium text-gray-700 dark:text-gray-200 text-base sm:text-base md:text-lg"
-            >
-              Compare mode
-            </label>
-            <Button
-              icon="pi pi-download"
-              label="Export CSV"
-              className="p-button-sm p-button-text"
-              onClick={handleExportCSV}
-              tooltip="Export current metrics as CSV"
-              tooltipOptions={{ position: "top" }}
-            />
+        {/* Compare Mode Status - moved to filter panel */}
+        {compareMode && (
+          <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 rounded-lg">
+            <i className="pi pi-chart-line text-blue-600 dark:text-blue-400 text-sm"></i>
+            <span className="text-sm font-medium text-blue-800 dark:text-blue-200">
+              Compare Mode Active
+            </span>
+            <span className="text-xs text-blue-600 dark:text-blue-400">
+              Showing relative changes vs baseline
+            </span>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Chart Controls */}
       <div className="mt-4 sm:mt-6">
-        <div className="w-full flex flex-col lg:flex-row gap-4 md:gap-5 justify-center">
-          <div className="w-full lg:w-1/2 flex flex-col">
-            <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-l p-2 sm:p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow min-w-0 max-w-full">
-              <InsetSpinner loading={fetchingChartData} />
-              <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center gap-2 text-base sm:text-lg">
-                Metric cohort
-                <Tooltip text="Shows metric change by days since user entered test.">
-                  <i className="pi pi-info-circle text-gray-400" />
-                </Tooltip>
-              </div>
-              <Plot
-                data={metricByDateDiffChartData.data}
-                layout={{
-                  ...metricByDateDiffChartData.layout,
-                  annotations: annotations
-                    .filter((a) => a.type === "date_diff")
-                    .map((a) => ({
-                      x: a.x,
-                      y: a.y,
-                      text: a.text,
-                      showarrow: true,
-                      arrowhead: 2,
-                      ax: 0,
-                      ay: -30,
-                      bgcolor: "#fef08a",
-                      bordercolor: "#facc15",
-                    })),
-                }}
-                className="w-full h-[400px]"
-                config={{ displaylogo: false, responsive: true }}
-              />
-            </div>
-          </div>
-          <div className="w-full lg:w-1/2 flex flex-col">
-            <div className="relative flex flex-col bg-white dark:bg-gray-800 rounded-l p-2 sm:p-4 ring-2 ring-indigo-100 dark:ring-gray-700 shadow min-w-0 max-w-full">
-              <InsetSpinner loading={fetchingChartData} />
-              <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center gap-2 text-base sm:text-lg">
-                Metric activitiy
-                <Tooltip text="Shows metric trend by calendar date.">
-                  <i className="pi pi-info-circle text-gray-400" />
-                </Tooltip>
-              </div>
-              <Plot
-                data={metricByDateChartData.data}
-                layout={{
-                  ...metricByDateChartData.layout,
-                  annotations: annotations
-                    .filter((a) => a.type === "date")
-                    .map((a) => ({
-                      x: a.x,
-                      y: a.y,
-                      text: a.text,
-                      showarrow: true,
-                      arrowhead: 2,
-                      ax: 0,
-                      ay: -30,
-                      bgcolor: "#fef08a",
-                      bordercolor: "#facc15",
-                    })),
-                }}
-                className="w-full h-[400px]"
-                config={{ displaylogo: false, responsive: true }}
-              />
-            </div>
-          </div>
-        </div>
+        <MainCharts
+          metricByDateChartData={metricByDateChartData}
+          metricByDateDiffChartData={metricByDateDiffChartData}
+          annotations={annotations}
+          loading={fetchingChartData}
+          compareMode={compareMode}
+          chartData={chartData}
+          selectedActivityMetric={savedValues?.selectedActivityMetric || "retention"}
+          retentionDateDiff={retentionDateDiff}
+        />
         <div className="relative">
           <InsetSpinner loading={fetchingChartData} />
           <PvalueViewer

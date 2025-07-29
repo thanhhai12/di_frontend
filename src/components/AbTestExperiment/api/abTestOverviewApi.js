@@ -42,13 +42,13 @@ export const fetchAbTestOverviewChartData = async (filterValues, refresh = false
 
 /**
  * Fetch filter values for AB test overview
- * @param {string} gameId - Game/project ID
+ * @param {string} appId - App ID
  * @returns {Promise<Object>} Filter values
  */
-export const fetchAbTestFilterValues = async (gameId) => {
+export const fetchAbTestFilterValues = async (appId) => {
   const base_url = window.env.API_URL;
   let url_builder = `${base_url}/api/filters/general-filter-with-custom-events`;
-  url_builder += `?project_id=${gameId}`;
+  url_builder += `?project_id=${appId}`;
   
   const response = await fetch(url_builder);
   

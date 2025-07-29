@@ -1,24 +1,26 @@
-import React from 'react';
-import AbTestOverviewFilterPanel from '../../../components/AbTestExperiment/AbTestItemOverview/AbTestOverviewFilterPanel';
-import PvalueViewer from '../../../components/AbTestExperiment/AbTestItemOverview/PValueTable';
-import AbTestItemOverview from '../../../components/AbTestExperiment/AbTestItemOverview';
+import React from "react";
+import AbTestItemOverview from "../../../components/AbTestExperiment/components/AbTestItemOverview";
 
 function AbTestItemOverviewPage() {
-    return (
-        <div className="flex w-full">
-            <div className="relative flex flex-col flex-1 p-6">
-                <div className="sm:flex sm:justify-between sm:items-center mb-8">
-                    <div className="mb-4 sm:mb-0">
-                        <h1 className="text-2xl md:text-3xl text-gray-800 dark:text-gray-100 font-bold">
-                            A/B Test Overview
-                        </h1>
-                    </div>
-                </div>
-                {/* Use the main AbTestItemOverview component, which already includes filter panel and p-value table */}
-                <AbTestItemOverview />
+  return (
+    <div className="flex w-full min-h-screen bg-gray-50 dark:bg-gray-950 flex-col items-center justify-start">
+      <div className="w-full">
+        {/* Header */}
+        <div className="p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h1 className="text-xl font-bold text-gray-900 dark:text-white">A/B Test Overview</h1>
+              <p className="text-sm text-gray-600 dark:text-gray-400">Detailed analysis of experiment results and variants</p>
             </div>
+          </div>
         </div>
-    );
+        {/* Main Content */}
+        <div className="relative flex flex-col flex-1 p-4">
+          <AbTestItemOverview />
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default AbTestItemOverviewPage;

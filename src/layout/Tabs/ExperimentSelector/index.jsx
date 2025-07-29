@@ -1,8 +1,8 @@
 import { useSelector, useDispatch } from "react-redux";
-import React, { useState, useEffect } from 'react';
-import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
-import { Dropdown } from 'primereact/dropdown';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useEffect } from "react";
+import { selectExperiment, deselectExperiment } from "../../../action/ExperimentSelect";
+import { Dropdown } from "primereact/dropdown";
+import { useNavigate, useLocation } from "react-router-dom";
 
 function ExperimentSelector() {
   const navigate = useNavigate();
@@ -17,35 +17,40 @@ function ExperimentSelector() {
   }));
   const [loading, setLoading] = useState(false);
   const selectedGame = useSelector((state) => state.game.selectedGame);
+  const [previousAppId, setPreviousAppId] = useState(null);
 
   const setExperiment = (e) => {
-    dispatch(selectExperiment(e.value))
-    // localStorage.setItem('selectedExperiment', JSON.stringify(e.value));
+    dispatch(selectExperiment(e.value));
     if (e.value && pathname.includes("/ab-test-overview")) {
       navigate(`/${selectedGame.app_id}/ab-test-overview/${e.value}`);
     }
-  }
+  };
 
   useEffect(() => {
     const fetchExperiments = async () => {
       try {
-        if (!selectedGame) return
+        if (!selectedGame) return;
         setLoading(true);
-        dispatch(deselectExperiment());
+
+        // Only deselect experiment if the app has actually changed
+        if (previousAppId && previousAppId !== selectedGame.id) {
+          dispatch(deselectExperiment());
+        }
+
         const token = localStorage.getItem("userToken");
-        const base_url = window.env?.API_URL || '';
-        let url_builder = `${base_url}/api/ab-test/experiments`
-        url_builder += `?app_id=${selectedGame.id}`
+        const base_url = window.env?.API_URL || "";
+        let url_builder = `${base_url}/api/ab-test/experiments`;
+        url_builder += `?app_id=${selectedGame.id}`;
 
         const response = await fetch(url_builder, {
           headers: {
-            'Authorization': `Token ${token}`,
-            'Content-Type': 'application/json',
+            Authorization: `Token ${token}`,
+            "Content-Type": "application/json",
           },
         });
         if (response.ok) {
           const data = await response.json();
-          console.log('ExperimentSelector - Fetched data:', data);
+          console.log("ExperimentSelector - Fetched data:", data);
           // Handle new response format - extract experiments array
           if (data.results && Array.isArray(data.results)) {
             setExperimentList(data.results);
@@ -55,56 +60,58 @@ function ExperimentSelector() {
             // Fallback for old response format
             setExperimentList(data);
           } else {
-            console.warn('Unexpected response format:', data);
+            console.warn("Unexpected response format:", data);
             setExperimentList([]);
           }
         } else {
           const errorData = await response.json();
-          console.error('Error response:', errorData);
+          console.error("Error response:", errorData);
           setExperimentList([]);
         }
         setLoading(false);
       } catch (error) {
-        console.error('Error fetching experiments:', error);
+        console.error("Error fetching experiments:", error);
         setLoading(false);
       }
     };
 
     fetchExperiments();
-    // Load saved experiment from localStorage
-    // const savedExperiment = localStorage.getItem('selectedExperiment');
-    // if (savedExperiment != "undefined" && savedExperiment != null) {
-    //   const parsedExperiment = JSON.parse(savedExperiment);
-    //   dispatch(selectExperiment(parsedExperiment));
-    // } else {
-    //   dispatch(deselectExperiment());
-    // }
-    return () => {
-      dispatch(deselectExperiment());
-    };
 
+    // Update previous app ID
+    if (selectedGame) {
+      setPreviousAppId(selectedGame.id);
+    }
+
+    // Only cleanup when component unmounts or app changes
+    return () => {
+      // Only deselect if we're actually changing games
+      if (previousAppId && selectedGame && previousAppId !== selectedGame.id) {
+        dispatch(deselectExperiment());
+      }
+    };
   }, [selectedGame]);
 
-  const visible = pathname.includes("/ab-test-overview/") || pathname.includes("/ab-test-custom-report")
+  const visible = pathname.includes("/ab-test-overview/") || pathname.includes("/ab-test-custom-report");
 
-  if (visible) return (
-    <div>
-      <div className="flex items-center h-10">
-        <Dropdown
-          loading={loading}
-          value={selectedExperiment}
-          onChange={setExperiment}
-          options={experimentOptions}
-          optionLabel="name"
-          placeholder="Select experiment"
-          filter
-          showClear
-          className="w-[200px]"
-          ariaLabel="Select experiment"
-        />
+  if (visible)
+    return (
+      <div>
+        <div className="flex items-center h-10">
+          <Dropdown
+            loading={loading}
+            value={selectedExperiment}
+            onChange={setExperiment}
+            options={experimentOptions}
+            optionLabel="name"
+            placeholder="Select experiment"
+            filter
+            showClear
+            className="w-[200px]"
+            ariaLabel="Select experiment"
+          />
+        </div>
       </div>
-    </div>
-  );
+    );
 }
 
 export default ExperimentSelector;

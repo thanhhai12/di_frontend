@@ -14,7 +14,6 @@ function ExperimentTicketPage() {
   const selectedGame = useSelector((state) => state.game.selectedGame || null);
   const { pathname } = useLocation();
   const isDetailView = pathname.includes("/ab-test-overview/") && !pathname.endsWith("/ab-test-overview");
-  const isCreateView = pathname.includes("/ab-test-overview/create");
 
   // Modern UI state
   const [searchValue, setSearchValue] = useState("");
@@ -119,53 +118,52 @@ function ExperimentTicketPage() {
   return (
     <>
       <Toast ref={toast} />
-      <div className="min-h-screen p-4 bg-gray-50 flex flex-col items-center justify-start py-2">
-        <div className="w-full">
+      <div className="min-h-screen p-2 sm:p-4 bg-gray-50 flex flex-col items-center justify-start py-2 w-full">
+        <div className="w-full max-w-full">
           {/* Only render the experiment list/table if not in detail or create view */}
-          {!(isDetailView || isCreateView) && (
+          {!isDetailView && (
             <div>
               {/* Header */}
-              <div className="m-2 p-4 mb-2">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+              <div className="m-2 p-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 w-full">
                   <div className="mb-2 sm:mb-0">
                     <h1 className="text-xl font-bold text-gray-900">A/B Testing</h1>
                     <p className="text-sm text-gray-600">Manage and analyze Firebase's experiments</p>
                   </div>
-                  <div className="flex gap-4">
+                  <div className="flex gap-2 sm:gap-4 w-full sm:w-auto">
                     <Button
                       label={syncing ? "Syncing..." : "Sync from BigQuery"}
                       icon={syncing ? "pi pi-spin pi-spinner" : "pi pi-refresh"}
                       onClick={handleSync}
                       disabled={syncing || !selectedGame}
+                      className="w-full sm:w-auto"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Content */}
-              <div className="p-4">
+              <div className="p-2 sm:p-4 w-full">
                 {/* Modern Data Table Card */}
-                <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden w-full">
                   {/* Table Header with controls */}
-                  <div className="px-6 py-4 border-b border-gray-100">
-                    <div className="flex items-center justify-between">
+                  <div className="px-2 sm:px-6 py-4 border-b border-gray-100 w-full">
+                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 w-full">
                       {/* Search */}
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2 w-full md:w-auto mb-2 md:mb-0">
                         <div className="flex items-center justify-center">
                           <i className="pi pi-search text-gray-400 text-sm"></i>
                         </div>
-                        <div>
-                          <InputText
-                            value={searchValue}
-                            onChange={(e) => setSearchValue(e.target.value)}
-                            placeholder="Search name or description"
-                            className="h-10 w-80 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent px-4"
-                          />
-                        </div>
+                        <InputText
+                          value={searchValue}
+                          onChange={(e) => setSearchValue(e.target.value)}
+                          placeholder="Search name or description"
+                          className="h-10 w-full md:w-80 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent px-4"
+                        />
                       </div>
 
                       {/* Status Filter Buttons */}
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
                         {/* Dynamic status buttons */}
                         {STATUS_OPTIONS.map((statusOption) => (
                           <Button
@@ -199,7 +197,7 @@ function ExperimentTicketPage() {
                   </div>
 
                   {/* Table Content */}
-                  <div>
+                  <div className="w-full overflow-x-auto">
                     <AbTestExperiment
                       searchFilter={searchValue}
                       statusFilter={statusFilter}

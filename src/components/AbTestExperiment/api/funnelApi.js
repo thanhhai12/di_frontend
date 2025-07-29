@@ -1,9 +1,7 @@
 import { getAuthHeaders, getBaseUrl } from "../../../services/api";
 
-const BASE_URL = getBaseUrl();
-
 export const createFunnel = (experimentId, payload) =>
-  fetch(`${BASE_URL}/api/ab-test/experiments/${experimentId}/funnels/`, {
+  fetch(`${getBaseUrl()}/api/ab-test/experiments/${experimentId}/funnels/`, {
     method: "POST",
     headers: getAuthHeaders(),
     body: JSON.stringify(payload),
@@ -13,7 +11,7 @@ export const createFunnel = (experimentId, payload) =>
   });
 
 export const updateFunnel = (funnelId, payload) =>
-  fetch(`${BASE_URL}/api/ab-test/funnels/${funnelId}/`, {
+  fetch(`${getBaseUrl()}/api/ab-test/funnels/${funnelId}/`, {
     method: "PUT",
     headers: getAuthHeaders(),
     body: JSON.stringify(payload),
@@ -23,10 +21,26 @@ export const updateFunnel = (funnelId, payload) =>
   });
 
 export const getFunnelsByExperiment = (experimentId) =>
-  fetch(`${BASE_URL}/api/ab-test/experiments/${experimentId}/funnels/`, {
+  fetch(`${getBaseUrl()}/api/ab-test/experiments/${experimentId}/funnels/`, {
     method: "GET",
     headers: getAuthHeaders(),
   }).then(async (res) => {
     if (!res.ok) throw new Error(await res.text());
     return res.json();
   });
+
+export const getExperimentFunnelChart = (experimentId, filterData, funnelId = null) => {
+  let url = `${getBaseUrl()}/api/ab-test/experiments/${experimentId}/funnel-chart/`;
+  if (funnelId) {
+    url += `?funnel_id=${funnelId}`;
+  }
+  
+  return fetch(url, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(filterData),
+  }).then(async (res) => {
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  });
+};

@@ -3,10 +3,8 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Toast } from "primereact/toast";
 import { Button } from "primereact/button";
 import {
-  getExperimentByName,
   updateExperiment,
   getExperimentById,
-  getExperimentByKey,
 } from "../../../components/AbTestExperiment/api/experimentApi";
 import { createFunnel, updateFunnel, getFunnelsByExperiment } from "../../../components/AbTestExperiment/api/funnelApi";
 import {
@@ -15,7 +13,7 @@ import {
   TargetingStep,
   GoalsStep,
 } from "../../../components/AbTestExperiment/components/ExperimentConfig";
-import ConversionFunnelStep from "../../../components/AbTestExperiment/components/ExperimentConfig/steps/ConversionFunnelStep";
+import FunnelStep from "../../../components/AbTestExperiment/components/ExperimentConfig/steps/FunnelStep";
 import InsetSpinner from "../../../components/InsetSpinner";
 
 // Normalize backend funnels to frontend format
@@ -73,12 +71,14 @@ const ExperimentConfig = () => {
     ),
   ]);
   const [allMetrics, setAllMetrics] = useState([]);
+  const [funnelsLoading, setFunnelsLoading] = useState(false); // Add loading state for funnels
+  const lastFetchedExperimentId = useRef(null); // Track last experimentId for which funnels were fetched
 
   const steps = [
     { number: 1, title: "Basic Information", component: BasicStep },
     { number: 2, title: "Targeting", component: TargetingStep },
     { number: 3, title: "Goals", component: GoalsStep },
-    { number: 4, title: "Conversion Funnels", component: ConversionFunnelStep },
+    { number: 4, title: "Conversion Funnels", component: FunnelStep },
   ];
 
   // Load experiment data when component mounts
@@ -98,6 +98,48 @@ const ExperimentConfig = () => {
     }
   }, [experimentId]);
 
+  // Fetch funnels when navigating to step 4 or when experimentId changes
+  useEffect(() => {
+    if (experimentId && currentStep === 4) {
+      // Only fetch if not already loaded for this experimentId
+      if (lastFetchedExperimentId.current !== experimentId) {
+        setFunnelsLoading(true);
+        getFunnelsByExperiment(experimentId)
+          .then((fetchedFunnels) => {
+            let funnelsArr = [];
+            if (Array.isArray(fetchedFunnels)) {
+              funnelsArr = fetchedFunnels;
+            } else if (fetchedFunnels && Array.isArray(fetchedFunnels.results)) {
+              funnelsArr = fetchedFunnels.results;
+            } else if (fetchedFunnels && Array.isArray(fetchedFunnels.data)) {
+              funnelsArr = fetchedFunnels.data;
+            }
+            if (funnelsArr.length > 0) {
+              setFunnelConfig(normalizeFunnels(funnelsArr));
+            } else {
+              setFunnelConfig([
+                {
+                  name: "Funnel 1",
+                  steps: [{ event: "", params: [] }],
+                },
+              ]);
+            }
+            lastFetchedExperimentId.current = experimentId;
+          })
+          .catch((err) => {
+            setFunnelConfig([
+              {
+                name: "Funnel 1",
+                steps: [{ event: "", params: [] }],
+              },
+            ]);
+            console.error("Error fetching funnels on step 4:", err);
+          })
+          .finally(() => setFunnelsLoading(false));
+      }
+    }
+  }, [experimentId, currentStep]);
+
   // Remove the useEffect that redirects on formData.app change
 
   const loadExperimentData = async () => {
@@ -111,30 +153,13 @@ const ExperimentConfig = () => {
 
       let experiment;
 
-      // If experimentId is a number, use direct ID lookup
-      // If it's a string, it's likely the experiment name or key, so search by name
-      const isNumericId = !isNaN(experimentId) && !isNaN(parseFloat(experimentId));
-
-      if (isNumericId) {
-        try {
-          experiment = await getExperimentById(experimentId);
-        } catch (error) {
-          throw new Error(`Failed to load experiment with ID ${experimentId}: ${error.message}`);
-        }
-      } else {
-        try {
-          // First try to find by experiment_key (most likely case)
-          experiment = await getExperimentByKey(experimentId);
-        } catch (error) {
-          // If that fails, try to find by name as fallback
-          try {
-            experiment = await getExperimentByName(experimentId);
-          } catch (nameError) {
-            throw new Error(`Experiment not found: "${experimentId}"`);
-          }
-        }
+      try {
+        experiment = await getExperimentById(experimentId);
+      } catch (error) {
+        throw new Error(`Failed to load experiment with ID ${experimentId}: ${error.message}`);
       }
 
+      /* Declare formDataToSet */
       const formDataToSet = {
         id: experiment.id || experiment.experiment_id || null,
         experiment_key: experiment.experiment_key || "",
@@ -152,7 +177,7 @@ const ExperimentConfig = () => {
         // Always use ID for metrics
         primary_metric: experiment.primary_metric?.id || experiment.primary_metric || null,
         secondary_metrics: Array.isArray(experiment.secondary_metrics)
-          ? experiment.secondary_metrics.map(m => m?.id ?? m)
+          ? experiment.secondary_metrics.map((m) => m?.id ?? m)
           : [],
         status: experiment.status || "draft",
         type: experiment.type || "",
@@ -160,7 +185,9 @@ const ExperimentConfig = () => {
         end_date: experiment.end_date ? new Date(experiment.end_date) : null,
         variants_count: experiment.variants_count || 2,
       };
+      /* End of formDataToSet */
 
+      /* Set formData */
       setFormData(formDataToSet);
     } catch (error) {
       console.error("Error loading experiment:", error);
@@ -225,9 +252,14 @@ const ExperimentConfig = () => {
     for (const funnel of funnels || []) {
       for (const step of funnel.steps || []) {
         if (!step.event || !step.event.trim()) return false;
-        if (!Array.isArray(step.params) || step.params.length === 0) return false;
-        for (const param of step.params) {
-          if (!param.param || !param.operator) return false;
+        // Parameters are optional, but if they exist, they should be valid
+        if (Array.isArray(step.params) && step.params.length > 0) {
+          for (const param of step.params) {
+            // If either param or operator is filled, both should be filled
+            if ((param.param && !param.operator) || (!param.param && param.operator)) {
+              return false;
+            }
+          }
         }
       }
     }
@@ -266,7 +298,8 @@ const ExperimentConfig = () => {
       toast.current?.show({
         severity: "error",
         summary: "Validation Error",
-        detail: "Please fill in all required fields in every funnel step before saving.",
+        detail:
+          "Please fill in all required fields in every funnel step before saving. If you add parameters, both parameter name and operator must be filled.",
         life: 5000,
       });
       return;
@@ -366,34 +399,36 @@ const ExperimentConfig = () => {
   const CurrentStepComponent = steps[currentStep - 1].component;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen sm:mt-8 md:mt-2">
       <Toast ref={toast} />
 
       {/* Header */}
-      <div className="border-b border-gray-200 p-4">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-10">
-            <div className="flex items-center gap-4">
+      <div className="relative border-b border-gray-200 dark:border-gray-800 dark:bg-gray-900 px-2 py-2 sm:px-2 md:px-4 lg:px-8">
+        <div className="max-w-7xl mx-auto px-2 sm:px-2 md:px-4 lg:px-8">
+          <div className="flex flex-wrap items-start justify-between gap-2 min-h-[40px]">
+            <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
               <Button
                 icon="pi pi-arrow-left"
                 className="p-button-text p-button-plain"
                 onClick={handleCancel}
                 tooltip="Back to experiments"
               />
-              <div>
-                <h1 className="text-xl font-semibold text-gray-900">Experiment Configuration</h1>
-                <p className="text-sm text-gray-500">
+              <div className="min-w-0">
+                <h1 className="text-base sm:text-xl font-semibold text-gray-900 dark:text-gray-100 truncate">
+                  Experiment Configuration
+                </h1>
+                <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-300 truncate">
                   {formData.experiment_key || "Configure your A/B test experiment"}
                 </p>
               </div>
             </div>
 
-            {/* In the header, remove the Save Changes button, only keep Cancel */}
-            <div className="flex items-center gap-2">
+            {/* Only keep Cancel, make it compact on mobile */}
+            <div className="flex items-center gap-2 flex-shrink-0">
               <Button
                 label="Cancel"
                 icon="pi pi-times"
-                className="p-button-danger p-button-sm w-full"
+                className="p-button-danger p-button-sm min-w-0 w-auto"
                 onClick={handleCancel}
                 disabled={loading}
               />
@@ -403,40 +438,44 @@ const ExperimentConfig = () => {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <div className="flex gap-8">
+      <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-2 sm:py-4">
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-6 lg:gap-8">
           {/* Step Navigation */}
-          <div className="w-64 flex-shrink-0">
+          <div className="hidden sm:block w-36 sm:w-48 lg:w-64 flex-shrink-0 mx-auto sm:mx-0">
             <StepNavigation steps={steps} currentStep={currentStep} onStepClick={setCurrentStep} />
           </div>
 
           {/* Step Content */}
           <div className="flex-1">
+            {/* Horizontal Step Navigation for mobile */}
+            <div className="flex sm:hidden mb-2">
+              <StepNavigation steps={steps} currentStep={currentStep} onStepClick={setCurrentStep} horizontal />
+            </div>
             <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-              <div className="p-6 border-b border-gray-200">
-                <div className="flex items-center gap-3">
+              <div className="p-4 sm:p-6 border-b border-gray-200">
+                <div className="flex items-center gap-2 sm:gap-3">
                   <div className="flex items-center justify-center w-8 h-8 bg-blue-100 text-blue-600 rounded-full font-semibold">
                     {currentStep}
                   </div>
-                  <h2 className="text-lg font-semibold text-gray-900">{steps[currentStep - 1].title}</h2>
+                  <h2 className="text-base sm:text-lg font-semibold text-gray-900">{steps[currentStep - 1].title}</h2>
                 </div>
               </div>
 
-              <div className="p-6">
+              <div className="p-4 sm:p-6">
                 <CurrentStepComponent
                   formData={formData}
                   errors={errors}
                   onInputChange={handleInputChange}
-                  loading={loading}
+                  loading={loading || (CurrentStepComponent === FunnelStep && funnelsLoading)}
                   onMetricsLoaded={CurrentStepComponent === GoalsStep ? handleGoalsMetricsLoaded : undefined}
-                  {...(CurrentStepComponent === ConversionFunnelStep
+                  {...(CurrentStepComponent === FunnelStep
                     ? { funnels: funnelConfig, setFunnels: setFunnelConfig }
                     : {})}
                 />
               </div>
 
               {/* Step Actions */}
-              <div className="flex justify-between items-center p-6 border-t border-gray-200">
+              <div className="flex justify-between items-center p-4 sm:p-6 border-t border-gray-200">
                 <Button
                   label="Previous"
                   icon="pi pi-chevron-left"
@@ -445,7 +484,7 @@ const ExperimentConfig = () => {
                   disabled={currentStep === 1 || loading}
                 />
 
-                <div className="flex items-center gap-2 text-sm text-gray-500">
+                <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-500">
                   Step {currentStep} of {steps.length}
                 </div>
 
