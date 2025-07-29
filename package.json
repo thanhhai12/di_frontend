@@ -20,6 +20,7 @@
     "date-fns": "^4.1.0",
     "echarts": "^5.6.0",
     "echarts-for-react": "^3.0.2",
+    "framer-motion": "^12.23.11",
     "moment": "^2.29.4",
     "plotly.js": "^3.0.1",
     "primeicons": "^7.0.0",

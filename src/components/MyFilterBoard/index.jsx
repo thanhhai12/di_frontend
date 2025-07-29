@@ -13,6 +13,7 @@ import { MdOutlineSegment } from "react-icons/md";
 import { InputText } from "primereact/inputtext";
 import { VirtualScroller } from 'primereact/virtualscroller';
 import InsetSpinner from '../InsetSpinner';
+import { motion, AnimatePresence } from "framer-motion";
 
 // Helper to get yesterday and 7 days before
 const getDefaultDates = () => {
@@ -600,12 +601,38 @@ function MyFilterBoard({
 
   if (fullscreen) {
     return (
-      <div className='fixed inset-0 bg-gray-900/50 z-[999] flex items-center justify-center'>
-        <div className='absolute z-[-1] w-full h-full' onClick={() => onClose({ status: "CANCEL" })}></div>
-        <div className="w-[900px]">
-          {filterBoard}
-        </div>
-      </div>
+      <>
+        <AnimatePresence>
+            {/* // 1. The container for the entire modal (overlay + content)
+          // It's a `motion.div` to animate its properties. */}
+          <motion.div
+            className='fixed inset-0 bg-gray-900/50 z-[999] flex items-center justify-center'
+            // Animation properties for the background overlay
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }} // Control animation speed
+          >
+            {/* This clickable background closes the modal */}
+            <div
+              className='absolute z-[-1] w-full h-full'
+              onClick={() => onClose({ status: "CANCEL" })}
+            ></div>
+
+            {/* 2. The pop-up content container, also a `motion.div` */}
+            <motion.div
+              className="w-[900px]"
+              // Animation properties for the pop-up effect
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              transition={{ duration: 0.2, ease: "easeOut" }} // A slightly different timing for a nice effect
+            >
+              {filterBoard}
+            </motion.div>
+          </motion.div>
+        </AnimatePresence>
+      </>
     );
   } else {
     return filterBoard

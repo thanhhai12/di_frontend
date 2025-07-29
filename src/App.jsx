@@ -39,6 +39,8 @@ import HeaderOnly from "./layout/HeaderOnly";
 import MetabaseDashboardPage from "./pages/Metabase";
 import MetabaseDashboardEmbedPage from "./pages/Metabase/MetabaseEmbed";
 import { setFilters, clearFilters } from "./action/FilterSelect";
+import ExplorationListPage from "./pages/Exploration";
+import DynamicTablePage from "./pages/Exploration/DynamicTable";
 
 function App() {
   const location = useLocation();
@@ -147,6 +149,11 @@ function App() {
           <Route path="config-custom-events" element={<CustomEventMngmtPage />} />
 
           <Route index element={<BlankPage />} />
+
+          <Route path="exploration" element={<ExplorationListPage />}>
+            <Route index element={<></>} />
+            <Route path="dynamictable/:id" element={<DynamicTablePage />} />
+          </Route>
 
           <Route path="funnel" element={<FunnelListPage />}>
             <Route index element={<></>} />

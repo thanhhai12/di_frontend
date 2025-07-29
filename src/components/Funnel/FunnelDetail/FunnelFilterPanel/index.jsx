@@ -320,7 +320,7 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
                             placeholder="Condition"
                           />
                           {
-                            (epValues[param.paramName] || []).length > 0 ?
+                            (epValues[param.paramName] || []).length > 0 && param.condition!="ioo" ?
                               <Dropdown
                                 value={param.value}
                                 options={epValues[param.paramName]}
@@ -328,7 +328,7 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
                                 placeholder="Value"
                                 virtualScrollerOptions={{ itemSize: 43 }}
                                 filter
-                              /> :
+                              /> : 
                               <InputText
                                 value={param.value}
                                 onChange={(e) => handleParamChange(stepIndex, paramIndex, 'value', e.target.value)}

@@ -63,6 +63,15 @@ const Tabs = () => {
     ];
     const isAdmin = userProfile?.role == "Administrator"
     const permissions = userProfile?.permissions || []
+    if (true || isAdmin) {
+      navItems.push(
+        {
+          to: `/${selectedGame?.app_id}/exploration`,
+          glow: "/exploration",
+          label: "Exploration",
+        }
+      )
+    }
     if (permissions.includes("v_funnel") || isAdmin) {
       navItems.push(
         {
