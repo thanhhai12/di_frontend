@@ -1,5 +1,5 @@
-import { useState, useCallback } from 'react';
-import { triggerCustomEventDag } from '../api/customEventApi';
+import { useState, useCallback } from "react";
+import { triggerCustomEventDag } from "../api/customEventApi";
 
 /**
  * Custom hook for handling DAG operations for custom events
@@ -8,15 +8,8 @@ import { triggerCustomEventDag } from '../api/customEventApi';
 export const useCustomEventDag = (toast) => {
   const [triggeringStates, setTriggeringStates] = useState({});
 
-  /**
-   * Get the appropriate DAG ID based on environment
-   */
-  const getDagId = useCallback(() => {
-    const environment = window.env?.ENVIRONMENT;
-    return environment === "DEV" 
-      ? "ingame_custom_events_analytics_pipeline_dev" 
-      : "ingame_custom_events_analytics_pipeline";
-  }, []);
+  // DAG ID constant
+  const dag_id = "ingame_custom_events_analytics_pipeline";
 
   /**
    * Prepare DAG parameters from metric data
@@ -50,62 +43,67 @@ export const useCustomEventDag = (toast) => {
    * @param {string|number} trackingId - Unique ID for tracking the operation state (optional)
    * @returns {Promise<void>}
    */
-  const triggerDag = useCallback(async (metricData, trackingId = null) => {
-    // Set loading state if tracking ID provided
-    if (trackingId !== null) {
-      setTriggeringStates(prev => ({ ...prev, [trackingId]: true }));
-    }
-
-    try {
-      // Prepare and validate parameters
-      const dagParams = prepareDagParams(metricData);
-      validateDagParams(dagParams);
-
-      // Get DAG ID and trigger
-      const dagId = getDagId();
-      await triggerCustomEventDag(dagId, dagParams);
-
-      // Show success message
-      toast?.current?.show({
-        severity: 'success',
-        summary: 'Success',
-        detail: 'DAG triggered successfully',
-        life: 3000
-      });
-
-      return { success: true };
-    } catch (error) {
-      console.error('Error triggering DAG:', error);
-      
-      // Show error message
-      toast?.current?.show({
-        severity: 'error',
-        summary: 'Error',
-        detail: error.message || 'Failed to trigger DAG',
-        life: 3000
-      });
-
-      return { success: false, error: error.message };
-    } finally {
-      // Clear loading state if tracking ID provided
+  const triggerDag = useCallback(
+    async (metricData, trackingId = null) => {
+      // Set loading state if tracking ID provided
       if (trackingId !== null) {
-        setTriggeringStates(prev => ({ ...prev, [trackingId]: false }));
+        setTriggeringStates((prev) => ({ ...prev, [trackingId]: true }));
       }
-    }
-  }, [prepareDagParams, validateDagParams, getDagId, toast]);
+
+      try {
+        // Prepare and validate parameters
+        const dagParams = prepareDagParams(metricData);
+        validateDagParams(dagParams);
+
+        // Trigger DAG with constant dag_id
+        await triggerCustomEventDag(dag_id, dagParams);
+
+        // Show success message
+        toast?.current?.show({
+          severity: "success",
+          summary: "Success",
+          detail: "DAG triggered successfully",
+          life: 3000,
+        });
+
+        return { success: true };
+      } catch (error) {
+        console.error("Error triggering DAG:", error);
+
+        // Show error message
+        toast?.current?.show({
+          severity: "error",
+          summary: "Error",
+          detail: error.message || "Failed to trigger DAG",
+          life: 3000,
+        });
+
+        return { success: false, error: error.message };
+      } finally {
+        // Clear loading state if tracking ID provided
+        if (trackingId !== null) {
+          setTriggeringStates((prev) => ({ ...prev, [trackingId]: false }));
+        }
+      }
+    },
+    [prepareDagParams, validateDagParams, dag_id, toast]
+  );
 
   /**
    * Check if a specific operation is in progress
    */
-  const isTriggering = useCallback((trackingId) => {
-    return triggeringStates[trackingId] || false;
-  }, [triggeringStates]);
+  const isTriggering = useCallback(
+    (trackingId) => {
+      return triggeringStates[trackingId] || false;
+    },
+    [triggeringStates]
+  );
 
   /**
    * Check if any DAG operation is in progress
    */
   const isAnyTriggering = useCallback(() => {
-    return Object.values(triggeringStates).some(state => state === true);
+    return Object.values(triggeringStates).some((state) => state === true);
   }, [triggeringStates]);
 
   /**
@@ -120,9 +118,8 @@ export const useCustomEventDag = (toast) => {
     isTriggering,
     isAnyTriggering,
     clearTriggeringStates,
-    getDagId,
     prepareDagParams,
-    validateDagParams
+    validateDagParams,
   };
 };
 

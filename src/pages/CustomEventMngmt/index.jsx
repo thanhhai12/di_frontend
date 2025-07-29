@@ -21,9 +21,9 @@ const CustomEventMngmtPage = () => {
   return (
     <div className="min-h-screen p-4 bg-gray-50 dark:bg-gray-950 flex flex-col items-center justify-start py-2">
       {showCustomEventCreateForm && (
-        <CustomEventCreateForm 
-          visible={showCustomEventCreateForm} 
-          onClose={toggleCustomEventCreateForm} 
+        <CustomEventCreateForm
+          visible={showCustomEventCreateForm}
+          onClose={toggleCustomEventCreateForm}
           onSubmit={handleEventCreated}
         />
       )}
@@ -37,7 +37,11 @@ const CustomEventMngmtPage = () => {
               <p className="text-sm text-gray-600 dark:text-gray-400">Manage all created custom events</p>
             </div>
             <div className="flex gap-4">
-              <Button label="Create Custom Event" onClick={toggleCustomEventCreateForm} />
+              <Button
+                label="Create Custom Event"
+                onClick={toggleCustomEventCreateForm}
+                className="dark:bg-blue-600 dark:border-blue-600 dark:text-white hover:dark:bg-blue-700"
+              />
             </div>
           </div>
         </div>

@@ -2,13 +2,12 @@
   APIs for Custom Event Report
 */
 
-import { getAirflowToken, triggerDagRun } from "../../../services/airflow/api";
+import { getBaseUrl, getAuthHeaders } from "../../../services/api" ;
+import { triggerDagRun } from "../../../services/airflow";
 
 export const triggerCustomEventDag = async (dagId, formData, airflowToken = null) => {
   try {
-    // Get token if not provided, otherwise use the centralized triggerDagRun function
-    const token = airflowToken || (await getAirflowToken());
-    const result = await triggerDagRun(dagId, formData, token);
+    const result = await triggerDagRun(dagId, formData, airflowToken);
     return result;
   } catch (error) {
     console.error("Failed to trigger custom event DAG:", error);
@@ -19,18 +18,14 @@ export const triggerCustomEventDag = async (dagId, formData, airflowToken = null
 // If appId is provided, fetch custom metrics for that app. If not, fetch all custom metrics for all apps.
 export const fetchCustomEvents = async (appId) => {
   try {
-    const base_url = window.env?.API_URL || "http://127.0.0.1:8000";
-    const token = localStorage.getItem("userToken");
+    const base_url = getBaseUrl();
     let url = `${base_url}/api/ab-test/metrics?metric_category=custom`;
     if (appId) {
       url += `&app=${encodeURIComponent(appId)}`;
     }
     const response = await fetch(url, {
       method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Token ${token}`,
-      },
+      headers: getAuthHeaders()
     });
 
     if (!response.ok) {
@@ -52,8 +47,7 @@ export const fetchCustomEvents = async (appId) => {
 };
 
 export const createCustomEvent = async (data) => {
-  const baseUrl = window.env?.API_URL || "http://127.0.0.1:8000";
-  const token = localStorage.getItem("userToken");
+  const baseUrl = getBaseUrl();
 
   const formattedData = {
     metric_name: data.metric_name,
@@ -69,10 +63,7 @@ export const createCustomEvent = async (data) => {
   try {
     const response = await fetch(`${baseUrl}/api/ab-test/metrics`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Token ${token}`,
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(formattedData),
     });
 
@@ -91,15 +82,10 @@ export const createCustomEvent = async (data) => {
 
 export const validateSqlQuery = async (sql) => {
   try {
-    const base_url = window.env?.API_URL || "http://127.0.0.1:8000";
-    const token = localStorage.getItem("userToken");
-
+    const base_url = getBaseUrl();
     const response = await fetch(`${base_url}/api/ab-test/validate-sql`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Token ${token}`,
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify({ sql }),
     });
 
@@ -153,14 +139,10 @@ export const validateSqlQuery = async (sql) => {
 // Note: updateCustomMetric and deleteCustomMetric expect the Django PK 'id' as the first argument, not 'metric_id'.
 export const updateCustomMetric = async (metricId, data) => {
   try {
-    const base_url = window.env?.API_URL || "http://127.0.0.1:8000";
-    const token = localStorage.getItem("userToken");
+    const base_url = getBaseUrl();
     const response = await fetch(`${base_url}/api/ab-test/metrics/${metricId}`, {
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Token ${token}`,
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(data),
     });
     if (!response.ok) {
@@ -175,14 +157,10 @@ export const updateCustomMetric = async (metricId, data) => {
 
 export const deleteCustomEvent = async (metricId) => {
   try {
-    const base_url = window.env?.API_URL || "http://127.0.0.1:8000";
-    const token = localStorage.getItem("userToken");
+    const base_url = getBaseUrl();
     const response = await fetch(`${base_url}/api/ab-test/metrics/${metricId}`, {
       method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Token ${token}`,
-      },
+      headers: getAuthHeaders(),
     });
     if (!response.ok) {
       const errorData = await response.json();

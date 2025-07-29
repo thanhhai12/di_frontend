@@ -838,7 +838,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
   }, [submitMessage]);
 
   const renderFooter = () => (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3 sm:gap-4">
       {loading && (
         <div className="w-full">
           <ProgressBar value={progress} showValue={false} className="h-3 rounded-full" />
@@ -848,12 +848,12 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
       <div className="flex flex-col gap-2">
         {/* Helper text for missing fields */}
         {progress !== 100 && !isFormCompletelyValid && missingFieldsMessage && (
-          <div className="text-right">
+          <div className="text-center sm:text-right">
             <small className="text-red-500 text-xs">{missingFieldsMessage}</small>
           </div>
         )}
 
-        <div className="flex flex-row gap-2 justify-end">
+        <div className="flex flex-col sm:flex-row gap-2 justify-end m-2">
           {progress === 100 && (
             <Button
               label="Create Another Event"
@@ -882,12 +882,17 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
       onHide={onClose}
       footer={renderFooter}
       modal
-      className="w-full max-w-4xl"
-      breakpoints={{ "960px": "75vw", "641px": "100vw" }}
+      className="w-full max-w-3xl dark:bg-gray-800"
+      breakpoints={{
+        "1200px": "90vw",
+        "960px": "95vw",
+        "768px": "98vw",
+        "641px": "100vw",
+      }}
       style={{ minHeight: "60vh" }}
     >
       <Toast ref={toastRef} position="top-right" />
-      <div className="p-4 space-y-2">
+      <div className="p-3 sm:p-4 space-y-2">
         {/* Basic Configuration Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 mb-2">
@@ -895,7 +900,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
             <span className="font-semibold text-base text-gray-800 dark:text-gray-200">Basic Configuration</span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
             {/* App Name Field */}
             <div className="field">
               <label htmlFor="appName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -908,7 +913,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                 onChange={() => {}}
                 placeholder="Select an app to load events"
                 disabled
-                className="w-full"
+                className="w-full dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200"
               />
               <small className="text-gray-500 dark:text-gray-400 mt-1 block">
                 Select an app to load available events
@@ -926,7 +931,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                 value={formData.metricName}
                 onChange={handleInputChange}
                 placeholder="e.g., users_reached_level_1, ad_impressions_banner"
-                className={classNames("w-full", {
+                className={classNames("w-full dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200", {
                   "p-invalid": errors.metricName,
                 })}
               />
@@ -944,7 +949,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                 value={formData.startDate || new Date()}
                 onChange={(e) => handleFieldChange({ name: "startDate", value: e.value })}
                 placeholder="Select start date"
-                className={classNames("w-full", {
+                className={classNames("w-full dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200", {
                   "p-invalid": errors.startDate,
                 })}
                 showIcon
@@ -977,7 +982,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                   })
                 }
                 placeholder="Select aggregation method"
-                className={classNames("w-full", {
+                className={classNames("w-full dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200", {
                   "p-invalid": errors.aggregationMethod,
                 })}
               />
@@ -990,7 +995,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
         </div>
 
         {/* Event Configuration Section */}
-        <div className="space-y-4 border-t border-gray-200 dark:border-gray-700 pt-6">
+        <div className="space-y-4 border-t border-gray-200 dark:border-gray-700 pt-4 sm:pt-6">
           <div className="flex items-center gap-2 mb-2">
             <i className="pi pi-bolt text-yellow-500 dark:text-yellow-300" />
             <span className="font-semibold text-base text-gray-800 dark:text-gray-200">Event Configuration</span>
@@ -1002,8 +1007,8 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                 Please select an app to load available events
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="field sm:col-span-1">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
+                <div className="field lg:col-span-1">
                   <label
                     htmlFor="eventName"
                     className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
@@ -1023,7 +1028,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                     }
                     placeholder={loadingEvents ? "Loading events..." : "Search and select an event"}
                     disabled={loadingEvents || !selectedApp?.id}
-                    className={classNames("w-full", {
+                    className={classNames("w-full dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200", {
                       "p-invalid": errors.eventName,
                     })}
                     filter={true}

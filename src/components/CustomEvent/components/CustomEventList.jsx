@@ -1,11 +1,4 @@
-import React, {
-  useEffect,
-  useState,
-  useRef,
-  useCallback,
-  forwardRef,
-  useImperativeHandle,
-} from "react";
+import React, { useEffect, useState, useRef, useCallback, forwardRef, useImperativeHandle } from "react";
 import { useSelector } from "react-redux";
 import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
@@ -16,6 +9,7 @@ import { InputText } from "primereact/inputtext";
 import { Checkbox } from "primereact/checkbox";
 import { Dropdown } from "primereact/dropdown";
 import { fetchCustomEvents, deleteCustomEvent } from "../api/customEventApi";
+import InsetSpinner from "../../../components/InsetSpinner";
 import ConfirmDialog from "../../Common/ConfirmDialog";
 import useCustomEventDag from "../hooks/useCustomEventDag";
 import {
@@ -30,6 +24,7 @@ import {
 const CustomEventList = forwardRef((props, ref) => {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [initialLoadComplete, setInitialLoadComplete] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState({
     visible: false,
     rowData: null,
@@ -37,7 +32,7 @@ const CustomEventList = forwardRef((props, ref) => {
   const [globalFilter, setGlobalFilter] = useState("");
   const [showMyEvents, setShowMyEvents] = useState(false);
   const [expandedParams, setExpandedParams] = useState({});
-  const [screenSize, setScreenSize] = useState('lg');
+  const [screenSize, setScreenSize] = useState("lg");
   const [reportStatusFilter, setReportStatusFilter] = useState("all");
   const [reportStatusCounts, setReportStatusCounts] = useState({
     ready: 0,
@@ -59,36 +54,39 @@ const CustomEventList = forwardRef((props, ref) => {
     const handleResize = () => {
       const width = window.innerWidth;
       if (width < 640) {
-        setScreenSize('sm');
+        setScreenSize("sm");
       } else if (width < 768) {
-        setScreenSize('md');
+        setScreenSize("md");
       } else if (width < 1024) {
-        setScreenSize('lg');
+        setScreenSize("lg");
       } else {
-        setScreenSize('xl');
+        setScreenSize("xl");
       }
     };
 
     handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
   }, []);
 
   const loadEvents = async () => {
+    // Don't load if no selectedGame or if selectedGame.id is invalid
+    if (!selectedGame?.id) {
+      setEvents([]);
+      setLoading(false);
+      setInitialLoadComplete(true);
+      return;
+    }
+
     setLoading(true);
     try {
-      const data = await fetchCustomEvents(selectedGame?.id || undefined);
+      const data = await fetchCustomEvents(selectedGame.id);
 
       // Process data using utility function
       let processedData = processEventsData(data);
 
       // Filter by current user if needed
-      processedData = filterEventsByUser(
-        processedData,
-        showMyEvents,
-        userProfile,
-        currentUser
-      );
+      processedData = filterEventsByUser(processedData, showMyEvents, userProfile, currentUser);
 
       setEvents(processedData);
     } catch (error) {
@@ -98,8 +96,10 @@ const CustomEventList = forwardRef((props, ref) => {
         detail: error.message,
         life: 5000,
       });
+      setEvents([]);
     } finally {
       setLoading(false);
+      setInitialLoadComplete(true);
     }
   };
 
@@ -111,7 +111,7 @@ const CustomEventList = forwardRef((props, ref) => {
       total: events.length,
     };
 
-    events.forEach(event => {
+    events.forEach((event) => {
       if (event.is_new_metric) {
         counts.notReady++;
       } else {
@@ -127,8 +127,8 @@ const CustomEventList = forwardRef((props, ref) => {
     if (reportStatusFilter === "all") {
       return events;
     }
-    
-    return events.filter(event => {
+
+    return events.filter((event) => {
       if (reportStatusFilter === "ready") {
         return !event.is_new_metric;
       } else if (reportStatusFilter === "notReady") {
@@ -148,8 +148,13 @@ const CustomEventList = forwardRef((props, ref) => {
   );
 
   useEffect(() => {
-    loadEvents();
-    // Reload when selectedGame, showMyEvents, or userProfile changes
+    // Only load events if we have a valid selectedGame
+    if (selectedGame?.id) {
+      loadEvents();
+    } else if (initialLoadComplete) {
+      // If we've completed initial load but no selectedGame, clear events
+      setEvents([]);
+    }
   }, [selectedGame, showMyEvents, userProfile]);
 
   const handleDelete = async () => {
@@ -188,10 +193,10 @@ const CustomEventList = forwardRef((props, ref) => {
   // Responsive column configuration
   const getColumnStyle = (baseWidth, responsiveWidths = {}) => {
     const width = responsiveWidths[screenSize] || baseWidth;
-    return { 
-      width: width, 
+    return {
+      width: width,
       maxWidth: width,
-      minWidth: screenSize === 'sm' ? 'auto' : width
+      minWidth: screenSize === "sm" ? "auto" : width,
     };
   };
 
@@ -207,7 +212,7 @@ const CustomEventList = forwardRef((props, ref) => {
       is_active: { sm: true, md: true, lg: true, xl: true },
       is_new_cevent: { sm: false, md: true, lg: true, xl: true },
       created_by_display: { sm: false, md: false, lg: true, xl: true },
-      actions: { sm: true, md: true, lg: true, xl: true }
+      actions: { sm: true, md: true, lg: true, xl: true },
     };
     return columnVisibility[columnName]?.[screenSize] ?? true;
   };
@@ -216,14 +221,11 @@ const CustomEventList = forwardRef((props, ref) => {
     if (!rowData.created_by) return "-";
     let displayText = "";
     if (typeof rowData.created_by === "object") {
-      displayText = rowData.created_by.email ||
-        rowData.created_by.username ||
-        rowData.created_by.id ||
-        "-";
+      displayText = rowData.created_by.email || rowData.created_by.username || rowData.created_by.id || "-";
     } else {
       displayText = rowData.created_by;
     }
-    
+
     return (
       <div className="max-w-full">
         <span className="text-sm text-gray-700 truncate block" title={displayText}>
@@ -234,10 +236,7 @@ const CustomEventList = forwardRef((props, ref) => {
   };
 
   const statusBodyTemplate = (rowData) => (
-    <Tag
-      value={rowData.is_active ? "Active" : "Inactive"}
-      severity={getStatusSeverity(rowData.is_active)}
-    />
+    <Tag value={rowData.is_active ? "Active" : "Inactive"} severity={getStatusSeverity(rowData.is_active)} />
   );
 
   const statusRowFilterTemplate = (options) => {
@@ -282,14 +281,8 @@ const CustomEventList = forwardRef((props, ref) => {
   };
 
   const eventParamsBodyTemplate = (rowData) => {
-    if (
-      !rowData.event_params ||
-      !Array.isArray(rowData.event_params) ||
-      rowData.event_params.length === 0
-    ) {
-      return (
-        <span className="text-gray-400 text-sm italic">No parameters</span>
-      );
+    if (!rowData.event_params || !Array.isArray(rowData.event_params) || rowData.event_params.length === 0) {
+      return <span className="text-gray-400 text-sm italic">No parameters</span>;
     }
 
     const toggleParam = (paramIndex) => {
@@ -300,7 +293,7 @@ const CustomEventList = forwardRef((props, ref) => {
     };
 
     const params = rowData.event_params;
-    const maxKeysToShow = screenSize === 'sm' ? 2 : screenSize === 'md' ? 3 : 5;
+    const maxKeysToShow = screenSize === "sm" ? 2 : screenSize === "md" ? 3 : 5;
     const paramsToShow = params.slice(0, maxKeysToShow);
     const hasMore = params.length > maxKeysToShow;
 
@@ -326,7 +319,10 @@ const CustomEventList = forwardRef((props, ref) => {
                     isExpanded ? "pi-chevron-down" : "pi-chevron-right"
                   } text-xs text-gray-500 transition-transform flex-shrink-0`}
                 />
-                <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 truncate max-w-full" title={key}>
+                <span
+                  className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 truncate max-w-full"
+                  title={key}
+                >
                   {key}
                 </span>
                 <span className="text-xs text-gray-500 flex-shrink-0">
@@ -348,8 +344,7 @@ const CustomEventList = forwardRef((props, ref) => {
                   ))}
                   {values.length > 10 && (
                     <span className="inline-flex items-center px-2 py-1 rounded text-xs bg-yellow-50 text-yellow-700 border border-yellow-300 font-medium">
-                      <i className="pi pi-ellipsis-h mr-1" />+
-                      {values.length - 10} more
+                      <i className="pi pi-ellipsis-h mr-1" />+{values.length - 10} more
                     </span>
                   )}
                 </div>
@@ -362,8 +357,7 @@ const CustomEventList = forwardRef((props, ref) => {
         {hasMore && (
           <div className="mt-1 pt-1 border-t border-gray-200">
             <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200">
-              <i className="pi pi-info-circle mr-1" />+
-              {params.length - maxKeysToShow} more params
+              <i className="pi pi-info-circle mr-1" />+{params.length - maxKeysToShow} more params
             </span>
           </div>
         )}
@@ -387,9 +381,7 @@ const CustomEventList = forwardRef((props, ref) => {
     (rowData) => (
       <div className="flex gap-1 justify-center">
         <Button
-          icon={
-            isTriggering(rowData.id) ? "pi pi-spin pi-spinner" : "pi pi-refresh"
-          }
+          icon={isTriggering(rowData.id) ? "pi pi-spin pi-spinner" : "pi pi-refresh"}
           className="p-button-sm p-button-info p-button-text"
           onClick={() => handleRetriggerDag(rowData)}
           tooltip="Re-run report"
@@ -409,49 +401,50 @@ const CustomEventList = forwardRef((props, ref) => {
   // Header template for global search and actions
   const renderHeader = () => {
     return (
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
         {/* Left side: My Events checkbox and Search */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full lg:w-auto">
           <div className="flex gap-2 items-center">
             <Checkbox
               inputId="show-my-events-header"
               checked={showMyEvents}
               onChange={(e) => setShowMyEvents(e.checked)}
+              className="dark:border-gray-600"
             />
-            <label
-              htmlFor="show-my-events-header"
-              className="text-sm font-medium"
-            >
+            <label htmlFor="show-my-events-header" className="text-sm font-medium text-gray-700 dark:text-gray-300">
               My Events
             </label>
           </div>
 
           {/* Search Bar */}
           <span className="p-input-icon-left flex items-center">
-            <i className="pi pi-search" style={{ left: "0.75rem" }} />
+            <i className="pi pi-search text-gray-500 dark:text-gray-400" style={{ left: "0.75rem" }} />
             <InputText
               value={globalFilter}
               onChange={(e) => setGlobalFilter(e.target.value)}
               placeholder="Search events..."
-              className="p-inputtext-sm"
-              style={{ width: screenSize === 'sm' ? "180px" : "200px", paddingLeft: "2.5rem" }}
+              className="p-inputtext-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200"
+              style={{
+                width: screenSize === "sm" ? "160px" : screenSize === "md" ? "180px" : "200px",
+                paddingLeft: "2.5rem",
+              }}
               aria-label="Global search for events"
             />
           </span>
         </div>
 
         {/* Right side: Report Status Filter Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-gray-700 mr-1">Report Status:</span>
-          
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-start lg:justify-end">
+          <span className="text-sm font-medium text-gray-700 dark:text-gray-300 mr-1">Report Status:</span>
+
           {/* Ready button */}
           <Button
             label={`Ready (${reportStatusCounts.ready})`}
             onClick={() => setReportStatusFilter("ready")}
-            className={`px-3 py-1 text-xs ${
+            className={`px-2 sm:px-3 py-1 text-xs ${
               reportStatusFilter === "ready"
-                ? "bg-green-100 text-green-700 border-green-200"
-                : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200"
+                ? "bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 border-green-200 dark:border-green-700"
+                : "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-600 hover:bg-gray-200 dark:hover:bg-gray-600"
             }`}
             outlined
             size="small"
@@ -461,10 +454,10 @@ const CustomEventList = forwardRef((props, ref) => {
           <Button
             label={`Not Ready (${reportStatusCounts.notReady})`}
             onClick={() => setReportStatusFilter("notReady")}
-            className={`px-3 py-1 text-xs ${
+            className={`px-2 sm:px-3 py-1 text-xs ${
               reportStatusFilter === "notReady"
-                ? "bg-orange-100 text-orange-700 border-orange-200"
-                : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200"
+                ? "bg-orange-100 dark:bg-orange-900 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-700"
+                : "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-600 hover:bg-gray-200 dark:hover:bg-gray-600"
             }`}
             outlined
             size="small"
@@ -474,10 +467,10 @@ const CustomEventList = forwardRef((props, ref) => {
           <Button
             label={`All (${reportStatusCounts.total})`}
             onClick={() => setReportStatusFilter("all")}
-            className={`px-3 py-1 text-xs ${
+            className={`px-2 sm:px-3 py-1 text-xs ${
               reportStatusFilter === "all"
-                ? "bg-blue-600 text-white border-blue-600"
-                : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200"
+                ? "bg-blue-600 dark:bg-blue-700 text-white border-blue-600 dark:border-blue-700"
+                : "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-600 hover:bg-gray-200 dark:hover:bg-gray-600"
             }`}
             outlined={reportStatusFilter !== "all"}
             size="small"
@@ -497,20 +490,27 @@ const CustomEventList = forwardRef((props, ref) => {
     };
 
     return (
-      <div key={event.id} className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow">
+      <div
+        key={event.id}
+        className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3 sm:p-4 shadow-sm hover:shadow-md transition-shadow"
+      >
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-gray-700 text-sm font-mono">#{event.id}</span>
+              <span className="text-gray-700 dark:text-gray-300 text-sm font-mono">#{event.id}</span>
               <Tag
                 value={event.is_active ? "Active" : "Inactive"}
                 severity={getStatusSeverity(event.is_active)}
                 className="text-xs"
               />
             </div>
-            <h3 className="font-semibold text-gray-900 text-sm truncate" title={event.metric_name}>{event.metric_name}</h3>
+            <h3 className="font-semibold text-gray-900 dark:text-gray-100 text-sm truncate" title={event.metric_name}>
+              {event.metric_name}
+            </h3>
             {event.event_name && (
-              <p className="text-xs text-gray-600 mt-1 truncate" title={event.event_name}>Event: {event.event_name}</p>
+              <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 truncate" title={event.event_name}>
+                Event: {event.event_name}
+              </p>
             )}
           </div>
           <div className="flex gap-1 flex-shrink-0">
@@ -529,10 +529,10 @@ const CustomEventList = forwardRef((props, ref) => {
             />
           </div>
         </div>
-        
+
         <div className="grid grid-cols-2 gap-3 text-xs mb-3">
           <div className="flex items-center gap-1">
-            <span className="text-gray-600">Method:</span>
+            <span className="text-gray-600 dark:text-gray-400">Method:</span>
             <Tag
               value={getAggregationMethodText(event.agg)}
               severity={getAggregationMethodSeverity(event.agg)}
@@ -540,7 +540,7 @@ const CustomEventList = forwardRef((props, ref) => {
             />
           </div>
           <div className="flex items-center gap-1">
-            <span className="text-gray-600">Status:</span>
+            <span className="text-gray-600 dark:text-gray-400">Status:</span>
             <Tag
               value={event.is_new_metric ? "Not Ready" : "Ready"}
               severity={getReportStatusSeverity(event.is_new_metric)}
@@ -551,10 +551,10 @@ const CustomEventList = forwardRef((props, ref) => {
 
         {/* Event Parameters - Simplified for mobile */}
         {event.event_params && event.event_params.length > 0 && (
-          <div className="border-t border-gray-200 pt-3">
+          <div className="border-t border-gray-200 dark:border-gray-600 pt-3">
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-xs font-medium text-gray-700">Parameters:</span>
-              <span className="text-xs text-gray-500">({event.event_params.length})</span>
+              <span className="text-xs font-medium text-gray-700 dark:text-gray-300">Parameters:</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">({event.event_params.length})</span>
             </div>
             <div className="space-y-2">
               {event.event_params.slice(0, 3).map((param, index) => {
@@ -566,18 +566,20 @@ const CustomEventList = forwardRef((props, ref) => {
                 const isExpanded = expandedParams[paramKey];
 
                 return (
-                  <div key={index} className="border border-gray-200 rounded p-2">
-                    <div
-                      className="flex items-center gap-2 cursor-pointer"
-                      onClick={() => toggleParam(index)}
-                    >
+                  <div key={index} className="border border-gray-200 dark:border-gray-600 rounded p-2">
+                    <div className="flex items-center gap-2 cursor-pointer" onClick={() => toggleParam(index)}>
                       <i
                         className={`pi ${
                           isExpanded ? "pi-chevron-down" : "pi-chevron-right"
-                        } text-xs text-gray-500`}
+                        } text-xs text-gray-500 dark:text-gray-400`}
                       />
-                      <span className="text-xs font-medium text-blue-700 truncate max-w-full" title={key}>{key}</span>
-                      <span className="text-xs text-gray-500">({values.length})</span>
+                      <span
+                        className="text-xs font-medium text-blue-700 dark:text-blue-300 truncate max-w-full"
+                        title={key}
+                      >
+                        {key}
+                      </span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400">({values.length})</span>
                     </div>
                     {isExpanded && (
                       <div className="mt-2 pl-4">
@@ -585,14 +587,14 @@ const CustomEventList = forwardRef((props, ref) => {
                           {values.slice(0, 5).map((value, valueIndex) => (
                             <span
                               key={valueIndex}
-                              className="inline-flex items-center px-2 py-1 rounded text-xs bg-gray-100 text-gray-700 max-w-full"
+                              className="inline-flex items-center px-2 py-1 rounded text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 max-w-full"
                               title={value}
                             >
                               <span className="truncate max-w-24">{value}</span>
                             </span>
                           ))}
                           {values.length > 5 && (
-                            <span className="inline-flex items-center px-2 py-1 rounded text-xs bg-yellow-50 text-yellow-700">
+                            <span className="inline-flex items-center px-2 py-1 rounded text-xs bg-yellow-50 dark:bg-yellow-900 text-yellow-700 dark:text-yellow-300">
                               +{values.length - 5} more
                             </span>
                           )}
@@ -603,7 +605,7 @@ const CustomEventList = forwardRef((props, ref) => {
                 );
               })}
               {event.event_params.length > 3 && (
-                <div className="text-xs text-gray-500 text-center py-1">
+                <div className="text-xs text-gray-500 dark:text-gray-400 text-center py-1">
                   +{event.event_params.length - 3} more parameters
                 </div>
               )}
@@ -617,8 +619,12 @@ const CustomEventList = forwardRef((props, ref) => {
   // Get filtered events for display
   const filteredEvents = getFilteredEvents();
 
+  // Show loading state if we haven't completed initial load or if loading
+  // Also show loading if selectedGame is not yet available (Redux store not hydrated)
+  const shouldShowLoading = !initialLoadComplete || loading || !selectedGame;
+
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-2 sm:p-4">
       <Toast ref={toast} position="top-right" />
       <ConfirmDialog
         visible={confirmDelete.visible}
@@ -627,8 +633,8 @@ const CustomEventList = forwardRef((props, ref) => {
         title="Confirm Delete"
         message={
           confirmDelete.rowData
-            ? `Are you sure you want to delete custom event: '${confirmDelete.rowData.metric_name}'? This action cannot be undone.`
-            : "Are you sure you want to delete this custom event? This action cannot be undone."
+            ? `Are you sure you want to delete metric: '${confirmDelete.rowData.metric_name}'? This action cannot be undone.`
+            : "Are you sure you want to delete this metric? This action cannot be undone."
         }
         type="danger"
         confirmLabel="Delete"
@@ -636,39 +642,31 @@ const CustomEventList = forwardRef((props, ref) => {
       />
 
       <div>
-        <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-4 md:p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 p-3 sm:p-4 md:p-6">
           {renderHeader()}
-          
-          {/* Mobile Card View for Small Screens */}
-          {screenSize === 'sm' && (
-            <div className="space-y-3 mt-4">
-              {filteredEvents.map(renderMobileCard)}
-            </div>
-          )}
 
-          {/* Table View for Medium and Larger Screens */}
-          {screenSize !== 'sm' && (
-            <div className="overflow-x-auto mt-4">
-              <div className="min-w-[900px] lg:min-w-0">
-                <DataTable
-                  ref={dt}
-                  value={filteredEvents}
-                  loading={loading}
-                  globalFilter={globalFilter}
-                  emptyMessage="No custom events found"
-                  dataKey="id"
-                  size="small"
-                  stripedRows
-                  showGridlines
-                  paginator
-                  rows={10}
-                  rowsPerPageOptions={[10, 25, 50]}
-                  paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
-                  currentPageReportTemplate="Showing {first} to {last} of {totalRecords} events"
-                  className="p-datatable-sm"
-                  style={{ fontSize: "0.875rem" }}
-                >
-                  {shouldShowColumn('id') && (
+          {/* Data Table for All Screen Sizes */}
+          <div className="overflow-x-auto mt-4 relative">
+            <div className="min-w-[900px] lg:min-w-0">
+              <InsetSpinner loading={shouldShowLoading} />
+              <DataTable
+                ref={dt}
+                value={filteredEvents}
+                globalFilter={globalFilter}
+                emptyMessage={!selectedGame?.id ? "Please select an app to view events" : "No custom events found"}
+                dataKey="id"
+                size="small"
+                stripedRows
+                showGridlines
+                paginator
+                rows={10}
+                rowsPerPageOptions={[10, 25, 50]}
+                paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
+                currentPageReportTemplate="Showing {first} to {last} of {totalRecords} events"
+                className="p-datatable-sm"
+                style={{ fontSize: "0.875rem" }}
+              >
+                  {shouldShowColumn("id") && (
                     <Column
                       field="id"
                       header="Id"
@@ -677,8 +675,8 @@ const CustomEventList = forwardRef((props, ref) => {
                       headerStyle={{ fontSize: "0.75rem" }}
                     />
                   )}
-                  
-                  {shouldShowColumn('metric_name') && (
+
+                  {shouldShowColumn("metric_name") && (
                     <Column
                       field="metric_name"
                       header="Name"
@@ -696,8 +694,8 @@ const CustomEventList = forwardRef((props, ref) => {
                       )}
                     />
                   )}
-                  
-                  {shouldShowColumn('event_name') && (
+
+                  {shouldShowColumn("event_name") && (
                     <Column
                       field="event_name"
                       header="Base Event"
@@ -715,8 +713,8 @@ const CustomEventList = forwardRef((props, ref) => {
                       )}
                     />
                   )}
-                  
-                  {shouldShowColumn('event_params') && (
+
+                  {shouldShowColumn("event_params") && (
                     <Column
                       field="event_params"
                       header="Event Params"
@@ -725,8 +723,8 @@ const CustomEventList = forwardRef((props, ref) => {
                       headerStyle={{ fontSize: "0.75rem" }}
                     />
                   )}
-                  
-                  {shouldShowColumn('agg') && (
+
+                  {shouldShowColumn("agg") && (
                     <Column
                       field="agg"
                       header="Method"
@@ -738,8 +736,8 @@ const CustomEventList = forwardRef((props, ref) => {
                       headerStyle={{ fontSize: "0.75rem" }}
                     />
                   )}
-                  
-                  {shouldShowColumn('start_date') && (
+
+                  {shouldShowColumn("start_date") && (
                     <Column
                       field="start_date"
                       header="Start Date"
@@ -748,8 +746,8 @@ const CustomEventList = forwardRef((props, ref) => {
                       headerStyle={{ fontSize: "0.75rem" }}
                     />
                   )}
-                  
-                  {shouldShowColumn('is_active') && (
+
+                  {shouldShowColumn("is_active") && (
                     <Column
                       field="is_active"
                       header="Status"
@@ -762,8 +760,8 @@ const CustomEventList = forwardRef((props, ref) => {
                       headerStyle={{ fontSize: "0.75rem" }}
                     />
                   )}
-                  
-                  {shouldShowColumn('is_new_cevent') && (
+
+                  {shouldShowColumn("is_new_cevent") && (
                     <Column
                       field="is_new_cevent"
                       header="Report Status"
@@ -777,8 +775,8 @@ const CustomEventList = forwardRef((props, ref) => {
                       headerStyle={{ fontSize: "0.75rem" }}
                     />
                   )}
-                  
-                  {shouldShowColumn('created_by_display') && (
+
+                  {shouldShowColumn("created_by_display") && (
                     <Column
                       field="created_by_display"
                       header="Created By"
@@ -790,8 +788,8 @@ const CustomEventList = forwardRef((props, ref) => {
                       headerStyle={{ fontSize: "0.75rem" }}
                     />
                   )}
-                  
-                  {shouldShowColumn('actions') && (
+
+                  {shouldShowColumn("actions") && (
                     <Column
                       header="Actions"
                       body={actionsBodyTemplate}
@@ -802,7 +800,6 @@ const CustomEventList = forwardRef((props, ref) => {
                 </DataTable>
               </div>
             </div>
-          )}
         </div>
       </div>
     </div>

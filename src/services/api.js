@@ -8,7 +8,7 @@
  * @throws {Error} If API URL is not configured
  */
 export const getBaseUrl = () => {
-  const url = window.env?.API_URL;
+  const url = window.env?.API_URL || "http://127.0.0.1:8000";
   
   if (!url) {
     console.error("API base URL is not configured. Please set in environment variables.");

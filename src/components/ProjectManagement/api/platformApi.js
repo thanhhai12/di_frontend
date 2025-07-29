@@ -172,7 +172,7 @@ export const platformApi = {
    * @returns {Promise<Array<{label: string, value: string}>>} List of event names
    */
   fetchEventNames: async (appId) => {
-    const url = `${API_BASE_URL}/api/game-list/event-names?app_id=${encodeURIComponent(appId)}`;
+    const url = `${API_BASE_URL}/api/game-list/event-names/?app_id=${encodeURIComponent(appId)}`;
     const response = await fetch(url, {
       method: "GET",
       headers: getAuthHeaders(),
@@ -194,7 +194,7 @@ export const platformApi = {
     if (!appId || !eventName) {
       throw new Error("Both appId and eventName are required");
     }
-    const url = `${API_BASE_URL}/api/game-list/event-params?app_id=${encodeURIComponent(
+    const url = `${API_BASE_URL}/api/game-list/event-params/?app_id=${encodeURIComponent(
       appId
     )}&event_name=${encodeURIComponent(eventName)}`;
     const response = await fetch(url, {
@@ -221,7 +221,7 @@ export const platformApi = {
     if (!appId || !eventName || !parameterKey) {
       throw new Error("appId, eventName, and parameterKey are all required and cannot be empty");
     }
-    const url = `${API_BASE_URL}/api/game-list/event-params?app_id=${encodeURIComponent(
+    const url = `${API_BASE_URL}/api/game-list/event-params/?app_id=${encodeURIComponent(
       appId
     )}&event_name=${encodeURIComponent(eventName)}`;
     const response = await fetch(url, {
