@@ -90,7 +90,7 @@ function AbTestOverviewFilterPanel({
     <div className="col-span-12 xl:col-span-6">
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-indigo-100 dark:border-gray-700 p-4 h-full">
         <div className="mb-3">
-          <h3 className="text-sm font-bold text-gray-700 dark:text-gray-200">Filter Panel</h3>
+          <h4 className="text-sm font-bold text-gray-700 dark:text-gray-200">Filter Panel</h4>
         </div>
 
         {/* Row 1: Date Range and Controls */}

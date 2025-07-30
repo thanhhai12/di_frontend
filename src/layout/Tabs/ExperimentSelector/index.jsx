@@ -39,7 +39,7 @@ function ExperimentSelector() {
 
         const token = localStorage.getItem("userToken");
         const base_url = window.env?.API_URL || "";
-        let url_builder = `${base_url}/api/ab-test/experiments`;
+        let url_builder = `${base_url}/api/ab-test/experiments/`;
         url_builder += `?app_id=${selectedGame.id}`;
 
         const response = await fetch(url_builder, {

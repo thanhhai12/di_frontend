@@ -44,9 +44,11 @@ function AbTestExperiment({ searchFilter, statusFilter, onRefreshReady, onExperi
     }
 
     setFilteredExperiments(filtered);
+  }, [experimentList, searchFilter, statusFilter]);
 
-    // Calculate counts for each status and call onExperimentCountsChange
-    if (typeof onExperimentCountsChange === "function") {
+  // Calculate and update experiment counts in a separate effect
+  useEffect(() => {
+    if (typeof onExperimentCountsChange === "function" && experimentList.length >= 0) {
       const counts = {
         running: 0,
         completed: 0,
@@ -62,9 +64,12 @@ function AbTestExperiment({ searchFilter, statusFilter, onRefreshReady, onExperi
         }
         counts.total++;
       });
-      onExperimentCountsChange(counts);
+      // Use setTimeout to ensure this runs after the current render cycle
+      setTimeout(() => {
+        onExperimentCountsChange(counts);
+      }, 0);
     }
-  }, [experimentList, searchFilter, statusFilter, onExperimentCountsChange]);
+  }, [experimentList, onExperimentCountsChange]);
 
   useEffect(() => {
     if (selectedGame?.id !== prevGameIdRef.current) {
@@ -139,21 +144,30 @@ function AbTestExperiment({ searchFilter, statusFilter, onRefreshReady, onExperi
     fetchExperiments(page, ticketPerPage);
     if (selectedGame?.id !== prevGameIdRef.current) {
       if (prevGameIdRef.current && selectedGame?.id) {
-        navigate(`/${selectedGame.app_id}/ab-test-overview`);
+        // Use setTimeout to ensure navigation happens after render
+        setTimeout(() => {
+          navigate(`/${selectedGame.app_id}/ab-test-overview`);
+        }, 0);
       }
       prevGameIdRef.current = selectedGame?.id;
     }
-  }, [page, ticketPerPage, selectedGame, fetchExperiments]);
+  }, [page, ticketPerPage, selectedGame, fetchExperiments, navigate]);
 
   const handleRefresh = useCallback(() => {
     console.log("handleRefresh called, fetching experiments...");
-    fetchExperiments(page, ticketPerPage);
+    // Use setTimeout to ensure this runs after the current render cycle
+    setTimeout(() => {
+      fetchExperiments(page, ticketPerPage);
+    }, 0);
   }, [fetchExperiments, page, ticketPerPage]);
 
   // Expose refresh function to parent component
   useEffect(() => {
-    if (onRefreshReady) {
-      onRefreshReady(handleRefresh);
+    if (onRefreshReady && typeof handleRefresh === "function") {
+      // Use setTimeout to ensure this runs after the current render cycle
+      setTimeout(() => {
+        onRefreshReady(handleRefresh);
+      }, 0);
     }
   }, [onRefreshReady, handleRefresh]);
 

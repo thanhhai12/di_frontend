@@ -1,13 +1,12 @@
 import React, { useState, useCallback, useMemo } from "react";
-import { TabView, TabPanel } from "primereact/tabview";
 import { Dialog } from "primereact/dialog";
 import { Button } from "primereact/button";
 import MetricPanel from "../MetricPanel";
 import GoalsStep from "../ExperimentConfig/steps/GoalsStep";
-import { updateExperiment } from "../../api/experimentApi";
-import ConfirmDeletion from "../../../ConfirmDeletion";
-import { Toast } from 'primereact/toast';
-import { useRef } from 'react';
+import { updateExperimentMetrics } from "../../api/experimentApi";
+import { Toast } from "primereact/toast";
+import { useRef } from "react";
+import InsetSpinner from "../../../InsetSpinner";
 
 const MetricsList = ({
   experimentLoaded,
@@ -37,14 +36,17 @@ const MetricsList = ({
   const [availableMetrics, setAvailableMetrics] = useState([]);
 
   // Memoize form data to prevent unnecessary re-renders
-  const memoizedFormData = useMemo(() => ({
-    ...metricsFormData,
-    app: selectedApp,
-  }), [metricsFormData, selectedApp]);
+  const memoizedFormData = useMemo(
+    () => ({
+      ...metricsFormData,
+      app: selectedApp,
+    }),
+    [metricsFormData, selectedApp]
+  );
 
   // Check if there are existing metrics
-  const hasExistingMetrics = useMemo(() =>
-    sortedExperimentMetrics && sortedExperimentMetrics.length > 0,
+  const hasExistingMetrics = useMemo(
+    () => sortedExperimentMetrics && sortedExperimentMetrics.length > 0,
     [sortedExperimentMetrics]
   );
 
@@ -52,10 +54,8 @@ const MetricsList = ({
   const currentMetrics = useMemo(() => {
     if (!sortedExperimentMetrics) return { primary: null, secondary: [] };
 
-    const primary = sortedExperimentMetrics.find(m => m.role === "primary")?.id;
-    const secondary = sortedExperimentMetrics
-      .filter(m => m.role !== "primary")
-      .map(m => m.id);
+    const primary = sortedExperimentMetrics.find((m) => m.role === "primary")?.id;
+    const secondary = sortedExperimentMetrics.filter((m) => m.role !== "primary").map((m) => m.id);
 
     return { primary, secondary };
   }, [sortedExperimentMetrics]);
@@ -66,37 +66,43 @@ const MetricsList = ({
   }, []);
 
   // Handle add metrics click with proper event handling
-  const handleAddMetricsClick = useCallback((event) => {
-    // Prevent default behavior if it's a click event
-    if (event && event.preventDefault) {
-      event.preventDefault();
-    }
+  const handleAddMetricsClick = useCallback(
+    (event) => {
+      // Prevent default behavior if it's a click event
+      if (event && event.preventDefault) {
+        event.preventDefault();
+      }
 
-    // Initialize form data with current metrics
-    setMetricsFormData({
-      primary_metric: currentMetrics.primary || null,
-      secondary_metrics: [...currentMetrics.secondary],
-      app: selectedApp,
-    });
-    setMetricsFormErrors({});
-    setShowAddMetricsDialog(true);
-  }, [currentMetrics, selectedApp]);
+      // Initialize form data with current metrics
+      setMetricsFormData({
+        primary_metric: currentMetrics.primary || null,
+        secondary_metrics: [...currentMetrics.secondary],
+        app: selectedApp,
+      });
+      setMetricsFormErrors({});
+      setShowAddMetricsDialog(true);
+    },
+    [currentMetrics, selectedApp]
+  );
 
   // Handle metrics form change with proper validation
-  const handleMetricsFormChange = useCallback((field, value) => {
-    setMetricsFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
-
-    // Clear error for this field
-    if (metricsFormErrors[field]) {
-      setMetricsFormErrors(prev => ({
+  const handleMetricsFormChange = useCallback(
+    (field, value) => {
+      setMetricsFormData((prev) => ({
         ...prev,
-        [field]: null
+        [field]: value,
       }));
-    }
-  }, [metricsFormErrors]);
+
+      // Clear error for this field
+      if (metricsFormErrors[field]) {
+        setMetricsFormErrors((prev) => ({
+          ...prev,
+          [field]: null,
+        }));
+      }
+    },
+    [metricsFormErrors]
+  );
 
   // Validate form data
   const validateFormData = useCallback((formData) => {
@@ -107,67 +113,80 @@ const MetricsList = ({
     return errors;
   }, []);
 
-  // Perform save metrics operation
-  const performSaveMetrics = useCallback(async (saveData) => {
-    try {
-      setSavingMetrics(true);
+  // Perform save metrics operation using simplified API approach
+  // This aligns with our backend that uses AbExperimentCreateUpdateSerializer
+  // for both full experiment updates and metric-only updates
+  const performSaveMetrics = useCallback(
+    async (saveData) => {
+      try {
+        setSavingMetrics(true);
 
-      // Build metric configs array
-      const metricConfigs = [];
+        // Build metric configs array using the same logic as buildExperimentPayload
+        const metricConfigs = [];
 
-      // Add primary metric
-      if (saveData.primary_metric) {
-        metricConfigs.push({
-          metric_id: saveData.primary_metric,
-          role: "primary"
+        // Add primary metric
+        if (saveData.primary_metric) {
+          metricConfigs.push({
+            metric_id: saveData.primary_metric,
+            role: "primary",
+            note: "",
+          });
+        }
+
+        // Add secondary metrics
+        saveData.secondary_metrics.forEach((metricId) => {
+          metricConfigs.push({
+            metric_id: metricId,
+            role: "secondary",
+            note: "", // Include note field for consistency
+          });
         });
-      }
 
-      // Add secondary metrics
-      saveData.secondary_metrics.forEach(metricId => {
-        metricConfigs.push({
-          metric_id: metricId,
-          role: "secondary"
+        // Prepare payload - only include metric_configs for the update-metrics endpoint
+        // This aligns with our simplified backend that uses AbExperimentCreateUpdateSerializer
+        const payload = {
+          metric_configs: metricConfigs,
+        };
+
+        // Update experiment metrics using the simplified API
+        await updateExperimentMetrics(experimentId, payload);
+
+        // Close dialogs and reset state
+        setShowAddMetricsDialog(false);
+        setMetricsFormData({
+          primary_metric: null,
+          secondary_metrics: [],
         });
-      });
+        setMetricsFormErrors({});
 
-      // Prepare payload for API (include required fields)
-      const payload = {
-        experiment_key: experimentKey,
-        name: experimentName,
-        metric_configs: metricConfigs
-      };
+        // Show success toast
+        if (toast.current) {
+          toast.current.show({
+            severity: "success",
+            summary: "Success",
+            detail: "Updated metrics successfully",
+            life: 3000,
+          });
+        }
 
-      // Update experiment metrics
-      await updateExperiment(experimentId, payload);
+        // Reset active tab to first tab
+        setActiveTabIndex(0);
 
-      // Close dialogs and reset state
-      setShowAddMetricsDialog(false);
-      setMetricsFormData({
-        primary_metric: null,
-        secondary_metrics: [],
-      });
-      setMetricsFormErrors({});
-
-      // Show success toast
-      if (toast.current) {
-        toast.current.show({ severity: 'success', summary: 'Success', detail: 'Updated metrics successfully', life: 3000 });
+        // Trigger reload of experiment data instead of page reload
+        if (onMetricsUpdated) {
+          onMetricsUpdated();
+        }
+      } catch (error) {
+        console.error("Error saving metrics:", error);
+        setMetricsFormErrors({
+          general: error.message || "Failed to save metrics. Please try again.",
+        });
+      } finally {
+        setSavingMetrics(false);
       }
-
-      // Trigger reload of experiment data instead of page reload
-      if (onMetricsUpdated) {
-        onMetricsUpdated();
-      }
-
-    } catch (error) {
-      console.error("Error saving metrics:", error);
-      setMetricsFormErrors({
-        general: error.message || "Failed to save metrics. Please try again."
-      });
-    } finally {
-      setSavingMetrics(false);
-    }
-  }, [experimentId, experimentKey, experimentName, onMetricsUpdated]);
+    },
+    [experimentId, onMetricsUpdated]
+  );
 
   // Handle save metrics with validation and confirmation
   const handleSaveMetrics = useCallback(async () => {
@@ -184,11 +203,10 @@ const MetricsList = ({
 
       // Always save immediately
       await performSaveMetrics(metricsFormData);
-
     } catch (error) {
       console.error("Error in save metrics validation:", error);
       setMetricsFormErrors({
-        general: error.message || "Failed to validate metrics. Please try again."
+        general: error.message || "Failed to validate metrics. Please try again.",
       });
     } finally {
       setSavingMetrics(false);
@@ -214,12 +232,11 @@ const MetricsList = ({
   return (
     <div className="w-full">
       <Toast ref={toast} />
-      
+
       {!experimentLoaded ? (
         <div className="w-full p-8">
           <div className="text-center text-gray-400">
-            <i className="pi pi-spin pi-spinner text-4xl mb-4"></i>
-            <p className="text-lg">Loading experiment metrics...</p>
+            <p className="text-lg mt-4">Loading experiment metrics...</p>
           </div>
         </div>
       ) : !hasExistingMetrics ? (
@@ -229,7 +246,7 @@ const MetricsList = ({
             <p className="text-lg">No metrics configured for this experiment.</p>
             <Button
               icon="pi pi-plus"
-              className="p-button-sm p-button-outlined mt-4"
+              className="p-button-sm p-button-outlined mt-4 hover:bg-blue-50 dark:hover:bg-blue-900/20 focus:outline-none"
               onClick={handleAddMetricsClick}
               label="Add Metrics"
               aria-label="Add metrics to experiment"
@@ -246,41 +263,52 @@ const MetricsList = ({
                 {sortedExperimentMetrics.map((metric, idx) => {
                   const isActive = activeTabIndex === idx;
                   const isPrimary = metric.role === "primary" || idx === 0;
-                  
+
                   return (
                     <button
                       key={`tab-${metric.id}-${idx}`}
                       onClick={() => setActiveTabIndex(idx)}
-                      className={`px-4 py-3 text-sm font-medium transition-all duration-200 border-transparent hover:text-gray-700 dark:hover:text-gray-300 ${
-                        isActive 
-                          ? 'text-blue-600 dark:text-blue-400 border-blue-500' 
-                          : 'text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-gray-600'
-                      }`}
+                      className={`
+                        relative px-4 py-2.5 text-sm font-medium transition-all
+                        focus:outline-none
+                        hover:bg-gray-50 dark:hover:bg-gray-700
+                        active:bg-gray-100 dark:active:bg-gray-600
+                        ${
+                          isActive
+                            ? "text-blue-600 dark:text-blue-400 border-blue-500 bg-blue-50 dark:bg-blue-900/20 rounded-t-lg"
+                            : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600"
+                        }
+                      `}
                     >
                       <div className="flex items-center gap-2">
                         <span className="font-medium">{metric.label || metric.id}</span>
                         {isPrimary && (
-                          <span 
-                            className="px-2 py-0.5 text-xs bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded-full"
+                          <span
+                            className="px-2 py-0.5 text-xs bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded-full font-medium"
                             aria-label="Primary metric"
                           >
                             Primary
                           </span>
                         )}
                       </div>
+                      {/* Active indicator line */}
+                      {isActive && (
+                        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-500 dark:bg-blue-400"></div>
+                      )}
                     </button>
                   );
                 })}
               </div>
-              
-              {/* Second column: Add Metrics Button - icon only */}
-              <div className="flex items-center px-4 py-3">
+
+              {/* Second column: Add Metrics Button */}
+              <div className="flex items-center px-4 py-2.5">
                 <Button
                   icon="pi pi-plus"
-                  className="p-button-text p-button-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+                  label="Add Metrics"
+                  className="p-button-sm text-gray-600 dark:text-gray-200 bg-gray-100 dark:bg-gray-700 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 border border-gray-200 dark:border-gray-600 rounded-lg font-medium transition-colors"
                   onClick={handleAddMetricsClick}
                   tooltip="Add Metrics"
-                  tooltipOptions={{ position: 'top' }}
+                  tooltipOptions={{ position: "top" }}
                   aria-label="Add metrics to experiment"
                 />
               </div>
@@ -291,7 +319,7 @@ const MetricsList = ({
           <div className="bg-white dark:bg-gray-800">
             {sortedExperimentMetrics.map((metric, idx) => {
               if (activeTabIndex !== idx) return null;
-              
+
               const metricActivityChartData = getMetricActivityChartData(metric.id);
               const metricCohortChartData = getMetricCohortChartData(metric.id);
               const pValueData = getPvalueDataForMetric(metric.id);
@@ -311,9 +339,10 @@ const MetricsList = ({
                 metricCohortChartData.data.length > 0;
               const hasPValueData = pValueData && Array.isArray(pValueData) && pValueData.length > 0;
 
-              const isActivityChartLoading = loading && !hasActivityData;
-              const isCohortChartLoading = loading && !hasCohortData;
-              const isPValueDataLoading = loading && !hasPValueData;
+              // Show loading state for all metrics when data is being fetched
+              const isActivityChartLoading = loading;
+              const isCohortChartLoading = loading;
+              const isPValueDataLoading = loading;
 
               return (
                 <div key={`content-${metric.id}-${idx}`} className="p-4">
@@ -346,6 +375,17 @@ const MetricsList = ({
         modal
         closeOnEscape={!savingMetrics}
         closable={!savingMetrics}
+        dismissableMask={true}
+        breakpoints={{ "960px": "75vw", "641px": "95vw" }}
+        draggable={false}
+        resizable={false}
+        blockScroll={true}
+        onKeyDown={(e) => {
+          // Prevent closing on Enter key during save operation
+          if (e.key === 'Enter' && savingMetrics) {
+            e.preventDefault();
+          }
+        }}
         footer={
           <div className="flex justify-end gap-2">
             <Button
@@ -369,22 +409,36 @@ const MetricsList = ({
         }
       >
         <div className="p-4">
+          {/* General Error Display */}
           {metricsFormErrors.general && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg" role="alert">
-              <div className="flex items-center gap-2 text-red-700">
+            <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg" role="alert">
+              <div className="flex items-center gap-2 text-red-700 dark:text-red-300">
                 <i className="pi pi-exclamation-triangle" aria-hidden="true"></i>
-                <span className="text-sm">{metricsFormErrors.general}</span>
+                <span className="text-sm font-medium">{metricsFormErrors.general}</span>
               </div>
             </div>
           )}
 
-          <GoalsStep
-            formData={memoizedFormData}
-            errors={metricsFormErrors}
-            onInputChange={handleMetricsFormChange}
-            loading={savingMetrics}
-            onMetricsLoaded={handleMetricsLoaded}
-          />
+          {/* Loading Overlay */}
+          {savingMetrics && (
+            <div className="absolute inset-0 bg-white/80 dark:bg-gray-800/80 flex items-center justify-center z-10 rounded-lg">
+              <div className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+                <i className="pi pi-spin pi-spinner" aria-hidden="true"></i>
+                <span className="text-sm">Saving metrics...</span>
+              </div>
+            </div>
+          )}
+
+          {/* Form Content */}
+          <div className={savingMetrics ? 'pointer-events-none opacity-60' : ''}>
+            <GoalsStep
+              formData={memoizedFormData}
+              errors={metricsFormErrors}
+              onInputChange={handleMetricsFormChange}
+              loading={savingMetrics}
+              onMetricsLoaded={handleMetricsLoaded}
+            />
+          </div>
         </div>
       </Dialog>
     </div>

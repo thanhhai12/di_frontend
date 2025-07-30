@@ -105,45 +105,51 @@ function ExperimentList({ experiments, loading, onRefresh }) {
       
       {/* Mobile Card View for Small Screens */}
       {screenSize === 'sm' && (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {experiments.map((experiment) => (
             <div
               key={experiment.id}
-              className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
+              className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer active:scale-[0.98]"
               onClick={() => rowSelected({ value: experiment })}
             >
-              <div className="flex items-start justify-between mb-3">
+              <div className="flex items-start justify-between mb-4">
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-gray-700 text-sm font-mono">#{experiment.id}</span>
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-gray-700 dark:text-gray-300 text-sm font-mono">#{experiment.id}</span>
                     <div className="flex items-center gap-1">
                       <div className={`w-2 h-2 rounded-full ${getSourceConfig(experiment.source).color}`}></div>
-                      <span className="text-xs text-gray-600">
+                      <span className="text-xs text-gray-600 dark:text-gray-400">
                         {experiment.source === EXPERIMENT_SOURCE.DI_CREATED ? "DI" : "Firebase"}
                       </span>
                     </div>
                   </div>
-                  <h3 className="font-semibold text-gray-900 text-sm truncate">{experiment.name}</h3>
+                  <h3 className="font-semibold text-gray-900 dark:text-gray-100 text-sm leading-tight mb-1">
+                    {experiment.name}
+                  </h3>
                   {experiment.experiment_key && (
-                    <p className="text-xs text-gray-500 font-mono truncate">{experiment.experiment_key}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 font-mono truncate">
+                      {experiment.experiment_key}
+                    </p>
                   )}
                 </div>
                 <button
                   onClick={handleEdit(experiment)}
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg transition-colors duration-200 text-gray-600 hover:text-blue-600 hover:bg-blue-50 cursor-pointer flex-shrink-0"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-lg transition-colors duration-200 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 cursor-pointer flex-shrink-0 touch-manipulation"
                   title="Update experiment"
                 >
                   <i className="pi pi-pencil text-sm"></i>
                 </button>
               </div>
               
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="flex items-center gap-1">
-                  <span className="text-gray-600">Variants:</span>
-                  <span className="font-medium">{experiment.variants_count || "2"}</span>
+              <div className="grid grid-cols-2 gap-4 text-xs mb-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-gray-600 dark:text-gray-400">Variants:</span>
+                  <span className="font-medium text-gray-900 dark:text-gray-100">
+                    {experiment.variants_count || "2"}
+                  </span>
                 </div>
-                <div className="flex items-center gap-1">
-                  <span className="text-gray-600">Status:</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-gray-600 dark:text-gray-400">Status:</span>
                   <div className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${
                     getStatusConfig(experiment.status).bg
                   } ${getStatusConfig(experiment.status).text}`}>
@@ -152,13 +158,136 @@ function ExperimentList({ experiments, loading, onRefresh }) {
                   </div>
                 </div>
               </div>
+
+              {/* Show primary metric if available */}
+              {experiment.primary_metric && (
+                <div className="mb-3">
+                  <span className="text-xs text-gray-600 dark:text-gray-400 block mb-1">Primary Metric:</span>
+                  <MetricBadge 
+                    value={experiment.primary_metric.id} 
+                    label={experiment.primary_metric.name} 
+                    type={experiment.primary_metric.type} 
+                    removable={false} 
+                  />
+                </div>
+              )}
+
+              {/* Show type if available */}
+              {experiment.type && (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-gray-600 dark:text-gray-400">Type:</span>
+                  <div className="flex items-center gap-2">
+                    <div className={`flex items-center justify-center w-5 h-5 ${getTypeConfig(experiment.type).bg} rounded`}>
+                      <i className={`pi ${getTypeConfig(experiment.type).icon} text-xs ${getTypeConfig(experiment.type).color}`}></i>
+                    </div>
+                    <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">
+                      {getTypeConfig(experiment.type).label}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
           ))}
         </div>
       )}
 
-      {/* Table View for Medium and Larger Screens */}
-      {screenSize !== 'sm' && (
+      {/* Tablet Card View for Medium Screens */}
+      {screenSize === 'md' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {experiments.map((experiment) => (
+            <div
+              key={experiment.id}
+              className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer"
+              onClick={() => rowSelected({ value: experiment })}
+            >
+              <div className="flex items-start justify-between mb-3">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-gray-700 dark:text-gray-300 text-sm font-mono">#{experiment.id}</span>
+                    <div className="flex items-center gap-1">
+                      <div className={`w-2 h-2 rounded-full ${getSourceConfig(experiment.source).color}`}></div>
+                      <span className="text-xs text-gray-600 dark:text-gray-400">
+                        {experiment.source === EXPERIMENT_SOURCE.DI_CREATED ? "DI" : "Firebase"}
+                      </span>
+                    </div>
+                  </div>
+                  <h3 className="font-semibold text-gray-900 dark:text-gray-100 text-sm leading-tight mb-1">
+                    {experiment.name}
+                  </h3>
+                  {experiment.experiment_key && (
+                    <p className="text-xs text-gray-500 dark:text-gray-400 font-mono truncate">
+                      {experiment.experiment_key}
+                    </p>
+                  )}
+                </div>
+                <button
+                  onClick={handleEdit(experiment)}
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg transition-colors duration-200 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 cursor-pointer flex-shrink-0"
+                  title="Update experiment"
+                >
+                  <i className="pi pi-pencil text-sm"></i>
+                </button>
+              </div>
+              
+              <div className="grid grid-cols-3 gap-3 text-xs mb-3">
+                <div className="flex items-center gap-1">
+                  <span className="text-gray-600 dark:text-gray-400">Variants:</span>
+                  <span className="font-medium text-gray-900 dark:text-gray-100">
+                    {experiment.variants_count || "2"}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <span className="text-gray-600 dark:text-gray-400">Users:</span>
+                  <span className="font-medium text-gray-900 dark:text-gray-100">
+                    {experiment.users_count ? experiment.users_count.toLocaleString() : "N/A"}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <span className="text-gray-600 dark:text-gray-400">Status:</span>
+                  <div className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${
+                    getStatusConfig(experiment.status).bg
+                  } ${getStatusConfig(experiment.status).text}`}>
+                    <i className={`pi ${getStatusConfig(experiment.status).icon.split(" ")[0]}`}></i>
+                    {getStatusConfig(experiment.status).label}
+                  </div>
+                </div>
+              </div>
+
+              {/* Show type and primary metric in a row */}
+              <div className="flex items-center justify-between text-xs">
+                {experiment.type && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-600 dark:text-gray-400">Type:</span>
+                    <div className="flex items-center gap-1">
+                      <div className={`flex items-center justify-center w-4 h-4 ${getTypeConfig(experiment.type).bg} rounded`}>
+                        <i className={`pi ${getTypeConfig(experiment.type).icon} text-xs ${getTypeConfig(experiment.type).color}`}></i>
+                      </div>
+                      <span className="text-gray-700 dark:text-gray-300 font-medium">
+                        {getTypeConfig(experiment.type).label}
+                      </span>
+                    </div>
+                  </div>
+                )}
+                
+                {experiment.primary_metric && (
+                  <div className="flex items-center gap-1">
+                    <span className="text-gray-600 dark:text-gray-400">Primary:</span>
+                    <MetricBadge 
+                      value={experiment.primary_metric.id} 
+                      label={experiment.primary_metric.name} 
+                      type={experiment.primary_metric.type} 
+                      removable={false} 
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Table View for Large Screens */}
+      {screenSize !== 'sm' && screenSize !== 'md' && (
         <div className="overflow-x-auto">
           <div className="min-w-[600px] lg:min-w-0">
             <DataTable
@@ -173,7 +302,7 @@ function ExperimentList({ experiments, loading, onRefresh }) {
               }}
               rowHover
               paginator={false}
-              rowClassName={() => "hover:bg-gray-50 transition-colors duration-200"}
+              rowClassName={() => "hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"}
               scrollable={true}
               scrollHeight="flex"
             >
@@ -182,7 +311,7 @@ function ExperimentList({ experiments, loading, onRefresh }) {
                   field="id"
                   header="ID"
                   style={getColumnStyle("40px")}
-                  body={(rowData) => <div className="text-gray-700 text-sm font-mono">#{rowData.id}</div>}
+                  body={(rowData) => <div className="text-gray-700 dark:text-gray-300 text-sm font-mono">#{rowData.id}</div>}
                 />
               )}
               
@@ -194,9 +323,9 @@ function ExperimentList({ experiments, loading, onRefresh }) {
                   style={getColumnStyle("140px", { md: "180px", lg: "160px", xl: "160px" })}
                   body={(rowData) => (
                     <div>
-                      <span className="font-semibold text-gray-900 text-sm truncate block">{rowData.name}</span>
+                      <span className="font-semibold text-gray-900 dark:text-gray-100 text-sm truncate block">{rowData.name}</span>
                       {rowData.experiment_key && (
-                        <div className="text-xs text-gray-500 font-mono truncate">{rowData.experiment_key}</div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400 font-mono truncate">{rowData.experiment_key}</div>
                       )}
                     </div>
                   )}
@@ -247,7 +376,7 @@ function ExperimentList({ experiments, loading, onRefresh }) {
                   body={(rowData) => {
                     const metric = rowData.primary_metric;
                     if (!metric) {
-                      return <span className="text-gray-400 text-xs italic">No primary metric</span>;
+                      return <span className="text-gray-400 dark:text-gray-500 text-xs italic">No primary metric</span>;
                     }
                     return <MetricBadge value={metric.id} label={metric.name} type={metric.type} removable={false} />;
                   }}
@@ -270,7 +399,7 @@ function ExperimentList({ experiments, loading, onRefresh }) {
                   body={(rowData) => (
                     <div className="flex justify-center">
                       <div className="inline-flex items-center justify-center">
-                        <span className="text-sm text-gray-700">{rowData.variants_count || "2"}</span>
+                        <span className="text-sm text-gray-700 dark:text-gray-300">{rowData.variants_count || "2"}</span>
                       </div>
                     </div>
                   )}
@@ -294,8 +423,8 @@ function ExperimentList({ experiments, loading, onRefresh }) {
                   body={(rowData) => (
                     <div className="flex justify-center">
                       <div className="inline-flex items-center justify-center">
-                        <i className="pi pi-users text-xs mr-1 text-gray-600"></i>
-                        <span className="text-sm text-gray-700">
+                        <i className="pi pi-users text-xs mr-1 text-gray-600 dark:text-gray-400"></i>
+                        <span className="text-sm text-gray-700 dark:text-gray-300">
                           {rowData.users_count ? rowData.users_count.toLocaleString() : "N/A"}
                         </span>
                       </div>
@@ -318,7 +447,7 @@ function ExperimentList({ experiments, loading, onRefresh }) {
                         <div className={`flex items-center justify-center w-6 h-6 ${config.bg} rounded-lg`}>
                           <i className={`pi ${config.icon} text-xs ${config.color}`}></i>
                         </div>
-                        <span className="text-gray-700 text-sm font-medium truncate">{config.label}</span>
+                        <span className="text-gray-700 dark:text-gray-300 text-sm font-medium truncate">{config.label}</span>
                       </div>
                     );
                   }}
@@ -355,7 +484,7 @@ function ExperimentList({ experiments, loading, onRefresh }) {
                   body={(rowData) => {
                     if (rowData.start_date) {
                       return (
-                        <div className="text-gray-700 text-sm">
+                        <div className="text-gray-700 dark:text-gray-300 text-sm">
                           {new Date(rowData.start_date).toLocaleDateString("en-GB", {
                             day: "2-digit",
                             month: "short",
@@ -364,7 +493,7 @@ function ExperimentList({ experiments, loading, onRefresh }) {
                         </div>
                       );
                     }
-                    return <span className="text-gray-400 text-sm italic">Not set</span>;
+                    return <span className="text-gray-400 dark:text-gray-500 text-sm italic">Not set</span>;
                   }}
                 />
               )}
@@ -378,7 +507,7 @@ function ExperimentList({ experiments, loading, onRefresh }) {
                   body={(rowData) => {
                     if (rowData.end_date) {
                       return (
-                        <div className="text-gray-700 text-sm">
+                        <div className="text-gray-700 dark:text-gray-300 text-sm">
                           {new Date(rowData.end_date).toLocaleDateString("en-GB", {
                             day: "2-digit",
                             month: "short",
@@ -387,7 +516,7 @@ function ExperimentList({ experiments, loading, onRefresh }) {
                         </div>
                       );
                     }
-                    return <span className="text-gray-400 text-sm italic">Ongoing</span>;
+                    return <span className="text-gray-400 dark:text-gray-500 text-sm italic">Ongoing</span>;
                   }}
                 />
               )}
@@ -403,7 +532,7 @@ function ExperimentList({ experiments, loading, onRefresh }) {
                       <div className="flex items-center justify-center">
                         <button
                           onClick={handleEdit(rowData)}
-                          className="inline-flex items-center justify-center w-8 h-8 rounded-lg transition-colors duration-200 text-gray-600 hover:text-blue-600 hover:bg-blue-50 cursor-pointer"
+                          className="inline-flex items-center justify-center w-8 h-8 rounded-lg transition-colors duration-200 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 cursor-pointer"
                           title="Update experiment"
                         >
                           <i className="pi pi-pencil text-sm"></i>

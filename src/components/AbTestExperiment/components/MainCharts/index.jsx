@@ -71,7 +71,8 @@ const MainCharts = ({
       formatter: createTooltipFormatter(compareMode),
     },
     legend: {
-      bottom: 8,
+      top: 8,
+      left: "center",
       icon: "circle",
       itemWidth: 12,
       itemHeight: 12,
@@ -91,8 +92,8 @@ const MainCharts = ({
     grid: {
       left: "4%",
       right: "4%",
-      bottom: "20%",
-      top: "8%",
+      bottom: "8%",
+      top: "15%",
       containLabel: true,
     },
     xAxis: {
@@ -122,6 +123,14 @@ const MainCharts = ({
       },
       splitLine: {
         show: false,
+      },
+      name: "",
+      nameLocation: "middle",
+      nameGap: 35,
+      nameTextStyle: {
+        color: "#6b7280",
+        fontWeight: 400,
+        fontSize: 12,
       },
     },
     yAxis: {
@@ -252,7 +261,7 @@ const MainCharts = ({
 
   // Convert ECharts format for metric cohort chart
   const getMetricCohortOption = () => {
-    return createChartOption(metricByDateDiffChartData, "date_diff", [
+    const option = createChartOption(metricByDateDiffChartData, "date_diff", [
       "Day 1",
       "Day 2",
       "Day 3",
@@ -260,11 +269,17 @@ const MainCharts = ({
       "Day 14",
       "Day 30",
     ]);
+    // Add x-axis label for cohort chart
+    option.xAxis.name = "Days since entered date";
+    return option;
   };
 
   // Convert ECharts format for metric activity chart
   const getMetricActivityOption = () => {
-    return createChartOption(metricByDateChartData, "date", ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]);
+    const option = createChartOption(metricByDateChartData, "date", ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]);
+    // Add x-axis label for activity chart
+    option.xAxis.name = "Date";
+    return option;
   };
 
   return (
@@ -283,7 +298,7 @@ const MainCharts = ({
                 text={
                   compareMode
                     ? "Shows percentage change vs baseline by calendar date."
-                    : "Shows metric trend by calendar date."
+                    : "Shows cumulative metric value by calendar date."
                 }
               >
                 <i className="pi pi-info-circle text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors" />
