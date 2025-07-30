@@ -9,7 +9,7 @@ export const getExperiments = async (appId) => {
   try {
     // Build URL with app_id parameter if provided
     const baseUrl = getBaseUrl();
-    let url = `${baseUrl}/api/ab-test/experiments`;
+    let url = `${baseUrl}/api/ab-test/experiments/`;
     if (appId) {
       url += `?app_id=${appId}`;
     }
@@ -128,6 +128,38 @@ export function buildExperimentPayload(formData, metricsById = {}) {
 }
 
 /**
+ * Update experiment metrics only
+ * @param {string} experimentId - The experiment ID
+ * @param {Object} payload - Payload containing metric_configs array
+ * @returns {Promise} - API response
+ */
+export const updateExperimentMetrics = async (experimentId, payload) => {
+  try {
+    const baseUrl = getBaseUrl();
+    const response = await fetch(`${baseUrl}/api/ab-test/experiments/${experimentId}/update-metrics/`, {
+      method: "PATCH",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      let errorMessage = "Failed to update experiment metrics";
+      try {
+        const errorData = await response.json();
+        if (errorData.detail) errorMessage = errorData.detail;
+        else if (errorData.message) errorMessage = errorData.message;
+        else if (errorData.error) errorMessage = errorData.error;
+      } catch {}
+      throw new Error(errorMessage);
+    }
+    const result = await response.json();
+    return result;
+  } catch (error) {
+    console.error("Error updating experiment metrics:", error);
+    throw error;
+  }
+};
+
+/**
  * Update an existing Firebase A/B Test experiment
  * @param {string} experimentId - The experiment ID
  * @param {Object} formData - Experiment form data (raw)
@@ -200,19 +232,16 @@ export const getGoalMetrics = async (appId = null) => {
 export const getMetricsByExperimentId = async (experimentId) => {
   try {
     const baseUrl = getBaseUrl();
-    const response = await fetch(
-      `${baseUrl}/api/ab-test/experiment-metrics/?experiment_id=${experimentId}`,
-      {
-        method: "GET",
-        headers: getAuthHeaders(),
-      }
-    );
-    
+    const response = await fetch(`${baseUrl}/api/ab-test/experiment-metrics/?experiment_id=${experimentId}`, {
+      method: "GET",
+      headers: getAuthHeaders(),
+    });
+
     if (!response.ok) {
       const errorData = await response.json();
       throw new Error(errorData.message || errorData.detail || "Failed to fetch experiment metrics");
     }
-    
+
     return await response.json();
   } catch (error) {
     console.error("Error fetching experiment metrics:", error);

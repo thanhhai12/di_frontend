@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useSelector } from "react-redux";
 import AbTestExperiment from "../../../components/AbTestExperiment";
 import { Outlet } from "react-router-dom";
@@ -6,7 +6,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { InputText } from "primereact/inputtext";
 import { Button } from "primereact/button";
 import { Toast } from "primereact/toast";
-import { EXPERIMENT_STATUS, STATUS_OPTIONS } from "../../../components/AbTestExperiment/constants";
+import { EXPERIMENT_STATUS, STATUS_OPTIONS, STATUS_CONFIG } from "../../../components/AbTestExperiment/constants";
 
 function ExperimentTicketPage() {
   const navigate = useNavigate();
@@ -28,6 +28,16 @@ function ExperimentTicketPage() {
     [EXPERIMENT_STATUS.ARCHIVED]: 0,
     total: 0,
   });
+
+  // Memoize the callback to prevent unnecessary re-renders
+  const handleExperimentCountsChange = useCallback((counts) => {
+    setExperimentCounts(counts);
+  }, []);
+
+  // Memoize the refresh ready callback
+  const handleRefreshReady = useCallback((refreshFunction) => {
+    setRefreshExperiments(() => refreshFunction);
+  }, []);
 
   // Add "All" option to the existing STATUS_OPTIONS
   const statusOptionsWithAll = [{ label: "All", value: "all" }, ...STATUS_OPTIONS];
@@ -71,8 +81,11 @@ function ExperimentTicketPage() {
         });
 
         // Refresh the experiments data instead of full page reload
+        // Use setTimeout to ensure this runs after the current render cycle
         if (refreshExperiments) {
-          refreshExperiments();
+          setTimeout(() => {
+            refreshExperiments();
+          }, 0);
         }
       } else {
         const errorData = await response.json();
@@ -158,36 +171,59 @@ function ExperimentTicketPage() {
                           value={searchValue}
                           onChange={(e) => setSearchValue(e.target.value)}
                           placeholder="Search name or description"
-                          className="h-10 w-full md:w-80 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent px-4"
+                          className="h-10 w-full md:w-60 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent px-4"
                         />
                       </div>
 
                       {/* Status Filter Buttons */}
                       <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
                         {/* Dynamic status buttons */}
-                        {STATUS_OPTIONS.map((statusOption) => (
-                          <Button
-                            key={statusOption.value}
-                            label={`${statusOption.label} (${experimentCounts[statusOption.value] || 0})`}
-                            onClick={() => setStatusFilter(statusOption.value)}
-                            className={`px-4 py-2 text-sm ${
-                              statusFilter === statusOption.value
-                                ? "bg-blue-100 text-blue-700 border-blue-200"
-                                : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200"
-                            }`}
-                            outlined
-                            size="small"
-                          />
-                        ))}
+                        {STATUS_OPTIONS.map((statusOption) => {
+                          const statusConfig = STATUS_CONFIG[statusOption.value];
+                          const isActive = statusFilter === statusOption.value;
+                          
+                          // Get border color based on status
+                          const getBorderColor = () => {
+                            switch (statusOption.value) {
+                              case EXPERIMENT_STATUS.DRAFT:
+                                return isActive ? 'border-gray-400 dark:border-gray-500' : 'border-gray-200 dark:border-gray-600';
+                              case EXPERIMENT_STATUS.RUNNING:
+                                return isActive ? 'border-green-400 dark:border-green-500' : 'border-gray-200 dark:border-gray-600';
+                              case EXPERIMENT_STATUS.PAUSED:
+                                return isActive ? 'border-orange-400 dark:border-orange-500' : 'border-gray-200 dark:border-gray-600';
+                              case EXPERIMENT_STATUS.COMPLETED:
+                                return isActive ? 'border-blue-400 dark:border-blue-500' : 'border-gray-200 dark:border-gray-600';
+                              case EXPERIMENT_STATUS.ARCHIVED:
+                                return isActive ? 'border-red-400 dark:border-red-500' : 'border-gray-200 dark:border-gray-600';
+                              default:
+                                return 'border-gray-200 dark:border-gray-600';
+                            }
+                          };
+                          
+                          return (
+                            <Button
+                              key={statusOption.value}
+                              label={`${statusOption.label} (${experimentCounts[statusOption.value] || 0})`}
+                              onClick={() => setStatusFilter(statusOption.value)}
+                              className={`px-4 py-2 text-sm transition-colors duration-200 ${
+                                isActive
+                                  ? `${statusConfig.bg} ${statusConfig.text} ${getBorderColor()}`
+                                  : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-700"
+                              }`}
+                              outlined={!isActive}
+                              size="small"
+                            />
+                          );
+                        })}
 
                         {/* All button */}
                         <Button
-                          label="All"
+                          label={`All (${experimentCounts.total || 0})`}
                           onClick={() => setStatusFilter("all")}
-                          className={`px-4 py-2 text-sm ${
+                          className={`px-4 py-2 text-sm transition-colors duration-200 ${
                             statusFilter === "all"
-                              ? "bg-blue-600 text-white border-blue-600"
-                              : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200"
+                              ? "bg-blue-600 text-white border-blue-600 dark:bg-blue-500 dark:border-blue-500"
+                              : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-700"
                           }`}
                           outlined={statusFilter !== "all"}
                           size="small"
@@ -201,8 +237,8 @@ function ExperimentTicketPage() {
                     <AbTestExperiment
                       searchFilter={searchValue}
                       statusFilter={statusFilter}
-                      onRefreshReady={setRefreshExperiments}
-                      onExperimentCountsChange={setExperimentCounts}
+                      onRefreshReady={handleRefreshReady}
+                      onExperimentCountsChange={handleExperimentCountsChange}
                     />
                   </div>
                 </div>

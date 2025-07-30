@@ -1,4 +1,5 @@
 import React from "react";
+import { Tooltip } from "primereact/tooltip";
 
 const AbTestSummaryCard = ({
   summary,
@@ -15,7 +16,7 @@ const AbTestSummaryCard = ({
   experimentEndDate,
   getDaysLeft,
 }) => {
-  // Handle loading state - show 0 instead of N/A
+  // Helper functions to reduce repetition
   const getDisplayValue = (value, defaultValue = 0) => {
     if (loading) return defaultValue;
     return value || defaultValue;
@@ -26,7 +27,6 @@ const AbTestSummaryCard = ({
     return value || defaultValue;
   };
 
-  // Helper function to format dates to YYYY-MM-DD format
   const formatDate = (dateString) => {
     if (!dateString || dateString === "N/A" || dateString === "Ongoing") {
       return dateString;
@@ -34,33 +34,103 @@ const AbTestSummaryCard = ({
     try {
       const date = new Date(dateString);
       if (isNaN(date.getTime())) {
-        return dateString; // Return original if invalid date
+        return dateString;
       }
       const year = date.getFullYear();
       const month = String(date.getMonth() + 1).padStart(2, "0");
       const day = String(date.getDate()).padStart(2, "0");
       return `${year}-${month}-${day}`;
     } catch (error) {
-      return dateString; // Return original if error
+      return dateString;
     }
   };
 
-  // Use passed props instead of calculating from summary
-  const displayWinner = loading ? "N/A" : winner;
-  const displayWinnerProb = loading ? null : winnerProb;
-  const displayTestStatus = loading ? "LOADING" : testStatus;
-  const displaySignificance = loading ? "LOADING" : significance;
-  const displayNVariants = getDisplayValue(nVariants, 0);
-  const displayUserCount = getDisplayValue(summary?.user_count, 0).toLocaleString();
-  const startDateExp = getDisplayString(experimentStartDate, "N/A");
-  const endDateExp = getDisplayString(experimentEndDate, "N/A");
+  // Reusable component for metric cards
+  const MetricCard = ({ value, label, className = "" }) => (
+    <div className={`text-center ${className}`}>
+      <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">{value}</div>
+      <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">{label}</div>
+    </div>
+  );
+
+  // Reusable component for info sections
+  const InfoSection = ({ icon, title, value, subtitle, iconColor = "text-blue-500" }) => (
+    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+      <div className="grid grid-cols-12 gap-4">
+        <div className="col-span-4 flex items-center gap-2">
+          <i className={`pi ${icon} text-lg ${iconColor}`} />
+          <h3 className="font-semibold text-gray-900 dark:text-gray-100">{title}</h3>
+        </div>
+        <div className="col-span-8 text-right">
+          <div className="text-md text-blue-600 dark:text-blue-100 font-semibold">{value}</div>
+        </div>
+      </div>
+      {subtitle && <div className="text-sm text-gray-600 dark:text-gray-400 mt-2">{subtitle}</div>}
+    </div>
+  );
+
+  // Computed values to avoid repetition
+  const displayValues = {
+    winner: loading ? "N/A" : winner,
+    winnerProb: loading ? null : winnerProb,
+    testStatus: loading ? "LOADING" : testStatus,
+    significance: loading ? "LOADING" : significance,
+    nVariants: getDisplayValue(nVariants, 0),
+    userCount: getDisplayValue(summary?.user_count, 0).toLocaleString(),
+    startDate: getDisplayString(experimentStartDate, "N/A"),
+    endDate: getDisplayString(experimentEndDate, "N/A"),
+    daysLeft: loading ? "0" : getDaysLeft(),
+    significanceLevel: loading
+      ? "0%"
+      : summary?.significant_interval
+      ? `${(summary.significant_interval * 100).toFixed(0)}% (${summary.significant_interval})`
+      : "N/A",
+  };
+
+  const getSignificanceStyles = (significance) => {
+    const isSignificant = significance === "SIGNIFICANT";
+    return {
+      className: `px-3 py-1 rounded-full text-sm font-semibold ${
+        isSignificant
+          ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300"
+          : "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300"
+      }`,
+      tooltip: !isSignificant ? "Based on primary metric's result" : undefined,
+    };
+  };
+
+  const getWinnerDisplay = () => {
+    if (displayValues.winner === "N/A") {
+      return { value: "No winner yet", className: "text-sm text-gray-500 dark:text-gray-400" };
+    }
+
+    const isNoWinner = displayValues.winner === "No winner yet";
+    const tooltip = primaryMetricSignificance?.isSignificant
+      ? `Statistical significance reached!${
+          !isNoWinner
+            ? ` Variant ${displayValues.winner} is likely the best variant.${
+                displayValues.winnerProb ? ` ${displayValues.winnerProb}% probability to be best.` : ""
+              }`
+            : ""
+        }`
+      : "No statistical significance reached yet";
+
+    return {
+      value: isNoWinner ? "No winner yet" : `Variant ${displayValues.winner}`,
+      className: "text-md font-bold text-blue-600 dark:text-blue-400 cursor-help",
+      tooltip,
+    };
+  };
+
+  const significanceStyles = getSignificanceStyles(displayValues.significance);
+  const winnerDisplay = getWinnerDisplay();
 
   return (
     <div className="col-span-12 xl:col-span-6">
+      <Tooltip target="[data-pr-tooltip]" />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-indigo-100 dark:border-gray-700 p-4 h-full">
-        {/* A/B Test Summary - Industry Best Practice Layout */}
         <div className="space-y-4">
-          {/* Header Row - Experiment Name & Status */}
+          {/* Header Row */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-gray-200 dark:border-gray-700">
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
@@ -76,38 +146,22 @@ const AbTestSummaryCard = ({
 
             <div className="flex items-center gap-3">
               <span
-                className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                  displaySignificance === "SIGNIFICANT"
-                    ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300"
-                    : "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300"
-                }`}
+                className={significanceStyles.className}
+                data-pr-tooltip={significanceStyles.tooltip}
+                data-pr-position="top"
               >
-                {displaySignificance}
+                {displayValues.significance}
               </span>
-              <span className="text-sm text-gray-600 dark:text-gray-400">{displayTestStatus}</span>
+              <span className="text-sm text-gray-600 dark:text-gray-400">{displayValues.testStatus}</span>
             </div>
           </div>
 
           {/* Key Metrics Row */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">{displayUserCount}</div>
-              <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">Total Users</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">{displayNVariants}</div>
-              <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">Variants</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">{loading ? "0" : getDaysLeft()}</div>
-              <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">Days Left</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                {loading ? "0%" : summary?.confidence_level ? `${(summary.confidence_level * 100).toFixed(0)}%` : "N/A"}
-              </div>
-              <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">Confidence</div>
-            </div>
+            <MetricCard value={displayValues.userCount} label="Total Users" />
+            <MetricCard value={displayValues.nVariants} label="Variants" />
+            <MetricCard value={displayValues.daysLeft} label="Days Left" />
+            <MetricCard value={displayValues.significanceLevel} label="Significance Level" />
           </div>
 
           {/* Winner & Experiment Details Section */}
@@ -120,63 +174,30 @@ const AbTestSummaryCard = ({
                   <h3 className="font-semibold text-gray-900 dark:text-gray-100">Winner</h3>
                 </div>
                 <div className="col-span-8 text-right">
-                  {displayWinner !== "N/A" ? (
-                    <div
-                      className="text-md font-bold text-blue-600 dark:text-blue-400 cursor-help"
-                      title={
-                        primaryMetricSignificance?.isSignificant
-                          ? `Statistical significance reached!${
-                              displayWinner !== "No winner yet"
-                                ? ` Variant ${displayWinner} is likely the best variant.${
-                                    displayWinnerProb ? ` ${displayWinnerProb}% probability to be best.` : ""
-                                  }`
-                                : ""
-                            }`
-                          : "No statistical significance reached yet"
-                      }
-                    >
-                      {displayWinner === "No winner yet" ? "No winner yet" : `Variant ${displayWinner}`}
-                    </div>
-                  ) : (
-                    <div className="text-sm text-gray-500 dark:text-gray-400">No winner yet</div>
-                  )}
+                  <div className={winnerDisplay.className} title={winnerDisplay.tooltip}>
+                    {winnerDisplay.value}
+                  </div>
                 </div>
               </div>
-              {displayWinnerProb && displayWinner !== "N/A" && (
+              {displayValues.winnerProb && displayValues.winner !== "N/A" && (
                 <div className="text-sm text-gray-600 dark:text-gray-400 mt-2">
-                  {displayWinnerProb}% probability to be best
+                  {displayValues.winnerProb}% probability to be best
                 </div>
               )}
             </div>
 
             {/* Period */}
-            <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-              <div className="grid grid-cols-12 gap-4">
-                <div className="col-span-4 flex items-center gap-2">
-                  <i className="pi pi-calendar text-lg text-blue-500" />
-                  <h3 className="font-semibold text-gray-900 dark:text-gray-100">Period</h3>
-                </div>
-                <div className="col-span-8 text-right">
-                  <div className="text-md text-blue-600 dark:text-blue-100 font-semibold">
-                    {formatDate(startDateExp)} - {formatDate(endDateExp)}
-                  </div>
-                  {endDateExp === "Ongoing" && (
-                    <span className="inline-block px-2 py-1 bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 rounded text-xs">
-                      Active
-                    </span>
-                  )}
-                </div>
-              </div>
-              {summary?.est_days_left && (
-                <div className="text-sm text-gray-600 dark:text-gray-400 mt-2">
-                  {summary.est_days_left} days remaining
-                </div>
-              )}
-            </div>
+            <InfoSection
+              icon="pi-calendar"
+              title="Period"
+              value={`${formatDate(displayValues.startDate)} - ${formatDate(displayValues.endDate)}`}
+              subtitle={summary?.est_days_left ? `${summary.est_days_left} days remaining` : undefined}
+              iconColor="text-blue-500"
+            />
           </div>
         </div>
 
-        {/* Progress Bar - Full Width */}
+        {/* Progress Bar */}
         {summary?.confidence_level && (
           <div className="mt-6 pt-4 border-t border-gray-100 dark:border-gray-700">
             <div className="flex items-center justify-between mb-2">

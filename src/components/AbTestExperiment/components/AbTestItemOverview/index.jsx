@@ -14,34 +14,34 @@ import ExperimentFunnelCharts from "../ExperimentFunnelCharts";
 import { Panel } from "primereact/panel";
 
 // Reusable Panel header template with gray border, background, padding, and rounded top
-const panelHeaderTemplate = (title) => (options) => (
-  <div
-    className="flex items-center gap-2 w-full cursor-pointer select-none border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-2 rounded-t-md"
-    onClick={(e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (options.onTogglerClick) {
-        // Create a proper event object that PrimeReact expects
-        const event = {
-          originalEvent: e,
-          preventDefault: () => e.preventDefault(),
-          stopPropagation: () => e.stopPropagation(),
-          target: e.target,
-          currentTarget: e.currentTarget
-        };
-        options.onTogglerClick(event);
-      }
-    }}
-  >
-    <i
-      className={`pi ${options.collapsed ? "pi-chevron-right" : "pi-chevron-down"
+const panelHeaderTemplate = (title) => (options) =>
+  (
+    <div
+      className="flex items-center gap-2 w-full cursor-pointer select-none border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-2 rounded-t-md"
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (options.onTogglerClick) {
+          // Create a proper event object that PrimeReact expects
+          const event = {
+            originalEvent: e,
+            preventDefault: () => e.preventDefault(),
+            stopPropagation: () => e.stopPropagation(),
+            target: e.target,
+            currentTarget: e.currentTarget,
+          };
+          options.onTogglerClick(event);
+        }
+      }}
+    >
+      <i
+        className={`pi ${
+          options.collapsed ? "pi-chevron-right" : "pi-chevron-down"
         } text-gray-500 dark:text-gray-400 transition-transform duration-200`}
-    ></i>
-    <span className="text-lg font-semibold text-gray-900 dark:text-white">
-      {title}
-    </span>
-  </div>
-);
+      ></i>
+      <span className="text-lg font-semibold text-gray-900 dark:text-white">{title}</span>
+    </div>
+  );
 
 const savedKey = {
   // key is used in another place
@@ -60,6 +60,7 @@ function AbTestItemOverview() {
   const [experimentLoaded, setExperimentLoaded] = useState(false);
   const [experimentId, setExperimentId] = useState(null); // Store numeric experiment ID
   const [experimentDetails, setExperimentDetails] = useState(null); // Store experiment details
+  const [metricsRefreshCount, setMetricsRefreshCount] = useState(0);
 
   // Fetch experiment details first to get numeric ID
   useEffect(() => {
@@ -107,7 +108,7 @@ function AbTestItemOverview() {
       }
     }
     fetchExperimentMetrics();
-  }, [experimentId]);
+  }, [experimentId, metricsRefreshCount]);
 
   const [chartData, setChartData] = useState({});
   const [filtersLoaded, setFiltersLoaded] = useState(false);
@@ -158,20 +159,12 @@ function AbTestItemOverview() {
   const getFilterValues = () => {
     const defaultRange = getDefaultDateRange();
 
-    // Group metrics by their type - map to expected backend keys
-    const metricOptionsByType = {};
-    experimentMetrics.forEach(metric => {
-      // Map metric categories to expected backend keys
-      let backendKey = 'global'; // default
-      if (metric.category === 'event_metric') {
-        backendKey = 'in_app_event';
-      }
-      
-      if (!metricOptionsByType[backendKey]) {
-        metricOptionsByType[backendKey] = [];
-      }
-      metricOptionsByType[backendKey].push(metric.name);
-    });
+    // Format metrics as list of objects with required properties
+    const metricOptions = experimentMetrics.map((metric) => ({
+      name: metric.name,
+      type: metric.type || "manual_metric", // Default to manual_metric if not specified
+      role: metric.role || "secondary", // Default to secondary if not specified
+    }));
 
     const values = {
       source_data: "ingame", // HARD CODED
@@ -197,8 +190,9 @@ function AbTestItemOverview() {
       include_segment: (savedValues?.includeSegment || []).join(","),
       exclude_segment: (savedValues?.excludeSegment || []).join(","),
       segment_date_diff: savedValues?.segmentDateDiff || undefined,
-      metric_options: metricOptionsByType
-    };   
+      metric_options: metricOptions,
+      significant_interval: 0.05,
+    };
     return values;
   };
 
@@ -321,11 +315,12 @@ function AbTestItemOverview() {
           console.error(`Error extracting x values for ${metricId}:`, error);
         }
 
-        const y = metricData.map((item) => item["metric_value"]);
+        // Use avg_metric_value instead of metric_value for the new backend format
+        const y = metricData.map((item) => item["avg_metric_value"]);
         let pValue = false;
         try {
           pValue = (chartData.variant_compare || {})[metricId]?.filter((x) => x.variant == key)[0]?.is_significant;
-        } catch { }
+        } catch {}
 
         return {
           x,
@@ -356,22 +351,22 @@ function AbTestItemOverview() {
         let x = [];
         try {
           x = byDateDiff.map((item) => item["date"]);
-        } catch { }
+        } catch {}
 
         const y = compareMode
           ? byDateDiff.map((item, index) => {
-            let value = null;
-            try {
-              value = item["metric_value"] / chart[baseline][retentionDateDiff][index]["metric_value"] - 1;
-            } catch { }
-            return value;
-          })
-          : byDateDiff.map((item) => item["metric_value"]);
+              let value = null;
+              try {
+                value = item["avg_metric_value"] / chart[baseline][retentionDateDiff][index]["avg_metric_value"] - 1;
+              } catch {}
+              return value;
+            })
+          : byDateDiff.map((item) => item["avg_metric_value"]);
         let pValue = false;
         try {
           pValue = chartData.variant_compare_retention[retentionDateDiff].filter((x) => x.variant == key)[0]
             .is_significant;
-        } catch { }
+        } catch {}
         return {
           x,
           y,
@@ -446,7 +441,7 @@ function AbTestItemOverview() {
   // If winning_variant is "0", override display
   if (winner === "0") {
     winner = "No winner yet";
-    significance = "INSIGNIFICANT";
+    significance = "NOT SIGNIFICANT";
   }
 
   // Use experiment details for more accurate data
@@ -484,7 +479,7 @@ function AbTestItemOverview() {
           variant: variant === "0" ? "Baseline" : `Variant ${variant}`,
           date: row.date,
           metric: firstMetric,
-          value: row.metric_value,
+          value: row.avg_metric_value,
           p_value: row.p_value,
         });
       });
@@ -557,22 +552,22 @@ function AbTestItemOverview() {
           let x = [];
           try {
             x = byDateDiff.map((item) => item["date_diff"]);
-          } catch { }
+          } catch {}
 
           const y = compareMode
             ? byDateDiff.map((item, index) => {
-              let value = null;
-              try {
-                value = item["metric_value"] / chart[baseline][retentionDateDiff][index]["metric_value"] - 1;
-              } catch { }
-              return value;
-            })
-            : byDateDiff.map((item) => item["metric_value"]);
+                let value = null;
+                try {
+                  value = item["avg_metric_value"] / chart[baseline][retentionDateDiff][index]["avg_metric_value"] - 1;
+                } catch {}
+                return value;
+              })
+            : byDateDiff.map((item) => item["avg_metric_value"]);
           let pValue = false;
           try {
             pValue = chartData.variant_compare_retention[retentionDateDiff].filter((x) => x.variant == key)[0]
               .is_significant;
-          } catch { }
+          } catch {}
           return {
             x,
             y,
@@ -640,9 +635,9 @@ function AbTestItemOverview() {
           experiment={
             experimentDetails
               ? {
-                name: experimentDetails.name || undefined,
-                experiment_key: experimentKey,
-              }
+                  name: experimentDetails.name || undefined,
+                  experiment_key: experimentKey,
+                }
               : null
           }
           loading={fetchingChartData}
@@ -703,8 +698,9 @@ function AbTestItemOverview() {
           experimentKey={experimentKey}
           selectedApp={selectedApp}
           onMetricsUpdated={() => {
-            window.location.reload();
+            // Trigger refresh data (same as Refresh button)
             setRefreshCount(refreshCount + 1);
+            setMetricsRefreshCount(metricsRefreshCount + 1);
           }}
         />
       </Panel>

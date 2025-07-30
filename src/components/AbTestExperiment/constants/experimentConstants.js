@@ -23,36 +23,36 @@ export const STATUS_OPTIONS = [
 // Status configurations for display (badges, icons, etc.)
 export const STATUS_CONFIG = {
   [EXPERIMENT_STATUS.DRAFT]: {
-    bg: "bg-gray-100",
-    text: "text-gray-700",
+    bg: "bg-gray-100 dark:bg-gray-800",
+    text: "text-gray-700 dark:text-gray-300",
     dot: "bg-gray-400",
     label: "Draft",
     icon: "pi-file text-gray-600"
   },
   [EXPERIMENT_STATUS.RUNNING]: {
-    bg: "bg-green-100",
-    text: "text-green-800",
+    bg: "bg-green-100 dark:bg-green-900",
+    text: "text-green-800 dark:text-green-300",
     dot: "bg-green-500",
     label: "Running",
     icon: "pi-play text-green-600"
   },
   [EXPERIMENT_STATUS.PAUSED]: {
-    bg: "bg-orange-100",
-    text: "text-orange-800",
+    bg: "bg-orange-100 dark:bg-orange-900",
+    text: "text-orange-800 dark:text-orange-300",
     dot: "bg-orange-500",
     label: "Paused",
     icon: "pi-pause text-orange-600"
   },
   [EXPERIMENT_STATUS.COMPLETED]: {
-    bg: "bg-blue-100",
-    text: "text-blue-800",
+    bg: "bg-blue-100 dark:bg-blue-900",
+    text: "text-blue-800 dark:text-blue-300",
     dot: "bg-blue-500",
     label: "Completed",
     icon: "pi-check text-blue-600"
   },
   [EXPERIMENT_STATUS.ARCHIVED]: {
-    bg: "bg-red-100",
-    text: "text-red-800",
+    bg: "bg-red-100 dark:bg-red-900",
+    text: "text-red-800 dark:text-red-300",
     dot: "bg-red-500",
     label: "Archived",
     icon: "pi-server text-red-600"
