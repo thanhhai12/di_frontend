@@ -1,5 +1,3 @@
-// Chart utility functions for AbTestExperiment components
-
 // Transform data for compare mode
 export const transformDataForCompareMode = (data, compareMode) => {
   if (!compareMode || !data?.data || data.data.length === 0) {

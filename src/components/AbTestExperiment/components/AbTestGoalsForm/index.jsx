@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from "react";
+import PropTypes from "prop-types";
 import { Dropdown } from "primereact/dropdown";
-import { getGoalMetrics } from "../../../api/experimentApi";
-import MetricBadge from "../../MetricBadge";
-import { METRIC_TYPE_STYLES } from "../../../constants/experimentConfigConstants";
+import { getGoalMetrics } from "../../api/abTestExperimentApi";
+import MetricBadge from "../MetricBadge";
+import { METRIC_TYPE_STYLES } from "../../constants/experimentConfigConstants";
 
-const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }) => {
+const AbTestGoalsForm = ({ formData, errors, onInputChange, loading, onMetricsLoaded }) => {
   const [showBestPractices, setShowBestPractices] = useState(true);
   const [metrics, setMetrics] = useState([]);
   const [metricsLoading, setMetricsLoading] = useState(true);
@@ -88,7 +89,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
         <div className="flex items-center justify-center p-8">
           <div className="flex items-center gap-3">
             <i className="pi pi-spin pi-spinner text-blue-600"></i>
-            <span className="text-gray-600">Loading goal metrics...</span>
+            <span className="text-gray-600 dark:text-gray-400">Loading goal metrics...</span>
           </div>
         </div>
       </div>
@@ -101,12 +102,12 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
       <div className="space-y-4">
         <div className="flex items-center justify-center p-8">
           <div className="text-center">
-            <div className="flex items-center justify-center w-12 h-12 bg-red-100 rounded-full mb-3 mx-auto">
+            <div className="flex items-center justify-center w-12 h-12 bg-red-100 dark:bg-red-900/20 rounded-full mb-3 mx-auto">
               <i className="pi pi-exclamation-triangle text-red-600"></i>
             </div>
-            <h3 className="text-sm font-medium text-gray-900 mb-1">Failed to Load Metrics</h3>
-            <p className="text-xs text-gray-500 mb-3">{metricsError}</p>
-            <button onClick={() => window.location.reload()} className="text-xs text-blue-600 hover:text-blue-800">
+            <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">Failed to Load Metrics</h3>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">{metricsError}</p>
+            <button onClick={() => window.location.reload()} className="text-xs text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
               Try refreshing the page
             </button>
           </div>
@@ -121,7 +122,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
         {/* Primary Metric */}
         <div className="space-y-2">
-          <label htmlFor="primaryMetric" className="block text-sm font-semibold text-gray-700">
+          <label htmlFor="primaryMetric" className="block text-sm font-semibold text-gray-700 dark:text-gray-300">
             Primary Metric
             <span className="text-red-500 ml-1">*</span>
           </label>
@@ -146,7 +147,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
                     {primaryMetric === option.value ? (
                       <i className="pi pi-check text-blue-600 text-sm"></i>
                     ) : (
-                      <div className="w-4 h-4 border border-gray-300 rounded"></div>
+                      <div className="w-4 h-4 border border-gray-300 dark:border-gray-600 rounded"></div>
                     )}
                   </div>
                   <div
@@ -157,14 +158,14 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
                     <i className={`text-sm ${style.iconClass}`}></i>
                   </div>
                   <div className="flex-1">
-                    <div className={`text-sm font-medium ${option.disabled ? "text-gray-400" : "text-gray-900"}`}>
+                    <div className={`text-sm font-medium ${option.disabled ? "text-gray-400" : "text-gray-900 dark:text-gray-100"}`}>
                       {option.label}
                     </div>
-                    <div className={`text-xs ${option.disabled ? "text-gray-400" : "text-gray-500"}`}>
+                    <div className={`text-xs ${option.disabled ? "text-gray-400" : "text-gray-500 dark:text-gray-400"}`}>
                       {style.label}
                     </div>
                     {option.disabled && (
-                      <div className="text-xs text-gray-400 italic mt-1">
+                      <div className="text-xs text-gray-400 dark:text-gray-500 italic mt-1">
                         {secondaryMetrics.includes(option.value)
                           ? "Already selected as secondary"
                           : "Already selected as primary"}
@@ -174,7 +175,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
                 </div>
               );
             }}
-            valueTemplate={() => <span className="text-gray-500 text-sm">Add primary metric</span>}
+            valueTemplate={() => <span className="text-gray-500 dark:text-gray-400 text-sm">Add primary metric</span>}
           />
           {errors.primary_metric && (
             <small className="text-red-600 flex items-center gap-1">
@@ -182,12 +183,12 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
               {errors.primary_metric}
             </small>
           )}
-          <small className="text-gray-500 text-xs">The main metric that determines experiment success</small>
+          <small className="text-gray-500 dark:text-gray-400 text-xs">The main metric that determines experiment success</small>
         </div>
 
         {/* Secondary Metrics */}
         <div className="space-y-2">
-          <label htmlFor="secondaryMetrics" className="block text-sm font-semibold text-gray-700">
+          <label htmlFor="secondaryMetrics" className="block text-sm font-semibold text-gray-700 dark:text-gray-300">
             Secondary Metrics
           </label>
           <Dropdown
@@ -219,7 +220,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
                     {secondaryMetrics.includes(option.value) ? (
                       <i className="pi pi-check text-green-600 text-sm"></i>
                     ) : (
-                      <div className="w-4 h-4 border border-gray-300 rounded"></div>
+                      <div className="w-4 h-4 border border-gray-300 dark:border-gray-600 rounded"></div>
                     )}
                   </div>
                   <div
@@ -230,14 +231,14 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
                     <i className={`text-sm ${style.iconClass}`}></i>
                   </div>
                   <div className="flex-1">
-                    <div className={`text-sm font-medium ${option.disabled ? "text-gray-400" : "text-gray-900"}`}>
+                    <div className={`text-sm font-medium ${option.disabled ? "text-gray-400" : "text-gray-900 dark:text-gray-100"}`}>
                       {option.label}
                     </div>
-                    <div className={`text-xs ${option.disabled ? "text-gray-400" : "text-gray-500"}`}>
+                    <div className={`text-xs ${option.disabled ? "text-gray-400" : "text-gray-500 dark:text-gray-400"}`}>
                       {style.label}
                     </div>
                     {option.disabled && (
-                      <div className="text-xs text-gray-400 italic mt-1">
+                      <div className="text-xs text-gray-400 dark:text-gray-500 italic mt-1">
                         {option.value === primaryMetric
                           ? "Already selected as primary"
                           : "Already selected as secondary"}
@@ -248,7 +249,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
               );
             }}
             valueTemplate={() => (
-              <span className="text-gray-500 text-sm">
+              <span className="text-gray-500 dark:text-gray-400 text-sm">
                 Add secondary metric
               </span>
             )}
@@ -259,21 +260,21 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
               {errors.secondary_metrics}
             </small>
           )}
-          <small className="text-gray-500 text-xs">Additional metrics to monitor for side effects</small>
+          <small className="text-gray-500 dark:text-gray-400 text-xs">Additional metrics to monitor for side effects</small>
         </div>
       </div>
 
       {/* Metric Summary */}
       {(primaryMetric || secondaryMetrics.length > 0) && (
-        <div className="bg-gray-50 rounded-lg p-3 md:p-4 border border-gray-200">
-          <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
+        <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3 md:p-4 border border-gray-200 dark:border-gray-700">
+          <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3 flex items-center gap-2">
             <i className="pi pi-chart-line text-blue-600"></i>
             Metrics Summary
           </h4>
 
           {primaryMetric && (
             <div className="mb-3">
-              <span className="text-xs font-medium text-gray-700 mb-2">Primary Metric: </span>
+              <span className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">Primary Metric: </span>
               {(() => {
                 const selectedOption = primaryMetricOptions.find((m) => m.value === primaryMetric);
                 return (
@@ -291,7 +292,7 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
 
           {secondaryMetrics.length > 0 && (
             <div>
-              <span className="text-xs font-medium text-gray-700 mb-2">Secondary Metrics:</span>
+              <span className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">Secondary Metrics:</span>
               <div className="flex flex-wrap gap-2">
                 {secondaryMetrics.map((metric, index) => {
                   const metricOption = metrics.find((m) => m.value === metric);
@@ -317,20 +318,20 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
 
       {/* Goal Setting Tips */}
       {showBestPractices && (
-        <div className="bg-blue-50 rounded-lg p-3 md:p-4 border border-blue-200 relative">
+        <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 md:p-4 border border-blue-200 dark:border-blue-800 relative">
           <button
             type="button"
             onClick={() => setShowBestPractices(false)}
-            className="absolute top-2 right-2 p-1 text-blue-600 hover:text-blue-800 hover:bg-blue-100 rounded transition-colors"
+            className="absolute top-2 right-2 p-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-800/20 rounded transition-colors"
             title="Close tips"
           >
             <i className="pi pi-times text-sm"></i>
           </button>
-          <h4 className="text-sm font-semibold text-blue-900 mb-2 flex items-center gap-2 pr-8">
+          <h4 className="text-sm font-semibold text-blue-900 dark:text-blue-100 mb-2 flex items-center gap-2 pr-8">
             <i className="pi pi-lightbulb text-blue-600"></i>
             Goal Setting Best Practices
           </h4>
-          <ul className="text-xs text-blue-800 space-y-1">
+          <ul className="text-xs text-blue-800 dark:text-blue-200 space-y-1">
             <li>• Choose a primary metric that directly impacts your business goals</li>
             <li>• Select secondary metrics to monitor for side effects</li>
             <li>• Use the search function to quickly find specific metrics</li>
@@ -341,4 +342,25 @@ const GoalsStep = ({ formData, errors, onInputChange, loading, onMetricsLoaded }
   );
 };
 
-export default GoalsStep;
+AbTestGoalsForm.propTypes = {
+  formData: PropTypes.shape({
+    primary_metric: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    secondary_metrics: PropTypes.array,
+    app: PropTypes.shape({
+      id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    }),
+  }),
+  errors: PropTypes.object,
+  onInputChange: PropTypes.func.isRequired,
+  loading: PropTypes.bool,
+  onMetricsLoaded: PropTypes.func,
+};
+
+AbTestGoalsForm.defaultProps = {
+  formData: {},
+  errors: {},
+  loading: false,
+  onMetricsLoaded: null,
+};
+
+export default AbTestGoalsForm; 

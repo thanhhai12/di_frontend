@@ -1,4 +1,5 @@
 import React from "react";
+import PropTypes from "prop-types";
 import { InputText } from "primereact/inputtext";
 import { InputTextarea } from "primereact/inputtextarea";
 import { Dropdown } from "primereact/dropdown";
@@ -8,13 +9,13 @@ import {
   TYPE_OPTIONS,
   getStatusIcon,
   getTypeIcon,
-  SOURCE_OPTIONS,
+  SOURCE_OPTIONS, 
   getSourceColor,
-} from "../../../constants";
+} from "../../constants";
 
-const BasicStep = ({ formData, errors, onInputChange, loading }) => {
+const AbTestBasicForm = ({ formData, errors, onInputChange, loading }) => {
   return (
-    <div className="space-y-4 p-2 md:p-4 lg:p-6">
+    <div className="space-y-4">
       {/* Experiment Name and Source Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
         {/* Experiment Name */}
@@ -52,7 +53,7 @@ const BasicStep = ({ formData, errors, onInputChange, loading }) => {
             className="w-full"
             disabled={loading}
             itemTemplate={(option) => (
-              <div className="flex items-center gap-2 p-2">
+              <div className="flex items-center gap-2">
                 <div className={`w-3 h-3 rounded-full ${getSourceColor(option.value)}`}></div>
                 <span className="text-sm">{option.label}</span>
               </div>
@@ -87,7 +88,7 @@ const BasicStep = ({ formData, errors, onInputChange, loading }) => {
             className={`w-full ${errors.status ? "p-invalid" : ""}`}
             disabled={loading}
             itemTemplate={(option) => (
-              <div className="flex items-center gap-2 p-2">
+              <div className="flex items-center gap-2">
                 <i className={`pi ${getStatusIcon(option.value)} text-sm`}></i>
                 <span className="text-sm">{option.label}</span>
               </div>
@@ -125,7 +126,7 @@ const BasicStep = ({ formData, errors, onInputChange, loading }) => {
             className={`w-full ${errors.type ? "p-invalid" : ""}`}
             disabled={loading}
             itemTemplate={(option) => (
-              <div className="flex items-center gap-2 p-2">
+              <div className="flex items-center gap-2">
                 <i className={`pi ${getTypeIcon(option.value)} text-sm`}></i>
                 <span className="text-sm">{option.label}</span>
               </div>
@@ -218,4 +219,25 @@ const BasicStep = ({ formData, errors, onInputChange, loading }) => {
   );
 };
 
-export default BasicStep;
+AbTestBasicForm.propTypes = {
+  formData: PropTypes.shape({
+    name: PropTypes.string,
+    source: PropTypes.string,
+    status: PropTypes.string,
+    type: PropTypes.string,
+    start_date: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
+    end_date: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
+    description: PropTypes.string,
+  }),
+  errors: PropTypes.object,
+  onInputChange: PropTypes.func.isRequired,
+  loading: PropTypes.bool,
+};
+
+AbTestBasicForm.defaultProps = {
+  formData: {},
+  errors: {},
+  loading: false,
+};
+
+export default AbTestBasicForm;

@@ -1,7 +1,8 @@
 import React from "react";
+import PropTypes from "prop-types";
 import { Tooltip } from "primereact/tooltip";
 
-const StepNavigation = ({ steps, currentStep, onStepClick, horizontal = false }) => {
+const AbTestStepNavigation = ({ steps, currentStep, onStepClick, horizontal = false }) => {
   if (horizontal) {
     return (
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-2 w-full flex flex-col items-center">
@@ -156,4 +157,20 @@ const StepNavigation = ({ steps, currentStep, onStepClick, horizontal = false })
   );
 };
 
-export default StepNavigation;
+AbTestStepNavigation.propTypes = {
+  steps: PropTypes.arrayOf(
+    PropTypes.shape({
+      number: PropTypes.number.isRequired,
+      title: PropTypes.string.isRequired,
+    })
+  ).isRequired,
+  currentStep: PropTypes.number.isRequired,
+  onStepClick: PropTypes.func.isRequired,
+  horizontal: PropTypes.bool,
+};
+
+AbTestStepNavigation.defaultProps = {
+  horizontal: false,
+};
+
+export default AbTestStepNavigation;

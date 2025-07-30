@@ -9,10 +9,10 @@ import { Row } from "primereact/row";
 import { Stepper } from "primereact/stepper";
 import { StepperPanel } from "primereact/stepperpanel";
 import ErrorMessage from "../../../ErrorMessage";
-import { getFunnelsByExperiment, getExperimentFunnelChart } from "../../api/funnelApi";
+import { getFunnelsByExperiment, getExperimentFunnelChart } from "../../api/abTestFunnelApi";
 import { conditionOptions } from "../../constants/experimentConfigConstants";
 
-const ExperimentFunnelCharts = ({ experimentId, filterData, chartId = "funnel-charts" }) => {
+const FunnelCharts = ({ experimentId, filterData, chartId = "funnel-charts" }) => {
   // Generate unique instance ID to prevent conflicts during panel collapse/expand
   const instanceId = React.useMemo(
     () => `${chartId}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -490,4 +490,4 @@ const ExperimentFunnelCharts = ({ experimentId, filterData, chartId = "funnel-ch
   );
 };
 
-export default ExperimentFunnelCharts;
+export default FunnelCharts;

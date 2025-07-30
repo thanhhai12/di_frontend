@@ -1,4 +1,5 @@
 import React, { useCallback, useState, useEffect } from "react";
+import PropTypes from "prop-types";
 import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
 import { useSelector, useDispatch } from "react-redux";
@@ -9,7 +10,7 @@ import InsetSpinner from "../../../InsetSpinner";
 import MetricBadge from "../MetricBadge";
 import { Tooltip } from "primereact/tooltip";
 
-function ExperimentList({ experiments, loading, onRefresh }) {
+function AbTestExperimentList({ experiments, loading }) {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const selectedApp = useSelector((state) => state.game.selectedGame);
@@ -58,7 +59,6 @@ function ExperimentList({ experiments, loading, onRefresh }) {
 
         // Use the actual experiment ID for navigation to ensure accuracy
         const experimentId = rowData.id || rowData.experiment_key || rowData.name;
-        console.log("Navigating to config with experiment:", experimentId, rowData);
         navigate(`/${selectedApp.app_id}/ab-test/experiment-config/${experimentId}`);
       };
     },
@@ -550,4 +550,28 @@ function ExperimentList({ experiments, loading, onRefresh }) {
   );
 }
 
-export default ExperimentList;
+AbTestExperimentList.propTypes = {
+  experiments: PropTypes.arrayOf(
+    PropTypes.shape({
+      id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+      experiment_key: PropTypes.string,
+      name: PropTypes.string,
+      source: PropTypes.string,
+      primary_metric: PropTypes.object,
+      variants: PropTypes.array,
+      users_count: PropTypes.number,
+      type: PropTypes.string,
+      status: PropTypes.string,
+      start_date: PropTypes.string,
+      end_date: PropTypes.string,
+    })
+  ),
+  loading: PropTypes.bool,
+};
+
+AbTestExperimentList.defaultProps = {
+  experiments: [],
+  loading: false,
+};
+
+export default AbTestExperimentList;

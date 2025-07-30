@@ -2,19 +2,21 @@ import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Toast } from "primereact/toast";
 import { Button } from "primereact/button";
+import { updateExperiment, getExperimentById } from "../../../components/AbTestExperiment/api/abTestExperimentApi";
 import {
-  updateExperiment,
-  getExperimentById,
-} from "../../../components/AbTestExperiment/api/experimentApi";
-import { createFunnel, updateFunnel, getFunnelsByExperiment } from "../../../components/AbTestExperiment/api/funnelApi";
+  createFunnel,
+  updateFunnel,
+  getFunnelsByExperiment,
+} from "../../../components/AbTestExperiment/api/abTestFunnelApi";
 import {
-  StepNavigation,
-  BasicStep,
-  TargetingStep,
-  GoalsStep,
-} from "../../../components/AbTestExperiment/components/ExperimentConfig";
-import FunnelStep from "../../../components/AbTestExperiment/components/ExperimentConfig/steps/FunnelStep";
+  AbTestStepNavigation,
+  AbTestBasicForm,
+  AbTestTargetingForm,
+  AbTestGoalsForm,
+  AbTestFunnelForm,
+} from "../../../components/AbTestExperiment/components";
 import InsetSpinner from "../../../components/InsetSpinner";
+import { formatLocalDate } from "../../../utils/datetime";
 
 // Normalize backend funnels to frontend format
 const normalizeFunnels = (fetchedFunnels) =>
@@ -59,26 +61,16 @@ const ExperimentConfig = () => {
   });
 
   const [errors, setErrors] = useState({});
-  const [funnelConfig, setFunnelConfig] = useState([
-    Object.assign(
-      [
-        {
-          event: "",
-          params: [{ param: "", operator: "", value: [] }],
-        },
-      ],
-      { name: "Funnel 1" }
-    ),
-  ]);
+  const [funnelConfig, setFunnelConfig] = useState([]);
   const [allMetrics, setAllMetrics] = useState([]);
   const [funnelsLoading, setFunnelsLoading] = useState(false); // Add loading state for funnels
   const lastFetchedExperimentId = useRef(null); // Track last experimentId for which funnels were fetched
 
   const steps = [
-    { number: 1, title: "Basic Information", component: BasicStep },
-    { number: 2, title: "Targeting", component: TargetingStep },
-    { number: 3, title: "Goals", component: GoalsStep },
-    { number: 4, title: "Conversion Funnels", component: FunnelStep },
+    { number: 1, title: "Basic Information", component: AbTestBasicForm },
+    { number: 2, title: "Targeting", component: AbTestTargetingForm },
+    { number: 3, title: "Goals", component: AbTestGoalsForm },
+    { number: 4, title: "Conversion Funnels", component: AbTestFunnelForm },
   ];
 
   // Load experiment data when component mounts
@@ -117,22 +109,14 @@ const ExperimentConfig = () => {
             if (funnelsArr.length > 0) {
               setFunnelConfig(normalizeFunnels(funnelsArr));
             } else {
-              setFunnelConfig([
-                {
-                  name: "Funnel 1",
-                  steps: [{ event: "", params: [] }],
-                },
-              ]);
+              // Don't auto-create funnels - allow empty state for optional funnels
+              setFunnelConfig([]);
             }
             lastFetchedExperimentId.current = experimentId;
           })
           .catch((err) => {
-            setFunnelConfig([
-              {
-                name: "Funnel 1",
-                steps: [{ event: "", params: [] }],
-              },
-            ]);
+            // Don't auto-create funnels on error - allow empty state
+            setFunnelConfig([]);
             console.error("Error fetching funnels on step 4:", err);
           })
           .finally(() => setFunnelsLoading(false));
@@ -314,19 +298,37 @@ const ExperimentConfig = () => {
       allMetrics.forEach((metric) => {
         metricsById[metric.id] = metric;
       });
+
+      // Build metric_configs from formData
+      const metric_configs = [];
+      if (formData.primary_metric) {
+        metric_configs.push({
+          metric_id: formData.primary_metric,
+          role: "primary",
+        });
+      }
+      if (Array.isArray(formData.secondary_metrics)) {
+        formData.secondary_metrics.forEach((metricId) => {
+          metric_configs.push({
+            metric_id: metricId,
+            role: "secondary",
+          });
+        });
+      }
+
       const updateData = {
         experiment_key: formData.experiment_key || "",
         name: formData.name?.trim() || "",
         description: formData.description?.trim() || "",
         source: formData.source,
         targeting: formData.targeting,
-        primary_metric: formData.primary_metric || null,
-        secondary_metrics: Array.isArray(formData.secondary_metrics) ? formData.secondary_metrics : [],
         status: formData.status,
         type: formData.type,
-        start_date: formData.start_date ? formData.start_date.toISOString().split("T")[0] : null,
-        end_date: formData.end_date ? formData.end_date.toISOString().split("T")[0] : null,
+        start_date: formData.start_date ? formatLocalDate(formData.start_date) : null,
+        end_date: formData.end_date ? formatLocalDate(formData.end_date) : null,
+        metric_configs,
       };
+
       if (!formData.id) {
         throw new Error("No experiment ID available for update");
       }
@@ -335,11 +337,29 @@ const ExperimentConfig = () => {
       if (funnelConfig && funnelConfig.length > 0) {
         for (let i = 0; i < funnelConfig.length; i++) {
           const funnel = funnelConfig[i];
+
+          // Clean the funnel data to remove empty parameters
+          const cleanedFunnel = {
+            ...funnel,
+            steps:
+              funnel.steps?.map((step) => ({
+                ...step,
+                params:
+                  step.params?.filter(
+                    (param) =>
+                      param.param && param.param.trim() !== "" && param.operator && param.operator.trim() !== ""
+                  ) || [],
+              })) || [],
+          };
+
           const payload = {
             experiment: formData.id,
             index: funnel.index !== undefined ? funnel.index : i,
             name: funnel.name || "",
-            steps: (funnel.steps || []).map((step) => ({ event: step.event, params: step.params })),
+            steps: (cleanedFunnel.steps || []).map((step) => ({
+              event: step.event,
+              params: step.params,
+            })),
           };
           if (funnel.id) {
             await updateFunnel(funnel.id, payload);
@@ -442,14 +462,14 @@ const ExperimentConfig = () => {
         <div className="flex flex-col sm:flex-row gap-2 sm:gap-6 lg:gap-8">
           {/* Step Navigation */}
           <div className="hidden sm:block w-36 sm:w-48 lg:w-64 flex-shrink-0 mx-auto sm:mx-0">
-            <StepNavigation steps={steps} currentStep={currentStep} onStepClick={setCurrentStep} />
+            <AbTestStepNavigation steps={steps} currentStep={currentStep} onStepClick={setCurrentStep} />
           </div>
 
           {/* Step Content */}
           <div className="flex-1">
             {/* Horizontal Step Navigation for mobile */}
             <div className="flex sm:hidden mb-2">
-              <StepNavigation steps={steps} currentStep={currentStep} onStepClick={setCurrentStep} horizontal />
+              <AbTestStepNavigation steps={steps} currentStep={currentStep} onStepClick={setCurrentStep} horizontal />
             </div>
             <div className="bg-white rounded-lg shadow-sm border border-gray-200">
               <div className="p-4 sm:p-6 border-b border-gray-200">
@@ -466,9 +486,9 @@ const ExperimentConfig = () => {
                   formData={formData}
                   errors={errors}
                   onInputChange={handleInputChange}
-                  loading={loading || (CurrentStepComponent === FunnelStep && funnelsLoading)}
-                  onMetricsLoaded={CurrentStepComponent === GoalsStep ? handleGoalsMetricsLoaded : undefined}
-                  {...(CurrentStepComponent === FunnelStep
+                  loading={loading || (CurrentStepComponent === AbTestFunnelForm && funnelsLoading)}
+                  onMetricsLoaded={CurrentStepComponent === AbTestGoalsForm ? handleGoalsMetricsLoaded : undefined}
+                  {...(CurrentStepComponent === AbTestFunnelForm
                     ? { funnels: funnelConfig, setFunnels: setFunnelConfig }
                     : {})}
                 />

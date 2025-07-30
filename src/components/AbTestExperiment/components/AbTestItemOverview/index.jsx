@@ -6,11 +6,11 @@ import ErrorMessage from "../../../ErrorMessage";
 import { useNavigate } from "react-router-dom";
 import MyFilterBoard from "../../../MyFilterBoard";
 import { getDefaultDateRange, formatLocalDate } from "../../../../utils/datetime";
-import { getMetricsByExperimentId, getExperimentByKey } from "../../api/experimentApi";
+import { getMetricsByExperimentId, getExperimentByKey } from "../../api/abTestExperimentApi";
 import AbTestSummaryCard from "../AbTestSummaryCard";
 import AbTestOverviewFilterPanel from "../AbTestOverviewFilterPanel";
 import MetricsList from "../MetricsList";
-import ExperimentFunnelCharts from "../ExperimentFunnelCharts";
+import FunnelCharts from "../FunnelCharts";
 import { Panel } from "primereact/panel";
 
 // Reusable Panel header template with gray border, background, padding, and rounded top
@@ -725,7 +725,7 @@ function AbTestItemOverview() {
         onToggle={(e) => setIsFunnelPanelCollapsed(e.value)}
         className="shadow-sm"
       >
-        <ExperimentFunnelCharts chartId="ab-test-funnel" experimentId={experimentId} filterData={getFilterValues()} />
+        <FunnelCharts chartId="ab-test-funnel" experimentId={experimentId} filterData={getFilterValues()} />
       </Panel> */}
 
       <ErrorMessage message={error} onClose={() => setError(null)} duration={10000} />
