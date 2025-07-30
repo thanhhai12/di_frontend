@@ -130,7 +130,7 @@ function DynamicTable() {
         </div>
       </div>
       <div className='relative'>
-        <InsetSpinner loading={fetchingTicket} />
+        {/* <InsetSpinner loading={fetchingTicket} /> */}
         <DynamicTableFilterPanel
           ticketDetail={ticketDetail}
           onRefresh={updateTicket}

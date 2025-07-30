@@ -395,7 +395,7 @@ export default function FunnelChart() {
         </div>
       </div>
       <Card className="relative">
-        <InsetSpinner loading={fetchingTicket} />
+        {/* <InsetSpinner loading={fetchingTicket} /> */}
         <div className="flex w-full gap-4">
           <div className="w-1/2">
             <div className="flex items-center gap-2 mb-3">
@@ -476,7 +476,7 @@ export default function FunnelChart() {
       <div className="flex gap-4 w-full shadow-2xl rounded-3xl p-6 transition-all duration-300">
 
         <div className='relative w-[35%]'>
-          <InsetSpinner loading={fetchingTicket} />
+          {/* <InsetSpinner loading={fetchingTicket} />  */}
           <FunnelFilterPanel
             filters={filters}
             localKey={savedKey}

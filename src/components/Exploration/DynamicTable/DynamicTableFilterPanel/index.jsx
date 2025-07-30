@@ -3,7 +3,7 @@ import { Card } from "primereact/card"
 import { Dropdown } from "primereact/dropdown"
 import { MultiSelect } from "primereact/multiselect"
 import MyMultipleSelector from "../../../Common/MyMultipleSelector"
-import { useState, useMemo, useEffect } from "react"
+import { useState, useMemo, useEffect, useCallback } from "react"
 import { useSelector } from "react-redux"
 import DTParamSelector from "./ParamSelector"
 import { Dialog } from "primereact/dialog"
@@ -58,82 +58,57 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
   const fetchingFilters = !filters
 
   useEffect(() => {
-    const filters = ticketDetail.filters || {}
-    const groupBy = (filters.group_by || "").split(",").filter(x => x != "")
+    const f = ticketDetail.filters || {}
+    const groupBy = (f.group_by || "").split(",").filter(Boolean)
     setSelectedGroupBy(groupBy)
-    setPivotOptions(
-      [
-        // noPivotOption,
-        ...groupBy.map(item => ({ label: item, value: item }))
-      ]
-    )
-    setSelectedCalculation(filters.calculation)
-    setSelectedPivot(filters.pivot)
-    setSelectedMetric(filters.event)
-    setSelectedParams(filters.param)
-    setGeneralFilters(filters.general_filter)
-  }, [ticketDetail]);
+    setPivotOptions(groupBy.length ? groupBy.map(item => ({ label: item, value: item })) : [noPivotOption])
+    setSelectedCalculation(f.calculation || "")
+    setSelectedPivot(f.pivot || "NO_PIVOT")
+    setSelectedMetric(f.event || "")
+    setSelectedParams(f.param || "")
+    setGeneralFilters(f.general_filter || "")
+  }, [ticketDetail])
 
   const eventOptions = useMemo(() => {
-    const customMetric = (filters.custom_metric || []).map(item => (
-      { label: item.metric_name, value: item.metric_id }
-    ))
-    const defaultMetric = (filters.event_metric || []).map(item => (
-      { label: item.event_name, value: item.event_id }
-    ))
-    return defaultMetric.concat(customMetric)
-  }, [filters]);
+    const customMetric = (filters.custom_metric || []).map(item => ({ label: item.metric_name, value: item.metric_id }))
+    const defaultMetric = (filters.event_metric || []).map(item => ({ label: item.event_name, value: item.event_id }))
+    return [...defaultMetric, ...customMetric]
+  }, [filters])
 
   const groupByOptions2 = useMemo(() => {
-    const seenKeys = new Set();
+    const seenKeys = new Set()
     const uniqueEventParams = (filters.event_params || []).filter(item => {
-      const isDuplicate = seenKeys.has(item.event_params_key);
-      seenKeys.add(item.event_params_key);
-      return !isDuplicate;
-    });
-    const epOptions = uniqueEventParams.map(item => (
-      { label: "ep_" + item.event_params_key, value: "ep_" + item.event_params_key, group: "Event param" }
-    ))
-    const upOptions = (filters.user_props || []).map(item => (
-      { label: "up_" + item, value: "ep_" + item, group: "User property" }
-    ))
-    const additional = additionalGroupByOptions.map(item => (
-      { label: item, value: item, group: item.startsWith("ep_") ? "Event param" : item.startsWith("up_") ? "User property" : "" }
-    ))
-    return groupByOptions.concat(epOptions).concat(upOptions).concat(additional)
-  }, [filters, additionalGroupByOptions]);
+      if (seenKeys.has(item.event_params_key)) return false
+      seenKeys.add(item.event_params_key)
+      return true
+    })
+    const epOptions = uniqueEventParams.map(item => ({ label: `ep_${item.event_params_key}`, value: `ep_${item.event_params_key}`, group: "Event param" }))
+    const upOptions = (filters.user_props || []).map(item => ({ label: `up_${item}`, value: `ep_${item}`, group: "User property" }))
+    const additional = additionalGroupByOptions.map(item => ({ label: item, value: item, group: item.startsWith("ep_") ? "Event param" : item.startsWith("up_") ? "User property" : "" }))
+    return [...groupByOptions, ...epOptions, ...upOptions, ...additional]
+  }, [filters, additionalGroupByOptions])
 
-  const onGroupByChange = e => {
-    if (e.length <= 3) {
-      setSelectedGroupBy(e)
-      const addToOptions = [...additionalGroupByOptions]
-      for (const key of e) {
-        if (groupByOptions2.filter(item => item.value == key).length == 0) {
-          if (!addToOptions.includes(key)) {
-            addToOptions.push(key)
-          }
-        }
+  const onGroupByChange = useCallback(e => {
+    if (e.length > 3) return
+    setSelectedGroupBy(e)
+    const addToOptions = [...additionalGroupByOptions]
+    e.forEach(key => {
+      if (!groupByOptions2.some(item => item.value === key) && !addToOptions.includes(key)) {
+        addToOptions.push(key)
       }
-      if (addToOptions.length != additionalGroupByOptions.length) {
-        setAdditionalGroupByOptions([...addToOptions])
-      }
-      setPivotOptions(
-        [
-          // noPivotOption,
-          ...e.map(item => ({ label: item, value: item }))
-        ]
-      )
-      setSelectedPivot("NO_PIVOT")
-    }
-  }
+    })
+    if (addToOptions.length !== additionalGroupByOptions.length) setAdditionalGroupByOptions(addToOptions)
+    setPivotOptions(e.length ? e.map(item => ({ label: item, value: item })) : [noPivotOption])
+    setSelectedPivot("NO_PIVOT")
+  }, [additionalGroupByOptions, groupByOptions2])
 
-  const paramSelectorCallback = (data) => {
+  const paramSelectorCallback = useCallback((data) => {
     setSelectedMetric(data.event)
     setSelectedParams(data.event_param)
     setOpenParamSelector(false)
-  }
+  }, [])
 
-  const refresh = () => {
+  const refresh = useCallback(() => {
     onRefresh({
       general_filter: generalFilters,
       event: selectedMetric,
@@ -142,61 +117,53 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
       calculation: selectedCalculation,
       pivot: selectedPivot
     })
-  }
+  }, [generalFilters, selectedMetric, selectedParams, selectedGroupBy, selectedCalculation, selectedPivot, onRefresh])
 
   const savedFilterValues = useMemo(() => {
     const current = JSON.parse(generalFilters || "{}")
-    const dataFormatted = {
+    return {
       startDate: current?.start_date ? new Date(current.start_date) : null,
       endDate: current?.end_date ? new Date(current.end_date) : null,
-      dateDiff: (current?.date_diff || "").split(",").filter(x => x != ""),
-      session: (current?.session || "").split(",").filter(x => x != ""),
-
+      dateDiff: (current?.date_diff || "").split(",").filter(Boolean),
+      session: (current?.session || "").split(",").filter(Boolean),
       experiment: current?.ab_test || null,
-      variant: (current?.variant || "").split(",").filter(x => x != ""),
-      version: (current?.version || "").split(",").filter(x => x != ""),
-      country: (current?.country || "").split(",").filter(x => x != ""),
-
-      channel: (current?.channel || "").split(",").filter(x => x != ""),
-      campaign: (current?.campaign || "").split(",").filter(x => x != ""),
-      adgroup: (current?.adgroup || "").split(",").filter(x => x != ""),
-      creative: (current?.creative || "").split(",").filter(x => x != ""),
-
-      includeSegment: (current?.include_segment || "").split(",").filter(x => x != ""),
-      excludeSegment: (current?.exclude_segment || "").split(",").filter(x => x != ""),
+      variant: (current?.variant || "").split(",").filter(Boolean),
+      version: (current?.version || "").split(",").filter(Boolean),
+      country: (current?.country || "").split(",").filter(Boolean),
+      channel: (current?.channel || "").split(",").filter(Boolean),
+      campaign: (current?.campaign || "").split(",").filter(Boolean),
+      adgroup: (current?.adgroup || "").split(",").filter(Boolean),
+      creative: (current?.creative || "").split(",").filter(Boolean),
+      includeSegment: (current?.include_segment || "").split(",").filter(Boolean),
+      excludeSegment: (current?.exclude_segment || "").split(",").filter(Boolean),
       segmentDateDiff: current?.segment_date_diff,
     }
-    return dataFormatted
   }, [generalFilters])
 
-  const onFilterBoardClose = (data) => {
+  const onFilterBoardClose = useCallback((data) => {
     setOpenGeneralFilters(false)
-    if (data.status == "OK") {
+    if (data.status === "OK") {
       const saved = data.data
       const dataFormatted = {
         start_date: formatLocalDate(saved?.startDate),
         end_date: formatLocalDate(saved?.endDate),
         date_diff: (saved?.dateDiff || []).join(","),
         session: (saved?.session || []).join(","),
-
         ab_test: saved?.experiment,
         variant: (saved?.variant || []).join(","),
         version: (saved?.version || []).join(","),
         country: (saved?.country || []).join(","),
-
         channel: (saved?.channel || []).join(","),
         campaign: (saved?.campaign || []).join(","),
         adgroup: (saved?.adgroup || []).join(","),
         creative: (saved?.creative || []).join(","),
-
         include_segment: (saved?.includeSegment || []).join(","),
         exclude_segment: (saved?.excludeSegment || []).join(","),
         segment_date_diff: saved?.segmentDateDiff,
       }
       setGeneralFilters(JSON.stringify(dataFormatted))
     }
-  }
-
+  }, [])
 
   return (
     <div className="w-full mx-auto">
@@ -212,7 +179,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
               label="More Filters"
               outlined
               className="hover:bg-gray-50"
-              onClick={() => { setOpenGeneralFilters(true) }}
+              onClick={() => setOpenGeneralFilters(true)}
             />
             <Button
               label="Refresh"
@@ -234,17 +201,20 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
               Metric <span className="text-red-500">*</span>
             </label>
             <div
-              className="p-inputtext flex"
+              className="flex w-full bg-white border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px]"
               style={{ padding: "8px" }}
               onClick={() => setOpenParamSelector(true)}
             >
               {selectedMetric ?
                 <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                  {selectedMetric ? `${(eventOptions.filter(x => x.value == selectedMetric)[0] || {}).label
-                    } + ${selectedParams.split(';').filter(x => x).length} params` : "Select Metrics"}
+                  {(() => {
+                    const metricLabel = eventOptions.find(x => x.value === selectedMetric)?.label || ""
+                    const paramCount = selectedParams.split(';').filter(Boolean).length
+                    return `${metricLabel} + ${paramCount} params`
+                  })()}
                   <button
                     type="button"
-                    onClick={(e) => { setSelectedMetric(""); setSelectedParams(""); setOpenParamSelector(false) }}
+                    onClick={e => { e.stopPropagation(); setSelectedMetric(""); setSelectedParams(""); setOpenParamSelector(false) }}
                     className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center"
                     style={{ minWidth: 'unset', minHeight: 'unset' }}
                   >
@@ -254,15 +224,6 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
                 : <div>Select...</div>
               }
             </div>
-            {/* <Button
-              icon="pi pi-sliders-h"
-              label={selectedMetric ? `${(eventOptions.filter(x => x.value == selectedMetric)[0] || {}).label
-                } + ${selectedParams.split(';').filter(x => x).length} params` : "Select Metrics"}
-              outlined
-              className="w-full justify-between"
-              onClick={() => setOpenParamSelector(true)}
-            // severity={selectedMetric ? "info" : "secondary"}
-            /> */}
           </div>
 
           {/* Calculation Section */}
@@ -277,18 +238,13 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
               value={selectedCalculation}
               placeholder="Select calculation..."
               className="w-full"
-              valueTemplate={(option, props) => {
-                if (option) {
-                  return (
-                    <div className="flex align-items-center">
-                      <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                        {option.label}
-                      </div>
-                    </div>
-                  );
-                }
-                return <span>{props.placeholder}</span>;
-              }}
+              valueTemplate={(option, props) => option ? (
+                <div className="flex align-items-center">
+                  <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                    {option.label}
+                  </div>
+                </div>
+              ) : <span>{props.placeholder}</span>}
             />
           </div>
           {/* Group By Section */}
@@ -309,8 +265,6 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
             />
           </div>
 
-
-
           {/* Pivot Section */}
           <div className="space-y-2">
             <label className="text-sm font-medium text-gray-700 flex items-center gap-1">
@@ -318,7 +272,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
               Pivot View
             </label>
             {
-              selectedPivot == "NO_PIVOT" ?
+              selectedPivot === "NO_PIVOT" ?
                 <Button
                   label="Add pivot"
                   icon="pi pi-plus"
@@ -332,18 +286,13 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
                     value={selectedPivot}
                     placeholder="Select pivot..."
                     className="w-full"
-                    valueTemplate={(option, props) => {
-                      if (option) {
-                        return (
-                          <div className="flex align-items-center">
-                            <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                              {option.label}
-                            </div>
-                          </div>
-                        );
-                      }
-                      return <span>{props.placeholder}</span>;
-                    }}
+                    valueTemplate={(option, props) => option ? (
+                      <div className="flex align-items-center">
+                        <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                          {option.label}
+                        </div>
+                      </div>
+                    ) : <span>{props.placeholder}</span>}
                   />
                   <Button
                     label=""
@@ -369,7 +318,6 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
             Configure Metrics & Parameters
           </div>
         }
-      // className="max-w-2xl"
       >
         <DTParamSelector
           selectedMetric={selectedMetric}
