@@ -121,10 +121,11 @@ const MetricsList = ({
       try {
         setSavingMetrics(true);
 
-        // Build metric configs array using the same logic as buildExperimentPayload
+        // Build metric configs array - only include what's in the form data
+        // This allows the backend to properly handle additions and deletions
         const metricConfigs = [];
 
-        // Add primary metric
+        // Add primary metric from form data
         if (saveData.primary_metric) {
           metricConfigs.push({
             metric_id: saveData.primary_metric,
@@ -133,12 +134,12 @@ const MetricsList = ({
           });
         }
 
-        // Add secondary metrics
+        // Add secondary metrics from form data
         saveData.secondary_metrics.forEach((metricId) => {
           metricConfigs.push({
             metric_id: metricId,
             role: "secondary",
-            note: "", // Include note field for consistency
+            note: "",
           });
         });
 
@@ -147,6 +148,8 @@ const MetricsList = ({
         const payload = {
           metric_configs: metricConfigs,
         };
+
+        console.log("Saving metrics payload:", payload);
 
         // Update experiment metrics using the simplified API
         await updateExperimentMetrics(experimentId, payload);
@@ -382,7 +385,7 @@ const MetricsList = ({
         blockScroll={true}
         onKeyDown={(e) => {
           // Prevent closing on Enter key during save operation
-          if (e.key === 'Enter' && savingMetrics) {
+          if (e.key === "Enter" && savingMetrics) {
             e.preventDefault();
           }
         }}
@@ -411,7 +414,10 @@ const MetricsList = ({
         <div className="p-4">
           {/* General Error Display */}
           {metricsFormErrors.general && (
-            <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg" role="alert">
+            <div
+              className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg"
+              role="alert"
+            >
               <div className="flex items-center gap-2 text-red-700 dark:text-red-300">
                 <i className="pi pi-exclamation-triangle" aria-hidden="true"></i>
                 <span className="text-sm font-medium">{metricsFormErrors.general}</span>
@@ -430,7 +436,7 @@ const MetricsList = ({
           )}
 
           {/* Form Content */}
-          <div className={savingMetrics ? 'pointer-events-none opacity-60' : ''}>
+          <div className={savingMetrics ? "pointer-events-none opacity-60" : ""}>
             <GoalsStep
               formData={memoizedFormData}
               errors={metricsFormErrors}
