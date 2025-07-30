@@ -115,7 +115,6 @@ function OverviewFilterPanel({ onClose, filtersLoaded, localKey, appliedAdvanced
 
   return (
     <Card className="w-full text-xs">
-
       <h2 className="text-base font-bold text-gray-700">Filter panel</h2>
       <div className="flex mb-4 justify-end items-center gap-4">
         <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs">

@@ -1,7 +1,4 @@
 /* Make the dropdown panel more compact */
-.compact-dropdown-panel .p-dropdown-items {
-  padding: 2px 0;
-}
 .compact-dropdown-panel .p-dropdown-item {
   padding: 2px 8px;
   font-size: 12px;

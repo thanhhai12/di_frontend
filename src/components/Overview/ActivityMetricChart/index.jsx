@@ -115,7 +115,7 @@ function OverviewActivityChart({ refreshCount, filtersLoaded, localKey }) {
       if (Math.abs(value) >= 1e9) return `$${(value/1e9).toFixed(2)}B`;
       if (Math.abs(value) >= 1e6) return `$${(value/1e6).toFixed(2)}M`;
       if (Math.abs(value) >= 1e3) return `$${(value/1e3).toFixed(1)}K`;
-      return `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
+      return `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
     }
 
     // Rút gọn ngày ở trục x
@@ -260,7 +260,7 @@ function OverviewActivityChart({ refreshCount, filtersLoaded, localKey }) {
                   optionLabel="label"
                   optionValue="value"
                   className="w-30 text-xs font-medium border border-gray-300 rounded-md"
-                  style={{ minWidth: 120, borderRadius: 4, border: '1px solid #d1d5db', fontSize: 12 }}
+                  style={{ minWidth: 120, borderRadius: 4, border: '1px solid #d1d5db', fontSize: 8 }}
                   panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"
                   dropdownIcon="pi pi-chevron-down"
                 />
