@@ -283,9 +283,10 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
           color: "#555",
           formatter: function (value) {
             if (selectedMetric === "pay_rate") return value + "%";
-            else if (["LTV"].includes(selectedMetric)) return formatUSD(value);
+            else if (["LTV"].includes(selectedMetric))
+              return `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
             else if (["Retention"].includes(selectedMetric))
-              return (Number(value) * 100).toFixed(2) + "%";
+              return (Number(value) * 100).toFixed(0) + "%";
             return Number(value).toLocaleString(undefined, {
               maximumFractionDigits: 2,
             });
