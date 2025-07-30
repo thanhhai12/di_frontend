@@ -198,16 +198,10 @@ function AbTestItemOverview() {
       exclude_segment: (savedValues?.excludeSegment || []).join(","),
       segment_date_diff: savedValues?.segmentDateDiff || undefined,
       metric_options: metricOptionsByType
-    };
-    
-    // Debug logging for metric categorization
-    console.log("Experiment metrics:", experimentMetrics);
-    console.log("Metric options by type:", metricOptionsByType);
-    
+    };   
     return values;
   };
 
-  // Remove getFilterValuesForMetric function - no longer needed
   const handleOnFilterBoardClose = (e) => {
     console.log(e);
     if (e.status === "MORE_FILTERS") {
@@ -709,8 +703,8 @@ function AbTestItemOverview() {
           experimentKey={experimentKey}
           selectedApp={selectedApp}
           onMetricsUpdated={() => {
-            // Trigger reload of experiment data
-            setRefreshCount(prev => prev + 1);
+            window.location.reload();
+            setRefreshCount(refreshCount + 1);
           }}
         />
       </Panel>
