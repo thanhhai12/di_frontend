@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
+import PropTypes from "prop-types";
 import { useSelector } from "react-redux";
 import { Dialog } from "primereact/dialog";
 import { MultiSelect } from "primereact/multiselect";
@@ -8,20 +9,20 @@ import { Calendar } from "primereact/calendar";
 import { Button } from "primereact/button";
 import { Toast } from "primereact/toast";
 import { ProgressBar } from "primereact/progressbar";
-import SqlPreview from "../../Common/SqlPreview";
-import { createCustomEvent, validateSqlQuery } from "../api/customEventApi";
-import { generateCustomEventSQL, buildTableId, validateSQLParams } from "../templates/sqlTemplates";
+import SqlPreview from "../../../Common/SqlPreview";
+import { createCustomEvent, validateSqlQuery } from "../../api/customEventApi";
+import { generateCustomEventSQL, buildTableId, validateSQLParams } from "../../templates/sqlTemplates";
 import { classNames } from "primereact/utils";
-import useCustomEventDag from "../hooks/useCustomEventDag";
+import useCustomEventDag from "../../hooks/useCustomEventDag";
 import {
   formatParamName,
   getAggregationOptions,
   validateCustomEventForm,
   generateParameterOptions,
   getMissingRequiredFields,
-} from "../utils/customEventUtils";
-import { platformApi } from "../../ProjectManagement/api/platformApi";
-import { sortEventParamValues } from "../../../utils/eventParams/sortEventParamValues";
+} from "../../utils/customEventUtils";
+import { platformApi } from "../../../ProjectManagement/api/platformApi";
+import { sortEventParamValues } from "../../../../utils/eventParams/sortEventParamValues";
 
 const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
   const selectedApp = useSelector((state) => state.game.selectedGame);
@@ -496,6 +497,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
     const inputId = `param-${param}`;
     const [filteredOptions, setFilteredOptions] = useState(availableValues || []);
     const [filterValue, setFilterValue] = useState("");
+    const [isOpen, setIsOpen] = useState(false);
 
     // Ensure selectedValues is always an array to prevent controlled/uncontrolled issues
     const safeSelectedValues = Array.isArray(selectedValues) ? selectedValues : [];
@@ -514,7 +516,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
       setFilteredOptions(newOptions);
     };
 
-    // Handle selection change - process custom values
+    // Handle selection change - process custom values and keep dropdown open
     const handleSelectionChange = (selectedOptions) => {
       const processedValues = selectedOptions.map((option) => {
         if (option.isCustom) {
@@ -529,11 +531,17 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
 
       onValueChange(processedValues);
 
-      // Delay reopening the dropdown to let the internal close finish
-      setTimeout(() => {
-        multiSelectRef.current?.show();
-      }, 0);
+      // Keep the dropdown open by reopening it after a brief delay
+      if (isOpen) {
+        setTimeout(() => {
+          multiSelectRef.current?.show();
+        }, 10);
+      }
     };
+
+    // Handle dropdown show/hide events
+    const handleShow = () => setIsOpen(true);
+    const handleHide = () => setIsOpen(false);
 
     return (
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-start">
@@ -556,6 +564,8 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
             value={safeSelectedValues}
             options={filteredOptions}
             onChange={(e) => handleSelectionChange(e.value || [])}
+            onShow={handleShow}
+            onHide={handleHide}
             placeholder={`Select or type ${formatParamName(param).toLowerCase()} values`}
             className={classNames("w-full", {
               "p-invalid": error,
@@ -882,6 +892,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
       onHide={onClose}
       footer={renderFooter}
       modal
+      dismissableMask
       className="w-full max-w-3xl dark:bg-gray-800"
       breakpoints={{
         "1200px": "90vw",
@@ -1183,6 +1194,16 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
       </div>
     </Dialog>
   );
+};
+
+CustomEventCreateForm.propTypes = {
+  visible: PropTypes.bool.isRequired,
+  onClose: PropTypes.func.isRequired,
+  onSubmit: PropTypes.func,
+};
+
+CustomEventCreateForm.defaultProps = {
+  onSubmit: undefined,
 };
 
 export default CustomEventCreateForm;

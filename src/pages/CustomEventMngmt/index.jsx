@@ -1,7 +1,6 @@
 import React, { useState, useRef } from "react";
 import { Button } from "primereact/button";
-import CustomEventList from "../../components/CustomEvent/components/CustomEventList";
-import CustomEventCreateForm from "../../components/CustomEvent/components/CustomEventCreateForm";
+import { CustomEventList, CustomEventCreateForm } from "../../components/CustomEvent";
 
 const CustomEventMngmtPage = () => {
   const [showCustomEventCreateForm, setShowCustomEventCreateForm] = useState(false);

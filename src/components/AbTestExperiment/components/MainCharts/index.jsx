@@ -298,7 +298,7 @@ const MainCharts = ({
                 text={
                   compareMode
                     ? "Shows percentage change vs baseline by calendar date."
-                    : "Shows cumulative metric value by calendar date."
+                    : "Shows cumulative metric value per user by calendar date."
                 }
               >
                 <i className="pi pi-info-circle text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors" />
