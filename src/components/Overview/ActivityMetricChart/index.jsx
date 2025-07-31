@@ -245,23 +245,23 @@ function OverviewActivityChart({ refreshCount, filtersLoaded, localKey }) {
         <div className="mb-2">
           <div className="font-semibold text-gray-700 dark:text-gray-200 flex items-center gap-2 text-base text-sm">
             Activity metrics
-            <Tooltip text="Activity metrics chart.">
+            <Tooltip text="Show metrics like revenue, cost, profit, etc. over time. You can group by project, channel, ... or country.">
               <i className="pi pi-info-circle text-gray-400" />
             </Tooltip>
           </div>
           <div className="flex items-center gap-2 mt-3 text-xs">
             <div className="flex gap-2">
               <label className="flex items-center gap-1">
-                Group by:
+                Breakdown by:
                 <Dropdown
                   value={selectedGroupBy}
                   options={groupByOptions}
                   onChange={e => setSelectedGroupBy(e.value)}
                   optionLabel="label"
                   optionValue="value"
-                  className="w-30 text-xs font-medium border border-gray-300 rounded-md"
-                  style={{ minWidth: 120, borderRadius: 4, border: '1px solid #d1d5db', fontSize: 8 }}
-                  panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"
+                  className="w-auto text-xs font-medium rounded-md"
+                  style={{ borderRadius: 0, border: '0px solid #000815ff', fontSize: 8 }}
+                  panelClassName="rounded-md shadow-lg text-xs compact-dropdown-panel"
                   dropdownIcon="pi pi-chevron-down"
                 />
               </label>
@@ -273,9 +273,9 @@ function OverviewActivityChart({ refreshCount, filtersLoaded, localKey }) {
                   onChange={e => setSelectedMetric(e.value)}
                   optionLabel="label"
                   optionValue="value"
-                  className="w-30 text-xs font-medium border border-gray-300 rounded-md"
-                  style={{ minWidth: 120, borderRadius: 4, border: '1px solid #d1d5db', fontSize: 12 }}
-                  panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"
+                  className="w-auto text-xs font-medium rounded-md"
+                  style={{ borderRadius: 4, border: '0px solid #d1d5db', fontSize: 12 }}
+                  panelClassName="rounded-md shadow-lg text-xs compact-dropdown-panel"
                   dropdownIcon="pi pi-chevron-down"
                 />
               </label>

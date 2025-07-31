@@ -333,18 +333,17 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
           <div className="flex items-center gap-2 mt-3 text-xs">
             <div className="flex gap-2">
               <label className="flex items-center gap-1">
-                Group by:
+                Breakdown by:
                 <Dropdown
                   value={selectedGroupBy}
                   options={groupByOptions}
                   onChange={(e) => setSelectedGroupBy(e.value)}
                   optionLabel="label"
                   optionValue="value"
-                  className="w-30 text-xs font-medium border border-gray-300 rounded-md"
+                  className="w-auto text-xs font-medium border border-gray-300 rounded-md"
                   style={{
-                    minWidth: 120,
                     borderRadius: 4,
-                    border: "1px solid #d1d5db",
+                    border: "0px solid #d1d5db",
                     fontSize: 12,
                   }}
                   panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"
@@ -359,11 +358,10 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
                   onChange={(e) => setSelectedMetric(e.value)}
                   optionLabel="label"
                   optionValue="value"
-                  className="w-30 text-xs font-medium border border-gray-300 rounded-md"
+                  className="w-auto text-xs font-medium border border-gray-300 rounded-md"
                   style={{
-                    minWidth: 120,
                     borderRadius: 4,
-                    border: "1px solid #d1d5db",
+                    border: "0px solid #d1d5db",
                     fontSize: 12,
                   }}
                   panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"
@@ -376,11 +374,10 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
                   value={selectedDateDiff}
                   options={dateDiffOptions}
                   onChange={(e) => setSelectedDateDiff(e.value)}
-                  className="w-24 text-xs font-medium border border-gray-300 rounded-md"
+                  className="w-auto text-xs font-medium border border-gray-300 rounded-md"
                   style={{
-                    minWidth: 70,
                     borderRadius: 4,
-                    border: "1px solid #d1d5db",
+                    border: "0px solid #d1d5db",
                     fontSize: 12,
                   }}
                   panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"
@@ -399,11 +396,10 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
                         setDropdownChanged(true);
                       }}
                       maxSelectedLabels={2}
-                      className="w-24 text-xs font-medium border border-gray-300 rounded-md"
+                      className="w-auto text-xs font-medium border border-gray-300 rounded-md"
                       style={{
-                        minWidth: 70,
                         borderRadius: 4,
-                        border: "1px solid #d1d5db",
+                        border: "0px solid #d1d5db",
                         fontSize: 12,
                       }}
                       panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"
@@ -433,11 +429,10 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
                           setDropdownChanged(true);
                         }}
                         maxSelectedLabels={1}
-                        className="w-24 text-xs font-medium border border-gray-300 rounded-md"
+                        className="w-auto max-w-20 text-xs font-medium border border-gray-300 rounded-md"
                         style={{
-                          minWidth: 70,
                           borderRadius: 4,
-                          border: "1px solid #d1d5db",
+                          border: "0px solid #d1d5db",
                           fontSize: 12,
                         }}
                         panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"

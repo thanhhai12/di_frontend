@@ -100,7 +100,7 @@ body.modal-open {
 .p-dropdown-item-label,
 .p-dropdown-item,
 .p-dropdown-label {
-  font-size: 0.9rem !important;
+  font-size: 0.7rem !important;
 }
 
 .p-dropdown-panel .p-dropdown-items {
@@ -118,12 +118,12 @@ body.modal-open {
 } */
 
 .p-multiselect-label {
-  font-size: 0.75rem !important;
+  font-size: 0.7rem !important;
   padding: 0.5rem !important;
 }
 
 .p-multiselect-panel .p-multiselect-items {
-  font-size: 0.75rem !important;
+  font-size: 0.7rem !important;
 }
 
 /* Page number buttons styling */

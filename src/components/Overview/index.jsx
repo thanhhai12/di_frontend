@@ -11,7 +11,6 @@ import { FaCalendarAlt, FaFilter } from "react-icons/fa";
 import { MdOutlineSegment } from "react-icons/md";
 import OverviewPnLChart from "./PnLChart";
 import OverviewActivityChart from "./ActivityMetricChart";
-import './overview-dashboard.css'
 import CohortMetricChart from "./CohortMetricChart";
 import { Card } from 'primereact/card';
 
@@ -392,9 +391,9 @@ function Overview() {
   const annotations = chartData?.annotations || [];
 
   return (
-    <div>
+    <div className="w-full min-h-screen bg-gray-50 flex flex-col items-center px-1 sm:px-2 md:px-4 lg:px-2 xl:px-4 2xl:px-4">
       {/* Controls */}
-      <div className="mt-3 sm:mt-4">
+      <div className="w-full max-w-8xl mt-2 sm:mt-4">
         <div className="flex flex-col md:flex-row mb-2 md:mb-3 items-center w-full relative gap-2 md:gap-0">
           {/* Date range filter và Source filter */}
           <OverviewFilterPanel
@@ -432,7 +431,7 @@ function Overview() {
       </div>
 
       {/* Chart Controls */}
-      <div className="mt-4 sm:mt-6 overview-dashboard text-sm">
+      <div className="w-full max-w-8xl mt-2 sm:mt-4 overview-dashboard text-sm">
         <div className="p-card-body p-card w-full flex flex-col lg:flex-row gap-4 md:gap-5 justify-center bg-white p-5 text-xs">
           <div className="flex flex-row w-full gap-4">
             <div className="flex-[2] min-w-0 max-w-full flex flex-col">
