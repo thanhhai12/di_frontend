@@ -87,7 +87,7 @@ function ComparativeFilterSelector({ticketDetail, ticketNewData, callbackUpdate}
               callbackUpdate={callbackUpdate}
             />
           ) : (
-            <div className="flex flex-col items-center justify-center h-full">
+            <div className="flex flex-col items-center justify-center h-full mb-7">
               <i className="pi pi-plus-circle text-4xl text-gray-400 mb-3"></i>
               <Button
                 label="Add Comparative Cohort"

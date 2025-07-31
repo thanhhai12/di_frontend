@@ -113,7 +113,7 @@ function AbTestTicketDetail() {
       .map(item => ({ value: item.event_id, label: item.event_name }));
     const custom_events = (filters.custom_metric || [])
       .map(item => ({ value: item.metric_id, label: item.metric_name }));
-    const options = custom_events.concat(events)
+    const options = events.concat(custom_events)
     const metricName = value.split(',')
     const take = metricName.slice(0, 3)
     const finalString = take.map(item => {

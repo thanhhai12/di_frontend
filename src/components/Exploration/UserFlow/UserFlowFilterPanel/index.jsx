@@ -170,7 +170,9 @@ function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading }) 
                   />
                 </div>
               </div>
-              or
+              <div className="font-bold">
+                or
+              </div>
               <div className=""
               // onClick={() => setSelectFirstOrLast("last")}
               >
@@ -194,7 +196,7 @@ function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading }) 
 
               </div> */}
             </div>
-          ) 
+          )
         }
       </div>
       {openGeneralFilters && (

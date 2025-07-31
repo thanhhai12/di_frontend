@@ -27,10 +27,13 @@ function MyDynamicTable({ tableData, cellColumn, pivotColumn }) {
       key => key !== pivotColumn && !calculationList.includes(key)
     );
 
-    // If we can't find columns to group by, we can't pivot.
     if (rowGroupColumns.length === 0) {
-      console.error("Could not determine columns to group rows by. Ensure there are at least 3 columns in the data.");
-      return [];
+      // If no grouping columns are found, shift all data into a single row.
+      const singleRow = tableData.reduce((acc, item) => {
+        acc[item[pivotColumn]] = item[cellColumn];
+        return acc;
+      }, {});
+      return [singleRow];
     }
 
     // 1. Get unique values from the pivot column for the new headers.

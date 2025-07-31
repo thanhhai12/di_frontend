@@ -10,6 +10,11 @@ body.modal-open {
    PRIMEREACT COMPONENT OVERRIDES
    ================================================================= */
 
+.p-dropdown-label {
+  display: flex;
+  align-items: center;
+}
+   
 /* --- Multi-select and Filter Board Components --- */
 .p-multiselect-filter {
   padding: 3px;

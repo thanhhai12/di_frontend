@@ -367,7 +367,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
         .map(item => ({ value: item.event_id, label: item.event_name }));
       const custom_events = (filters.custom_metric || [])
         .map(item => ({ value: item.metric_id, label: item.metric_name, type: "custom" }));
-      options = custom_events.concat(events)
+      options = events.concat(custom_events)
     } else if (key == "customEvent") {
       options = (filters.custom_metric || [])
         .map(item => ({ value: item.metric_id, label: item.metric_name }));

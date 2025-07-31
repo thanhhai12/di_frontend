@@ -87,7 +87,7 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
       .map(item => ({ value: item.event_id, label: item.event_name }));
     const custom_events = (filters.custom_metric || [])
       .map(item => ({ value: item.metric_id, label: item.metric_name }));
-    return custom_events.concat(events)
+    return events.concat(custom_events)
   }, [filters]);
 
   const eventParamOptions = useCallback((eventId) => {
