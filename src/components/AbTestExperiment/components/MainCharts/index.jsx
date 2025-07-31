@@ -1,9 +1,11 @@
 import React from "react";
+import PropTypes from "prop-types";
 import ReactECharts from "echarts-for-react";
 import InsetSpinner from "../../../InsetSpinner";
 import { transformDataForCompareMode, getCompareModeYAxisRange, createTooltipFormatter } from "../../utils/chartUtils";
 import { Button } from "primereact/button";
 import { InputSwitch } from "primereact/inputswitch";
+import { Toolbar } from "primereact/toolbar";
 
 const Tooltip = ({ text, children }) => (
   <span className="relative group cursor-help">
@@ -13,6 +15,11 @@ const Tooltip = ({ text, children }) => (
     </span>
   </span>
 );
+
+Tooltip.propTypes = {
+  text: PropTypes.string.isRequired,
+  children: PropTypes.node.isRequired,
+};
 
 const MainCharts = ({
   metricByDateChartData,
@@ -24,6 +31,7 @@ const MainCharts = ({
   onExportCSV = () => { },
   onRefresh = () => { },
   chartId = "main-charts", // Add unique identifier prop
+  hideToolbar = false, // New prop to hide toolbar when provided externally
 }) => {
   // Generate unique instance ID to prevent conflicts during panel collapse/expand
   const instanceId = React.useMemo(
@@ -289,47 +297,7 @@ const MainCharts = ({
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg">
-      {/* Header Controls */}
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-end">
-        {/* Controls */}
-        <div className="flex items-center mb-4 gap-4 flex-shrink-0">
-          {/* Compare Mode */}
-          <div className="flex items-center gap-2">
-            <InputSwitch
-              inputId="compare-mode-status"
-              onChange={() => onCompareModeChange(!compareMode)}
-              checked={compareMode}
-              aria-label="Compare mode"
-            />
-            <label
-              htmlFor="compare-mode-status"
-              className="text-sm font-medium text-gray-700 dark:text-gray-200 whitespace-nowrap"
-            >
-              Compare mode
-            </label>
-          </div>
-
-          {/* Export CSV */}
-          <Button
-            icon="pi pi-download"
-            label="Export CSV"
-            className="p-button-sm p-button-text text-sm"
-            onClick={onExportCSV}
-            tooltip="Export current metrics as CSV"
-            tooltipOptions={{ position: "top" }}
-          />
-
-          {/* Refresh */}
-          <Button
-            label="Refresh"
-            icon="pi pi-refresh"
-            className="p-button-primary p-button-sm rounded-lg shadow-sm"
-            onClick={onRefresh}
-            loading={loading}
-          />
-        </div>
-      </div>
-
+      {/* Header Controls - Only show if not hidden */}
       <div className="w-full flex flex-col lg:flex-row gap-8 justify-center">
         {/* Metric Activity (move to left) */}
         <div className="w-full lg:w-1/2 flex flex-col">
@@ -404,6 +372,55 @@ const MainCharts = ({
       </div>
     </div>
   );
+};
+
+MainCharts.propTypes = {
+  metricByDateChartData: PropTypes.shape({
+    data: PropTypes.arrayOf(
+      PropTypes.shape({
+        name: PropTypes.string,
+        x: PropTypes.array,
+        y: PropTypes.array,
+        hovertemplate: PropTypes.string,
+      })
+    ),
+  }),
+  metricByDateDiffChartData: PropTypes.shape({
+    data: PropTypes.arrayOf(
+      PropTypes.shape({
+        name: PropTypes.string,
+        x: PropTypes.array,
+        y: PropTypes.array,
+        hovertemplate: PropTypes.string,
+      })
+    ),
+  }),
+  annotations: PropTypes.arrayOf(
+    PropTypes.shape({
+      type: PropTypes.string.isRequired,
+      x: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+      y: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+      text: PropTypes.string.isRequired,
+    })
+  ),
+  loading: PropTypes.bool,
+  compareMode: PropTypes.bool,
+  onCompareModeChange: PropTypes.func,
+  onExportCSV: PropTypes.func,
+  onRefresh: PropTypes.func,
+  chartId: PropTypes.string,
+  hideToolbar: PropTypes.bool,
+};
+
+MainCharts.defaultProps = {
+  annotations: [],
+  loading: false,
+  compareMode: false,
+  onCompareModeChange: () => { },
+  onExportCSV: () => { },
+  onRefresh: () => { },
+  chartId: "main-charts",
+  hideToolbar: false,
 };
 
 export default MainCharts;

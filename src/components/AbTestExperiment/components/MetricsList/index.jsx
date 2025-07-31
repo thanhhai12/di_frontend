@@ -2,7 +2,7 @@ import React, { useState, useCallback, useMemo } from "react";
 import PropTypes from "prop-types";
 import { Dialog } from "primereact/dialog";
 import { Button } from "primereact/button";
-import MetricPanel from "../MetricPanel";
+import MetricTabPanel from "../MetricTabPanel";
 import { AbTestGoalsForm } from "../";
 import { updateExperimentMetrics } from "../../api/abTestExperimentApi";
 import { Toast } from "primereact/toast";
@@ -15,7 +15,6 @@ const MetricsList = ({
   getMetricActivityChartData,
   getMetricCohortChartData,
   getPvalueDataForMetric,
-  getMetricFilterValues,
   loading = false,
   compareMode = false,
   onCompareModeChange = () => { },
@@ -308,7 +307,6 @@ const MetricsList = ({
                 const metricActivityChartData = getMetricActivityChartData(metric.id);
                 const metricCohortChartData = getMetricCohortChartData(metric.id);
                 const pValueData = getPvalueDataForMetric(metric.id);
-                const metricFilterValues = getMetricFilterValues(metric.id);
 
                 // Show loading state for all metrics when data is being fetched
                 const isActivityChartLoading = loading;
@@ -321,17 +319,12 @@ const MetricsList = ({
                     header={headerTemplate}
                     headerClassName="font-medium transition-all rounded-t-lg hover:bg-gray-300 dark:hover:bg-gray-700 active:bg-gray-100 dark:active:bg-gray-600 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600"
                   >
-                    <MetricPanel
+                    <MetricTabPanel
                       metric={metric}
-                      isPrimary={isPrimaryMetric}
                       metricActivityChartData={metricActivityChartData}
                       metricCohortChartData={metricCohortChartData}
                       pValueData={pValueData}
-                      metricFilterValues={metricFilterValues}
-                      collapsed={false}
-                      activityChartLoading={isActivityChartLoading}
-                      cohortChartLoading={isCohortChartLoading}
-                      pValueDataLoading={isPValueDataLoading}
+                      loading={isActivityChartLoading || isCohortChartLoading || isPValueDataLoading}
                       compareMode={compareMode}
                       onCompareModeChange={onCompareModeChange}
                       onExportCSV={onExportCSV}
@@ -480,7 +473,6 @@ MetricsList.propTypes = {
   getMetricActivityChartData: PropTypes.func.isRequired,
   getMetricCohortChartData: PropTypes.func.isRequired,
   getPvalueDataForMetric: PropTypes.func.isRequired,
-  getMetricFilterValues: PropTypes.func.isRequired,
   loading: PropTypes.bool,
   compareMode: PropTypes.bool,
   onCompareModeChange: PropTypes.func,
