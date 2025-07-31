@@ -68,8 +68,8 @@ function AbTestExperimentList({ experiments, loading }) {
   // Responsive column configuration
   const getColumnStyle = (baseWidth, responsiveWidths = {}) => {
     const width = responsiveWidths[screenSize] || baseWidth;
-    return { 
-      width: width, 
+    return {
+      width: width,
       maxWidth: width,
       minWidth: screenSize === 'sm' ? 'auto' : width
     };
@@ -102,7 +102,7 @@ function AbTestExperimentList({ experiments, loading }) {
         </div>
       )}
       <Tooltip target=".col-tooltip" position="top" />
-      
+
       {/* Mobile Card View for Small Screens */}
       {screenSize === 'sm' && (
         <div className="space-y-4">
@@ -140,7 +140,7 @@ function AbTestExperimentList({ experiments, loading }) {
                   <i className="pi pi-pencil text-sm"></i>
                 </button>
               </div>
-              
+
               <div className="grid grid-cols-2 gap-4 text-xs mb-3">
                 <div className="flex items-center gap-2">
                   <span className="text-gray-600 dark:text-gray-400">Variants:</span>
@@ -150,9 +150,8 @@ function AbTestExperimentList({ experiments, loading }) {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-gray-600 dark:text-gray-400">Status:</span>
-                  <div className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${
-                    getStatusConfig(experiment.status).bg
-                  } ${getStatusConfig(experiment.status).text}`}>
+                  <div className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${getStatusConfig(experiment.status).bg
+                    } ${getStatusConfig(experiment.status).text}`}>
                     <i className={`pi ${getStatusConfig(experiment.status).icon.split(" ")[0]}`}></i>
                     {getStatusConfig(experiment.status).label}
                   </div>
@@ -163,11 +162,11 @@ function AbTestExperimentList({ experiments, loading }) {
               {experiment.primary_metric && (
                 <div className="mb-3">
                   <span className="text-xs text-gray-600 dark:text-gray-400 block mb-1">Primary Metric:</span>
-                  <MetricBadge 
-                    value={experiment.primary_metric.id} 
-                    label={experiment.primary_metric.name} 
-                    type={experiment.primary_metric.type} 
-                    removable={false} 
+                  <MetricBadge
+                    value={experiment.primary_metric.id}
+                    label={experiment.primary_metric.name}
+                    type={experiment.primary_metric.type}
+                    removable={false}
                   />
                 </div>
               )}
@@ -228,7 +227,7 @@ function AbTestExperimentList({ experiments, loading }) {
                   <i className="pi pi-pencil text-sm"></i>
                 </button>
               </div>
-              
+
               <div className="grid grid-cols-3 gap-3 text-xs mb-3">
                 <div className="flex items-center gap-1">
                   <span className="text-gray-600 dark:text-gray-400">Variants:</span>
@@ -244,9 +243,8 @@ function AbTestExperimentList({ experiments, loading }) {
                 </div>
                 <div className="flex items-center gap-1">
                   <span className="text-gray-600 dark:text-gray-400">Status:</span>
-                  <div className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${
-                    getStatusConfig(experiment.status).bg
-                  } ${getStatusConfig(experiment.status).text}`}>
+                  <div className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${getStatusConfig(experiment.status).bg
+                    } ${getStatusConfig(experiment.status).text}`}>
                     <i className={`pi ${getStatusConfig(experiment.status).icon.split(" ")[0]}`}></i>
                     {getStatusConfig(experiment.status).label}
                   </div>
@@ -268,15 +266,15 @@ function AbTestExperimentList({ experiments, loading }) {
                     </div>
                   </div>
                 )}
-                
+
                 {experiment.primary_metric && (
                   <div className="flex items-center gap-1">
                     <span className="text-gray-600 dark:text-gray-400">Primary:</span>
-                    <MetricBadge 
-                      value={experiment.primary_metric.id} 
-                      label={experiment.primary_metric.name} 
-                      type={experiment.primary_metric.type} 
-                      removable={false} 
+                    <MetricBadge
+                      value={experiment.primary_metric.id}
+                      label={experiment.primary_metric.name}
+                      type={experiment.primary_metric.type}
+                      removable={false}
                     />
                   </div>
                 )}
@@ -314,7 +312,7 @@ function AbTestExperimentList({ experiments, loading }) {
                   body={(rowData) => <div className="text-gray-700 dark:text-gray-300 text-sm font-mono">#{rowData.id}</div>}
                 />
               )}
-              
+
               {shouldShowColumn('name') && (
                 <Column
                   field="name"
@@ -331,7 +329,7 @@ function AbTestExperimentList({ experiments, loading }) {
                   )}
                 />
               )}
-              
+
               {shouldShowColumn('source') && (
                 <Column
                   field="source"
@@ -359,7 +357,7 @@ function AbTestExperimentList({ experiments, loading }) {
                   }}
                 />
               )}
-              
+
               {shouldShowColumn('primary_metric') && (
                 <Column
                   field="primary_metric"
@@ -382,7 +380,7 @@ function AbTestExperimentList({ experiments, loading }) {
                   }}
                 />
               )}
-              
+
               {shouldShowColumn('variants') && (
                 <Column
                   field="variants"
@@ -405,7 +403,7 @@ function AbTestExperimentList({ experiments, loading }) {
                   )}
                 />
               )}
-              
+
               {shouldShowColumn('users_count') && (
                 <Column
                   field="users_count"
@@ -432,7 +430,7 @@ function AbTestExperimentList({ experiments, loading }) {
                   )}
                 />
               )}
-              
+
               {shouldShowColumn('type') && (
                 <Column
                   field="type"
@@ -453,7 +451,7 @@ function AbTestExperimentList({ experiments, loading }) {
                   }}
                 />
               )}
-              
+
               {shouldShowColumn('status') && (
                 <Column
                   field="status"
@@ -474,7 +472,7 @@ function AbTestExperimentList({ experiments, loading }) {
                   }}
                 />
               )}
-              
+
               {shouldShowColumn('start_date') && (
                 <Column
                   field="start_date"
@@ -497,7 +495,7 @@ function AbTestExperimentList({ experiments, loading }) {
                   }}
                 />
               )}
-              
+
               {shouldShowColumn('end_date') && (
                 <Column
                   field="end_date"
@@ -520,7 +518,7 @@ function AbTestExperimentList({ experiments, loading }) {
                   }}
                 />
               )}
-              
+
               {shouldShowColumn('actions') && (
                 <Column
                   header="Actions"

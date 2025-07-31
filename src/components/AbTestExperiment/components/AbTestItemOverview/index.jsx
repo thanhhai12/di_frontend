@@ -10,7 +10,7 @@ import { getMetricsByExperimentId, getExperimentByKey } from "../../api/abTestEx
 import AbTestSummaryCard from "../AbTestSummaryCard";
 import AbTestOverviewFilterPanel from "../AbTestOverviewFilterPanel";
 import MetricsList from "../MetricsList";
-import FunnelCharts from "../FunnelCharts";
+import FunnelPanel from "../FunnelPanel";
 import { Panel } from "primereact/panel";
 
 // Reusable Panel header template with gray border, background, padding, and rounded top
@@ -659,9 +659,6 @@ function AbTestItemOverview() {
           chartData={chartData}
           localKey={savedKey}
           appliedAdvancedFilterCount={appliedAdvancedFilterCount}
-          compareMode={compareMode}
-          onCompareModeChange={setCompareMode}
-          onExportCSV={handleExportCSV}
         />
       </div>
 
@@ -694,6 +691,9 @@ function AbTestItemOverview() {
           getMetricFilterValues={getFilterValues}
           loading={fetchingChartData}
           compareMode={compareMode}
+          onCompareModeChange={setCompareMode}
+          onExportCSV={handleExportCSV}
+          onRefresh={() => setRefreshCount(refreshCount + 1)}
           experimentId={experimentId}
           experimentKey={experimentKey}
           selectedApp={selectedApp}
@@ -706,27 +706,21 @@ function AbTestItemOverview() {
       </Panel>
 
       {/* Conversion Funnel Panel */}
-      {/* <Panel
-        header={
-          <div
-            onClick={() => setIsFunnelPanelCollapsed((prev) => !prev)}
-            className="flex items-center gap-2 w-full cursor-pointer select-none"
-          >
-            <i
-              className={`pi ${
-                isFunnelPanelCollapsed ? "pi-chevron-right" : "pi-chevron-down"
-              } text-gray-500 dark:text-gray-400 transition-transform duration-200`}
-            ></i>
-            <span className="text-lg font-semibold text-gray-900 dark:text-white">Conversion Funnel</span>
-          </div>
-        }
-        collapsed={isFunnelPanelCollapsed}
-        toggleable
-        onToggle={(e) => setIsFunnelPanelCollapsed(e.value)}
-        className="shadow-sm"
-      >
-        <FunnelCharts chartId="ab-test-funnel" experimentId={experimentId} filterData={getFilterValues()} />
-      </Panel> */}
+      {experimentLoaded && experimentId && (
+        <Panel
+          headerTemplate={panelHeaderTemplate("Conversion Funnel")}
+          collapsed={isFunnelPanelCollapsed}
+          toggleable
+          onToggle={(e) => setIsFunnelPanelCollapsed(e.value)}
+          className="shadow-sm"
+        >
+          <FunnelPanel
+            experimentId={experimentId}
+            filterData={getFilterValues()}
+            chartId="ab-test-funnel"
+          />
+        </Panel>
+      )}
 
       <ErrorMessage message={error} onClose={() => setError(null)} duration={10000} />
     </div>

@@ -2,6 +2,8 @@ import React from "react";
 import ReactECharts from "echarts-for-react";
 import InsetSpinner from "../../../InsetSpinner";
 import { transformDataForCompareMode, getCompareModeYAxisRange, createTooltipFormatter } from "../../utils/chartUtils";
+import { Button } from "primereact/button";
+import { InputSwitch } from "primereact/inputswitch";
 
 const Tooltip = ({ text, children }) => (
   <span className="relative group cursor-help">
@@ -18,6 +20,9 @@ const MainCharts = ({
   annotations = [],
   loading = false,
   compareMode = false,
+  onCompareModeChange = () => { },
+  onExportCSV = () => { },
+  onRefresh = () => { },
   chartId = "main-charts", // Add unique identifier prop
 }) => {
   // Generate unique instance ID to prevent conflicts during panel collapse/expand
@@ -90,10 +95,10 @@ const MainCharts = ({
       },
     },
     grid: {
-      left: "4%",
-      right: "4%",
+      left: "3%",
+      right: "5%",
       bottom: "8%",
-      top: "15%",
+      top: "12%",
       containLabel: true,
     },
     xAxis: {
@@ -283,13 +288,54 @@ const MainCharts = ({
   };
 
   return (
-    <div className="p-4 bg-white dark:bg-gray-800 rounded-lg">
+    <div className="bg-white dark:bg-gray-800 rounded-lg">
+      {/* Header Controls */}
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-end">
+        {/* Controls */}
+        <div className="flex items-center mb-4 gap-4 flex-shrink-0">
+          {/* Compare Mode */}
+          <div className="flex items-center gap-2">
+            <InputSwitch
+              inputId="compare-mode-status"
+              onChange={() => onCompareModeChange(!compareMode)}
+              checked={compareMode}
+              aria-label="Compare mode"
+            />
+            <label
+              htmlFor="compare-mode-status"
+              className="text-sm font-medium text-gray-700 dark:text-gray-200 whitespace-nowrap"
+            >
+              Compare mode
+            </label>
+          </div>
+
+          {/* Export CSV */}
+          <Button
+            icon="pi pi-download"
+            label="Export CSV"
+            className="p-button-sm p-button-text text-sm"
+            onClick={onExportCSV}
+            tooltip="Export current metrics as CSV"
+            tooltipOptions={{ position: "top" }}
+          />
+
+          {/* Refresh */}
+          <Button
+            label="Refresh"
+            icon="pi pi-refresh"
+            className="p-button-primary p-button-sm rounded-lg shadow-sm"
+            onClick={onRefresh}
+            loading={loading}
+          />
+        </div>
+      </div>
+
       <div className="w-full flex flex-col lg:flex-row gap-8 justify-center">
         {/* Metric Activity (move to left) */}
         <div className="w-full lg:w-1/2 flex flex-col">
           {/* Enhanced chart container */}
           <div className="flex flex-col min-w-0 max-w-full">
-            <div className="flex items-center gap-3 mb-6">
+            <div className="flex items-center gap-4 mb-4 ml-[3%]">
               <div className="w-1 h-6 bg-green-500 rounded-full"></div>
               <span className="font-semibold text-gray-900 dark:text-gray-100 text-lg">
                 {compareMode ? "Relative Change (Activity)" : "Metric Activity"}
@@ -305,11 +351,11 @@ const MainCharts = ({
               </Tooltip>
             </div>
             {loading ? (
-              <div className="relative bg-gray-50 dark:bg-gray-700 rounded-lg p-4" style={{ height: "350px" }}>
+              <div className="relative dark:bg-gray-700 rounded-lg p-4" style={{ height: "350px" }}>
                 <InsetSpinner loading={loading} />
               </div>
             ) : (
-              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+              <div className="dark:bg-gray-700 rounded-lg p-4">
                 <ReactECharts
                   key={`${instanceId}-activity`}
                   option={getMetricActivityOption()}
@@ -324,7 +370,7 @@ const MainCharts = ({
         <div className="w-full lg:w-1/2 flex flex-col">
           {/* Enhanced chart container */}
           <div className="flex flex-col min-w-0 max-w-full">
-            <div className="flex items-center gap-3 mb-6">
+            <div className="flex items-center gap-4 mb-4 ml-[3%]">
               <div className="w-1 h-6 bg-blue-500 rounded-full"></div>
               <span className="font-semibold text-gray-900 dark:text-gray-100 text-lg">
                 {compareMode ? "Relative Change (Cohort)" : "Metric Cohort"}
@@ -340,11 +386,11 @@ const MainCharts = ({
               </Tooltip>
             </div>
             {loading ? (
-              <div className="relative bg-gray-50 dark:bg-gray-700 rounded-lg p-4" style={{ height: "350px" }}>
+              <div className="relative dark:bg-gray-700 rounded-lg p-4" style={{ height: "350px" }}>
                 <InsetSpinner loading={loading} />
               </div>
             ) : (
-              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+              <div className="dark:bg-gray-700 rounded-lg p-4">
                 <ReactECharts
                   key={`${instanceId}-cohort`}
                   option={getMetricCohortOption()}

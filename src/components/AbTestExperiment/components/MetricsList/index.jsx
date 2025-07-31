@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo } from "react";
+import PropTypes from "prop-types";
 import { Dialog } from "primereact/dialog";
 import { Button } from "primereact/button";
 import MetricPanel from "../MetricPanel";
@@ -17,6 +18,9 @@ const MetricsList = ({
   getMetricFilterValues,
   loading = false,
   compareMode = false,
+  onCompareModeChange = () => { },
+  onExportCSV = () => { },
+  onRefresh = () => { },
   experimentId,
   onMetricsUpdated,
   selectedApp,
@@ -313,7 +317,7 @@ const MetricsList = ({
 
                 return (
                   <TabPanel
-                    key={`tab-${metric.id}-${idx}`}
+                    key={`tab-${String(metric.id)}-${idx}`}
                     header={headerTemplate}
                     headerClassName="font-medium transition-all rounded-t-lg hover:bg-gray-300 dark:hover:bg-gray-700 active:bg-gray-100 dark:active:bg-gray-600 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600"
                   >
@@ -329,6 +333,9 @@ const MetricsList = ({
                       cohortChartLoading={isCohortChartLoading}
                       pValueDataLoading={isPValueDataLoading}
                       compareMode={compareMode}
+                      onCompareModeChange={onCompareModeChange}
+                      onExportCSV={onExportCSV}
+                      onRefresh={onRefresh}
                     />
                   </TabPanel>
                 );
@@ -339,7 +346,7 @@ const MetricsList = ({
                 key="add-metrics-tab"
                 data-tab-type="add-metrics"
                 header={
-                  <div 
+                  <div
                     className="flex items-center gap-2 cursor-pointer text-blue-800 dark:text-blue-400"
                     onClick={(e) => {
                       e.stopPropagation();
@@ -459,6 +466,40 @@ const MetricsList = ({
       </Dialog>
     </div>
   );
+};
+
+MetricsList.propTypes = {
+  experimentLoaded: PropTypes.bool.isRequired,
+  sortedExperimentMetrics: PropTypes.arrayOf(
+    PropTypes.shape({
+      id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+      label: PropTypes.string,
+      role: PropTypes.string,
+    })
+  ),
+  getMetricActivityChartData: PropTypes.func.isRequired,
+  getMetricCohortChartData: PropTypes.func.isRequired,
+  getPvalueDataForMetric: PropTypes.func.isRequired,
+  getMetricFilterValues: PropTypes.func.isRequired,
+  loading: PropTypes.bool,
+  compareMode: PropTypes.bool,
+  onCompareModeChange: PropTypes.func,
+  onExportCSV: PropTypes.func,
+  onRefresh: PropTypes.func,
+  experimentId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+  onMetricsUpdated: PropTypes.func,
+  selectedApp: PropTypes.shape({
+    app_id: PropTypes.string.isRequired,
+  }),
+};
+
+MetricsList.defaultProps = {
+  loading: false,
+  compareMode: false,
+  onCompareModeChange: () => { },
+  onExportCSV: () => { },
+  onRefresh: () => { },
+  onMetricsUpdated: () => { },
 };
 
 export default MetricsList;

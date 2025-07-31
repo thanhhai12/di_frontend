@@ -1,4 +1,5 @@
 import React from "react";
+import PropTypes from "prop-types";
 import PvalueViewer from "../PValueTable";
 import MainCharts from "../MainCharts";
 
@@ -10,6 +11,9 @@ const MetricPanel = ({
   cohortChartLoading = false,
   pValueDataLoading = false,
   compareMode = false,
+  onCompareModeChange = () => {},
+  onExportCSV = () => {},
+  onRefresh = () => {},
   metric, // Add metric prop to get unique identifier
 }) => {
   return (
@@ -22,6 +26,9 @@ const MetricPanel = ({
           metricByDateDiffChartData={metricCohortChartData}
           loading={activityChartLoading || cohortChartLoading || pValueDataLoading}
           compareMode={compareMode}
+          onCompareModeChange={onCompareModeChange}
+          onExportCSV={onExportCSV}
+          onRefresh={onRefresh}
         />
       </div>
 
@@ -39,6 +46,34 @@ const MetricPanel = ({
       </div>
     </div>
   );
+};
+
+MetricPanel.propTypes = {
+  metricActivityChartData: PropTypes.array,
+  metricCohortChartData: PropTypes.array,
+  pValueData: PropTypes.array,
+  activityChartLoading: PropTypes.bool,
+  cohortChartLoading: PropTypes.bool,
+  pValueDataLoading: PropTypes.bool,
+  compareMode: PropTypes.bool,
+  onCompareModeChange: PropTypes.func,
+  onExportCSV: PropTypes.func,
+  onRefresh: PropTypes.func,
+  metric: PropTypes.shape({
+    id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+    label: PropTypes.string,
+    role: PropTypes.string,
+  }),
+};
+
+MetricPanel.defaultProps = {
+  activityChartLoading: false,
+  cohortChartLoading: false,
+  pValueDataLoading: false,
+  compareMode: false,
+  onCompareModeChange: () => {},
+  onExportCSV: () => {},
+  onRefresh: () => {},
 };
 
 export default MetricPanel;

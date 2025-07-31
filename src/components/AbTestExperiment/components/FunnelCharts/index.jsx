@@ -13,16 +13,21 @@ import { getFunnelsByExperiment, getExperimentFunnelChart } from "../../api/abTe
 import { conditionOptions } from "../../constants/experimentConfigConstants";
 
 const FunnelCharts = ({ experimentId, filterData, chartId = "funnel-charts" }) => {
+  // Ensure chartId is a string
+  const safeChartId = String(chartId || "funnel-charts");
+  // Ensure experimentId is a number or string
+  const safeExperimentId = experimentId ? String(experimentId) : null;
   // Generate unique instance ID to prevent conflicts during panel collapse/expand
   const instanceId = React.useMemo(
-    () => `${chartId}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-    [chartId]
+    () => `${safeChartId}-${safeExperimentId || 'no-exp'}-${Math.random().toString(36).substr(2, 9)}`,
+    [safeChartId, safeExperimentId]
   );
 
   // Cleanup effect to prevent memory leaks
   React.useEffect(() => {
     return () => {
-      // Cleanup function - ECharts will handle disposal automatically
+      // Clean up stepper refs
+      stepperRefs.current = {};
     };
   }, [instanceId]);
 
@@ -32,14 +37,15 @@ const FunnelCharts = ({ experimentId, filterData, chartId = "funnel-charts" }) =
   const [error, setError] = useState(null);
   const [activeTabIndex, setActiveTabIndex] = useState(0);
   const [refreshCount, setRefreshCount] = useState(0);
-  const stepperRef = useRef(null);
+  // Create a ref for each funnel to avoid conflicts
+  const stepperRefs = useRef({});
 
   // Fetch funnels for the experiment
   const fetchFunnels = useCallback(async () => {
-    if (!experimentId) return;
+    if (!safeExperimentId) return;
     try {
       setLoading(true);
-      const response = await getFunnelsByExperiment(experimentId);
+              const response = await getFunnelsByExperiment(safeExperimentId);
 
       // Handle different response formats
       let funnelsData;
@@ -69,7 +75,7 @@ const FunnelCharts = ({ experimentId, filterData, chartId = "funnel-charts" }) =
       // Fetch chart data for each funnel
       const chartDataPromises = funnelsData.map(async (funnel) => {
         try {
-          const chartData = await getExperimentFunnelChart(experimentId, filterData, funnel.id);
+          const chartData = await getExperimentFunnelChart(safeExperimentId, filterData, funnel.id);
           return { funnelId: funnel.id, data: chartData };
         } catch (err) {
           console.error(`Error fetching chart data for funnel ${funnel.id}:`, err);
@@ -91,12 +97,12 @@ const FunnelCharts = ({ experimentId, filterData, chartId = "funnel-charts" }) =
     } finally {
       setLoading(false);
     }
-  }, [experimentId, filterData]);
+  }, [safeExperimentId, filterData]);
 
   useEffect(() => {
     fetchFunnels();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [experimentId, filterData, refreshCount]);
+  }, [safeExperimentId, filterData, refreshCount]);
 
   const handleRefresh = () => {
     setRefreshCount((c) => c + 1);
@@ -109,7 +115,7 @@ const FunnelCharts = ({ experimentId, filterData, chartId = "funnel-charts" }) =
         return null;
       }
 
-      const funnelData = chartData.funnel_charts.find((fc) => fc.funnel_id === funnel.id);
+      const funnelData = chartData.funnel_charts.find((fc) => String(fc.funnel_id) === String(funnel.id));
       if (!funnelData || !funnelData.steps) {
         return null;
       }
@@ -122,8 +128,8 @@ const FunnelCharts = ({ experimentId, filterData, chartId = "funnel-charts" }) =
         stepIndex: index,
       }));
 
-      return {
-        id: `${instanceId}-funnel-${funnel.id}`,
+             return {
+         id: `${instanceId}-funnel-${String(funnel.id)}`,
         tooltip: {
           trigger: "item",
           backgroundColor: "#fff",
@@ -148,9 +154,8 @@ const FunnelCharts = ({ experimentId, filterData, chartId = "funnel-charts" }) =
               .map(
                 (ep) =>
                   `<span style="color:#2563eb;font-weight:bold;">${ep.param}</span> 
-              <span style="color:#64748b;">${
-                conditionOptions.find((opt) => opt.value === ep.operator)?.label || ""
-              }</span> 
+              <span style="color:#64748b;">${conditionOptions.find((opt) => opt.value === ep.operator)?.label || ""
+                  }</span> 
               <span style="color:#059669;">${Array.isArray(ep.value) ? ep.value.join(", ") : ep.value}</span>`
               )
               .join("<br/>");
@@ -163,19 +168,18 @@ const FunnelCharts = ({ experimentId, filterData, chartId = "funnel-charts" }) =
               </div>
               <div style="margin:4px 0;">
                 <span style="color:#64748b;">📊 Rate:</span> <span style="font-weight:bold;">${(
-                  params.data.rate * 100
-                ).toFixed(2)}%</span>
+                params.data.rate * 100
+              ).toFixed(2)}%</span>
               </div>
-              ${
-                churnRate !== null
-                  ? `
+              ${churnRate !== null
+                ? `
               <div style="margin:4px 0;">
                 <span style="color:#64748b;">💔 Churn Rate:</span> <span style="font-weight:bold;color:#ef4444;">${(
                   churnRate * 100
                 ).toFixed(2)}%</span>
               </div>
               `
-                  : ""
+                : ""
               }
               ${ep ? `<div style="margin-top:8px;"><span style="color:#64748b;">🔎 Params:</span><br/>${ep}</div>` : ""}
             </div>
@@ -208,9 +212,8 @@ const FunnelCharts = ({ experimentId, filterData, chartId = "funnel-charts" }) =
               color: "#fff",
               formatter: function (params) {
                 const totalEp = params.data.eventParams.filter((ep) => ep.param && ep.value).length;
-                return `{name|${
-                  params.name.length > 18 ? params.name.slice(0, 18) + "..." : params.name
-                }} {ep|+${totalEp} param${totalEp > 1 ? "s" : ""}}
+                return `{name|${params.name.length > 18 ? params.name.slice(0, 18) + "..." : params.name
+                  }} {ep|+${totalEp} param${totalEp > 1 ? "s" : ""}}
 {users|Users: }{users_v|${params.value}} {rate|| Rate: }{rate_v|${(params.data.rate * 100).toFixed(2)}%}`;
               },
               rich: {
@@ -274,7 +277,7 @@ const FunnelCharts = ({ experimentId, filterData, chartId = "funnel-charts" }) =
   const getTableData = useCallback((funnel, chartData) => {
     if (!chartData || !chartData.funnel_charts) return [];
 
-    const funnelData = chartData.funnel_charts.find((fc) => fc.funnel_id === funnel.id);
+    const funnelData = chartData.funnel_charts.find((fc) => String(fc.funnel_id) === String(funnel.id));
     if (!funnelData || !funnelData.steps) return [];
 
     return funnelData.steps.map((step, index) => ({
@@ -337,66 +340,68 @@ const FunnelCharts = ({ experimentId, filterData, chartId = "funnel-charts" }) =
           const chartOption = calculateChartData(funnel, chartData);
           const tableData = getTableData(funnel, chartData);
 
-          // Generate unique chart option to prevent conflicts
+                    // Generate unique chart option to prevent conflicts
           const uniqueChartOption = chartOption
             ? {
                 ...chartOption,
-                id: `${instanceId}-funnel-${funnel.id}-${index}-${Date.now()}`,
+                id: `${instanceId}-funnel-${String(funnel.id)}-chart-${index}`,
               }
             : null;
 
           return (
             <TabPanel
-              key={`${instanceId}-funnel-${funnel.id}-${index}`}
+              key={`${instanceId}-funnel-${String(funnel.id)}-tab-${index}`}
               header={funnel.name || `Funnel ${funnel.index + 1}`}
               className="p-2"
             >
               <div className="space-y-4">
                 {/* Funnel Steps Configuration Display using Stepper */}
                 <div className="mb-3">
-                  <Stepper
-                    key={`${instanceId}-stepper-${funnel.id}`}
-                    ref={stepperRef}
-                    orientation="vertical"
-                    className="w-full"
-                  >
+                                     <Stepper
+                     key={`${instanceId}-funnel-${String(funnel.id)}-stepper`}
+                     ref={(el) => {
+                       stepperRefs.current[String(funnel.id)] = el;
+                     }}
+                     orientation="vertical"
+                     className="w-full"
+                   >
                     {funnel.steps.map((step, stepIndex) => {
                       // Build the header text with highlighted event and parameters
-                      let headerText = (
-                        <span>
-                          <span className="text-gray-500 dark:text-gray-400">Event </span>
-                          <span className="font-semibold text-blue-600 dark:text-blue-400">{step.event}</span>
-                        </span>
-                      );
+                                             let headerText = (
+                         <span>
+                           <span className="text-gray-500 dark:text-gray-400">Event </span>
+                           <span className="font-semibold text-blue-600 dark:text-blue-400">{String(step.event || 'Unknown Event')}</span>
+                         </span>
+                       );
 
                       if (step.params && step.params.length > 0) {
                         const paramElements = step.params.map((param, paramIndex) => {
                           const operatorLabel =
                             conditionOptions.find((opt) => opt.value === param.operator)?.label || param.operator;
                           const valueText = Array.isArray(param.value) ? param.value.join(", ") : param.value;
-                          return (
-                            <React.Fragment key={`${instanceId}-step-${stepIndex}-param-${paramIndex}-${param.param}`}>
-                              <span className="font-medium text-blue-600 dark:text-blue-400">{param.param}</span>
-                              <span className="text-gray-500 dark:text-gray-400 mx-1">{operatorLabel}</span>
-                              <span className="font-medium text-blue-600 dark:text-blue-400">{valueText}</span>
-                              {paramIndex < step.params.length - 1 && (
-                                <span className="text-gray-500 dark:text-gray-400 mx-2">and</span>
-                              )}
-                            </React.Fragment>
-                          );
+                                                     return (
+                             <React.Fragment key={`${instanceId}-funnel-${String(funnel.id)}-step-${stepIndex}-param-${paramIndex}`}>
+                               <span className="font-medium text-blue-600 dark:text-blue-400">{String(param.param || 'Unknown Param')}</span>
+                               <span className="text-gray-500 dark:text-gray-400 mx-1">{operatorLabel}</span>
+                               <span className="font-medium text-blue-600 dark:text-blue-400">{valueText}</span>
+                               {paramIndex < step.params.length - 1 && (
+                                 <span className="text-gray-500 dark:text-gray-400 mx-2">and</span>
+                               )}
+                             </React.Fragment>
+                           );
                         });
 
-                        headerText = (
-                          <span>
-                            <span className="text-gray-500 dark:text-gray-400">Event </span>
-                            <span className="font-semibold text-blue-600 dark:text-blue-400">{step.event}</span>
-                            <span className="text-gray-500 dark:text-gray-400 mx-2">where</span>
-                            {paramElements}
-                          </span>
-                        );
+                                                 headerText = (
+                           <span>
+                             <span className="text-gray-500 dark:text-gray-400">Event </span>
+                             <span className="font-semibold text-blue-600 dark:text-blue-400">{String(step.event || 'Unknown Event')}</span>
+                             <span className="text-gray-500 dark:text-gray-400 mx-2">where</span>
+                             {paramElements}
+                           </span>
+                         );
                       }
 
-                      return <StepperPanel key={`${instanceId}-step-${stepIndex}-${step.event}`} header={headerText} />;
+                                             return <StepperPanel key={`${instanceId}-funnel-${String(funnel.id)}-step-${stepIndex}-${String(step.event || 'unknown')}`} header={headerText} />;
                     })}
                   </Stepper>
                 </div>
@@ -406,7 +411,7 @@ const FunnelCharts = ({ experimentId, filterData, chartId = "funnel-charts" }) =
                   <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
                     <div className="flex items-center justify-center h-80">
                       <ReactECharts
-                        key={`${instanceId}-funnel-${funnel.id}-${index}`}
+                        key={`${instanceId}-funnel-${String(funnel.id)}-chart-${index}`}
                         option={uniqueChartOption}
                         style={{ height: "100%", width: "100%" }}
                       />
@@ -431,7 +436,7 @@ const FunnelCharts = ({ experimentId, filterData, chartId = "funnel-charts" }) =
                     </div>
 
                     <DataTable
-                      key={`${instanceId}-table-${funnel.id}`}
+                      key={`${instanceId}-funnel-${String(funnel.id)}-table`}
                       value={tableData}
                       size="small"
                       className="w-full"

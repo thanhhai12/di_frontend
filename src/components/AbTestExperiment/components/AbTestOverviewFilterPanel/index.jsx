@@ -1,7 +1,6 @@
 import MyDateRangePicker from "../../../AbTestTicket/AbTestNewTicket/MyDateRangePicker";
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from 'primereact/button';
-import { Checkbox } from 'primereact/checkbox';
 import { useNavigate } from 'react-router-dom';
 
 // Default: 7 ngày gần nhất, không tính hôm nay
@@ -18,10 +17,7 @@ function AbTestOverviewFilterPanel({
   onClose, 
   filtersLoaded, 
   localKey, 
-  appliedAdvancedFilterCount,
-  compareMode = false,
-  onCompareModeChange = () => {},
-  onExportCSV = () => {}
+  appliedAdvancedFilterCount
 }) {
   const navigate = useNavigate();
   const savedFilterValues = JSON.parse(localStorage.getItem(localKey.filterValue))
@@ -93,12 +89,11 @@ function AbTestOverviewFilterPanel({
           <h4 className="text-sm font-bold text-gray-700 dark:text-gray-200">Filter Panel</h4>
         </div>
 
-        {/* Row 1: Date Range and Controls */}
+        {/* Row 1: Date Range */}
         <div className="grid grid-cols-1 gap-3 mb-3">
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between bg-gray-50 dark:bg-gray-700 rounded-lg px-3 py-2 gap-3">
             {/* Date Range */}
             <div className="flex items-center gap-2 min-w-0 flex-1">
-              <i className="pi pi-calendar text-indigo-500 text-sm flex-shrink-0" />
               <div className="text-xs min-w-0 flex-1">
                 <div className="text-[10px] text-gray-500 dark:text-gray-400 font-semibold mb-1">Date Range</div>
                 <div className="min-w-0">
@@ -112,56 +107,25 @@ function AbTestOverviewFilterPanel({
                 </div>
               </div>
             </div>
-
-            {/* Compare Mode and Export CSV */}
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <div className="flex items-center gap-1">
-                <Checkbox 
-                  inputId="compare-mode-status" 
-                  onChange={() => onCompareModeChange(!compareMode)} 
-                  checked={compareMode} 
-                />
-                <label
-                  htmlFor="compare-mode-status"
-                  className="text-xs font-medium text-gray-700 dark:text-gray-200 whitespace-nowrap"
-                >
-                  Compare mode
-                </label>
-              </div>
-              <Button
-                icon="pi pi-download"
-                label="Export CSV"
-                className="p-button-xs p-button-text text-xs"
-                onClick={onExportCSV}
-                tooltip="Export current metrics as CSV"
-                tooltipOptions={{ position: "top" }}
-              />
-            </div>
           </div>
         </div>
 
-        {/* Row 3: More Filters and Refresh */}
+        {/* Row 2: More Filters */}
         <div className="flex justify-between items-center">
           <div className="flex items-center">
             <Button
               icon="pi pi-filter"
               label="More filters"
               outlined
-              className="flex items-center text-xs"
+              className="flex items-center"
               onClick={() => onClose({ status: "MORE_FILTERS" })}
             />
             {appliedAdvancedFilterCount > 0 && (
-              <span className="ml-2 text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
+              <span className="ml-2 text-gray-600 dark:text-gray-400 whitespace-nowrap">
                 {appliedAdvancedFilterCount} filters applied
               </span>
             )}
           </div>
-          <Button
-            label="Refresh"
-            icon="pi pi-refresh"
-            className="p-button-outlined p-button-sm rounded-lg shadow-sm text-xs"
-            onClick={onRefresh}
-          />
         </div>
       </div>
     </div>
