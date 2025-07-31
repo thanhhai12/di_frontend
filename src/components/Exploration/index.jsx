@@ -9,9 +9,14 @@ import { Paginator } from 'primereact/paginator';
 import InsetSpinner from '../InsetSpinner'
 import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
+import { getDefaultDateRange, formatLocalDate } from '../../utils/datetime';
 
-const reportType = {
-  dynamictable: " Dynamic Table"
+const reportTypeLabels = {
+  dynamictable: { label: "Dynamic Table", color: "bg-blue-100" },
+  funnel: { label: "Funnel", color: "bg-red-100" },
+  ftueanalysis: { label: "FTUE Analysis", color: "bg-green-100" },
+  timelineanalysis: { label: "Timeline Analysis", color: "bg-green-100" },
+  userflow: { label: "User Flow", color: "bg-yellow-100" },
 }
 
 function ExplorationTicketList() {
@@ -43,6 +48,12 @@ function ExplorationTicketList() {
     // console.log(item);
     if (item.report_type == "dynamictable") {
       navigate(`/${selectedGame.app_id}/exploration/dynamictable/${item.id}`);
+    } else if (item.report_type == "funnel") {
+      navigate(`/${selectedGame.app_id}/exploration/funnel/${item.id}`);
+    } else if (item.report_type == "userflow") {
+      navigate(`/${selectedGame.app_id}/exploration/user-flow/${item.id}`);
+    } else if (item.report_type == "ftueanalysis") {
+      navigate(`/${selectedGame.app_id}/exploration/ftue-analysis/${item.id}`);
     }
   }
 
@@ -102,20 +113,52 @@ function ExplorationTicketList() {
   };
 
   const defaultFiltersValue = (reportType) => {
+    const defaultRange = getDefaultDateRange();
     if (reportType == "dynamictable") {
       return {
+        report_type: reportType,
         general_filter: JSON.stringify({
-          start_date: "2022-02-02"
+          start_date: formatLocalDate(defaultRange.start),
+          end_date: formatLocalDate(defaultRange.end)
         }),
         calculation: "event_count",
         pivot: "NO_PIVOT"
+      }
+    }
+    if (reportType == "funnel") {
+      return {
+        report_type: reportType,
+        primary_filter: JSON.stringify({
+          start_date: formatLocalDate(defaultRange.start),
+          end_date: formatLocalDate(defaultRange.end)
+        }),
+        funnel_type: "indirect",
+      }
+    }
+    if (reportType == "userflow") {
+      return {
+        report_type: reportType,
+        general_filter: JSON.stringify({
+          start_date: formatLocalDate(defaultRange.start),
+          end_date: formatLocalDate(defaultRange.end)
+        }),
+        chart_type: "1"
+      }
+    }
+    if (reportType == "ftueanalysis") {
+      return {
+        report_type: reportType,
+        primary_filter: JSON.stringify({
+          start_date: formatLocalDate(defaultRange.start),
+          end_date: formatLocalDate(defaultRange.end)
+        }),
       }
     }
   }
   const handleCreate = async () => {
     try {
       setCreating(true)
-      const reportType = "dynamictable"
+      const reportType = formData.reportType
       const base_url = window.env.API_URL;
       const token = localStorage.getItem('userToken');
       const data = {
@@ -124,6 +167,7 @@ function ExplorationTicketList() {
         report_type: reportType,
         filters: defaultFiltersValue(reportType)
       }
+
       const response = await fetch(`${base_url}/api/exploration/reports`, {
         method: 'POST',
         headers: {
@@ -181,7 +225,7 @@ function ExplorationTicketList() {
   };
 
   const handleDelete = async (rowData) => {
-    if (window.confirm('Are you sure you want to delete this funnel report?')) {
+    if (window.confirm('Are you sure you want to delete this report?')) {
       try {
         const base_url = window.env.API_URL;
         const token = localStorage.getItem('userToken');
@@ -226,20 +270,79 @@ function ExplorationTicketList() {
             <Button
               label={creating ? "Loading..." : editing ? "Save" : "Create"}
               onClick={editing ? handleEdit : handleCreate}
-              disabled={creating || !formData?.name}
+              disabled={creating || !formData?.name || !formData?.reportType}
             />
           </div>
         }
       >
         <div className="flex flex-col gap-4">
           <div>
-            <label className="block mb-1 font-semibold text-sm">Name</label>
+            <label className="block mb-1 font-semibold text-sm">Name
+              <span className='text-red-500'>*</span></label>
             <InputText
               value={formData?.name}
               onChange={e => setFormData({ ...formData, name: e.target.value })}
               className="w-full"
               placeholder="Report name"
             />
+          </div>
+          <label className="block mb-1 font-semibold text-sm">Report type
+            <span className='text-red-500'>*</span></label>
+          <div className='flex flex-wrap justify-center gap-4'>
+            {
+              [
+                {
+                  reportType: "dynamictable",
+                  content: (
+                    <div>
+                      Dynamic table
+                    </div>
+                  )
+                },
+                {
+                  reportType: "funnel",
+                  content: (
+                    <div>
+                      Funnel
+                    </div>
+                  )
+                },
+                {
+                  reportType: "ftueanalysis",
+                  content: (
+                    <div>
+                      FTUE analysis
+                    </div>
+                  )
+                },
+                {
+                  reportType: "timelineanalysis",
+                  content: (
+                    <div>
+                      Timeline Analysis
+                    </div>
+                  )
+                },
+                {
+                  reportType: "userflow",
+                  content: (
+                    <div>
+                      User flow
+                    </div>
+                  )
+                },
+              ].map(item => (
+                <div
+                  key={item.reportType}
+                  className={`cursor-pointer w-[150px] h-[150px] flex justify-center items-center shadow ring-0 ring-blue-500 rounded
+                 ${formData?.reportType == item.reportType ? "ring-3" : null}`
+                  }
+                  onClick={e => setFormData({ ...formData, reportType: item.reportType })}
+                >
+                  {item.content}
+                </div>
+              ))
+            }
           </div>
         </div>
       </Dialog>
@@ -252,7 +355,7 @@ function ExplorationTicketList() {
             label="New Report"
             outlined
             className="p-button-primary p-button-sm"
-            onClick={() => setFormData({ name: '' })}
+            onClick={() => setFormData({ name: "", reportType: "" })}
           />
         </div>
       </div>
@@ -274,7 +377,7 @@ function ExplorationTicketList() {
           size="medium"
           className="p-datatable-sm"
           scrollable
-          scrollHeight="400px"
+          scrollHeight="60vh"
           emptyMessage="No embed dashboard found."
           rowClassName={rowData => (String(rowData?.id) === id ? 'bg-blue-50' : '')}
         >
@@ -291,8 +394,8 @@ function ExplorationTicketList() {
             field="report_type"
             header="Report Type"
             body={(rowData) => (
-              <span>
-                {reportType[rowData.report_type]}
+              <span className={`p-2 rounded-2xl ${reportTypeLabels[rowData.report_type]?.color}`}>
+                {reportTypeLabels[rowData.report_type]?.label}
               </span>
             )}
           />
@@ -308,6 +411,11 @@ function ExplorationTicketList() {
           <Column
             field="created_at"
             header="Created At"
+            body={(rowData) => (
+              <span className='text-sm text-gray-500'>
+                {rowData.created_at}
+              </span>
+            )}
           />
           <Column
             header="Actions"

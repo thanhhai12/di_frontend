@@ -64,7 +64,7 @@ function DynamicTable() {
       const data = await response.json();
       if (response.ok) {
         setTicketDetail(data);
-        if (data?.filters?.event) {
+        if (data?.filters?.event && data?.filters?.group_by) {
           fetchChartData()
         }
       } else {
@@ -92,14 +92,16 @@ function DynamicTable() {
         body: JSON.stringify({
           name: ticketDetail.name,
           project_id: ticketDetail.project.id,
-          report_type: "",
-          filters: newData
+          filters: {
+            report_type: "dynamictable",
+            ...newData
+          }
         }),
       });
       const data = await response.json();
       if (response.ok) {
         setTicketDetail(data);
-        if (data?.filters?.event) {
+        if (data?.filters?.event && data?.filters?.group_by) {
           fetchChartData()
         }
       } else {

@@ -6,6 +6,7 @@ import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
 import InsetSpinner from '../../../InsetSpinner';
+import MyMultipleSelector from '../../../Common/MyMultipleSelector';
 
 
 const conditionOptions = [
@@ -33,19 +34,20 @@ const funnelTypeOptions = [
 
 // --- MAIN COMPONENT ---
 const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
+  const ticketFilters = ticketDetail.filters || {}
   const [epValues, setEpValues] = useState({})
   const [fetchingEpValues, setFetchingEpValues] = useState(false)
 
   useEffect(() => {
     const steps = []
     try {
-      for (const event of (ticketDetail.event || "").split(',').filter(x => x != "")) {
+      for (const event of (ticketFilters.event || "").split(',').filter(x => x != "")) {
         steps.push({
           "eventName": event,
           "params": []
         })
       }
-      for (const ep of (ticketDetail.event_param || "").split(';').filter(x => x != "")) {
+      for (const ep of (ticketFilters.event_param || "").split(';').filter(x => x != "")) {
         const [index1, epName, epCond, epVal] = ep.split(":")
         steps[index1 - 1].params.push({
           "paramName": epName,
@@ -61,8 +63,8 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
     console.log(steps);
 
     setSteps(steps)
-    setFunnelType(ticketDetail.funnel_type)
-  }, [ticketDetail]);
+    setFunnelType(ticketFilters.funnel_type)
+  }, [ticketFilters]);
 
   const [isEditingSteps, setIsEditingSteps] = useState(false)
 
@@ -237,7 +239,7 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
       `}
       >
 
-        <div className="font-sans w-full max-w-2xl mx-auto">
+        <div className="font-sans w-full px-5">
 
           <div className="flex justify-between items-center mb-6 mt-16">
             <h1 className="text-2xl font-bold text-gray-800">Step editor</h1>
@@ -286,14 +288,11 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
                 {/* Event Selector */}
                 <div className="mb-4">
                   <label className="block text-sm font-medium text-gray-600 mb-1">Event</label>
-                  <Dropdown
-                    filter
-                    value={step.eventName}
+                  <MyMultipleSelector
                     options={eventOptions}
-                    onChange={(e) => handleStepEventChange(stepIndex, e.value)}
+                    value={step.eventName}
+                    onChange={(e) => handleStepEventChange(stepIndex, e)}
                     placeholder="Select an Event"
-                    className="w-full"
-                    virtualScrollerOptions={{ itemSize: 43 }}
                   />
                 </div>
 
@@ -301,34 +300,32 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
                 {step.params.length > 0 && (
                   <div className="pl-6 border-l-2 border-gray-200 space-y-3">
                     {step.params.map((param, paramIndex) => (
-                      <div key={paramIndex} className="relative p-3 bg-gray-50 rounded-md flex gap-2">
+                      <div key={paramIndex} className="w-full relative p-3 bg-gray-50 rounded-md flex gap-2">
                         {/* <InsetSpinner loading={fetchingEpValues} /> */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
-                          <Dropdown
-                            value={param.paramName}
+                        <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+                          <MyMultipleSelector
                             options={eventParamOptions(step.eventName)}
+                            value={param.paramName}
                             onChange={(e) => {
-                              handleParamChange(stepIndex, paramIndex, 'paramName', e.value)
-                              getEpValues(e.value)
+                              handleParamChange(stepIndex, paramIndex, 'paramName', e)
+                              getEpValues(e)
                             }}
                             placeholder="Parameter"
                           />
-                          <Dropdown
+                          <MyMultipleSelector
                             value={param.condition}
                             options={conditionOptions}
-                            onChange={(e) => handleParamChange(stepIndex, paramIndex, 'condition', e.value)}
+                            onChange={(e) => handleParamChange(stepIndex, paramIndex, 'condition', e)}
                             placeholder="Condition"
                           />
                           {
-                            (epValues[param.paramName] || []).length > 0 && param.condition!="ioo" ?
-                              <Dropdown
+                            (epValues[param.paramName] || []).length > 0 && param.condition != "ioo" ?
+                              <MyMultipleSelector
                                 value={param.value}
-                                options={epValues[param.paramName]}
-                                onChange={(e) => handleParamChange(stepIndex, paramIndex, 'value', e.value)}
+                                options={epValues[param.paramName].map(item => ({ value: item, label: item }))}
+                                onChange={(e) => handleParamChange(stepIndex, paramIndex, 'value', e)}
                                 placeholder="Value"
-                                virtualScrollerOptions={{ itemSize: 43 }}
-                                filter
-                              /> : 
+                              /> :
                               <InputText
                                 value={param.value}
                                 onChange={(e) => handleParamChange(stepIndex, paramIndex, 'value', e.target.value)}

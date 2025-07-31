@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import './my-dynamic-table.css'
 
 const virtualScrollRowHeight = 50
+const calculationList = ["event_count", "user_count", "total_user_count"]
 
 function MyDynamicTable({ tableData, cellColumn, pivotColumn }) {
 
@@ -23,7 +24,7 @@ function MyDynamicTable({ tableData, cellColumn, pivotColumn }) {
     // Dynamically find all columns to group rows by. These are all columns
     // that are neither the pivot column nor the cell value column.
     const rowGroupColumns = Object.keys(tableData[0]).filter(
-      key => key !== pivotColumn && key !== cellColumn
+      key => key !== pivotColumn && !calculationList.includes(key)
     );
 
     // If we can't find columns to group by, we can't pivot.
@@ -70,7 +71,6 @@ function MyDynamicTable({ tableData, cellColumn, pivotColumn }) {
 
   }, [tableData, cellColumn, pivotColumn]);
 
-  const calculationList = ["event_count", "user_count", "total_user_count"]
 
   const columns = useMemo(() => {
     const sampleRow = pivotedTableData[0] || {}

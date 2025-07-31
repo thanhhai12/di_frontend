@@ -41,6 +41,8 @@ import MetabaseDashboardEmbedPage from "./pages/Metabase/MetabaseEmbed";
 import { setFilters, clearFilters } from "./action/FilterSelect";
 import ExplorationListPage from "./pages/Exploration";
 import DynamicTablePage from "./pages/Exploration/DynamicTable";
+import UserFlowDetail2 from "./components/Exploration/UserFlow";
+import FTUEAnalysisChart from "./components/Exploration/FTUEAnalysis";
 
 function App() {
   const location = useLocation();
@@ -153,6 +155,9 @@ function App() {
           <Route path="exploration" element={<ExplorationListPage />}>
             <Route index element={<></>} />
             <Route path="dynamictable/:id" element={<DynamicTablePage />} />
+            <Route path="funnel/:id" element={<FunnelChartPage />} />
+            <Route path="user-flow/:id" element={<UserFlowDetail2 />} />
+            <Route path="ftue-analysis/:id" element={<FTUEAnalysisChart />} />
           </Route>
 
           <Route path="funnel" element={<FunnelListPage />}>

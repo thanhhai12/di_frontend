@@ -29,6 +29,10 @@ const MyMultipleSelector = ({
   groupBy,
   showMaxLabels,
   showCheviron = true,
+  showSearch = true,
+  style = {},
+  centerText = false,
+  onClose,
 
   addEpAndUp = false // use case specific
 }) => {
@@ -43,6 +47,9 @@ const MyMultipleSelector = ({
     // 3. If the modal is open and the input element exists, focus it
     if (isOpen && searchBoxRef.current) {
       searchBoxRef.current.focus();
+    }
+    if (onClose && !isOpen) {
+      onClose();
     }
   }, [isOpen]);
 
@@ -188,7 +195,7 @@ const MyMultipleSelector = ({
           {selectedLabels.slice(0, showMaxLabels).map((label, index) => {
             const correspondingValue = (Array.isArray(value) ? value : [value])[index];
             return (
-              <div key={label} className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
+              <div key={label} className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1 whitespace-nowrap">
                 {label}
                 <button
                   type="button"
@@ -210,7 +217,7 @@ const MyMultipleSelector = ({
       );
     } else {
       if (value) {
-        return <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
+        return <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1 whitespace-nowrap">
           {getLabelFromValue(options, value)}
           <button
             type="button"
@@ -221,21 +228,22 @@ const MyMultipleSelector = ({
             ╳
           </button>
         </div>
-      } 
+      }
     }
     // return <span className="text-gray-800">"No Value"</span>;
   };
 
   return (
-    <div className="relative font-sans w-full" ref={wrapperRef}>
+    <div className="relative font-sans w-full" ref={wrapperRef} >
       {/* --- Input Display Area --- */}
       <div
+        style={style}
         className="w-full bg-white border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px]"
         onClick={() => setIsOpen(true)}
       >
-        <div className="flex-grow flex flex-wrap items-center gap-2">
+        <div className={`overflow-hidden flex-grow flex flex-wrap items-center gap-2 ${centerText ? 'justify-center' : 'justify-start'}`}>
           {renderValue()}
-          {isOpen &&
+          {isOpen && showSearch &&
             <input
               ref={searchBoxRef}
               type="text"
@@ -251,7 +259,6 @@ const MyMultipleSelector = ({
           <div className='ml-4 pi pi-chevron-up'></div>
           : <div className='ml-4 pi pi-chevron-down'></div>)
         }
-        {/* // <ChevronDown size={20} className={`text-gray-400 transition-transform ${isOpen ? 'transform rotate-180' : ''}`} /> */}
       </div>
 
       {/* --- Dropdown Panel --- */}
