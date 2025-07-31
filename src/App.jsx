@@ -43,6 +43,7 @@ import ExplorationListPage from "./pages/Exploration";
 import DynamicTablePage from "./pages/Exploration/DynamicTable";
 import UserFlowDetail2 from "./components/Exploration/UserFlow";
 import FTUEAnalysisChart from "./components/Exploration/FTUEAnalysis";
+import TimelineAnalysisPage from "./pages/Exploration/TimelineAnalysis";
 
 function App() {
   const location = useLocation();
@@ -158,6 +159,7 @@ function App() {
             <Route path="funnel/:id" element={<FunnelChartPage />} />
             <Route path="user-flow/:id" element={<UserFlowDetail2 />} />
             <Route path="ftue-analysis/:id" element={<FTUEAnalysisChart />} />
+            <Route path="timeline-analysis/:id" element={<TimelineAnalysisPage />} />
           </Route>
 
           <Route path="funnel" element={<FunnelListPage />}>

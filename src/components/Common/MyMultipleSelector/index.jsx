@@ -30,8 +30,8 @@ const MyMultipleSelector = ({
   showMaxLabels,
   showCheviron = true,
   showSearch = true,
-  style = {},
   centerText = false,
+  style = {},
   onClose,
 
   addEpAndUp = false // use case specific

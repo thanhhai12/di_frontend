@@ -54,6 +54,8 @@ function ExplorationTicketList() {
       navigate(`/${selectedGame.app_id}/exploration/user-flow/${item.id}`);
     } else if (item.report_type == "ftueanalysis") {
       navigate(`/${selectedGame.app_id}/exploration/ftue-analysis/${item.id}`);
+    } else if (item.report_type == "timelineanalysis") {
+      navigate(`/${selectedGame.app_id}/exploration/timeline-analysis/${item.id}`);
     }
   }
 
@@ -154,8 +156,37 @@ function ExplorationTicketList() {
         }),
       }
     }
+    if (reportType == "timelineanalysis") {
+      return {
+        report_type: reportType,
+        primary_filter: JSON.stringify({
+          start_date: formatLocalDate(defaultRange.start),
+          end_date: formatLocalDate(defaultRange.end)
+        }),
+        minute_group_by: 1,
+        time_limit: 3600
+      }
+    }
   }
+  const [formErrors, setFormErrors] = useState({ name: false, reportType: false, message: "" });
+
+  const validateForm = () => {
+    const errors = {
+      name: !formData?.name,
+      reportType: !formData?.reportType,
+      message: "",
+    };
+    if (errors.name || errors.reportType) {
+      errors.message = "Please fill in all required fields.";
+      setFormErrors(errors);
+      return false;
+    }
+    setFormErrors({ name: false, reportType: false, message: "" });
+    return true;
+  };
+
   const handleCreate = async () => {
+    if (!validateForm()) return;
     try {
       setCreating(true)
       const reportType = formData.reportType
@@ -178,7 +209,7 @@ function ExplorationTicketList() {
       });
       if (response.ok) {
         const data = await response.json();
-        setFormData(null);
+        removeFormData();
         setRefreshCount(c => c + 1);
         navigateTo(data)
       } else {
@@ -192,6 +223,7 @@ function ExplorationTicketList() {
     }
   };
   const handleEdit = async () => {
+    if (!validateForm()) return;
     try {
       setCreating(true)
       const base_url = window.env.API_URL;
@@ -211,7 +243,7 @@ function ExplorationTicketList() {
       });
       if (response.ok) {
         const data = await response.json();
-        setFormData(null);
+        removeFormData();
         setRefreshCount(c => c + 1);
       } else {
         const errorData = await response.json();
@@ -255,6 +287,11 @@ function ExplorationTicketList() {
     null
   );
 
+  const removeFormData = () => {
+    setFormData(null);
+    setFormErrors({ name: false, reportType: false, message: "" });
+  }
+
 
   return (
     <div className="w-full px-4 mx-auto">
@@ -263,31 +300,36 @@ function ExplorationTicketList() {
         header={editing ? "Edit Report" : "New Report"}
         visible={formData}
         style={{ width: '600px' }}
-        onHide={() => setFormData(null)}
+        onHide={() => removeFormData()}
         footer={
           <div className="flex justify-end gap-2">
-            <Button label="Cancel" onClick={() => setFormData(null)} className="p-button-text" />
+            <Button label="Cancel" onClick={() => removeFormData()} className="p-button-text" />
             <Button
               label={creating ? "Loading..." : editing ? "Save" : "Create"}
               onClick={editing ? handleEdit : handleCreate}
-              disabled={creating || !formData?.name || !formData?.reportType}
+              // disabled={creating || !formData?.name || !formData?.reportType}
             />
           </div>
         }
       >
         <div className="flex flex-col gap-4">
+          {formErrors.message && (
+            <div className="text-red-500 font-medium">{formErrors.message}</div>
+          )}
           <div>
-            <label className="block mb-1 font-semibold text-sm">Name
-              <span className='text-red-500'>*</span></label>
+            <label className="block mb-1 font-semibold text-sm">
+              Name <span className='text-red-500'>*</span>
+            </label>
             <InputText
               value={formData?.name}
               onChange={e => setFormData({ ...formData, name: e.target.value })}
-              className="w-full"
+              className={`w-full ${formErrors.name ? "ring-1 ring-red-500" : ""}`}
               placeholder="Report name"
             />
           </div>
-          <label className="block mb-1 font-semibold text-sm">Report type
-            <span className='text-red-500'>*</span></label>
+          <label className="block mb-1 font-semibold text-sm">
+            Report type <span className='text-red-500'>*</span>
+          </label>
           <div className='flex flex-wrap justify-center gap-4'>
             {
               [
@@ -335,7 +377,8 @@ function ExplorationTicketList() {
                 <div
                   key={item.reportType}
                   className={`cursor-pointer w-[150px] h-[150px] flex justify-center items-center shadow ring-0 ring-blue-500 rounded
-                 ${formData?.reportType == item.reportType ? "ring-3" : null}`
+                    ${formData?.reportType == item.reportType ? "ring-3" : ""}
+                    ${formErrors.reportType ? "border-2 border-red-500" : ""}`
                   }
                   onClick={e => setFormData({ ...formData, reportType: item.reportType })}
                 >

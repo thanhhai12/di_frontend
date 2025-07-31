@@ -148,9 +148,6 @@ export default function FTUEAnalysisChart() {
 
 
   const updateTicketData = (data) => {
-    console.log('data');
-    console.log(data);
-
     setTicketNewData({
       ...ticketNewData,
       ...data

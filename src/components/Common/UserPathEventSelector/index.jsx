@@ -29,6 +29,26 @@ function UserPathEventSelector({ ticketDetail, ticketNewData, callbackUpdate }) 
     });
   }
 
+  const getDisplaySelected = () => {
+    const arr = selectedEvent || [];
+    const maxDisplay = 10;
+    return arr.slice(0, maxDisplay);
+  };
+  // Helper to get label by value
+  const getLabel = (value) => {
+    // Search in all groups
+    if (Array.isArray(eventOptions)) {
+      for (const group of eventOptions) {
+        if (group.items) {
+          const found = group.items.find(opt => opt.value === value);
+          if (found) return found.label;
+        }
+      }
+    }
+    return value;
+  };
+  const overflowCount = (selectedEvent?.length || 0) > 10 ? (selectedEvent.length - 10) : 0;
+
   return (
     <Card className="shadow-2">
       <div className="flex items-center gap-2 mb-4">
@@ -37,8 +57,8 @@ function UserPathEventSelector({ ticketDetail, ticketNewData, callbackUpdate }) 
         <Tooltip target=".event-info" content="Select events to analyze in the user path" />
         <i className="pi pi-info-circle event-info text-gray-400 cursor-help"></i>
       </div>
-      <div>
-        <div className="w-[100%] p-2 rounded">
+      <div className="flex items-center gap-4 mb-4">
+        <div className="w-[300px] p-2 rounded">
           Event
           <MyMultipleSelector
             options={eventOptions}
@@ -48,7 +68,23 @@ function UserPathEventSelector({ ticketDetail, ticketNewData, callbackUpdate }) 
             isMultiple={true}
             placeholder="Select events"
             onClose={onEventSelectDone}
+            showMaxLabels={0}
           />
+        </div>
+        <div className='w-[70%] ml-5 flex flex-wrap gap-2'>
+          {getDisplaySelected().map(val => (
+            <span
+              key={val}
+              className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs inline-block"
+            >
+              {getLabel(val)}
+            </span>
+          ))}
+          {overflowCount > 0 && (
+            <span className="bg-gray-200 text-gray-700 px-2 py-1 rounded text-xs inline-block">
+              ... +{overflowCount}
+            </span>
+          )}
         </div>
       </div>
     </Card>

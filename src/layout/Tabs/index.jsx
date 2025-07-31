@@ -63,30 +63,12 @@ const Tabs = () => {
     ];
     const isAdmin = userProfile?.role == "Administrator"
     const permissions = userProfile?.permissions || []
-    if (true || isAdmin) {
+    if (permissions.includes("v_exploration") || isAdmin) {
       navItems.push(
         {
           to: `/${selectedGame?.app_id}/exploration`,
           glow: "/exploration",
           label: "Exploration",
-        }
-      )
-    }
-    if (permissions.includes("v_funnel") || isAdmin) {
-      navItems.push(
-        {
-          to: `/${selectedGame?.app_id}/funnel`,
-          glow: "/funnel",
-          label: "Funnel",
-        }
-      )
-    }
-    if (permissions.includes("v_user_path") || isAdmin) {
-      navItems.push(
-        {
-          to: `/${selectedGame?.app_id}/user-path`,
-          glow: "/user-path",
-          label: "User Path",
         }
       )
     }
@@ -96,15 +78,6 @@ const Tabs = () => {
           to: `/${selectedGame?.app_id}/user-persona`,
           glow: "/user-persona",
           label: "Users Persona",
-        }
-      )
-    }
-    if (permissions.includes("v_user_flow") || isAdmin) {
-      navItems.push(
-        {
-          to: `/${selectedGame?.app_id}/user-flow`,
-          glow: "/user-flow",
-          label: "User Flow",
         }
       )
     }

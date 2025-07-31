@@ -61,7 +61,7 @@ function DTParamSelector({ selectedMetric, selectedParams, callbackUpdate, proje
       .map(item => ({ value: item.event_id, label: item.event_name, group: "Default Events" }));
     const custom_events = (filters.custom_metric || [])
       .map(item => ({ value: item.metric_id, label: item.metric_name, group: "Custom Events" }));
-    return custom_events.concat(events)
+    return events.concat(custom_events)
   }, [filters]);
 
   const eventParamOptions = useMemo(() => {
