@@ -210,7 +210,8 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
                   {(() => {
                     const metricLabel = eventOptions.find(x => x.value === selectedMetric)?.label || ""
                     const paramCount = selectedParams.split(';').filter(Boolean).length
-                    return `${metricLabel} + ${paramCount} params`
+                    return `${metricLabel} ${paramCount > 0 ? `+ ${paramCount} params` : ""}`
+
                   })()}
                   <button
                     type="button"

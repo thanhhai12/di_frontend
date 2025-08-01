@@ -84,14 +84,12 @@ const SteppedEventParamSelector = forwardRef(({ steps_, projectId }, ref) => {
       });
       const data = await response.json();
       if (response.ok) {
-        setEpValues(
-          {
-            ...epValues,
-            [epKey]: data
-          }
-        )
+        setEpValues(prevEpValues => ({
+          ...prevEpValues,
+          [epKey]: data
+        }));
       } else {
-        // setError(data);
+        throw new Error(data);
       }
     } catch (error) {
       // setError(error);
@@ -103,9 +101,9 @@ const SteppedEventParamSelector = forwardRef(({ steps_, projectId }, ref) => {
 
   const eventOptions = useMemo(() => {
     const events = (filters.event_metric || [])
-      .map(item => ({ value: item.event_id, label: item.event_name }));
+      .map(item => ({ value: item.event_id, label: item.event_name, group: "Default Event" }));
     const custom_events = (filters.custom_metric || [])
-      .map(item => ({ value: item.metric_id, label: item.metric_name }));
+      .map(item => ({ value: item.metric_id, label: item.metric_name, group: "Custom Event" }));
     return events.concat(custom_events)
   }, [filters]);
 
@@ -200,6 +198,7 @@ const SteppedEventParamSelector = forwardRef(({ steps_, projectId }, ref) => {
                 value={step.eventName}
                 onChange={(e) => handleStepEventChange(stepIndex, e)}
                 placeholder="Select an Event"
+                groupBy="group"
               />
             </div>
 
