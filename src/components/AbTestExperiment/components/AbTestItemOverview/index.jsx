@@ -7,41 +7,12 @@ import { useNavigate } from "react-router-dom";
 import MyFilterBoard from "../../../MyFilterBoard";
 import { getDefaultDateRange, formatLocalDate } from "../../../../utils/datetime";
 import { getMetricsByExperimentId, getExperimentByKey } from "../../api/abTestExperimentApi";
-import AbTestSummaryCard from "../AbTestSummaryCard";
-import AbTestOverviewFilterPanel from "../AbTestOverviewFilterPanel";
-import MetricsList from "../MetricsList";
-import FunnelPanel from "../FunnelPanel";
-import { Panel } from "primereact/panel";
-
-// Reusable Panel header template with gray border, background, padding, and rounded top
-const panelHeaderTemplate = (title) => (options) =>
-  (
-    <div
-      className="flex items-center gap-2 w-full cursor-pointer select-none border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-2 rounded-t-md"
-      onClick={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (options.onTogglerClick) {
-          // Create a proper event object that PrimeReact expects
-          const event = {
-            originalEvent: e,
-            preventDefault: () => e.preventDefault(),
-            stopPropagation: () => e.stopPropagation(),
-            target: e.target,
-            currentTarget: e.currentTarget,
-          };
-          options.onTogglerClick(event);
-        }
-      }}
-    >
-      <i
-        className={`pi ${
-          options.collapsed ? "pi-chevron-right" : "pi-chevron-down"
-        } text-gray-500 dark:text-gray-400 transition-transform duration-200`}
-      ></i>
-      <span className="text-lg font-semibold text-gray-900 dark:text-white">{title}</span>
-    </div>
-  );
+import { getFunnelsByExperiment, getExperimentFunnelChart } from "../../api/abTestFunnelApi";
+import AbTestSummaryCard from "./AbTestSummaryCard";
+import AbTestOverviewFilterPanel from "./AbTestOverviewFilterPanel";
+import MetricsTabView from "./MetricsList";
+import FunnelCollapsiblePanel from "./FunnelCollapsiblePanel";
+import CollapsiblePanel from "./CollapsiblePanel";
 
 const savedKey = {
   // key is used in another place
@@ -61,6 +32,12 @@ function AbTestItemOverview() {
   const [experimentId, setExperimentId] = useState(null); // Store numeric experiment ID
   const [experimentDetails, setExperimentDetails] = useState(null); // Store experiment details
   const [metricsRefreshCount, setMetricsRefreshCount] = useState(0);
+
+  // Funnel data state
+  const [funnelData, setFunnelData] = useState([]);
+  const [funnelChartData, setFunnelChartData] = useState({});
+  const [funnelLoading, setFunnelLoading] = useState(false);
+  const [funnelError, setFunnelError] = useState(null);
 
   // Fetch experiment details first to get numeric ID
   useEffect(() => {
@@ -123,7 +100,6 @@ function AbTestItemOverview() {
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [error, setError] = useState(null);
   const [isPanelCollapsed, setIsPanelCollapsed] = useState(false);
-  const [isFunnelPanelCollapsed, setIsFunnelPanelCollapsed] = useState(false);
 
   const filters = useSelector((state) => state.filter.filters) || {};
   const fetchingFilters = !filters;
@@ -166,15 +142,47 @@ function AbTestItemOverview() {
       role: metric.role || "secondary", // Default to secondary if not specified
     }));
 
+    // Helper function to safely parse and format dates from localStorage
+    const parseAndFormatDate = (dateValue, defaultDate) => {
+      if (!dateValue) return formatLocalDate(defaultDate);
+
+      try {
+        // If it's an ISO string, parse it
+        if (typeof dateValue === "string") {
+          const parsed = new Date(dateValue);
+          if (!isNaN(parsed.getTime())) {
+            return formatLocalDate(parsed);
+          }
+        }
+
+        // If it's already a Date object
+        if (dateValue instanceof Date) {
+          return formatLocalDate(dateValue);
+        }
+
+        // Try to parse as Date object
+        const date = new Date(dateValue);
+        if (!isNaN(date.getTime())) {
+          return formatLocalDate(date);
+        }
+
+        return formatLocalDate(defaultDate);
+      } catch (error) {
+        console.error("Error parsing date:", error);
+        return formatLocalDate(defaultDate);
+      }
+    };
+
     const values = {
       source_data: "ingame", // HARD CODED
       ab_test: experimentKey,
       project: appId,
 
-      // Date Filters
-      start_date: formatLocalDate(savedValues?.startDate || defaultRange.start),
-      end_date: formatLocalDate(savedValues?.endDate || defaultRange.end),
+      // Date Filters - properly handle ISO date strings from localStorage
+      start_date: parseAndFormatDate(savedValues?.startDate, defaultRange.start),
+      end_date: parseAndFormatDate(savedValues?.endDate, defaultRange.end),
       date_diff: (savedValues?.dateDiff || []).join(","),
+
       // Variant Filters
       session: (savedValues?.session || []).join(","),
       variant: (savedValues?.variant || []).join(","),
@@ -193,6 +201,17 @@ function AbTestItemOverview() {
       metric_options: metricOptions,
       significant_interval: 0.05,
     };
+
+    // Debug logging for date values
+    console.log("Date debugging:", {
+      savedValues: savedValues,
+      savedStartDate: savedValues?.startDate,
+      savedEndDate: savedValues?.endDate,
+      parsedStartDate: parseAndFormatDate(savedValues?.startDate, defaultRange.start),
+      parsedEndDate: parseAndFormatDate(savedValues?.endDate, defaultRange.end),
+      defaultRange: defaultRange,
+    });
+
     return values;
   };
 
@@ -269,6 +288,67 @@ function AbTestItemOverview() {
     }
     dispatch(selectExperiment(experimentKey));
   }, [refreshCount, filtersLoaded, experimentMetrics, appId]);
+
+  // Fetch funnel data
+  useEffect(() => {
+    const fetchFunnelData = async () => {
+      if (!experimentId || !filtersLoaded) return;
+
+      try {
+        setFunnelLoading(true);
+        setFunnelError(null);
+
+        // Fetch funnels
+        const response = await getFunnelsByExperiment(experimentId);
+
+        // Handle different response formats
+        let funnelsData;
+        if (Array.isArray(response)) {
+          funnelsData = response;
+        } else if (response && Array.isArray(response.results)) {
+          funnelsData = response.results;
+        } else if (response && Array.isArray(response.data)) {
+          funnelsData = response.data;
+        } else {
+          funnelsData = response || [];
+        }
+
+        if (!Array.isArray(funnelsData)) {
+          throw new Error("Invalid response format from server");
+        }
+
+        setFunnelData(funnelsData);
+
+        // Fetch chart data for each funnel
+        const filterValues = getFilterValues();
+        const chartDataPromises = funnelsData.map(async (funnel) => {
+          try {
+            const chartData = await getExperimentFunnelChart(experimentId, filterValues, funnel.id);
+            return { funnelId: funnel.id, data: chartData };
+          } catch (err) {
+            console.error(`Error fetching chart data for funnel ${funnel.id}:`, err);
+            return { funnelId: funnel.id, data: null };
+          }
+        });
+
+        const chartResults = await Promise.all(chartDataPromises);
+        const chartDataMap = {};
+        chartResults.forEach((result) => {
+          if (result.data) {
+            chartDataMap[result.funnelId] = result.data;
+          }
+        });
+        setFunnelChartData(chartDataMap);
+      } catch (err) {
+        setFunnelError(err.message);
+        console.error("Error fetching funnels:", err);
+      } finally {
+        setFunnelLoading(false);
+      }
+    };
+
+    fetchFunnelData();
+  }, [experimentId, filtersLoaded, refreshCount]);
 
   // Reset initial load state when experiment changes
   useEffect(() => {
@@ -615,6 +695,61 @@ function AbTestItemOverview() {
     return data;
   }
 
+  // Funnel data helper functions
+  function getFunnelData() {
+    return funnelData;
+  }
+
+  function getFunnelChartData(funnelId) {
+    return funnelChartData[funnelId] || null;
+  }
+
+  function transformFunnelData(funnel, chartData) {
+    if (!chartData || !chartData.funnel_charts || chartData.funnel_charts.length === 0) {
+      return [];
+    }
+
+    const funnelData = chartData.funnel_charts.find((fc) => String(fc.funnel_id) === String(funnel.id));
+    if (!funnelData || !funnelData.steps) {
+      return [];
+    }
+
+    // If we have variant data, we can show aggregated data or specific variant data
+    // For now, return the main steps data (which is typically the first variant or aggregated)
+    return funnelData.steps.map((step, index) => ({
+      name: step.event_name,
+      value: step.user_count,
+      rate: step.user_rate,
+      userCount: step.user_count,
+      eventParams: (step.params || []).map((param, paramIndex) => ({
+        ...param,
+        id: `${funnel.id}-${index}-${paramIndex}`, // Add unique identifier
+        param: param.param || param.key || `param_${paramIndex}`, // Ensure param has a value
+        value: param.value || "", // Ensure value has a fallback
+        operator: param.operator || "=", // Ensure operator has a fallback
+      })),
+      stepIndex: index,
+    }));
+  }
+
+  function getFunnelTableData(funnel, chartData) {
+    if (!chartData || !chartData.funnel_charts) return [];
+
+    const funnelData = chartData.funnel_charts.find((fc) => String(fc.funnel_id) === String(funnel.id));
+    if (!funnelData || !funnelData.steps) return [];
+
+    // If we have variant data, we can show aggregated data or specific variant data
+    // For now, return the main steps data (which is typically the first variant or aggregated)
+    return funnelData.steps.map((step, index) => ({
+      id: `${funnel.id}-step-${index}`, // Add unique identifier for table rows
+      step_number: index + 1,
+      event_name: step.event_name,
+      user_count: step.user_count,
+      user_rate: step.user_rate,
+      params: step.params || [],
+    }));
+  }
+
   // Helper: Sort metrics so primary is first, then secondaries
   const sortedExperimentMetrics = useMemo(() => {
     if (!experimentMetrics || experimentMetrics.length === 0) return [];
@@ -675,14 +810,12 @@ function AbTestItemOverview() {
       )}
 
       {/* Experiment Results Panel */}
-      <Panel
-        headerTemplate={panelHeaderTemplate("Experiment Results")}
-        collapsed={isPanelCollapsed}
-        toggleable
+      <CollapsiblePanel
+        title="Experiment Results"
+        initiallyCollapsed={isPanelCollapsed}
         onToggle={(e) => setIsPanelCollapsed(e.value)}
-        className="shadow-sm"
       >
-        <MetricsList
+        <MetricsTabView
           experimentLoaded={experimentLoaded}
           sortedExperimentMetrics={sortedExperimentMetrics}
           getMetricActivityChartData={getMetricActivityChartData}
@@ -703,23 +836,22 @@ function AbTestItemOverview() {
             setMetricsRefreshCount(metricsRefreshCount + 1);
           }}
         />
-      </Panel>
+      </CollapsiblePanel>
 
       {/* Conversion Funnel Panel */}
       {experimentLoaded && experimentId && (
-        <Panel
-          headerTemplate={panelHeaderTemplate("Conversion Funnel")}
-          collapsed={isFunnelPanelCollapsed}
-          toggleable
-          onToggle={(e) => setIsFunnelPanelCollapsed(e.value)}
-          className="shadow-sm"
-        >
-          <FunnelPanel
-            experimentId={experimentId}
-            filterData={getFilterValues()}
-            chartId="ab-test-funnel"
-          />
-        </Panel>
+        <FunnelCollapsiblePanel
+          experimentId={experimentId}
+          filterData={getFilterValues()}
+          chartId="ab-test-funnel"
+          title="Conversion Funnel"
+          funnelData={getFunnelData()}
+          funnelChartData={funnelChartData}
+          funnelLoading={funnelLoading}
+          funnelError={funnelError}
+          transformFunnelData={transformFunnelData}
+          getFunnelTableData={getFunnelTableData}
+        />
       )}
 
       <ErrorMessage message={error} onClose={() => setError(null)} duration={10000} />

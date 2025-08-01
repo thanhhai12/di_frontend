@@ -403,6 +403,7 @@ function Overview() {
             appliedAdvancedFilterCount={appliedAdvancedFilterCount}
             projectList={chartData?.project_list || []}
             filtersLoaded={filtersLoaded}
+            fetchingChartData={fetchingChartData}
           />
         </div>
         {/* Filter Board Modal */}

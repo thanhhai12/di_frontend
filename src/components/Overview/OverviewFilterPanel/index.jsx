@@ -8,6 +8,7 @@ import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Link } from 'react-router-dom';
 import { Card } from 'primereact/card';
+import InsetSpinner from "../../InsetSpinner";
 
 const groupByOptions = [
   { label: 'Project', value: 'app_full_name' },
@@ -26,7 +27,7 @@ function getDefaultDateRange() {
   return { start, end };
 }
 
-function OverviewFilterPanel({ onClose, filtersLoaded, localKey, appliedAdvancedFilterCount, projectList }) {
+function OverviewFilterPanel({ fetchingChartData, onClose, filtersLoaded, localKey, appliedAdvancedFilterCount, projectList }) {
   const savedFilterValues = JSON.parse(localStorage.getItem(localKey.filterValue))
 
   const [startDate, setStartDate] = useState(null);
@@ -148,7 +149,8 @@ function OverviewFilterPanel({ onClose, filtersLoaded, localKey, appliedAdvanced
         </div>
       </div>
 
-      <div className="shadow ring ring-gray-200 rounded overflow-hidden">
+      <div className="shadow ring ring-gray-200 rounded overflow-hidden relative ">
+        <InsetSpinner loading={fetchingChartData} />
         <DataTable
           value={projectList}
           size="small"

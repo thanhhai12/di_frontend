@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import 'primereact/resources/themes/saga-blue/theme.css';
 import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
@@ -7,6 +7,7 @@ import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
 import InsetSpinner from '../../../InsetSpinner';
 import MyMultipleSelector from '../../../Common/MyMultipleSelector';
+import SteppedEventParamSelector from '../../../Common/SteppedEventParamSelector';
 
 
 const conditionOptions = [
@@ -34,9 +35,8 @@ const funnelTypeOptions = [
 
 // --- MAIN COMPONENT ---
 const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
+  const stepEditorRef = useRef(null)
   const ticketFilters = ticketDetail.filters || {}
-  const [epValues, setEpValues] = useState({})
-  const [fetchingEpValues, setFetchingEpValues] = useState(false)
 
   useEffect(() => {
     const steps = []
@@ -97,57 +97,11 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
     return events
   }, [filters]);
 
-  // --- STEP HANDLERS ---
-  const addStep = () => {
-    if (steps.length < 10) {
-      setSteps([...steps, { eventName: '', params: [] }]);
-    }
-  };
-
-  const removeStep = (stepId) => {
-    setSteps(steps.filter((step, stepIndex) => stepIndex !== stepId));
-  };
-
-  const handleStepEventChange = (stepId, newEventName) => {
-    setSteps(steps.map((step, stepIndex) =>
-      stepIndex === stepId ? { ...step, eventName: newEventName } : step
-    ));
-  };
-
-  // --- PARAM HANDLERS ---
-  const addParam = (stepId) => {
-    setSteps(steps.map((step, stepIndex) => {
-      if (stepIndex === stepId) {
-        const newParam = { paramName: '', condition: 'em', value: '' };
-        return { ...step, params: [...step.params, newParam] };
-      }
-      return step;
-    }));
-  };
-
-  const removeParam = (stepId, paramId) => {
-    setSteps(steps.map((step, stepIndex) => {
-      if (stepIndex === stepId) {
-        return { ...step, params: step.params.filter((param, paramIndex) => paramIndex !== paramId) };
-      }
-      return step;
-    }));
-  };
-
-  const handleParamChange = (stepId, paramId, field, value) => {
-    setSteps(steps.map((step, stepIndex) => {
-      if (stepIndex === stepId) {
-        const updatedParams = step.params.map((param, paramIndex) =>
-          paramIndex === paramId ? { ...param, [field]: value } : param
-        );
-        return { ...step, params: updatedParams };
-      }
-      return step;
-    }));
-  };
 
 
   const saveSteps = () => {
+    const steps = stepEditorRef.current.getSteps();
+    setSteps(steps)
     const eventParams = []
     for (let index = 0; index < steps.length; index++) {
       const step = steps[index];
@@ -168,42 +122,6 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
   const cancelStepsSave = () => {
     setSteps(isEditingSteps)
     setIsEditingSteps(null)
-  }
-
-  const getEpValues = async (epKey) => {
-    if (Object.keys(epValues).includes(epKey)) return
-
-    try {
-      setFetchingEpValues(true);
-      const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/filters/ep-values`;
-      url_builder += `?project_id=${ticketDetail?.project?.id}`
-      url_builder += `&ep_key=${epKey}`
-      const token = localStorage.getItem("userToken");
-      const response = await fetch(url_builder, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      const data = await response.json();
-      if (response.ok) {
-        setEpValues(
-          {
-            ...epValues,
-            [epKey]: data
-          }
-        )
-      } else {
-        // setError(data);
-      }
-    } catch (error) {
-      // setError(error);
-      console.error("Error fetching projects:", error);
-    } finally {
-      setFetchingEpValues(false);
-    }
   }
 
   useEffect(() => {

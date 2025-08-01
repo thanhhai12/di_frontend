@@ -25,6 +25,7 @@ function MetabaseDashboardList() {
   const [ticketPerPage, setTicketPerPage] = useState(50);
 
   const [formData, setFormData] = useState(null); // create new
+  const editing = formData?.id
   const [creating, setCreating] = useState(false)
 
   const [refreshCount, setRefreshCount] = useState(0);
@@ -79,7 +80,7 @@ function MetabaseDashboardList() {
   };
 
 
-  const handleCreateDashboard = async () => {
+  const handleCreate = async () => {
     try {
       setCreating(true)
       const base_url = window.env.API_URL;
@@ -103,6 +104,33 @@ function MetabaseDashboardList() {
       }
     } catch (err) {
       setError('Create failed');
+    } finally {
+      setCreating(false)
+    }
+  };
+  const handleEdit = async () => {
+    try {
+      setCreating(true)
+      const base_url = window.env.API_URL;
+      const token = localStorage.getItem('userToken');
+      const response = await fetch(`${base_url}/api/metabase/dashboards/${formData.id}/`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(formData),
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setFormData(null);
+        setRefreshCount(c => c + 1);
+      } else {
+        const errorData = await response.json();
+        setError(errorData?.detail || 'Edit failed');
+      }
+    } catch (err) {
+      setError('Edit failed');
     } finally {
       setCreating(false)
     }
@@ -143,14 +171,17 @@ function MetabaseDashboardList() {
   return (
     <div className="w-full px-4 mx-auto">
       <Dialog
-        header="New Embed Dashboard"
+        dismissableMask
+        header={editing ? "Edit Embed Dashboard" : "New Embed Dashboard"}
         visible={formData}
         style={{ width: '600px' }}
         onHide={() => setFormData(null)}
         footer={
           <div className="flex justify-end gap-2">
             <Button label="Cancel" onClick={() => setFormData(null)} className="p-button-text" />
-            <Button label={creating ? "Creating..." : "Create"} onClick={handleCreateDashboard}
+            <Button
+              label={creating ? "Loading..." : editing ? "Save" : "Create"}
+              onClick={editing ? handleEdit : handleCreate}
               disabled={creating || !formData?.name || !formData?.metabase_public_link}
             />
           </div>
@@ -243,9 +274,21 @@ function MetabaseDashboardList() {
           />
           <Column
             header="Actions"
-            style={{ width: 1}}
+            style={{ width: 1 }}
             body={rowData => (
               <div className="flex justify-center">
+                <Button
+                  icon="pi pi-pencil"
+                  className="p-button-text p-button-sm"
+                  tooltip="Edit name"
+                  tooltipOptions={{ position: 'top' }}
+                  onClick={() => setFormData({
+                    name:
+                      rowData.name,
+                    id: rowData.id,
+                    metabase_public_link: rowData.metabase_public_link
+                  })}
+                />
                 <Button
                   icon="pi pi-trash"
                   className="p-button-text p-button-sm p-button-danger"
