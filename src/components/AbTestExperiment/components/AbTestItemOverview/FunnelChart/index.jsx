@@ -11,6 +11,7 @@ const FunnelChart = ({
   width = "100%",
   showLegend = true,
   showTooltip = true,
+  showTitle = true,
   colorPalette = [
     "#80CBC4", // Light green/teal
     "#FFAB91", // Light orange/salmon
@@ -111,7 +112,7 @@ const FunnelChart = ({
   const getChartOption = () => {
     if (!chartData || chartData.length === 0) {
       return {
-        title: {
+        title: showTitle ? {
           text: title,
           subtext: subtitle,
           left: "center",
@@ -124,7 +125,7 @@ const FunnelChart = ({
             color: "#666",
             fontSize: 14,
           },
-        },
+        } : undefined,
         graphic: {
           type: "text",
           left: "center",
@@ -139,7 +140,7 @@ const FunnelChart = ({
     }
 
     return {
-      title: {
+      title: showTitle ? {
         text: title,
         subtext: subtitle,
         left: "center",
@@ -153,7 +154,7 @@ const FunnelChart = ({
           color: "#666",
           fontSize: 14,
         },
-      },
+      } : undefined,
       tooltip: showTooltip
         ? {
             trigger: "item",
@@ -172,7 +173,7 @@ const FunnelChart = ({
         : undefined,
       legend: showLegend
         ? {
-            top: 60,
+            top: showTitle ? 60 : 20,
             left: "center",
             icon: "rect",
             itemWidth: 16,
@@ -196,7 +197,7 @@ const FunnelChart = ({
         {
           type: "funnel",
           left: "center",
-          top: showLegend ? 100 : 80,
+          top: showLegend ? (showTitle ? 100 : 60) : (showTitle ? 80 : 40),
           bottom: 40,
           width: "80%",
           height: "70%",
@@ -312,6 +313,7 @@ FunnelChart.propTypes = {
   width: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   showLegend: PropTypes.bool,
   showTooltip: PropTypes.bool,
+  showTitle: PropTypes.bool,
   colorPalette: PropTypes.arrayOf(PropTypes.string),
   onItemClick: PropTypes.func,
   loading: PropTypes.bool,
@@ -326,6 +328,7 @@ FunnelChart.defaultProps = {
   width: "100%",
   showLegend: true,
   showTooltip: true,
+  showTitle: true,
   colorPalette: [
     "#80CBC4", // Light green/teal
     "#FFAB91", // Light orange/salmon

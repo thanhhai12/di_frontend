@@ -10,7 +10,7 @@ import { getMetricsByExperimentId, getExperimentByKey } from "../../api/abTestEx
 import { getFunnelsByExperiment, getExperimentFunnelChart } from "../../api/abTestFunnelApi";
 import AbTestSummaryCard from "./AbTestSummaryCard";
 import AbTestOverviewFilterPanel from "./AbTestOverviewFilterPanel";
-import MetricsTabView from "./MetricsList";
+import MetricsTabView from "./MetricsTabView";
 import FunnelCollapsiblePanel from "./FunnelCollapsiblePanel";
 import CollapsiblePanel from "./CollapsiblePanel";
 
@@ -515,7 +515,6 @@ function AbTestItemOverview() {
   }
 
   let winner = primaryMetricSignificance.isSignificant ? primaryMetricSignificance.winningVariant : "0";
-  const testStatus = summary?.finished ? "FINISHED" : "NOT FINISHED";
   let significance = primaryMetricSignificance.isSignificant ? "SIGNIFICANT" : "NOT SIGNIFICANT";
 
   // If winning_variant is "0", override display
@@ -531,6 +530,7 @@ function AbTestItemOverview() {
   // Use experiment dates for period
   const startDate = experimentDetails?.start_date || summary?.start_date || "0";
   const endDate = experimentDetails?.end_date || summary?.end_date || "Ongoing";
+  const testStatus = experimentDetails?.end_date <= new Date() ? "FINISHED" : "NOT FINISHED";
 
   // Calculate days left (today - end_date)
   const getDaysLeft = () => {
