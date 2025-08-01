@@ -27,9 +27,6 @@ import { sortEventParamValues } from "../../../../utils/eventParams/sortEventPar
 const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
   const selectedApp = useSelector((state) => state.game.selectedGame);
 
-  // Use custom hook for DAG operations
-  const { triggerDag } = useCustomEventDag();
-
   const [formData, setFormData] = useState({
     metricName: "",
     startDate: new Date(),
@@ -531,12 +528,13 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
 
       onValueChange(processedValues);
 
-      // Keep the dropdown open by reopening it after a brief delay
-      if (isOpen) {
-        setTimeout(() => {
-          multiSelectRef.current?.show();
-        }, 10);
-      }
+      // Keep the dropdown open by preventing the default close behavior
+      // and manually reopening it after a brief delay
+      setTimeout(() => {
+        if (multiSelectRef.current) {
+          multiSelectRef.current.show();
+        }
+      }, 50);
     };
 
     // Handle dropdown show/hide events
@@ -567,7 +565,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
             onShow={handleShow}
             onHide={handleHide}
             placeholder={`Select or type ${formatParamName(param).toLowerCase()} values`}
-            className={classNames("w-full", {
+            className={classNames("w-full text-sm", {
               "p-invalid": error,
             })}
             display="chip"
@@ -746,8 +744,13 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
           setCurrentStep("Completed!");
           setSubmitMessage({
             type: "success",
-            text: "Custom event created and data processing started successfully! Your report will be ready within a few minutes. You can create another event or close this dialog.",
+            text: "Custom event created and data processing started successfully! Your report will be ready within a few minutes.",
           });
+          
+          // Close the form immediately after successful completion
+          setTimeout(() => {
+            onClose();
+          }, 1500); // Give user 1.5 seconds to see the success message
         } else {
           throw new Error(result.error || "DAG trigger failed");
         }
@@ -800,34 +803,14 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
 
   const renderHeader = () => (
     <div className="flex items-center">
-      <i
-        className={classNames("text-2xl mr-3", {
-          "pi pi-chart-line text-indigo-600": progress !== 100,
-          "pi pi-check-circle text-green-600": progress === 100,
-        })}
-      />
+      <i className="pi pi-chart-line text-indigo-600 text-2xl mr-3" />
       <span className="text-xl font-semibold text-gray-900 dark:text-gray-100">
-        {progress === 100 ? "Custom Event Created Successfully" : "Create Custom Event"}
+        Create Custom Event
       </span>
     </div>
   );
 
-  const handleCreateAnother = () => {
-    // Reset form for creating another metric
-    setFormData({
-      metricName: "",
-      startDate: new Date(),
-      aggregationMethod: "event_count", // Default to event_count
-      eventName: null, // Use null for controlled state
-      eventParameters: [], // Always array
-      eventParamValues: {}, // Always object
-    });
-    setSubmitMessage({ type: "", text: "" });
-    setProgress(0);
-    setCurrentStep("");
-    setErrors({}); // Also reset errors
-    setValidationState({ isValidated: false, isValid: false, message: "" }); // Reset validation state
-  };
+
 
   useEffect(() => {
     if (submitMessage.type === "success" && submitMessage.text) {
@@ -864,21 +847,12 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
         )}
 
         <div className="flex flex-col sm:flex-row gap-2 justify-end m-2">
-          {progress === 100 && (
-            <Button
-              label="Create Another Event"
-              icon="pi pi-plus"
-              className="p-button-success p-button-outlined"
-              onClick={handleCreateAnother}
-              disabled={loading}
-            />
-          )}
           <Button
-            label={progress === 100 ? "Close" : "Create Custom Event"}
-            icon={progress === 100 ? "pi pi-times" : "pi pi-check"}
+            label="Create Custom Event"
+            icon="pi pi-check"
             className="p-button-primary"
-            onClick={progress === 100 ? onClose : handleSubmit}
-            disabled={loading || (progress !== 100 && !isFormCompletelyValid)}
+            onClick={handleSubmit}
+            disabled={loading || !isFormCompletelyValid}
           />
         </div>
       </div>
@@ -901,6 +875,8 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
         "641px": "100vw",
       }}
       style={{ minHeight: "60vh" }}
+      draggable={false}
+      blockScroll={true}
     >
       <Toast ref={toastRef} position="top-right" />
       <div className="p-3 sm:p-4 space-y-2">
@@ -913,7 +889,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
             {/* App Name Field */}
-            <div className="field">
+            <div className="field flex flex-col">
               <label htmlFor="appName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 App Name
               </label>
@@ -924,7 +900,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                 onChange={() => {}}
                 placeholder="Select an app to load events"
                 disabled
-                className="w-full dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200"
+                className="w-full text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200"
               />
               <small className="text-gray-500 dark:text-gray-400 mt-1 block">
                 Select an app to load available events
@@ -932,7 +908,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
             </div>
 
             {/* Event Name Field */}
-            <div className="field">
+            <div className="field flex flex-col">
               <label htmlFor="metricName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Custom Event Name <span className="text-red-500">*</span>
               </label>
@@ -942,7 +918,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                 value={formData.metricName}
                 onChange={handleInputChange}
                 placeholder="e.g., users_reached_level_1, ad_impressions_banner"
-                className={classNames("w-full dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200", {
+                className={classNames("w-full text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200", {
                   "p-invalid": errors.metricName,
                 })}
               />
@@ -950,7 +926,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
             </div>
 
             {/* Start Date Field */}
-            <div className="field">
+            <div className="field flex flex-col">
               <label htmlFor="startDate" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Start Date <span className="text-red-500">*</span>
               </label>
@@ -960,7 +936,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                 value={formData.startDate || new Date()}
                 onChange={(e) => handleFieldChange({ name: "startDate", value: e.value })}
                 placeholder="Select start date"
-                className={classNames("w-full dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200", {
+                className={classNames("w-full text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200", {
                   "p-invalid": errors.startDate,
                 })}
                 showIcon
@@ -974,7 +950,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
             </div>
 
             {/* Aggregation Method Field */}
-            <div className="field">
+            <div className="field flex flex-col">
               <label
                 htmlFor="aggregationMethod"
                 className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
@@ -993,7 +969,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                   })
                 }
                 placeholder="Select aggregation method"
-                className={classNames("w-full dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200", {
+                className={classNames("w-full text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200", {
                   "p-invalid": errors.aggregationMethod,
                 })}
               />
@@ -1039,7 +1015,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                     }
                     placeholder={loadingEvents ? "Loading events..." : "Search and select an event"}
                     disabled={loadingEvents || !selectedApp?.id}
-                    className={classNames("w-full dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200", {
+                    className={classNames("w-full text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200", {
                       "p-invalid": errors.eventName,
                     })}
                     filter={true}
@@ -1101,7 +1077,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                         : "Search and select parameters to filter events"
                     }
                     disabled={!formData.eventName || loadingParameters}
-                    className={classNames("w-full", {
+                    className={classNames("w-full text-sm", {
                       "p-invalid": errors.eventParameters,
                     })}
                     display="chip"
