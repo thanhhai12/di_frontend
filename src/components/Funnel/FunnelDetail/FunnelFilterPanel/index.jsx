@@ -159,10 +159,6 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
 
         <div className="font-sans w-full px-5 ">
 
-          <div className="flex justify-between items-center mb-6 mt-16">
-            <h1 className="text-2xl font-bold text-gray-800">Step editor</h1>
-          </div>
-
           <div className='z-2 flex mb-6 bg-white rounded-xl p-2 justify-between shadow fixed top-0 left-0 right-0 w-3/7 '>
             <div>
               <span className="font-semibold text-gray-700">Funnel type {' '}</span>
@@ -184,111 +180,11 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
             </div>
           </div>
 
-          <div className="space-y-4">
-            {steps.map((step, stepIndex) => (
-              <div key={stepIndex} className="bg-white p-3 rounded-lg border border-gray-200 shadow-sm transition-all duration-300">
-                <div className="flex justify-between items-start mb-4">
-                  <div className="flex items-center">
-                    <span className="flex items-center justify-center bg-blue-500 text-white rounded-full h-8 w-8 text-sm font-bold mr-3">{stepIndex + 1}</span>
-                    <h2 className="text-lg font-semibold text-gray-700">Step {stepIndex + 1}</h2>
-                  </div>
-                  {steps.length > 1 && (
-                    <Button
-                      icon="pi pi-times"
-                      className="p-button-rounded p-button-text p-button-danger"
-                      aria-label="Remove Step"
-                      tooltip="Remove this step"
-                      onClick={() => removeStep(stepIndex)}
-                    />
-                  )}
-                </div>
-
-                {/* Event Selector */}
-                <div className="mb-4">
-                  <label className="block text-sm font-medium text-gray-600 mb-1">Event</label>
-                  <MyMultipleSelector
-                    options={eventOptions}
-                    value={step.eventName}
-                    onChange={(e) => handleStepEventChange(stepIndex, e)}
-                    placeholder="Select an Event"
-                  />
-                </div>
-
-                {/* Parameters Section */}
-                {step.params.length > 0 && (
-                  <div className="pl-6 border-l-2 border-gray-200 space-y-3">
-                    {step.params.map((param, paramIndex) => (
-                      <div key={paramIndex} className="w-full relative p-3 bg-gray-50 rounded-md flex gap-2">
-                        {/* <InsetSpinner loading={fetchingEpValues} /> */}
-                        <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
-                          <MyMultipleSelector
-                            options={eventParamOptions(step.eventName)}
-                            value={param.paramName}
-                            onChange={(e) => {
-                              handleParamChange(stepIndex, paramIndex, 'paramName', e)
-                              getEpValues(e)
-                            }}
-                            placeholder="Parameter"
-                          />
-                          <MyMultipleSelector
-                            value={param.condition}
-                            options={conditionOptions}
-                            onChange={(e) => handleParamChange(stepIndex, paramIndex, 'condition', e)}
-                            placeholder="Condition"
-                          />
-                          {
-                            (epValues[param.paramName] || []).length > 0 && param.condition != "ioo" ?
-                              <MyMultipleSelector
-                                value={param.value}
-                                options={epValues[param.paramName].map(item => ({ value: item, label: item }))}
-                                onChange={(e) => handleParamChange(stepIndex, paramIndex, 'value', e)}
-                                placeholder="Value"
-                              /> :
-                              <InputText
-                                value={param.value}
-                                onChange={(e) => handleParamChange(stepIndex, paramIndex, 'value', e.target.value)}
-                                placeholder="Value"
-                                className='h-[41px]'
-                              />
-                          }
-                        </div>
-                        <Button
-                          label=""
-                          icon="pi pi-trash"
-                          className="p-button-text p-button-danger p-button-sm"
-                          onClick={() => removeParam(stepIndex, paramIndex)}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Add Parameter Button */}
-                <div className="mt-4 pl-6">
-                  <Button
-                    label="Add event parameter"
-                    icon="pi pi-plus-circle"
-                    className="p-button-text p-button-info"
-                    onClick={() => addParam(stepIndex)}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Add Step Button */}
-          {steps.length < 10 && (
-            <div className="mt-6">
-              <Button
-                label="Add Step"
-                icon="pi pi-plus"
-                className="w-full p-button-secondary p-button-outlined"
-                onClick={addStep}
-              />
-            </div>
-          )}
-
-          {/* {isEditingSteps ? renderEditSteps : renderSteps()} */}
+          <SteppedEventParamSelector
+            steps_={steps}
+            projectId={ticketDetail?.project?.id}
+            ref={stepEditorRef}
+          />
         </div>
       </div>
     </div >
@@ -372,7 +268,7 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
             /> */}
             <span className='font-semibold text-gray-600'>
               {funnelTypeOptions.filter(x => x.value == funnelType)[0]?.label} funnel
-              </span>
+            </span>
             <Button
               disabled={isEditingSteps}
               label="Step editor"
