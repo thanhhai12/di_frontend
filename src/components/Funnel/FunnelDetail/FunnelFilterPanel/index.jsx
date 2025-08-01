@@ -80,7 +80,8 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
     //   ]
     // },
   ]);
-  const [funnelType, setFunnelType] = useState(funnelTypeOptions[0].value);
+  const [funnelType, setFunnelType] = useState(null);
+  const [newFunnelType, setNewFunnelType] = useState(null);
 
   const eventOptions = useMemo(() => {
     const events = (filters.event_metric || [])
@@ -116,11 +117,14 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
       funnel_type: funnelType || "sequential"
     }
     callbackUpdate(data)
+    setFunnelType(newFunnelType || funnelType)
+    setNewFunnelType(null)
     setIsEditingSteps(null)
   }
 
   const cancelStepsSave = () => {
     setSteps(isEditingSteps)
+    setNewFunnelType(null)
     setIsEditingSteps(null)
   }
 
@@ -163,9 +167,9 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
             <div>
               <span className="font-semibold text-gray-700">Funnel type {' '}</span>
               <Dropdown
-                value={funnelType}
+                value={newFunnelType || funnelType}
                 options={funnelTypeOptions}
-                onChange={(e) => setFunnelType(e.value)}
+                onChange={(e) => setNewFunnelType(e.value)}
                 placeholder="Funnel type"
                 className='w-auto '
               />

@@ -12,7 +12,7 @@ import { InputText } from 'primereact/inputtext';
 import { getDefaultDateRange, formatLocalDate } from '../../utils/datetime';
 
 const reportTypeLabels = {
-  dynamictable: { label: "Dynamic Table", color: "bg-blue-100" },
+  dynamictable: { label: "Metric Exploration", color: "bg-blue-100" },
   funnel: { label: "Funnel", color: "bg-red-100" },
   ftueanalysis: { label: "FTUE Analysis", color: "bg-green-100" },
   timelineanalysis: { label: "Timeline Analysis", color: "bg-green-100" },
@@ -337,7 +337,7 @@ function ExplorationTicketList() {
                   reportType: "dynamictable",
                   content: (
                     <div>
-                      Dynamic table
+                      Metric Exploration
                     </div>
                   )
                 },
