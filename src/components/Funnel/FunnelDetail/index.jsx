@@ -184,11 +184,40 @@ export default function FunnelChart() {
     }
     catch { }
 
+    // Gradient color cho từng step
+    const totalSteps = chartData2.length;
+    const getStepColor = (idx, isPrimary) => {
+      // Primary: xanh dương gradient, Comparative: đỏ gradient
+      if (isPrimary) {
+        // Xanh dương: #2563eb -> #60a5fa
+        return {
+          type: 'linear',
+          x: 0, y: 0, x2: 1, y2: 0,
+          colorStops: [
+            { offset: 0, color: '#2563eb' },
+            { offset: 1, color: '#60a5fa' }
+          ]
+        };
+      } else {
+        // Đỏ: #ef4444 -> #fca5a5
+        return {
+          type: 'linear',
+          x: 0, y: 0, x2: 1, y2: 0,
+          colorStops: [
+            { offset: 0, color: '#ef4444' },
+            { offset: 1, color: '#fca5a5' }
+          ]
+        };
+      }
+    };
     const data = chartData2.map((item, itemIndex) => ({
       value: item.user_count,
       name: item.event_name,
       rate: item.user_rate,
-      eventParams: steps[itemIndex]?.params || []
+      eventParams: steps[itemIndex]?.params || [],
+      itemStyle: {
+        color: getStepColor(itemIndex, isPrimary)
+      }
     }))
     return {
       tooltip: {
@@ -329,6 +358,7 @@ export default function FunnelChart() {
             borderWidth: 2,
             shadowColor: 'rgba(0, 0, 0, 0.1)',
             shadowBlur: 5,
+            // color sẽ được lấy từ từng step (itemStyle.color trong data)
           },
           emphasis: {
             label: {

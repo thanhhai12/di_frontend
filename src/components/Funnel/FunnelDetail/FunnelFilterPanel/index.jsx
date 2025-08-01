@@ -27,8 +27,8 @@ const conditionOptions = [
 ];
 
 const funnelTypeOptions = [
-  { label: 'Direct', value: 'direct' },
-  { label: 'Indirect', value: 'indirect' },
+  { label: 'Sequential', value: 'sequential' },
+  { label: 'Non-sequential', value: 'non_sequential' },
 ]
 
 
@@ -159,7 +159,7 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
     const data = {
       event: steps.map(item => (item.eventName)).join(","),
       event_param: eventParams.join(";"),
-      funnel_type: funnelType || "direct"
+      funnel_type: funnelType || "sequential"
     }
     callbackUpdate(data)
     setIsEditingSteps(null)
@@ -233,30 +233,30 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
       {/* This is the sliding panel itself. */}
       <div
         className={`
-        relative w-[900px] h-screen overflow-auto bg-white shadow-lg border border-gray-100 p-6
+        relative w-3/7 h-screen overflow-auto bg-white shadow-lg border border-gray-100 p-6
         transition-transform duration-300 ease-in-out
         ${isEditingSteps ? 'transform-none' : '-translate-x-full'}
       `}
       >
 
-        <div className="font-sans w-full px-5">
+        <div className="font-sans w-full px-5 ">
 
           <div className="flex justify-between items-center mb-6 mt-16">
             <h1 className="text-2xl font-bold text-gray-800">Step editor</h1>
           </div>
 
-          <div className='z-2 flex mb-6 bg-white rounded-xl p-2 justify-between shadow fixed top-0 left-0'>
+          <div className='z-2 flex mb-6 bg-white rounded-xl p-2 justify-between shadow fixed top-0 left-0 right-0 w-3/7 '>
             <div>
-              Funnel type {' '}
+              <span className="font-semibold text-gray-700">Funnel type {' '}</span>
               <Dropdown
                 value={funnelType}
                 options={funnelTypeOptions}
                 onChange={(e) => setFunnelType(e.value)}
                 placeholder="Funnel type"
-                className='w-[130px]'
+                className='w-auto '
               />
             </div>
-            <div className='ml-142'>
+            <div className='ml-auto'>
               <Button
                 label="Save"
                 icon="pi pi-check"
@@ -452,7 +452,9 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
               placeholder="Funnel type"
               className='w-[130px]'
             /> */}
-            {funnelTypeOptions.filter(x => x.value == funnelType)[0]?.label} funnel
+            <span className='font-semibold text-gray-600'>
+              {funnelTypeOptions.filter(x => x.value == funnelType)[0]?.label} funnel
+              </span>
             <Button
               disabled={isEditingSteps}
               label="Step editor"

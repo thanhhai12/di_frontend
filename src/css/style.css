@@ -146,5 +146,6 @@
   .p-inputtext {
     border-color: #d1d5db !important;
     padding: 0.2rem !important;
+    font-size: 1rem !important;
   }
 }

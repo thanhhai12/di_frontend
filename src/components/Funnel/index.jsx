@@ -104,7 +104,7 @@ function FunnelTicketList() {
       const data = {
         name: formData.name,
         project_id: selectedGame.id,
-        funnel_type: "direct"
+        funnel_type: "sequential" // or "non_sequential" based on your requirement
       }
       const response = await fetch(`${base_url}/api/funnel/`, {
         method: 'POST',

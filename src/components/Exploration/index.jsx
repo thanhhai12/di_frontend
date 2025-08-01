@@ -134,7 +134,7 @@ function ExplorationTicketList() {
           start_date: formatLocalDate(defaultRange.start),
           end_date: formatLocalDate(defaultRange.end)
         }),
-        funnel_type: "indirect",
+        funnel_type: "non_squential",
       }
     }
     if (reportType == "userflow") {
@@ -297,7 +297,7 @@ function ExplorationTicketList() {
     <div className="w-full px-4 mx-auto">
       <Dialog
         dismissableMask
-        header={editing ? "Edit Report" : "New Report"}
+        header={editing ? "Edit Report" : "Add new exploration"}
         visible={formData}
         style={{ width: '600px' }}
         onHide={() => removeFormData()}
@@ -391,11 +391,11 @@ function ExplorationTicketList() {
       </Dialog>
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2">
-        <div className="text-2xl font-bold text-gray-800">Exploration Dashboards</div>
+        <div className="text-2xl font-bold text-gray-800">Exploration tools</div>
         <div className="flex gap-2">
           <Button
             icon="pi pi-plus"
-            label="New Report"
+            label="Add new exploration"
             outlined
             className="p-button-primary p-button-sm"
             onClick={() => setFormData({ name: "", reportType: "" })}

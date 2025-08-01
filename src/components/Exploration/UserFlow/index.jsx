@@ -21,7 +21,7 @@ function UserFlowDetail2() {
 
   const [expandedNodes, setExpandedNodes] = useState(["0"])
   const [chartData2, setChartData2] = useState([])
-  const chartOptions = ["Path Exploration", "Path 2"]
+  const chartOptions = ["Path Exploration", "Journey Exploration"]
   const [selectedChartOption, setSelectedChartOption] = useState(chartOptions[0])
   const [type2MaxSteps, setType2MaxSteps] = useState(1)
 

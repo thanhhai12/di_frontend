@@ -9,7 +9,7 @@ import { formatLocalDate } from "../../../../utils/datetime"
 
 const chartTypeOptions = [
   { value: "1", label: "Path Exploration" },
-  { value: "2", label: "Path 2" }
+  { value: "2", label: "Journey Exploration" }
 ]
 
 function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading }) {
