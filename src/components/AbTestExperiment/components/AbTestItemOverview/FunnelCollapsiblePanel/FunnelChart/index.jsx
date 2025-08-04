@@ -98,8 +98,8 @@ const FunnelChart = ({
         churnRate = 1 - currCount / prevCount;
       }
 
-      // Format parameters like in the screenshot: "ga_session_number exactly matches 1"
-      const ep = params.data.eventParams
+      // Format parameters with "where" prefix: "where ga_session_number exactly matches 1"
+      const eventParams = params.data.eventParams
         .filter((ep) => ep.param && ep.value)
         .map(
           (ep) => {
@@ -107,9 +107,9 @@ const FunnelChart = ({
             const operator = String(ep.operator || '=');
             const value = Array.isArray(ep.value) ? ep.value.join(", ") : String(ep.value || '');
             
-            // Format like screenshot: "ga_session_number exactly matches 1"
+            // Format like: "where ga_session_number exactly matches 1"
             const operatorText = operator === '=' ? 'exactly matches' : operator;
-            return `<span style="color:#2563eb;font-weight:bold;">${paramName}</span> <span style="color:#64748b;">${operatorText}</span> <span style="color:#059669;">${value}</span>`;
+            return `<span style="color:#64748b;">where</span> <span style="color:#2563eb;font-weight:bold;">\`${paramName}\`</span> <span style="color:#64748b;">${operatorText}</span> <span style="color:#059669;">${value}</span>`;
           }
         )
         .join("<br/>");
@@ -141,7 +141,7 @@ const FunnelChart = ({
             `
               : ""
           }
-          ${ep ? `<div style="margin-top:8px;"><span style="color:#64748b;">🔎 Params:</span><br/>${ep}</div>` : ""}
+          ${eventParams ? `<div style="margin-top:8px;"><span style="color:#64748b;">🔎 Event Parameters:</span><br/>${eventParams}</div>` : ""}
         </div>
       `;
     };

@@ -432,7 +432,7 @@ const FunnelPanel = ({
                                 data={transformedFunnelData}
                                 title=""
                                 subtitle=""
-                                height={300}
+                                height={600}
                                 loading={false}
                                 showTitle={false}
                               />

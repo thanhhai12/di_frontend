@@ -188,18 +188,21 @@ const FunnelsTabView = ({
   );
 
   // Memoized grid column calculation
-  const getGridCols = useCallback((variantCount) => {
-    if (focusMode) {
-      // In focus mode, show fewer columns for larger charts
-      if (variantCount <= 2) return variantCount;
-      return 2; // Maximum of 2 columns in focus mode
-    }
-    
-    if (variantCount <= 1) return 1;
-    if (variantCount <= 3) return variantCount;
-    if (variantCount <= 4) return 4;
-    return 5; // Maximum of 5 columns
-  }, [focusMode]);
+  const getGridCols = useCallback(
+    (variantCount) => {
+      if (focusMode) {
+        // In focus mode, show fewer columns for larger charts
+        if (variantCount <= 2) return variantCount;
+        return 2; // Maximum of 2 columns in focus mode
+      }
+
+      if (variantCount <= 1) return 1;
+      if (variantCount <= 3) return variantCount;
+      if (variantCount <= 4) return 4;
+      return 5; // Maximum of 5 columns
+    },
+    [focusMode]
+  );
 
   // Handle funnel form change
   const handleFunnelFormChange = useCallback(
@@ -421,9 +424,15 @@ const FunnelsTabView = ({
                 {variantList.length > 0 ? (
                   <div
                     className={`grid grid-cols-1 ${
-                      focusMode 
-                        ? `md:grid-cols-${Math.min(gridCols, 2)} lg:grid-cols-${Math.min(gridCols, 2)} xl:grid-cols-${Math.min(gridCols, 2)} gap-8` 
-                        : `md:grid-cols-${Math.min(gridCols, 3)} lg:grid-cols-${Math.min(gridCols, 4)} xl:grid-cols-${Math.min(gridCols, 5)} gap-6`
+                      focusMode
+                        ? `md:grid-cols-${Math.min(gridCols, 2)} lg:grid-cols-${Math.min(
+                            gridCols,
+                            2
+                          )} xl:grid-cols-${Math.min(gridCols, 2)} gap-8`
+                        : `md:grid-cols-${Math.min(gridCols, 3)} lg:grid-cols-${Math.min(
+                            gridCols,
+                            4
+                          )} xl:grid-cols-${Math.min(gridCols, 5)} gap-6`
                     }`}
                   >
                     {variantList.map((variant) => {
@@ -440,23 +449,37 @@ const FunnelsTabView = ({
 
                           {/* Funnel Chart */}
                           {transformedFunnelData.length > 0 ? (
-                            <div className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${focusMode ? 'p-6' : 'p-4'}`}>
+                            <div
+                              className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${
+                                focusMode ? "p-6" : "p-4"
+                              }`}
+                            >
                               <FunnelChart
                                 data={transformedFunnelData}
                                 title=""
                                 subtitle=""
-                                height={focusMode ? 450 : 300}
+                                height={focusMode ? 585 : 390}
                                 loading={funnelLoading}
                                 showTitle={false}
                               />
                             </div>
                           ) : funnelLoading ? (
-                            <div className="relative dark:bg-gray-700 rounded-lg p-2" style={{ height: focusMode ? "450px" : "300px" }}>
+                            <div
+                              className="relative dark:bg-gray-700 rounded-lg p-2"
+                              style={{ height: focusMode ? "585px" : "390px" }}
+                            >
                               <InsetSpinner loading={funnelLoading} />
                             </div>
                           ) : (
-                            <div className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${focusMode ? 'p-6' : 'p-4'}`}>
-                              <div className="flex items-center justify-center" style={{ height: focusMode ? "450px" : "240px" }}>
+                            <div
+                              className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${
+                                focusMode ? "p-6" : "p-4"
+                              }`}
+                            >
+                              <div
+                                className="flex items-center justify-center"
+                                style={{ height: focusMode ? "585px" : "312px" }}
+                              >
                                 <div className="text-center">
                                   <i className="pi pi-chart-line text-2xl text-gray-400 mb-2"></i>
                                   <p className="text-sm text-gray-500 dark:text-gray-400">No data available</p>
@@ -467,9 +490,17 @@ const FunnelsTabView = ({
 
                           {/* Conversion Table for this Variant */}
                           {tableData.length > 0 ? (
-                            <div className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${focusMode ? 'p-6' : 'p-4'}`}>
+                            <div
+                              className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${
+                                focusMode ? "p-6" : "p-4"
+                              }`}
+                            >
                               <div className="mb-3">
-                                <h4 className={`font-semibold text-gray-900 dark:text-white text-center ${focusMode ? 'text-lg' : 'text-md'}`}>
+                                <h4
+                                  className={`font-semibold text-gray-900 dark:text-white text-center ${
+                                    focusMode ? "text-lg" : "text-md"
+                                  }`}
+                                >
                                   Conversion Table
                                 </h4>
                               </div>
@@ -500,6 +531,45 @@ const FunnelsTabView = ({
                                   )}
                                 />
                                 <Column
+                                  field="params"
+                                  header="Event Params"
+                                  body={(rowData) => {
+                                    const params = rowData.params || [];
+                                    if (params.length === 0) {
+                                      return <span className="text-gray-400 text-sm italic">No parameters</span>;
+                                    }
+
+                                    return (
+                                      <div className="space-y-1">
+                                        {params.map((param, index) => {
+                                          const paramName = param.param || param.key || "Unknown";
+                                          const operator = param.operator || "=";
+                                          const value = Array.isArray(param.value)
+                                            ? param.value.join(", ")
+                                            : param.value;
+
+                                          return (
+                                            <div
+                                              key={index}
+                                              className="text-xs bg-gray-50 dark:bg-gray-700 rounded px-2 py-1"
+                                            >
+                                              <span className="font-medium text-gray-700 dark:text-gray-300">
+                                                {paramName}
+                                              </span>
+                                              <span className="text-gray-500 dark:text-gray-400 mx-1">
+                                                {operator === "=" ? "exactly matches" : operator}
+                                              </span>
+                                              <span className="text-green-600 dark:text-green-400 font-medium">
+                                                {value}
+                                              </span>
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    );
+                                  }}
+                                />
+                                <Column
                                   field="user_count"
                                   header="User Count"
                                   body={(rowData) => (
@@ -519,17 +589,28 @@ const FunnelsTabView = ({
                                 />
                               </DataTable>
                             </div>
-                                                     ) : funnelLoading ? (
-                             <div className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${focusMode ? 'p-6' : 'p-4'}`}>
-                               <div className="mb-3">
-                                 <h4 className={`font-semibold text-gray-900 dark:text-white text-center ${focusMode ? 'text-lg' : 'text-md'}`}>
-                                   Conversion Table
-                                 </h4>
-                               </div>
-                               <div className="relative dark:bg-gray-700 rounded-lg p-2" style={{ height: focusMode ? "300px" : "200px" }}>
-                                 <InsetSpinner loading={funnelLoading} />
-                               </div>
-                             </div>
+                          ) : funnelLoading ? (
+                            <div
+                              className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${
+                                focusMode ? "p-6" : "p-4"
+                              }`}
+                            >
+                              <div className="mb-3">
+                                <h4
+                                  className={`font-semibold text-gray-900 dark:text-white text-center ${
+                                    focusMode ? "text-lg" : "text-md"
+                                  }`}
+                                >
+                                  Conversion Table
+                                </h4>
+                              </div>
+                              <div
+                                className="relative dark:bg-gray-700 rounded-lg p-2"
+                                style={{ height: focusMode ? "300px" : "200px" }}
+                              >
+                                <InsetSpinner loading={funnelLoading} />
+                              </div>
+                            </div>
                           ) : null}
                         </div>
                       );
@@ -538,17 +619,25 @@ const FunnelsTabView = ({
                 ) : (
                   <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
                     {funnelLoading ? (
-                      <div className="relative dark:bg-gray-700 rounded-lg p-2" style={{ height: focusMode ? "450px" : "320px" }}>
+                      <div
+                        className="relative dark:bg-gray-700 rounded-lg p-2"
+                        style={{ height: focusMode ? "585px" : "416px" }}
+                      >
                         <InsetSpinner loading={funnelLoading} />
                       </div>
                     ) : (
-                      <div className="flex items-center justify-center" style={{ height: focusMode ? "450px" : "320px" }}>
+                      <div
+                        className="flex items-center justify-center"
+                        style={{ height: focusMode ? "585px" : "416px" }}
+                      >
                         <div className="text-center">
-                          <i className={`pi pi-chart-line text-gray-400 mb-3 ${focusMode ? 'text-5xl' : 'text-4xl'}`}></i>
-                          <p className={`text-gray-500 dark:text-gray-400 mb-2 ${focusMode ? 'text-lg' : ''}`}>
+                          <i
+                            className={`pi pi-chart-line text-gray-400 mb-3 ${focusMode ? "text-5xl" : "text-4xl"}`}
+                          ></i>
+                          <p className={`text-gray-500 dark:text-gray-400 mb-2 ${focusMode ? "text-lg" : ""}`}>
                             No chart data available for this funnel
                           </p>
-                          <p className={`text-gray-400 ${focusMode ? 'text-base' : 'text-sm'}`}>
+                          <p className={`text-gray-400 ${focusMode ? "text-base" : "text-sm"}`}>
                             Data will appear once the experiment starts collecting user interactions
                           </p>
                         </div>
