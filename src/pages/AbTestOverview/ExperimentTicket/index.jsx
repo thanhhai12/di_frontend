@@ -151,7 +151,7 @@ function ExperimentTicketPage() {
                       label={syncing ? "Syncing..." : "Sync from BigQuery"}
                       icon={syncing ? "pi pi-spin pi-spinner" : "pi pi-refresh"}
                       onClick={handleSync}
-                      disabled={syncing || !selectedGame}
+                      disabled={syncing || !selectedApp}
                       className="w-full sm:w-auto p-button-primary p-button-sm"
                       outlined
                     />
