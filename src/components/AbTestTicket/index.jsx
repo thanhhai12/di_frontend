@@ -45,7 +45,7 @@ function AbTestTicket() {
 
   const rowSelected = (e) => {
     console.log(e);
-    navigate(`/${selectedGame.app_id}/ab-test-custom-report/${e.value.id}`);
+    navigate(`/${selectedGame.app_id}/ab-test-advanced-analysis/${e.value.id}`);
   }
 
   useEffect(() => {
@@ -94,7 +94,7 @@ function AbTestTicket() {
     if (selectedGame?.id !== prevGameIdRef.current) {
       if (selectedGame?.id) {
         if (prevGameIdRef.current) {
-          navigate(`/${selectedGame.app_id}/ab-test-custom-report`)
+          navigate(`/${selectedGame.app_id}/ab-test-advanced-analysis`)
         }
       }
       prevGameIdRef.current = selectedGame?.id;
@@ -152,7 +152,7 @@ function AbTestTicket() {
         if (response.ok) {
           const data = await response.json();
           setRefreshCount(c => c + 1); // Gọi lại fetchTickets
-          navigate(`/${selectedGame.app_id}/ab-test-custom-report/${data.id}`);
+          navigate(`/${selectedGame.app_id}/ab-test-advanced-analysis/${data.id}`);
         } else {
           const errorData = await response.json();
           setError(errorData?.detail || 'Duplicate failed');

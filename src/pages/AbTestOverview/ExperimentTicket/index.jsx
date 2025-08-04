@@ -137,7 +137,7 @@ function ExperimentTicketPage() {
           {!isDetailView && (
             <div>
               {/* Header */}
-              <div className="m-2 p-4">
+              <div className="m-2 px-2">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 w-full">
                   <div className="mb-2 sm:mb-0">
                     <h1 className="text-xl font-bold text-gray-900">A/B Testing</h1>
@@ -149,14 +149,15 @@ function ExperimentTicketPage() {
                       icon={syncing ? "pi pi-spin pi-spinner" : "pi pi-refresh"}
                       onClick={handleSync}
                       disabled={syncing || !selectedGame}
-                      className="w-full sm:w-auto"
+                      className="w-full sm:w-auto p-button-primary p-button-sm"
+                      outlined
                     />
                   </div>
                 </div>
               </div>
 
               {/* Content */}
-              <div className="p-2 sm:p-4 w-full">
+              <div className="p-2 sm:px-4 w-full">
                 {/* Modern Data Table Card */}
                 <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden w-full">
                   {/* Table Header with controls */}

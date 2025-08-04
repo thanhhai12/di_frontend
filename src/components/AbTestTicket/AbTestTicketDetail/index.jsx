@@ -47,7 +47,7 @@ function AbTestTicketDetail() {
     if (response.ok) {
       console.log('Item deleted!');
       setShowConfirmDelete(false);
-      navigate(`/${ticketInfo.project.app_id}/ab-test-custom-report/`);
+      navigate(`/${ticketInfo.project.app_id}/ab-test-advanced-analysis/`);
     } else {
       const errorData = await response.json()
       setError(errorData);
@@ -148,7 +148,7 @@ function AbTestTicketDetail() {
                 className="p-button-text hover:scale-105 transition-transform"
                 tooltip="Back to List"
                 tooltipOptions={{ position: 'bottom' }}
-                onClick={() => navigate(`/${ticketInfo.project.app_id}/ab-test-custom-report`)} />
+                onClick={() => navigate(`/${ticketInfo.project.app_id}/ab-test-advanced-analysis`)} />
               <Button
                 icon="pi pi-filter"
                 label="Filter"

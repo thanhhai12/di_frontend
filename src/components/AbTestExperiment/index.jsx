@@ -51,7 +51,7 @@ function AbTestExperiment({
   // Handle navigation when game changes
   useEffect(() => {
     if (selectedGame?.id !== prevGameIdRef.current && prevGameIdRef.current && selectedGame?.id) {
-      navigate(`/${selectedGame.app_id}/ab-test-overview`);
+      navigate(`/${selectedGame.app_id}/ab-test-experiment`);
     }
   }, [selectedGame?.id, selectedGame?.app_id, navigate]);
 

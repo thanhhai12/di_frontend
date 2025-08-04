@@ -21,8 +21,8 @@ function ExperimentSelector() {
 
   const setExperiment = (e) => {
     dispatch(selectExperiment(e.value));
-    if (e.value && pathname.includes("/ab-test-overview")) {
-      navigate(`/${selectedGame.app_id}/ab-test-overview/${e.value}`);
+    if (e.value && pathname.includes("/ab-test-experiment")) {
+      navigate(`/${selectedGame.app_id}/ab-test-experiment/${e.value}`);
     }
   };
 
@@ -91,7 +91,7 @@ function ExperimentSelector() {
     };
   }, [selectedGame]);
 
-  const visible = pathname.includes("/ab-test-overview/") || pathname.includes("/ab-test-custom-report");
+  const visible = pathname.includes("/ab-test-experiment/") || pathname.includes("/ab-test-advanced-analysis");
 
   if (visible)
     return (

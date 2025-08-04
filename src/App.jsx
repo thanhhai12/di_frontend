@@ -152,6 +152,7 @@ function App() {
           <Route path="config-custom-events" element={<CustomEventMngmtPage />} />
 
           <Route index element={<BlankPage />} />
+          <Route path="settings" element={<BlankPage />} />
 
           <Route path="exploration" element={<ExplorationListPage />}>
             <Route index element={<></>} />
@@ -176,12 +177,12 @@ function App() {
             <Route index element={<></>} />
             <Route path=":id" element={<UserFlowDetailPage />} />
           </Route>
-          <Route path="ab-test-overview" element={<ExperimentTicketPage />}>
+          <Route path="ab-test-experiment" element={<ExperimentTicketPage />}>
             <Route index element={<></>} />
             <Route path=":id" element={<AbTestItemOverviewPage />} />
           </Route>
           <Route path="ab-test/experiment-config/:id" element={<ExperimentConfig />} />
-          <Route path="ab-test-custom-report" element={<CustomReport />}>
+          <Route path="ab-test-advanced-analysis" element={<CustomReport />}>
             <Route index element={<></>} />
             <Route path=":id" element={<CustomReportItem />} />
           </Route>

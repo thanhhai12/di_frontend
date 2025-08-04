@@ -7,6 +7,7 @@ import { useSelector } from "react-redux";
 import './tabs.css'
 
 
+
 const Tabs = () => {
   const location = useLocation();
   const { pathname } = location;
@@ -59,61 +60,64 @@ const Tabs = () => {
   }, [pathname]);
 
   useEffect(() => {
-    const navItems = [
-    ];
-    const isAdmin = userProfile?.role == "Administrator"
-    const permissions = userProfile?.permissions || []
+    const navItems = [];
+    let configItem = null;
+    let settingsItem = null;
+    const isAdmin = userProfile?.role == "Administrator";
+    const permissions = userProfile?.permissions || [];
     if (permissions.includes("v_exploration") || isAdmin) {
-      navItems.push(
-        {
-          to: `/${selectedGame?.app_id}/exploration`,
-          glow: "/exploration",
-          label: "Exploration",
-        }
-      )
+      navItems.push({
+        to: `/${selectedGame?.app_id}/exploration`,
+        glow: "/exploration",
+        label: "Exploration",
+      });
     }
     if (permissions.includes("v_user_persona") || isAdmin) {
-      navItems.push(
-        {
-          to: `/${selectedGame?.app_id}/user-persona`,
-          glow: "/user-persona",
-          label: "Users Persona",
-        }
-      )
+      navItems.push({
+        to: `/${selectedGame?.app_id}/user-persona`,
+        glow: "/user-persona",
+        label: "Users Persona",
+      });
     }
-    const abTestSubItems = []
+    const abTestSubItems = [];
     if (permissions.includes("v_ab_overview") || isAdmin) {
-      abTestSubItems.push(
-        { to: `/${selectedGame?.app_id}/ab-test-overview`, label: "Overview" }
-      )
+      abTestSubItems.push({
+        to: `/${selectedGame?.app_id}/ab-test-experiment`,
+        label: "Experiment",
+      });
     }
     if (permissions.includes("v_ab_custom") || isAdmin) {
-      abTestSubItems.push(
-        { to: `/${selectedGame?.app_id}/ab-test-custom-report`, label: "Custom Report" }
-      )
+      abTestSubItems.push({
+        to: `/${selectedGame?.app_id}/ab-test-advanced-analysis`,
+        label: "Advanced analysis",
+      });
     }
     if (abTestSubItems.length > 0) {
-      navItems.push(
-        {
-          glow: "/ab-test",
-          label: "A/B tests",
-          subItems: abTestSubItems
-        }
-      )
+      navItems.push({
+        glow: "/ab-test",
+        label: "A/B Testing",
+        subItems: abTestSubItems,
+      });
     }
     if (permissions.includes("v_project_mnmgt") || isAdmin) {
-      navItems.push(
-        {
-          to: `/${selectedGame?.app_id}/config-custom-events`,
-          glow: "/config",
-          label: "Configuration",
-          subItems: [
-            { to: `/${selectedGame?.app_id}/config-custom-events`, label: "Custom events" },
-          ],
-        }
-      )
+      configItem = {
+        glow: "/config",
+        label: "Configuration",
+        icon: "pi pi-sliders-h",
+        subItems: [
+          { to: `/${selectedGame?.app_id}/config-custom-events`, label: "Custom events" },
+        ],
+      };
     }
-    setNavItems(navItems)
+    if (permissions.includes("v_settings") || isAdmin) {
+      settingsItem = {
+        to: `/${selectedGame?.app_id}/settings`,
+        glow: "/settings",
+        label: "Settings",
+        icon: "pi pi-cog",
+      };
+    }
+    setNavItems([navItems, configItem, settingsItem].flat().filter(Boolean));
   }, [userProfile]);
 
 
@@ -123,53 +127,92 @@ const Tabs = () => {
   return (
     <>
       <div
-        className={`fixed top-16 left-0 right-0 z-30 bg-blue-500 shadow-sm transition-transform duration-300 ease-in-out ${isTabsVisible ? "translate-y-0" : "-translate-y-full"
-          }`}
+        className={`fixed top-16 left-0 right-0 z-30 bg-blue-500 shadow-sm transition-transform duration-300 ease-in-out ${isTabsVisible ? "translate-y-0" : "-translate-y-full"}`}
       >
         <div className="flex items-center justify-between px-4">
           <div className="flex items-center space-x-0">
-            {" "}
-            {navItems.map((item) => (
-              <div
-                key={item.label}
-                className="relative tab-item"
-                onMouseEnter={() => setHoveredItem(item.label)}
-                onMouseLeave={() => setHoveredItem(null)}
-              >
-                {" "}
-                <NavLink to={item.to} className="block">
-                  <div
-                    className={`px-6 py-3 text-sm font-medium transition-all duration-200 border-b-2 
+            {/* Render all navItems except Configuration */}
+            {navItems
+              .filter((item) => item.label !== "Settings" && item.label !== "Configuration")
+              .map((item) => (
+                <div
+                  key={item.label}
+                  className="relative tab-item"
+                  onMouseEnter={() => setHoveredItem(item.label)}
+                  onMouseLeave={() => setHoveredItem(null)}
+                >
+                  <NavLink to={item.to} className="block">
+                    <div
+                      className={`px-6 ${pathname.includes(item.glow) ? "py-1.5" : "py-3"} text-sm font-medium transition-all duration-50 border-b-2 
                 ${pathname.includes(item.glow)
-                        ? "text-white bg-blue-600 border-white"
+                        ? "bg-white rounded-lg text-blue-500 border-white shadow"
                         : "text-blue-100 hover:text-white border-transparent"
                       }
               `}
-                  >
-                    {item.label}
-                  </div>
-                </NavLink>
-                {/* Dropdown Menu */}
-                {hoveredItem === item.label && item.subItems && (
-                  <div className="absolute top-full left-0 w-48 bg-white dark:bg-gray-800 shadow-lg rounded-lg border border-gray-200 dark:border-gray-700 py-2 z-50 animate-fadeIn">
-                    {item.subItems.map((subItem) => (
-                      <NavLink
-                        key={subItem.label}
-                        to={subItem.to}
-                        className="block px-4 py-2 text-gray-800 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors duration-200 text-sm"
-                      >
-                        {subItem.label}
-                      </NavLink>
-                    ))}
-                  </div>
-                )}{" "}
-              </div>
-            ))}
+                    >
+                      {item.label}
+                    </div>
+                  </NavLink>
+                  {/* Dropdown Menu */}
+                  {hoveredItem === item.label && item.subItems && (
+                    <div className="absolute top-full left-0 w-48 bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700 py-2 z-50 animate-fadeIn">
+                      {item.subItems.map((subItem) => (
+                        <NavLink
+                          key={subItem.label}
+                          to={subItem.to}
+                          className="block px-4 py-2 text-gray-800 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors duration-10 text-sm"
+                        >
+                          {subItem.label}
+                        </NavLink>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
           </div>
 
+          {/* Configuration and Settings tabs on the far right */}
           <div className="flex items-center gap-x-3 tab-selectors">
-            {" "}
-            {pathname.includes("/ab-test-custom-report/") && (
+            {navItems
+              .filter((item) => item.label === "Configuration" || item.label === "Settings")
+              .map((item) => (
+                <div
+                  key={item.label}
+                  className="relative tab-item"
+                  onMouseEnter={() => setHoveredItem(item.label)}
+                  onMouseLeave={() => setHoveredItem(null)}
+                >
+                  <NavLink to={item.to} className="block">
+                    <div
+                      className={`px-6 ${pathname.includes(item.glow) ? "py-1.5" : "py-3"} text-sm font-medium transition-all duration-50 border-b-2 flex items-center gap-2
+                        ${pathname.includes(item.glow)
+                          ? "bg-white rounded-lg text-blue-500 border-white shadow"
+                          : "text-blue-100 hover:text-white border-transparent"
+                        }
+                      `}
+                    >
+                      {item.icon && <i className={`${item.icon} text-base`} />}
+                      {item.label}
+                    </div>
+                  </NavLink>
+                  {/* Dropdown Menu */}
+                  {hoveredItem === item.label && item.subItems && item.subItems.length > 0 && (
+                    <div className="absolute top-full left-0 w-48 bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700 py-2 z-50 animate-fadeIn">
+                      {item.subItems.map((subItem) => (
+                        <NavLink
+                          key={subItem.label}
+                          to={subItem.to}
+                          className="block px-4 py-2 text-gray-800 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors duration-10 text-sm"
+                        >
+                          {subItem.label}
+                        </NavLink>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            {/* Existing selectors */}
+            {pathname.includes("/ab-test-advanced-analysis/") && (
               <div className="rounded py-1">
                 <TicketSelector />
               </div>

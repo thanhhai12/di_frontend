@@ -493,11 +493,11 @@ function ExplorationTicketList() {
         <InsetSpinner loading={fetchingList} />
         <div className="flex flex-wrap items-center justify-between px-4 py-2 border-b border-gray-100 bg-gray-50">
           <div className="w-full sm:w-auto">
-            <InputText
+            <input
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              placeholder="Search by name or type..."
-              className="w-64"
+              placeholder="Search by tool name..."
+              className="w- max-w-md px-2 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
             />
           </div>
         </div>

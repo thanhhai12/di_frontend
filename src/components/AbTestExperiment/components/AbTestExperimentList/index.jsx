@@ -44,7 +44,7 @@ function AbTestExperimentList({ experiments, loading }) {
       const experimentKey = experiment.experiment_key || null;
 
       // Navigate first, then update state to avoid render issues
-      navigate(`/${selectedApp.app_id}/ab-test-overview/${experimentKey}`);
+      navigate(`/${selectedApp.app_id}/ab-test-experiment/${experimentKey}`);
 
       // Update state after navigation
       dispatch(selectExperiment(experimentKey));

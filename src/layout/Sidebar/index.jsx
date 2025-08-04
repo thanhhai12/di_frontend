@@ -289,20 +289,20 @@ function Sidebar({ sidebarOpen, setSidebarOpen, variant = "default" }) {
             <ul className="mt-3">
               <li
                 className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${
-                  pathname.includes("ab-test-overview") &&
+                  pathname.includes("ab-test-experiment") &&
                   "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"
                 }`}
               >
                 <NavLink
                   end
-                  to="ab-test-overview"
+                  to="ab-test-experiment"
                   className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${
-                    pathname.includes("ab-test-overview") ? "" : "hover:text-gray-900 dark:hover:text-white"
+                    pathname.includes("ab-test-experiment") ? "" : "hover:text-gray-900 dark:hover:text-white"
                   }`}
                 >
                   <div
                     className={`flex items-center ${
-                      pathname.includes("ab-test-overview") ? "text-violet-500" : "text-gray-500 dark:text-gray-600"
+                      pathname.includes("ab-test-experiment") ? "text-violet-500" : "text-gray-500 dark:text-gray-600"
                     }`}
                   >
                     <span className="text-sm font-medium ml-4 lg:opacity-0 lg:sidebar-expanded:opacity-100 2xl:opacity-100 duration-200">
@@ -315,20 +315,20 @@ function Sidebar({ sidebarOpen, setSidebarOpen, variant = "default" }) {
               {/* Custom report */}
               <li
                 className={`pl-4 pr-3 py-2 rounded-lg mb-0.5 last:mb-0 bg-linear-to-r ${
-                  pathname.includes("ab-test-custom-report") &&
+                  pathname.includes("ab-test-advanced-analysis") &&
                   "from-violet-500/[0.12] dark:from-violet-500/[0.24] to-violet-500/[0.04]"
                 }`}
               >
                 <NavLink
                   end
-                  to="ab-test-custom-report"
+                  to="ab-test-advanced-analysis"
                   className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${
-                    pathname.includes("ab-test-custom-report") ? "" : "hover:text-gray-900 dark:hover:text-white"
+                    pathname.includes("ab-test-advanced-analysis") ? "" : "hover:text-gray-900 dark:hover:text-white"
                   }`}
                 >
                   <div
                     className={`flex items-center ${
-                      pathname.includes("ab-test-custom-report")
+                      pathname.includes("ab-test-advanced-analysis")
                         ? "text-violet-500"
                         : "text-gray-500 dark:text-gray-600"
                     }`}
@@ -360,7 +360,7 @@ function Sidebar({ sidebarOpen, setSidebarOpen, variant = "default" }) {
               >
                 <NavLink
                   end
-                  to="/ab-test-custom-report"
+                  to="/ab-test-advanced-analysis"
                   className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${
                     pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
                   }`}
@@ -386,7 +386,7 @@ function Sidebar({ sidebarOpen, setSidebarOpen, variant = "default" }) {
               >
                 <NavLink
                   end
-                  to="/ab-test-custom-report"
+                  to="/ab-test-advanced-analysis"
                   className={`block text-gray-800 dark:text-gray-100 truncate transition duration-150 ${
                     pathname.includes("calendar") ? "" : "hover:text-gray-900 dark:hover:text-white"
                   }`}

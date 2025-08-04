@@ -11,7 +11,7 @@ function CustomReport() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const selectedGame = useSelector((state) => state.game.selectedGame);
     const { pathname } = useLocation();
-    const isDetailView = pathname.includes('/ab-test-custom-report/');
+    const isDetailView = pathname.includes('/ab-test-advanced-analysis/');
 
     useEffect(() => {
         document.title = "A/B Test Custom Report";
@@ -19,7 +19,7 @@ function CustomReport() {
 
     useEffect(() => {
         // if (!selectedGame) {
-        //     navigate('/project-list?redirect=/ab-test-custom-report');
+        //     navigate('/project-list?redirect=/ab-test-advanced-analysis');
         // }
     }, [selectedGame, navigate]);
 

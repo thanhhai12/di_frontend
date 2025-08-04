@@ -29,12 +29,13 @@ function GameList() {
   const redirect = searchParams.get("redirect");
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const dispatch = useDispatch();
-  const { projectPlatforms, loading, error } = useProjectPlatforms();
 
+  const { projectPlatforms, loading, error } = useProjectPlatforms();
+  const [searchText, setSearchText] = React.useState("");
 
   const selectAGame = (game) => {
     dispatch(selectApp(game));
-    navigate(redirect || `/${game.app_id}`);
+    navigate(redirect || `/${game.app_id}/exploration`);
     localStorage.setItem("selectedGame", JSON.stringify(game));
     updateRecentProjects(game.id);
   };
@@ -51,6 +52,13 @@ function GameList() {
       return aIdx - bIdx;
     });
   } catch { }
+
+  // Filter by searchText
+  const filteredProjectPlatforms = sortedProjectPlatforms.filter((projectPlatform) => {
+    const name = projectPlatform.app_full_name || "";
+    return name.toLowerCase().includes(searchText.toLowerCase());
+  });
+
 
   if (loading) {
     return (
@@ -118,11 +126,22 @@ function GameList() {
 
   const metabaseLink = "https://analytics-metabase.inwave.vn/";
 
+
   return (
-    <div className="relative p-6">
+    <div className="relative p-2">
       <InsetSpinner loading={loading} />
+      {/* Search box */}
+      <div className="mb-10 flex justify-left">
+        <input
+          type="text"
+          className="w-1/5 max-w-md px-2 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+          placeholder="Search project name..."
+          value={searchText}
+          onChange={e => setSearchText(e.target.value)}
+        />
+      </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-8">
-        {sortedProjectPlatforms.map((projectPlatform) => {
+        {filteredProjectPlatforms.map((projectPlatform) => {
           const isSelected = selectedGame?.app_full_name === projectPlatform.app_full_name;
           const { platform, app_bundle_id: bundleId, project, app_id, app_full_name } = projectPlatform;
           const appProjectId = project?.app_project_id;
@@ -149,7 +168,7 @@ function GameList() {
               <div className="flex justify-center -mt-8">
                 <div
                   className={`
-                  w-20 h-20 rounded-full border-4
+                  w-15 h-15 rounded-full border-4
                   ${isSelected ? "border-blue-400" : "border-gray-200"}
                   bg-white shadow-md overflow-hidden transition-all duration-300
                   group-hover:scale-105
@@ -163,12 +182,12 @@ function GameList() {
                 </div>
               </div>
               {/* Card Content */}
-              <div className="p-6 pt-4 flex flex-col items-center">
-                <h2 className="text-lg font-semibold text-gray-800 group-hover:text-blue-600 text-center transition-colors flex items-center justify-center">
+              <div className="p-4 flex flex-col items-center">
+                <h2 className="text-lg font-semibold text-gray-800 group-hover:text-blue-600 text-center transition-colors flex items-center justify-left w-full">
                   <span className="flex items-center max-w-full">
                     {getPlatformIcon(platform)}
                     <span
-                      className="truncate max-w-[180px] block"
+                      className="truncate max-w-[180px] block text-sm"
                       title={app_full_name}
                       style={{
                         display: "inline-block",
@@ -184,7 +203,7 @@ function GameList() {
                   </span>
                 </h2>
                 {/* Card Info */}
-                <div className="text-sm text-gray-700 w-full mt-2">
+                <div className="text-xs text-gray-700 w-full mt-2">
                   <div className="mb-1">
                     <span className="font-semibold">Project ID:</span> {appProjectId || "N/A"}
                   </div>
