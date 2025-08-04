@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
@@ -20,11 +20,11 @@ const reportTypeLabels = {
 }
 
 function ExplorationTicketList() {
-  const { id } = useParams();  // Get ticket ID from URL
+  const { id } = useParams();
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  const [itemList, setItemList] = useState([{}, {}, {}, {}, {},]);
+  const [itemList, setItemList] = useState([]); // Optimized: start with empty array
   const [totalItems, setTotalItems] = useState(0);
   const [error, setError] = useState(null);
   const [fetchingList, setFetchingList] = useState(false);
@@ -33,9 +33,9 @@ function ExplorationTicketList() {
   const [page, setPage] = useState(1);
   const [ticketPerPage, setTicketPerPage] = useState(50);
 
-  const [formData, setFormData] = useState(null); // create new
-  const [creating, setCreating] = useState(false)
-  const editing = formData?.id
+  const [formData, setFormData] = useState(null);
+  const [creating, setCreating] = useState(false);
+  const editing = formData?.id;
 
   const [refreshCount, setRefreshCount] = useState(0);
   const isDetailView = pathname.includes('/exploration/');
@@ -43,31 +43,73 @@ function ExplorationTicketList() {
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const prevGameIdRef = useRef();
 
+  // Memoize report type options
+  const reportTypeOptions = useMemo(() => ([
+    {
+      reportType: "dynamictable",
+      label: "Metric Exploration",
+      desc: "Analyze metrics with flexible filters and pivots.",
+      icon: "pi pi-table",
+    },
+    {
+      reportType: "funnel",
+      label: "Funnel",
+      desc: "Track user conversion through steps.",
+      icon: "pi pi-filter",
+    },
+    {
+      reportType: "ftueanalysis",
+      label: "FTUE Analysis",
+      desc: "First Time User Experience insights.",
+      icon: "pi pi-user-plus",
+    },
+    {
+      reportType: "timelineanalysis",
+      label: "Timeline Analysis",
+      desc: "Visualize event timelines per user's durations.",
+      icon: "pi pi-clock",
+    },
+    {
+      reportType: "userflow",
+      label: "User Flow",
+      desc: "Map user navigation paths.",
+      icon: "pi pi-directions",
+    },
+  ]), []);
 
-  const navigateTo = (item) => {
-    // console.log(item);
-    if (item.report_type == "dynamictable") {
-      navigate(`/${selectedGame.app_id}/exploration/dynamictable/${item.id}`);
-    } else if (item.report_type == "funnel") {
-      navigate(`/${selectedGame.app_id}/exploration/funnel/${item.id}`);
-    } else if (item.report_type == "userflow") {
-      navigate(`/${selectedGame.app_id}/exploration/user-flow/${item.id}`);
-    } else if (item.report_type == "ftueanalysis") {
-      navigate(`/${selectedGame.app_id}/exploration/ftue-analysis/${item.id}`);
-    } else if (item.report_type == "timelineanalysis") {
-      navigate(`/${selectedGame.app_id}/exploration/timeline-analysis/${item.id}`);
+  // Memoize navigation function
+  const navigateTo = useCallback((item) => {
+    if (!item) return;
+    switch (item.report_type) {
+      case "dynamictable":
+        navigate(`/${selectedGame.app_id}/exploration/dynamictable/${item.id}`);
+        break;
+      case "funnel":
+        navigate(`/${selectedGame.app_id}/exploration/funnel/${item.id}`);
+        break;
+      case "userflow":
+        navigate(`/${selectedGame.app_id}/exploration/user-flow/${item.id}`);
+        break;
+      case "ftueanalysis":
+        navigate(`/${selectedGame.app_id}/exploration/ftue-analysis/${item.id}`);
+        break;
+      case "timelineanalysis":
+        navigate(`/${selectedGame.app_id}/exploration/timeline-analysis/${item.id}`);
+        break;
+      default:
+        break;
     }
-  }
+  }, [navigate, selectedGame]);
 
   useEffect(() => {
     const fetchItems = async (page, ticketPerPage) => {
       try {
         setFetchingList(true);
         const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/exploration/reports?`
-        url_builder += `&project_id=${selectedGame.id}`
-        url_builder += `&page=${page}`
-        url_builder += `&limit=${ticketPerPage}`
+        let url_builder = `${base_url}/api/exploration/reports?`;
+        url_builder += `&project_id=${selectedGame.id}`;
+        url_builder += `&page=${page}`;
+        url_builder += `&limit=${ticketPerPage}`;
 
         const token = localStorage.getItem('userToken');
         const response = await fetch(url_builder, {
@@ -80,13 +122,13 @@ function ExplorationTicketList() {
         if (response.ok) {
           const data = await response.json();
           setItemList(data.results);
-          setTotalItems(data.total)
+          setTotalItems(data.total);
         } else {
           const errorData = await response.json();
           setError(errorData);
         }
       } catch (error) {
-        console.error('Error fetching projects:', error);
+        setError('Error fetching projects');
       } finally {
         setFetchingList(false);
       }
@@ -98,21 +140,18 @@ function ExplorationTicketList() {
 
   useEffect(() => {
     if (selectedGame?.id !== prevGameIdRef.current) {
-      if (selectedGame?.id) {
-        if (prevGameIdRef.current) {
-          navigate(`/${selectedGame.app_id}/exploration`)
-        }
+      if (selectedGame?.id && prevGameIdRef.current) {
+        navigate(`/${selectedGame.app_id}/exploration`);
       }
       prevGameIdRef.current = selectedGame?.id;
     }
-  }, [selectedGame]);
+  }, [selectedGame, navigate]);
 
-
-  const onPageChange = (e) => {
-    setFirst(e.first)
-    setPage(e.page + 1)
-    setTicketPerPage(e.rows)
-  };
+  const onPageChange = useCallback((e) => {
+    setFirst(e.first);
+    setPage(e.page + 1);
+    setTicketPerPage(e.rows);
+  }, []);
 
   const defaultFiltersValue = (reportType) => {
     const defaultRange = getDefaultDateRange();
@@ -283,9 +322,7 @@ function ExplorationTicketList() {
     }
   }
 
-  if (isDetailView) return (
-    null
-  );
+  if (isDetailView) return null;
 
   const removeFormData = () => {
     setFormData(null);
@@ -293,28 +330,101 @@ function ExplorationTicketList() {
   }
 
 
+  // Memoize column body renderers
+  const reportTypeBody = useCallback((rowData) => (
+    <span className={`p-2 rounded-2xl ${reportTypeLabels[rowData.report_type]?.color}`}>
+      {reportTypeLabels[rowData.report_type]?.label}
+    </span>
+  ), []);
+
+  const createdByBody = useCallback((rowData) => (
+    <span>{rowData.created_by?.display_name}</span>
+  ), []);
+
+  const createdAtBody = useCallback((rowData) => (
+    <span className='text-sm text-gray-500'>{rowData.created_at}</span>
+  ), []);
+
+  const updatedAtBody = useCallback((rowData) => (
+    <span className='text-sm text-gray-500'>{rowData.updated_at}</span>
+  ), []);
+
+  const actionsBody = useCallback((rowData) => (
+    <div className="flex justify-center">
+      <Button
+        icon="pi pi-pencil"
+        className="p-button-text p-button-sm"
+        tooltip="Edit name"
+        tooltipOptions={{ position: 'top' }}
+        onClick={() => setFormData({ name: rowData.name, id: rowData.id })}
+      />
+      <Button
+        icon="pi pi-trash"
+        className="p-button-text p-button-sm p-button-danger"
+        tooltip="Delete"
+        tooltipOptions={{ position: 'top' }}
+        onClick={() => handleDelete(rowData)}
+      />
+    </div>
+  ), []);
+
+  const rowClassName = useCallback(rowData => (String(rowData?.id) === id ? 'bg-blue-50' : ''), [id]);
+
+  const [searchTerm, setSearchTerm] = useState("");
+
+  // Filtered items for DataTable
+  const filteredItemList = useMemo(() => {
+    if (!searchTerm) return itemList;
+    const term = searchTerm.toLowerCase();
+    return itemList.filter(item =>
+      (item.name && item.name.toLowerCase().includes(term)) ||
+      (item.report_type && reportTypeLabels[item.report_type]?.label.toLowerCase().includes(term))
+    );
+  }, [itemList, searchTerm]);
+
   return (
     <div className="w-full px-4 mx-auto">
       <Dialog
         dismissableMask
-        header={editing ? "Edit Report" : "Add new exploration"}
-        visible={formData}
-        style={{ width: '600px' }}
-        onHide={() => removeFormData()}
+        header={
+          <div className="flex items-center gap-2">
+            <span className="text-xl font-semibold">
+              {editing ? "Edit Report" : "Create New Exploration"}
+            </span>
+            {editing && (
+              <span className="px-2 py-1 text-xs rounded bg-blue-100 text-blue-700 ml-2">
+                #{formData?.id}
+              </span>
+            )}
+          </div>
+        }
+        visible={!!formData}
+        style={{ width: '700px', maxWidth: '95vw' }}
+        onHide={removeFormData}
+        className="modern-dialog"
         footer={
-          <div className="flex justify-end gap-2">
-            <Button label="Cancel" onClick={() => removeFormData()} className="p-button-text" />
-            <Button
-              label={creating ? "Loading..." : editing ? "Save" : "Create"}
-              onClick={editing ? handleEdit : handleCreate}
-              // disabled={creating || !formData?.name || !formData?.reportType}
-            />
+          <div className="flex justify-between items-center gap-2">
+            <span className="text-sm text-gray-500">
+              {editing ? "Update your report details." : "Fill in all required fields to create a new exploration."}
+            </span>
+            <div className="flex gap-2">
+              <Button label="Cancel" onClick={removeFormData} className="p-button-text" />
+              <Button
+                label={creating ? "Loading..." : editing ? "Save Changes" : "Create"}
+                onClick={editing ? handleEdit : handleCreate}
+                disabled={creating}
+                className="p-button-primary"
+              />
+            </div>
           </div>
         }
       >
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6">
           {formErrors.message && (
-            <div className="text-red-500 font-medium">{formErrors.message}</div>
+            <div className="text-red-500 font-medium flex items-center gap-2">
+              <i className="pi pi-exclamation-triangle" />
+              {formErrors.message}
+            </div>
           )}
           <div>
             <label className="block mb-1 font-semibold text-sm">
@@ -323,69 +433,45 @@ function ExplorationTicketList() {
             <InputText
               value={formData?.name}
               onChange={e => setFormData({ ...formData, name: e.target.value })}
-              className={`w-full ${formErrors.name ? "ring-1 ring-red-500" : ""}`}
-              placeholder="Report name"
+              className={`w-auto ${formErrors.name ? "ring-1 ring-red-500" : ""}`}
+              placeholder="Exploration name"
+              autoFocus
+              maxLength={64}
             />
+            <div className="text-xs text-gray-400 mt-1">
+              Give your exploration a clear, memorable name.
+            </div>
           </div>
-          <label className="block mb-1 font-semibold text-sm">
-            Report type <span className='text-red-500'>*</span>
-          </label>
-          <div className='flex flex-wrap justify-center gap-4'>
-            {
-              [
-                {
-                  reportType: "dynamictable",
-                  content: (
-                    <div>
-                      Metric Exploration
-                    </div>
-                  )
-                },
-                {
-                  reportType: "funnel",
-                  content: (
-                    <div>
-                      Funnel
-                    </div>
-                  )
-                },
-                {
-                  reportType: "ftueanalysis",
-                  content: (
-                    <div>
-                      FTUE analysis
-                    </div>
-                  )
-                },
-                {
-                  reportType: "timelineanalysis",
-                  content: (
-                    <div>
-                      Timeline Analysis
-                    </div>
-                  )
-                },
-                {
-                  reportType: "userflow",
-                  content: (
-                    <div>
-                      User flow
-                    </div>
-                  )
-                },
-              ].map(item => (
+          <div>
+            <label className="block mb-2 font-semibold text-sm">
+              Report Type <span className='text-red-500'>*</span>
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              {reportTypeOptions.map(item => (
                 <div
                   key={item.reportType}
-                  className={`cursor-pointer w-[150px] h-[150px] flex justify-center items-center shadow ring-0 ring-blue-500 rounded
-                    ${formData?.reportType == item.reportType ? "ring-3" : ""}
-                    ${formErrors.reportType ? "border-2 border-red-500" : ""}`
-                  }
-                  onClick={e => setFormData({ ...formData, reportType: item.reportType })}
+                  className={`cursor-pointer transition-all duration-150 border rounded-lg p-4 flex flex-col items-center gap-2 shadow-sm
+                    ${formData?.reportType === item.reportType ? "border-blue-500 ring-2 ring-blue-200" : "border-gray-200"}
+                    ${formErrors.reportType ? "border-red-500" : ""}
+                    hover:shadow-md hover:border-blue-400`}
+                  onClick={() => setFormData({ ...formData, reportType: item.reportType })}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={item.label}
                 >
-                  {item.content}
+                  <span className={`text-2xl ${item.color}`}>
+                    <i className={item.icon} />
+                  </span>
+                  <span className="font-semibold">{item.label}</span>
+                  <span className="text-xs text-gray-500 text-center">{item.desc}</span>
+                  {formData?.reportType === item.reportType && (
+                    <span className="mt-2 px-2 py-1 text-xs rounded bg-blue-100 text-blue-700">
+                      Selected
+                    </span>
+                  )}
                 </div>
-              ))
-            }
+              ))}
+            </div>
           </div>
         </div>
       </Dialog>
@@ -406,15 +492,17 @@ function ExplorationTicketList() {
       <div className="bg-white rounded-xl shadow ring-1 ring-gray-200 mb-6 relative overflow-hidden">
         <InsetSpinner loading={fetchingList} />
         <div className="flex flex-wrap items-center justify-between px-4 py-2 border-b border-gray-100 bg-gray-50">
-          <div className="font-medium text-gray-700">
-            Total: <span className="font-bold">{totalItems}</span>
-          </div>
-          <div>
-            {/* You can add search/filter controls here */}
+          <div className="w-full sm:w-auto">
+            <InputText
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              placeholder="Search by name or type..."
+              className="w-64"
+            />
           </div>
         </div>
         <DataTable
-          value={itemList}
+          value={filteredItemList}
           selectionMode="single"
           onSelectionChange={e => navigateTo(e.value)}
           size="medium"
@@ -422,66 +510,15 @@ function ExplorationTicketList() {
           scrollable
           scrollHeight="60vh"
           emptyMessage="No embed dashboard found."
-          rowClassName={rowData => (String(rowData?.id) === id ? 'bg-blue-50' : '')}
+          rowClassName={rowClassName}
         >
-          <Column
-            field="id"
-            header="#"
-          />
-          <Column
-            field="name"
-            header="Name"
-          // style={{ width: '400px' }}
-          />
-          <Column
-            field="report_type"
-            header="Report Type"
-            body={(rowData) => (
-              <span className={`p-2 rounded-2xl ${reportTypeLabels[rowData.report_type]?.color}`}>
-                {reportTypeLabels[rowData.report_type]?.label}
-              </span>
-            )}
-          />
-          <Column
-            field="created_by"
-            header="Created by"
-            body={(rowData) => (
-              <span>
-                {rowData.created_by?.display_name}
-              </span>
-            )}
-          />
-          <Column
-            field="created_at"
-            header="Created At"
-            body={(rowData) => (
-              <span className='text-sm text-gray-500'>
-                {rowData.created_at}
-              </span>
-            )}
-          />
-          <Column
-            header="Actions"
-            style={{ width: 1 }}
-            body={rowData => (
-              <div className="flex justify-center">
-                <Button
-                  icon="pi pi-pencil"
-                  className="p-button-text p-button-sm"
-                  tooltip="Edit name"
-                  tooltipOptions={{ position: 'top' }}
-                  onClick={() => setFormData({ name: rowData.name, id: rowData.id })}
-                />
-                <Button
-                  icon="pi pi-trash"
-                  className="p-button-text p-button-sm p-button-danger"
-                  tooltip="Delete"
-                  tooltipOptions={{ position: 'top' }}
-                  onClick={() => handleDelete(rowData)}
-                />
-              </div>
-            )}
-          />
+          <Column field="id" header="#" />
+          <Column field="name" header="Name" />
+          <Column field="report_type" header="Report Type" body={reportTypeBody} />
+          <Column field="created_by" header="Created by" body={createdByBody} />
+          <Column field="created_at" header="Created At" body={createdAtBody} />
+          <Column field="updated_at" header="Last Modified" body={updatedAtBody} />
+          <Column header="Actions" style={{ width: 1 }} body={actionsBody} />
         </DataTable>
 
         <div className="px-4 py-2 bg-gray-50 border-t border-gray-100">
@@ -502,7 +539,7 @@ function ExplorationTicketList() {
         onClose={() => setError(null)}
         duration={10000}
       />
-    </div >
+    </div>
   );
 }
 
