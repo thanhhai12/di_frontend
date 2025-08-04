@@ -1,12 +1,58 @@
 import React from "react";
-import PropTypes from "prop-types";
 import ReactECharts from "echarts-for-react";
-import InsetSpinner from "../../../../InsetSpinner";
-import { transformDataForCompareMode, getCompareModeYAxisRange, createTooltipFormatter } from "../../../utils/chartUtils";
-import { Button } from "primereact/button";
-import { InputSwitch } from "primereact/inputswitch";
-import { Toolbar } from "primereact/toolbar";
+import InsetSpinner from "../../../../../InsetSpinner";
+import {
+  transformDataForCompareMode,
+  getCompareModeYAxisRange,
+  createTooltipFormatter,
+} from "../../../../utils/compareMode";
 
+/**
+ * @typedef {Object} ChartDataItem
+ * @property {string} name - Data series name
+ * @property {Array} x - X-axis data
+ * @property {Array} y - Y-axis data
+ * @property {string} hovertemplate - Hover template
+ */
+
+/**
+ * @typedef {Object} ChartData
+ * @property {ChartDataItem[]} data - Chart data array
+ */
+
+/**
+ * @typedef {Object} Annotation
+ * @property {string} type - Annotation type
+ * @property {string|number} x - X coordinate
+ * @property {string|number} y - Y coordinate
+ * @property {string} text - Annotation text
+ */
+
+/**
+ * @typedef {Object} TooltipProps
+ * @property {string} text - Tooltip text
+ * @property {React.ReactNode} children - Tooltip children
+ */
+
+/**
+ * @typedef {Object} MainChartsProps
+ * @property {ChartData} metricByDateChartData - Metric by date chart data
+ * @property {ChartData} metricByDateDiffChartData - Metric by date difference chart data
+ * @property {Annotation[]} [annotations=[]] - Chart annotations
+ * @property {boolean} [loading=false] - Loading state
+ * @property {boolean} [compareMode=false] - Compare mode state
+ * @property {Function} [onCompareModeChange] - Compare mode change handler
+ * @property {Function} [onExportCSV] - Export CSV handler
+ * @property {Function} [onRefresh] - Refresh handler
+ * @property {string} [chartId="main-charts"] - Chart ID
+ * @property {boolean} [hideToolbar=false] - Whether to hide toolbar
+ */
+
+/**
+ * Tooltip component for displaying hover information
+ * @param {TooltipProps} props - Component props
+ * @returns {JSX.Element} Tooltip component
+ */
 const Tooltip = ({ text, children }) => (
   <span className="relative group cursor-help">
     {children}
@@ -16,20 +62,20 @@ const Tooltip = ({ text, children }) => (
   </span>
 );
 
-Tooltip.propTypes = {
-  text: PropTypes.string.isRequired,
-  children: PropTypes.node.isRequired,
-};
-
+/**
+ * MainCharts component for displaying metric charts
+ * @param {MainChartsProps} props - Component props
+ * @returns {JSX.Element} MainCharts component
+ */
 const MainCharts = ({
   metricByDateChartData,
   metricByDateDiffChartData,
   annotations = [],
   loading = false,
   compareMode = false,
-  onCompareModeChange = () => { },
-  onExportCSV = () => { },
-  onRefresh = () => { },
+  onCompareModeChange = () => {},
+  onExportCSV = () => {},
+  onRefresh = () => {},
   chartId = "main-charts", // Add unique identifier prop
   hideToolbar = false, // New prop to hide toolbar when provided externally
 }) => {
@@ -58,8 +104,6 @@ const MainCharts = ({
     "#ec4899", // Pink
     "#84cc16", // Lime
   ];
-
-
 
   // Modern chart configuration with enhanced UX
   const getBaseChartConfig = (yAxisRange = {}) => ({
@@ -372,55 +416,6 @@ const MainCharts = ({
       </div>
     </div>
   );
-};
-
-MainCharts.propTypes = {
-  metricByDateChartData: PropTypes.shape({
-    data: PropTypes.arrayOf(
-      PropTypes.shape({
-        name: PropTypes.string,
-        x: PropTypes.array,
-        y: PropTypes.array,
-        hovertemplate: PropTypes.string,
-      })
-    ),
-  }),
-  metricByDateDiffChartData: PropTypes.shape({
-    data: PropTypes.arrayOf(
-      PropTypes.shape({
-        name: PropTypes.string,
-        x: PropTypes.array,
-        y: PropTypes.array,
-        hovertemplate: PropTypes.string,
-      })
-    ),
-  }),
-  annotations: PropTypes.arrayOf(
-    PropTypes.shape({
-      type: PropTypes.string.isRequired,
-      x: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
-      y: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
-      text: PropTypes.string.isRequired,
-    })
-  ),
-  loading: PropTypes.bool,
-  compareMode: PropTypes.bool,
-  onCompareModeChange: PropTypes.func,
-  onExportCSV: PropTypes.func,
-  onRefresh: PropTypes.func,
-  chartId: PropTypes.string,
-  hideToolbar: PropTypes.bool,
-};
-
-MainCharts.defaultProps = {
-  annotations: [],
-  loading: false,
-  compareMode: false,
-  onCompareModeChange: () => { },
-  onExportCSV: () => { },
-  onRefresh: () => { },
-  chartId: "main-charts",
-  hideToolbar: false,
 };
 
 export default MainCharts;

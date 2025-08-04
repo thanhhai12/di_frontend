@@ -1,7 +1,38 @@
 import React from "react";
 import AbTestStepNavigation from "../AbTestStepNavigation";
 import AbTestConfigActions from "../AbTestConfigActions";
-import PropTypes from "prop-types";
+
+/**
+ * @typedef {Object} Step
+ * @property {string} title - Step title
+ * @property {string} [description] - Optional step description
+ */
+
+/**
+ * @typedef {Object} AbTestConfigContentProps
+ * @property {Step[]} steps - Array of configuration steps
+ * @property {number} currentStep - Current active step index
+ * @property {Function} onStepClick - Function called when step is clicked
+ * @property {React.ComponentType} CurrentStepComponent - Component to render for current step
+ * @property {Object} formData - Form data object
+ * @property {Object} errors - Validation errors object
+ * @property {Function} onInputChange - Input change handler function
+ * @property {boolean} [loading=false] - Loading state
+ * @property {boolean} [funnelsLoading=false] - Funnels loading state
+ * @property {Array} [funnelConfig] - Funnel configuration data
+ * @property {Function} [setFunnelConfig] - Function to update funnel config
+ * @property {Function} [onMetricsLoaded] - Callback when metrics are loaded
+ * @property {Function} onPrevious - Previous step handler
+ * @property {Function} onNext - Next step handler
+ * @property {Function} onSave - Save handler
+ * @property {number} totalSteps - Total number of steps
+ */
+
+/**
+ * AbTestConfigContent component for rendering A/B test configuration steps
+ * @param {AbTestConfigContentProps} props - Component props
+ * @returns {JSX.Element} AbTestConfigContent component
+ */
 
 const AbTestConfigContent = ({
   steps,
@@ -37,16 +68,16 @@ const AbTestConfigContent = ({
           </div>
 
           <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-            <div className="p-4 sm:p-6 border-b border-gray-200">
+            <div className="p-2 md:p-4 lg:p-6 border-b border-gray-200">
               <div className="flex items-center gap-2 sm:gap-3">
-                <div className="flex items-center justify-center w-8 h-8 bg-blue-100 text-blue-600 rounded-full font-semibold">
+                <div className="flex items-center justify-center w-8 h-8 bg-blue-600 text-white rounded-full font-semibold">
                   {currentStep}
                 </div>
                 <h2 className="text-base sm:text-lg font-semibold text-gray-900">{steps[currentStep - 1].title}</h2>
               </div>
             </div>
 
-            <div className="p-4 sm:p-6">
+            <div className="p-2 md:p-4 lg:p-6">
               <CurrentStepComponent
                 formData={formData}
                 errors={errors}
@@ -73,25 +104,6 @@ const AbTestConfigContent = ({
       </div>
     </div>
   );
-};
-
-AbTestConfigContent.propTypes = {
-  steps: PropTypes.array.isRequired,
-  currentStep: PropTypes.number.isRequired,
-  onStepClick: PropTypes.func.isRequired,
-  CurrentStepComponent: PropTypes.elementType.isRequired,
-  formData: PropTypes.object.isRequired,
-  errors: PropTypes.object.isRequired,
-  onInputChange: PropTypes.func.isRequired,
-  loading: PropTypes.bool,
-  funnelsLoading: PropTypes.bool,
-  funnelConfig: PropTypes.array,
-  setFunnelConfig: PropTypes.func,
-  onMetricsLoaded: PropTypes.func,
-  onPrevious: PropTypes.func.isRequired,
-  onNext: PropTypes.func.isRequired,
-  onSave: PropTypes.func.isRequired,
-  totalSteps: PropTypes.number.isRequired,
 };
 
 export default AbTestConfigContent;

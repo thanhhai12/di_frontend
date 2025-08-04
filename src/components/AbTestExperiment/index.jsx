@@ -20,7 +20,8 @@ function AbTestExperiment({
   searchFilter, 
   statusFilter, 
   onRefreshReady, 
-  onExperimentCountsChange 
+  onExperimentCountsChange,
+  onLatestSyncTimeChange 
 }) {
   const navigate = useNavigate();
   const selectedGame = useSelector((state) => state.game.selectedGame);
@@ -88,7 +89,8 @@ function AbTestExperiment({
       <AbTestExperimentList 
         experiments={filteredExperiments} 
         loading={loading} 
-        onRefresh={fetchExperiments} 
+        onRefresh={fetchExperiments}
+        onLatestSyncTimeChange={onLatestSyncTimeChange}
       />
       
       {error && (
@@ -107,6 +109,7 @@ AbTestExperiment.propTypes = {
   statusFilter: PropTypes.string,
   onRefreshReady: PropTypes.func,
   onExperimentCountsChange: PropTypes.func,
+  onLatestSyncTimeChange: PropTypes.func,
 };
 
 export default AbTestExperiment;

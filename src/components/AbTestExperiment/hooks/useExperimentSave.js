@@ -16,7 +16,7 @@ export const useExperimentSave = (experimentConfig, funnelConfig) => {
         severity: "error",
         summary: "Validation Error",
         detail:
-          "Please fill in all required fields in every funnel step before saving. If you add parameters, both parameter name and operator must be filled.",
+          "Please fill in all required fields in every funnel step before saving. Event name is required. If you add parameters, both parameter key and operator must be filled.",
         life: 5000,
       });
       return;

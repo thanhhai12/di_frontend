@@ -1,18 +1,37 @@
 import React, { useMemo } from "react";
-import PropTypes from "prop-types";
 import { Stepper } from "primereact/stepper";
 import { StepperPanel } from "primereact/stepperpanel";
-import { conditionOptions } from "../../../constants";
 
+/**
+ * @typedef {Object} EventParam
+ * @property {string} id - Parameter ID
+ * @property {string} key - Parameter key
+ * @property {string|number|Array} value - Parameter value
+ * @property {string} operator - Parameter operator
+ */
+
+/**
+ * @typedef {Object} Step
+ * @property {number} [step_index] - Step index
+ * @property {string} event_name - Event name
+ * @property {EventParam[]} [event_params] - Event parameters
+ */
+
+/**
+ * @typedef {Object} FunnelStepIndicatorProps
+ * @property {Step[]} [steps=[]] - Array of funnel steps
+ * @property {string} [title="Funnel Steps"] - Component title
+ * @property {string} [uniqueId=""] - Unique identifier
+ */
+
+/**
+ * FunnelStepIndicator component for displaying funnel steps in a stepper format
+ * @param {FunnelStepIndicatorProps} props - Component props
+ * @returns {JSX.Element} FunnelStepIndicator component
+ */
 const FunnelStepIndicator = React.memo(({ steps = [], title = "Funnel Steps", uniqueId = "" }) => {
   // Memoize the steps to prevent unnecessary re-renders
   const memoizedSteps = useMemo(() => steps, [steps]);
-
-  // Helper function to format operator labels
-  const formatOperator = (operator) => {
-    const option = conditionOptions.find((opt) => opt.value === operator);
-    return option ? option.label : operator;
-  };
 
   // Helper function to format parameter values
   const formatValue = (value) => {
@@ -49,17 +68,13 @@ const FunnelStepIndicator = React.memo(({ steps = [], title = "Funnel Steps", un
             {step.event_params.map((param, paramIndex) => {
               // Ensure all values are strings to prevent [object Object] keys
               const paramKey = param.key || param.param || "Unknown Param";
-              const paramValue = Array.isArray(param.value) ? param.value.join(", ") : String(param.value || '');
-              const paramOperator = String(param.operator || '=');
-              
+              const paramValue = Array.isArray(param.value) ? param.value.join(", ") : String(param.value || "");
+              const paramOperator = String(param.operator || "=");
+
               return (
                 <React.Fragment key={param.id || `${uniqueId}-step-${displayStepIndex}-param-${paramIndex}`}>
-                  <span className="font-medium text-blue-600 dark:text-blue-400 whitespace-nowrap">
-                    {paramKey}
-                  </span>
-                  <span className="text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                    {formatOperator(paramOperator)}
-                  </span>
+                  <span className="font-medium text-blue-600 dark:text-blue-400 whitespace-nowrap">{paramKey}</span>
+                  <span className="text-gray-500 dark:text-gray-400 whitespace-nowrap">{paramOperator}</span>
                   <span className="font-semibold text-gray-900 dark:text-white break-words max-w-[120px] sm:max-w-[200px] lg:max-w-none">
                     {paramValue}
                   </span>
@@ -119,13 +134,11 @@ const FunnelStepIndicator = React.memo(({ steps = [], title = "Funnel Steps", un
       >
         {memoizedSteps.map((step, stepIndex) => {
           // Create a more robust key that includes all necessary information
-          const stepKey = `${uniqueId}-step-${step.step_index || stepIndex}-${String(step.event_name || "unknown").replace(/[^a-zA-Z0-9]/g, '_')}`;
-          
+          const stepKey = `${uniqueId}-step-${step.step_index || stepIndex}-${String(
+            step.event_name || "unknown"
+          ).replace(/[^a-zA-Z0-9]/g, "_")}`;
           return (
-            <StepperPanel
-              key={stepKey}
-              header={buildStepHeader(step, stepIndex)}
-            >
+            <StepperPanel key={stepKey} header={buildStepHeader(step, stepIndex)}>
               {/* Empty content since everything is in the header */}
             </StepperPanel>
           );
@@ -138,29 +151,6 @@ const FunnelStepIndicator = React.memo(({ steps = [], title = "Funnel Steps", un
 // Add display name for the memoized component
 FunnelStepIndicator.displayName = "FunnelStepIndicator";
 
-FunnelStepIndicator.propTypes = {
-  steps: PropTypes.arrayOf(
-    PropTypes.shape({
-      step_index: PropTypes.number,
-      event_name: PropTypes.string,
-      event_params: PropTypes.arrayOf(
-        PropTypes.shape({
-          id: PropTypes.string,
-          key: PropTypes.string,
-          value: PropTypes.oneOfType([PropTypes.string, PropTypes.number, PropTypes.array]),
-          operator: PropTypes.string,
-        })
-      ),
-    })
-  ),
-  title: PropTypes.string,
-  uniqueId: PropTypes.string,
-};
 
-FunnelStepIndicator.defaultProps = {
-  steps: [],
-  title: "Funnel Steps",
-  uniqueId: "",
-};
 
 export default FunnelStepIndicator;

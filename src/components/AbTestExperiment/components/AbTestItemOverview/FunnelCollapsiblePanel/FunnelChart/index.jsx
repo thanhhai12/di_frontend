@@ -1,8 +1,46 @@
 import React, { useMemo } from "react";
-import PropTypes from "prop-types";
 import ReactECharts from "echarts-for-react";
-import { Card } from "primereact/card";
+import InsetSpinner from "../../../../../InsetSpinner";
 
+/**
+ * @typedef {Object} EventParam
+ * @property {string} id - Parameter ID
+ * @property {string} param - Parameter name
+ * @property {string} operator - Parameter operator
+ * @property {string|number|Array} value - Parameter value
+ */
+
+/**
+ * @typedef {Object} FunnelDataItem
+ * @property {string} name - Step name
+ * @property {number} value - Step value
+ * @property {number} [rate] - Step rate
+ * @property {number} [userCount] - User count
+ * @property {EventParam[]} [eventParams] - Event parameters
+ * @property {string} [color] - Step color
+ */
+
+/**
+ * @typedef {Object} FunnelChartProps
+ * @property {FunnelDataItem[]} [data=[]] - Funnel data array
+ * @property {string} [title="Funnel Chart"] - Chart title
+ * @property {string} [subtitle=""] - Chart subtitle
+ * @property {string|number} [height=400] - Chart height
+ * @property {string|number} [width="100%"] - Chart width
+ * @property {boolean} [showLegend=true] - Whether to show legend
+ * @property {boolean} [showTooltip=true] - Whether to show tooltip
+ * @property {boolean} [showTitle=true] - Whether to show title
+ * @property {string[]} [colorPalette] - Color palette array
+ * @property {Function} [onItemClick] - Item click handler
+ * @property {boolean} [loading=false] - Loading state
+ * @property {string} [emptyMessage="No data available"] - Empty state message
+ */
+
+/**
+ * FunnelChart component for displaying funnel data visualization
+ * @param {FunnelChartProps} props - Component props
+ * @returns {JSX.Element} FunnelChart component
+ */
 const FunnelChart = ({
   data = [],
   title = "Funnel Chart",
@@ -48,7 +86,7 @@ const FunnelChart = ({
     }));
   }, [data, colorPalette]);
 
-  // Create tooltip formatter
+  // Create tooltip formatter matching the screenshot design
   const createTooltipFormatter = (compareMode = false) => {
     return function (params) {
       const stepIndex = params.dataIndex;
@@ -60,7 +98,8 @@ const FunnelChart = ({
         churnRate = 1 - currCount / prevCount;
       }
 
-      const ep = params.data.eventParams
+      // Format parameters with "where" prefix: "where ga_session_number exactly matches 1"
+      const eventParams = params.data.eventParams
         .filter((ep) => ep.param && ep.value)
         .map(
           (ep) => {
@@ -68,9 +107,9 @@ const FunnelChart = ({
             const operator = String(ep.operator || '=');
             const value = Array.isArray(ep.value) ? ep.value.join(", ") : String(ep.value || '');
             
-            return `<span style="color:#2563eb;font-weight:bold;">${paramName}</span> 
-            <span style="color:#64748b;">${operator}</span> 
-            <span style="color:#059669;">${value}</span>`;
+            // Format like: "where ga_session_number exactly matches 1"
+            const operatorText = operator === '=' ? 'exactly matches' : operator;
+            return `<span style="color:#64748b;">where</span> <span style="color:#2563eb;font-weight:bold;">\`${paramName}\`</span> <span style="color:#64748b;">${operatorText}</span> <span style="color:#059669;">${value}</span>`;
           }
         )
         .join("<br/>");
@@ -102,7 +141,7 @@ const FunnelChart = ({
             `
               : ""
           }
-          ${ep ? `<div style="margin-top:8px;"><span style="color:#64748b;">🔎 Params:</span><br/>${ep}</div>` : ""}
+          ${eventParams ? `<div style="margin-top:8px;"><span style="color:#64748b;">🔎 Event Parameters:</span><br/>${eventParams}</div>` : ""}
         </div>
       `;
     };
@@ -158,16 +197,16 @@ const FunnelChart = ({
       tooltip: showTooltip
         ? {
             trigger: "item",
-            backgroundColor: "rgba(17, 24, 39, 0.95)",
-            borderColor: "#374151",
+            backgroundColor: "#ffffff",
+            borderColor: "#e5e7eb",
             borderWidth: 1,
             textStyle: {
-              color: "#ffffff",
+              color: "#374151",
               fontSize: 14,
-              fontWeight: 500,
+              fontWeight: 400,
             },
             extraCssText:
-              "box-shadow: 0 4px 20px rgba(0,0,0,0.15); border-radius: 8px; padding: 8px 12px; backdrop-filter: blur(10px);",
+              "box-shadow: 0 4px 20px rgba(0,0,0,0.15); border-radius: 8px; padding: 8px 12px;",
             formatter: createTooltipFormatter(),
           }
         : undefined,
@@ -265,11 +304,8 @@ const FunnelChart = ({
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center" style={{ height: height }}>
-        <div className="text-center">
-          <i className="pi pi-spin pi-spinner text-4xl text-gray-400 mb-3"></i>
-          <p className="text-gray-500 dark:text-gray-400">Loading funnel data...</p>
-        </div>
+      <div className="relative dark:bg-gray-700 rounded-lg p-2" style={{ height: height }}>
+        <InsetSpinner loading={loading} />
       </div>
     );
   }
@@ -287,60 +323,6 @@ const FunnelChart = ({
       />
     </div>
   );
-};
-
-FunnelChart.propTypes = {
-  data: PropTypes.arrayOf(
-    PropTypes.shape({
-      name: PropTypes.string.isRequired,
-      value: PropTypes.number.isRequired,
-      rate: PropTypes.number,
-      userCount: PropTypes.number,
-      eventParams: PropTypes.arrayOf(
-        PropTypes.shape({
-          id: PropTypes.string,
-          param: PropTypes.string,
-          operator: PropTypes.string,
-          value: PropTypes.oneOfType([PropTypes.string, PropTypes.number, PropTypes.array]),
-        })
-      ),
-      color: PropTypes.string,
-    })
-  ),
-  title: PropTypes.string,
-  subtitle: PropTypes.string,
-  height: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  width: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  showLegend: PropTypes.bool,
-  showTooltip: PropTypes.bool,
-  showTitle: PropTypes.bool,
-  colorPalette: PropTypes.arrayOf(PropTypes.string),
-  onItemClick: PropTypes.func,
-  loading: PropTypes.bool,
-  emptyMessage: PropTypes.string,
-};
-
-FunnelChart.defaultProps = {
-  data: [],
-  title: "Funnel Chart",
-  subtitle: "",
-  height: 400,
-  width: "100%",
-  showLegend: true,
-  showTooltip: true,
-  showTitle: true,
-  colorPalette: [
-    "#80CBC4", // Light green/teal
-    "#FFAB91", // Light orange/salmon
-    "#E53935", // Red
-    "#37474F", // Dark blue/grey
-    "#4DD0E1", // Teal/blue
-    "#9C27B0", // Purple
-    "#FF9800", // Orange
-    "#795548", // Brown
-  ],
-  loading: false,
-  emptyMessage: "No data available",
 };
 
 export default FunnelChart;

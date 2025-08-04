@@ -22,7 +22,7 @@ const conditionOptions = [
   { label: 'is one of', value: 'ioo' }, // value is multiple selection
 ];
 
-const SteppedEventParamSelector = forwardRef(({ steps_, projectId }, ref) => {
+const SteppedEventParamSelector = forwardRef(({ steps_, projectId, maxSteps = 10, onStepsChange }, ref) => {
   const filters = useSelector((state) => state.filter.filters) || {}
   const [steps, setSteps] = useState([
     // {
@@ -116,43 +116,53 @@ const SteppedEventParamSelector = forwardRef(({ steps_, projectId }, ref) => {
 
   // --- STEP HANDLERS ---
   const addStep = () => {
-    if (steps.length < 10) {
-      setSteps([...steps, { eventName: '', params: [] }]);
+    if (steps.length < maxSteps) {
+      const newSteps = [...steps, { eventName: '', params: [] }];
+      setSteps(newSteps);
+      onStepsChange?.(newSteps);
     }
   };
 
   const removeStep = (stepId) => {
-    setSteps(steps.filter((step, stepIndex) => stepIndex !== stepId));
+    const newSteps = steps.filter((step, stepIndex) => stepIndex !== stepId);
+    setSteps(newSteps);
+    onStepsChange?.(newSteps);
   };
 
   const handleStepEventChange = (stepId, newEventName) => {
-    setSteps(steps.map((step, stepIndex) =>
+    const newSteps = steps.map((step, stepIndex) =>
       stepIndex === stepId ? { ...step, eventName: newEventName } : step
-    ));
+    );
+    setSteps(newSteps);
+    onStepsChange?.(newSteps);
   };
 
   // --- PARAM HANDLERS ---
   const addParam = (stepId) => {
-    setSteps(steps.map((step, stepIndex) => {
+    const newSteps = steps.map((step, stepIndex) => {
       if (stepIndex === stepId) {
         const newParam = { paramName: '', condition: 'em', value: '' };
         return { ...step, params: [...step.params, newParam] };
       }
       return step;
-    }));
+    });
+    setSteps(newSteps);
+    onStepsChange?.(newSteps);
   };
 
   const removeParam = (stepId, paramId) => {
-    setSteps(steps.map((step, stepIndex) => {
+    const newSteps = steps.map((step, stepIndex) => {
       if (stepIndex === stepId) {
         return { ...step, params: step.params.filter((param, paramIndex) => paramIndex !== paramId) };
       }
       return step;
-    }));
+    });
+    setSteps(newSteps);
+    onStepsChange?.(newSteps);
   };
 
   const handleParamChange = (stepId, paramId, field, value) => {
-    setSteps(steps.map((step, stepIndex) => {
+    const newSteps = steps.map((step, stepIndex) => {
       if (stepIndex === stepId) {
         const updatedParams = step.params.map((param, paramIndex) =>
           paramIndex === paramId ? { ...param, [field]: value } : param
@@ -160,35 +170,16 @@ const SteppedEventParamSelector = forwardRef(({ steps_, projectId }, ref) => {
         return { ...step, params: updatedParams };
       }
       return step;
-    }));
+    });
+    setSteps(newSteps);
+    onStepsChange?.(newSteps);
   };
 
   return (
-    <div className="font-sans w-full px-5">
-
-      <div className="flex justify-between items-center mb-6 mt-16">
-        <h1 className="text-2xl font-bold text-gray-800">Step editor</h1>
-      </div>
-
-
+    <div className="font-sans w-full">
       <div className="space-y-4">
         {steps.map((step, stepIndex) => (
           <div key={stepIndex} className="bg-white p-3 rounded-lg border border-gray-200 shadow-sm transition-all duration-300">
-            <div className="flex justify-between items-start mb-4">
-              <div className="flex items-center">
-                <span className="flex items-center justify-center bg-blue-500 text-white rounded-full h-8 w-8 text-sm font-bold mr-3">{stepIndex + 1}</span>
-                <h2 className="text-lg font-semibold text-gray-700">Step {stepIndex + 1}</h2>
-              </div>
-              {steps.length > 1 && (
-                <Button
-                  icon="pi pi-times"
-                  className="p-button-rounded p-button-text p-button-danger"
-                  aria-label="Remove Step"
-                  tooltip="Remove this step"
-                  onClick={() => removeStep(stepIndex)}
-                />
-              )}
-            </div>
 
             {/* Event Selector */}
             <div className="mb-4">
@@ -265,7 +256,7 @@ const SteppedEventParamSelector = forwardRef(({ steps_, projectId }, ref) => {
       </div>
 
       {/* Add Step Button */}
-      {steps.length < 10 && (
+      {steps.length < maxSteps && (
         <div className="mt-6">
           <Button
             label="Add Step"

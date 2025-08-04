@@ -3,16 +3,15 @@ import { useSelector, useDispatch } from "react-redux";
 import { useParams } from "react-router-dom";
 import { selectExperiment } from "../../../../action/ExperimentSelect";
 import ErrorMessage from "../../../ErrorMessage";
-import { useNavigate } from "react-router-dom";
 import MyFilterBoard from "../../../MyFilterBoard";
 import { getDefaultDateRange, formatLocalDate } from "../../../../utils/datetime";
-import { getMetricsByExperimentId, getExperimentByKey } from "../../api/abTestExperimentApi";
+import { getExperimentMetrics, getExperimentByKey } from "../../api/abTestExperimentApi";
 import { getFunnelsByExperiment, getExperimentFunnelChart } from "../../api/abTestFunnelApi";
 import AbTestSummaryCard from "./AbTestSummaryCard";
 import AbTestOverviewFilterPanel from "./AbTestOverviewFilterPanel";
-import MetricsTabView from "./MetricsTabView";
+import MetricsCollapsiblePanel from "./MetricsCollapsiblePanel";
 import FunnelCollapsiblePanel from "./FunnelCollapsiblePanel";
-import CollapsiblePanel from "./CollapsiblePanel";
+import { useFunnelConfig } from "../../hooks/useFunnelConfig";
 
 const savedKey = {
   // key is used in another place
@@ -21,7 +20,6 @@ const savedKey = {
 };
 
 function AbTestItemOverview() {
-  const navigate = useNavigate();
   const dispatch = useDispatch();
   const { id: experimentKey } = useParams(); // Get experiment key from URL
   const selectedApp = useSelector((state) => state.game.selectedGame);
@@ -29,8 +27,8 @@ function AbTestItemOverview() {
   // New: store experiment metrics
   const [experimentMetrics, setExperimentMetrics] = useState([]); // [{id, label, ...}]
   const [experimentLoaded, setExperimentLoaded] = useState(false);
-  const [experimentId, setExperimentId] = useState(null); // Store numeric experiment ID
-  const [experimentDetails, setExperimentDetails] = useState(null); // Store experiment details
+  const [experimentId, setExperimentId] = useState(null);
+  const [experimentDetails, setExperimentDetails] = useState(null);
   const [metricsRefreshCount, setMetricsRefreshCount] = useState(0);
 
   // Funnel data state
@@ -59,20 +57,20 @@ function AbTestItemOverview() {
       if (!experimentId) return;
 
       try {
-        const metricsData = await getMetricsByExperimentId(experimentId);
+        const metricsData = await getExperimentMetrics(experimentId);
 
         // Compose metrics: primary first, then secondary
         const metrics = [];
-        // Handle paginated response format: {count, next, previous, results: [...]}
-        const results = metricsData.results || metricsData;
+        // Handle new response format: {metrics: [...], total_count: number}
+        const results = metricsData.metrics || metricsData.results || metricsData;
 
         if (Array.isArray(results)) {
-          results.forEach((config) => {
+          results.forEach((metric) => {
             metrics.push({
-              id: config.metric.id,
-              label: config.metric.name || config.metric.id,
-              ...config.metric,
-              role: config.role,
+              id: metric.id,
+              label: metric.name || metric.id,
+              ...metric,
+              role: metric.role,
             });
           });
         }
@@ -95,8 +93,11 @@ function AbTestItemOverview() {
   const baseline = "0";
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [openFilterBoard, setOpenFilterBoard] = useState(false);
-  const [compareMode, setCompareMode] = useState(false);
-  const [refreshCount, setRefreshCount] = useState(0);
+  // Separate state for each panel
+  const [metricsCompareMode, setMetricsCompareMode] = useState(false);
+  const [funnelsFocusMode, setFunnelsFocusMode] = useState(false);
+  const [funnelsRefreshCount, setFunnelsRefreshCount] = useState(0);
+
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [error, setError] = useState(null);
   const [isPanelCollapsed, setIsPanelCollapsed] = useState(false);
@@ -132,51 +133,45 @@ function AbTestItemOverview() {
   }, []);
   const savedValues = JSON.parse(localStorage.getItem(savedKey.filterValue));
 
-  const getFilterValues = () => {
-    const defaultRange = getDefaultDateRange();
+  // Helper function to safely parse and format dates from localStorage
+  const parseAndFormatDate = (dateValue, defaultDate) => {
+    if (!dateValue) return formatLocalDate(defaultDate);
 
-    // Format metrics as list of objects with required properties
-    const metricOptions = experimentMetrics.map((metric) => ({
-      name: metric.name,
-      type: metric.type || "manual_metric", // Default to manual_metric if not specified
-      role: metric.role || "secondary", // Default to secondary if not specified
-    }));
-
-    // Helper function to safely parse and format dates from localStorage
-    const parseAndFormatDate = (dateValue, defaultDate) => {
-      if (!dateValue) return formatLocalDate(defaultDate);
-
-      try {
-        // If it's an ISO string, parse it
-        if (typeof dateValue === "string") {
-          const parsed = new Date(dateValue);
-          if (!isNaN(parsed.getTime())) {
-            return formatLocalDate(parsed);
-          }
+    try {
+      // If it's an ISO string, parse it
+      if (typeof dateValue === "string") {
+        const parsed = new Date(dateValue);
+        if (!isNaN(parsed.getTime())) {
+          return formatLocalDate(parsed);
         }
-
-        // If it's already a Date object
-        if (dateValue instanceof Date) {
-          return formatLocalDate(dateValue);
-        }
-
-        // Try to parse as Date object
-        const date = new Date(dateValue);
-        if (!isNaN(date.getTime())) {
-          return formatLocalDate(date);
-        }
-
-        return formatLocalDate(defaultDate);
-      } catch (error) {
-        console.error("Error parsing date:", error);
-        return formatLocalDate(defaultDate);
       }
-    };
+
+      // If it's already a Date object
+      if (dateValue instanceof Date) {
+        return formatLocalDate(dateValue);
+      }
+
+      // Try to parse as Date object
+      const date = new Date(dateValue);
+      if (!isNaN(date.getTime())) {
+        return formatLocalDate(date);
+      }
+
+      return formatLocalDate(defaultDate);
+    } catch (error) {
+      console.error("Error parsing date:", error);
+      return formatLocalDate(defaultDate);
+    }
+  };
+
+  // 1. filterPanelFilterValues: all common filter comes from FilterPanel
+  const getFilterPanelFilterValues = () => {
+    const defaultRange = getDefaultDateRange();
 
     const values = {
       source_data: "ingame", // HARD CODED
       ab_test: experimentKey,
-      project: appId,
+      app_id: appId,
 
       // Date Filters - properly handle ISO date strings from localStorage
       start_date: parseAndFormatDate(savedValues?.startDate, defaultRange.start),
@@ -195,24 +190,42 @@ function AbTestItemOverview() {
       adgroup: (savedValues?.adgroup || []).join(","),
       creative: (savedValues?.creative || []).join(","),
 
+      // Segment Filters
       include_segment: (savedValues?.includeSegment || []).join(","),
       exclude_segment: (savedValues?.excludeSegment || []).join(","),
       segment_date_diff: savedValues?.segmentDateDiff || undefined,
+    };
+
+    return values;
+  };
+
+  // 2. experimentResultFilterValues: filterPanelFilterValues + `metric_options` + `significant_interval`
+  const getExperimentResultFilterValues = () => {
+    const filterPanelValues = getFilterPanelFilterValues();
+
+    // Format metrics as list of objects with required properties
+    const metricOptions = experimentMetrics.map((metric) => ({
+      name: metric.name,
+      type: metric.type,
+      role: metric.role,
+    }));
+
+    return {
+      ...filterPanelValues,
       metric_options: metricOptions,
       significant_interval: 0.05,
     };
+  };
 
-    // Debug logging for date values
-    console.log("Date debugging:", {
-      savedValues: savedValues,
-      savedStartDate: savedValues?.startDate,
-      savedEndDate: savedValues?.endDate,
-      parsedStartDate: parseAndFormatDate(savedValues?.startDate, defaultRange.start),
-      parsedEndDate: parseAndFormatDate(savedValues?.endDate, defaultRange.end),
-      defaultRange: defaultRange,
-    });
+  // 3. funnelFilterValues: filterPanelFilterValues + `funnel_id` + `project`
+  const getFunnelFilterValues = (funnelId) => {
+    const filterPanelValues = getFilterPanelFilterValues();
 
-    return values;
+    return {
+      ...filterPanelValues,
+      funnel_id: funnelId,
+      app_id: appId,
+    };
   };
 
   const handleOnFilterBoardClose = (e) => {
@@ -224,7 +237,9 @@ function AbTestItemOverview() {
     setOpenFilterBoard(false);
     if (e.status == "CANCEL") return;
     if (e.status == "PANEL_REFRESH") {
-      setRefreshCount(refreshCount + 1);
+      // Refresh both panels when filter changes
+      handleMetricsRefresh();
+      handleFunnelsRefresh();
     }
   };
 
@@ -247,13 +262,13 @@ function AbTestItemOverview() {
         if (filterId) {
           url_builder += `filter_id=${filterId}`;
         }
-        if (refreshCount != 0) {
+        if (metricsRefreshCount != 0) {
           url_builder += "&refresh=true";
         }
-        const payload = getFilterValues();
+        const payload = getExperimentResultFilterValues();
 
         // Debug: Log API URL and payload for troubleshooting
-        console.log("API Payload being sent", payload);
+        console.log("API Payload Filters", payload);
 
         const token = localStorage.getItem("userToken");
         const response = await fetch(url_builder, {
@@ -287,9 +302,9 @@ function AbTestItemOverview() {
       }
     }
     dispatch(selectExperiment(experimentKey));
-  }, [refreshCount, filtersLoaded, experimentMetrics, appId]);
+  }, [metricsRefreshCount, filtersLoaded, experimentMetrics, appId]);
 
-  // Fetch funnel data
+  // Fetch funnel data - separate from metrics
   useEffect(() => {
     const fetchFunnelData = async () => {
       if (!experimentId || !filtersLoaded) return;
@@ -319,11 +334,13 @@ function AbTestItemOverview() {
 
         setFunnelData(funnelsData);
 
-        // Fetch chart data for each funnel
-        const filterValues = getFilterValues();
+        // Fetch chart data for each funnel with refresh parameter
         const chartDataPromises = funnelsData.map(async (funnel) => {
           try {
-            const chartData = await getExperimentFunnelChart(experimentId, filterValues, funnel.id);
+            const funnelFilterValues = getFunnelFilterValues(funnel.id);
+            // Add refresh parameter for funnel charts
+            const refreshParam = funnelsRefreshCount > 0;
+            const chartData = await getExperimentFunnelChart(experimentId, funnelFilterValues, funnel.id, refreshParam);
             return { funnelId: funnel.id, data: chartData };
           } catch (err) {
             console.error(`Error fetching chart data for funnel ${funnel.id}:`, err);
@@ -348,7 +365,7 @@ function AbTestItemOverview() {
     };
 
     fetchFunnelData();
-  }, [experimentId, filtersLoaded, refreshCount]);
+  }, [experimentId, filtersLoaded, funnelsRefreshCount]);
 
   // Reset initial load state when experiment changes
   useEffect(() => {
@@ -363,7 +380,7 @@ function AbTestItemOverview() {
 
   const layout = {
     yaxis: {
-      tickformat: compareMode ? ".0%" : null,
+      tickformat: metricsCompareMode ? ".0%" : null,
       title: "Metric Value",
       gridcolor: "#e5e7eb",
     },
@@ -433,7 +450,7 @@ function AbTestItemOverview() {
           x = byDateDiff.map((item) => item["date"]);
         } catch {}
 
-        const y = compareMode
+        const y = metricsCompareMode
           ? byDateDiff.map((item, index) => {
               let value = null;
               try {
@@ -524,13 +541,14 @@ function AbTestItemOverview() {
   }
 
   // Use experiment details for more accurate data
-  const nVariants = experimentDetails?.variants_count || summary?.n_variant - 1 || "0";
-  const userCount = summary?.user_count?.toLocaleString() || "0";
+  const nVariants = experimentDetails?.variants_count || "0";
+  const userCount = experimentDetails?.users_count || "0";
 
   // Use experiment dates for period
-  const startDate = experimentDetails?.start_date || summary?.start_date || "0";
-  const endDate = experimentDetails?.end_date || summary?.end_date || "Ongoing";
-  const testStatus = experimentDetails?.end_date <= new Date() ? "FINISHED" : "NOT FINISHED";
+  const startDate = experimentDetails?.start_date || "0";
+  const endDate = experimentDetails?.end_date || "Ongoing";
+  const experimentStatus =
+    experimentDetails?.end_date && new Date(experimentDetails.end_date) <= new Date() ? "FINISHED" : "NOT FINISHED";
 
   // Calculate days left (today - end_date)
   const getDaysLeft = () => {
@@ -545,35 +563,6 @@ function AbTestItemOverview() {
     } catch (error) {
       return "0";
     }
-  };
-
-  // Export CSV
-  const handleExportCSV = () => {
-    if (!chartData?.metrics_by_date) return;
-    const rows = [];
-    Object.entries(chartData.metrics_by_date).forEach(([variant, metrics]) => {
-      // Use the first available metric for export
-      const firstMetric = Object.keys(metrics)[0];
-      (metrics[firstMetric] || []).forEach((row, i) => {
-        rows.push({
-          variant: variant === "0" ? "Baseline" : `Variant ${variant}`,
-          date: row.date,
-          metric: firstMetric,
-          value: row.avg_metric_value,
-          p_value: row.p_value,
-        });
-      });
-    });
-    const csv =
-      "Variant,Date,Metric,Value,P-Value\n" +
-      rows.map((r) => `${r.variant},${r.date},${r.metric},${r.value ?? ""},${r.p_value ?? ""}`).join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "ab_test_metrics.csv";
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   // Đếm số filter nâng cao được áp dụng
@@ -634,7 +623,7 @@ function AbTestItemOverview() {
             x = byDateDiff.map((item) => item["date_diff"]);
           } catch {}
 
-          const y = compareMode
+          const y = metricsCompareMode
             ? byDateDiff.map((item, index) => {
                 let value = null;
                 try {
@@ -759,6 +748,82 @@ function AbTestItemOverview() {
     return [primary, ...secondaries];
   }, [experimentMetrics]);
 
+  // Add funnel config hook
+  const { saveFunnels: saveFunnelsToApi } = useFunnelConfig(experimentId);
+
+  // Transform form data to API format for saving funnels
+  const transformFormDataToAPI = (funnelFormData, existingFunnels = []) => {
+    if (!funnelFormData?.funnels || !Array.isArray(funnelFormData.funnels)) {
+      return [];
+    }
+
+    return funnelFormData.funnels.map((funnel, index) => {
+      // Try to find existing funnel by name or index to preserve ID
+      const existingFunnel = existingFunnels.find(
+        (ef, efIndex) => ef.id && (ef.name === funnel.name || efIndex === index)
+      );
+
+      return {
+        id: existingFunnel?.id, // Preserve existing ID if found
+        name: funnel.name || `Funnel ${index + 1}`,
+        funnel_type: funnel.funnel_type || "S",
+        index: existingFunnel?.index ?? index,
+        steps: (funnel.steps || []).map((step, stepIndex) => ({
+          event_name: step.event_name || "",
+          step_index: stepIndex,
+          event_params: (step.event_params || []).map((param) => ({
+            key: param.key || "",
+            value: Array.isArray(param.value) ? param.value : [param.value].filter(Boolean),
+            operator: param.operator || "em",
+          })),
+        })),
+      };
+    });
+  };
+
+  // Separate handlers for each panel
+  const handleMetricsRefresh = () => {
+    setMetricsRefreshCount((prev) => prev + 1);
+  };
+
+  const handleFunnelsRefresh = () => {
+    setFunnelsRefreshCount((prev) => prev + 1);
+  };
+
+  const handleMetricsExportCSV = () => {
+    if (!chartData?.metrics_by_date) return;
+    const rows = [];
+    Object.entries(chartData.metrics_by_date).forEach(([variant, metrics]) => {
+      // Export data for all metrics
+      Object.entries(metrics).forEach(([metricId, metricData]) => {
+        (metricData || []).forEach((row, i) => {
+          rows.push({
+            variant: variant === "0" ? "Baseline" : `Variant ${variant}`,
+            date: row.date,
+            metric: metricId,
+            value: row.avg_metric_value,
+            p_value: row.p_value,
+          });
+        });
+      });
+    });
+    const csv =
+      "Variant,Date,Metric,Value,P-Value\n" +
+      rows.map((r) => `${r.variant},${r.date},${r.metric},${r.value ?? ""},${r.p_value ?? ""}`).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "ab_test_overview_metrics.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleFunnelsExportCSV = () => {
+    // TODO: Implement funnel CSV export
+    console.log("Exporting funnel CSV");
+  };
+
   // Main content
   return (
     <div className="w-full max-w-full overflow-hidden space-y-6">
@@ -779,7 +844,7 @@ function AbTestItemOverview() {
           primaryMetricSignificance={primaryMetricSignificance}
           winner={winner}
           significance={significance}
-          testStatus={testStatus}
+          testStatus={experimentStatus}
           nVariants={nVariants}
           userCount={userCount}
           experimentStartDate={startDate}
@@ -810,47 +875,72 @@ function AbTestItemOverview() {
       )}
 
       {/* Experiment Results Panel */}
-      <CollapsiblePanel
+      <MetricsCollapsiblePanel
+        experimentId={experimentId}
+        experimentKey={experimentKey}
+        filterData={getExperimentResultFilterValues()}
         title="Experiment Results"
         initiallyCollapsed={isPanelCollapsed}
-        onToggle={(e) => setIsPanelCollapsed(e.value)}
-      >
-        <MetricsTabView
-          experimentLoaded={experimentLoaded}
-          sortedExperimentMetrics={sortedExperimentMetrics}
-          getMetricActivityChartData={getMetricActivityChartData}
-          getMetricCohortChartData={getMetricCohortChartData}
-          getPvalueDataForMetric={getPvalueDataForMetric}
-          getMetricFilterValues={getFilterValues}
-          loading={fetchingChartData}
-          compareMode={compareMode}
-          onCompareModeChange={setCompareMode}
-          onExportCSV={handleExportCSV}
-          onRefresh={() => setRefreshCount(refreshCount + 1)}
-          experimentId={experimentId}
-          experimentKey={experimentKey}
-          selectedApp={selectedApp}
-          onMetricsUpdated={() => {
-            // Trigger refresh data (same as Refresh button)
-            setRefreshCount(refreshCount + 1);
-            setMetricsRefreshCount(metricsRefreshCount + 1);
-          }}
-        />
-      </CollapsiblePanel>
+        experimentLoaded={experimentLoaded}
+        sortedExperimentMetrics={sortedExperimentMetrics}
+        getMetricActivityChartData={getMetricActivityChartData}
+        getMetricCohortChartData={getMetricCohortChartData}
+        getPvalueDataForMetric={getPvalueDataForMetric}
+        loading={fetchingChartData}
+        compareMode={metricsCompareMode}
+        onCompareModeChange={setMetricsCompareMode}
+        onExportCSV={handleMetricsExportCSV}
+        onRefresh={handleMetricsRefresh}
+        onMetricsUpdated={() => {
+          // Trigger refresh data (same as Refresh button)
+          handleMetricsRefresh();
+        }}
+        selectedApp={selectedApp}
+      />
 
       {/* Conversion Funnel Panel */}
       {experimentLoaded && experimentId && (
         <FunnelCollapsiblePanel
           experimentId={experimentId}
-          filterData={getFilterValues()}
-          chartId="ab-test-funnel"
-          title="Conversion Funnel"
+          experimentKey={experimentKey}
+          filterData={getFilterPanelFilterValues()}
+          title="Conversion Funnels"
           funnelData={getFunnelData()}
           funnelChartData={funnelChartData}
           funnelLoading={funnelLoading}
           funnelError={funnelError}
           transformFunnelData={transformFunnelData}
           getFunnelTableData={getFunnelTableData}
+          formData={{ app: selectedApp }}
+          onFunnelsUpdated={() => {
+            // Trigger refresh data
+            handleFunnelsRefresh();
+          }}
+          onSaveFunnels={async (funnelFormData) => {
+            try {
+              console.log("Saving funnels:", funnelFormData);
+
+              // Get existing funnel data to preserve IDs
+              const existingFunnels = getFunnelData();
+
+              // Transform the form data to match the expected format using utility function
+              const transformedFunnels = transformFormDataToAPI(funnelFormData, existingFunnels);
+
+              console.log("Transformed funnels for API:", transformedFunnels);
+
+              // Save funnels using the API
+              await saveFunnelsToApi(transformedFunnels, experimentId);
+
+              console.log("Funnels saved successfully");
+            } catch (error) {
+              console.error("Error saving funnels:", error);
+              throw new Error(`Failed to save funnels: ${error.message}`);
+            }
+          }}
+          focusMode={funnelsFocusMode}
+          onFocusModeChange={setFunnelsFocusMode}
+          onExportCSV={handleFunnelsExportCSV}
+          onRefresh={handleFunnelsRefresh}
         />
       )}
 

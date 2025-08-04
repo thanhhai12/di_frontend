@@ -1,0 +1,33 @@
+.chip-dropdown.p-dropdown.p-component.p-inputwrapper {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 9999px !important;
+    box-shadow: none !important;
+    padding: 1 !important;
+    max-height: 2.5rem !important;
+}
+
+.chip-dropdown.p-dropdown.p-component.p-inputwrapper:hover {
+    background: transparent !important;
+}
+
+.chip-dropdown .p-dropdown-trigger {
+    display: none !important;
+}
+
+.chip-dropdown .p-dropdown-label {
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.chip-dropdown .p-dropdown-label.p-inputtext {
+    padding: 2 !important;
+    background: #e2ebf4 !important;
+    border-radius: 9999px !important;
+    box-shadow: none !important;
+}
+
+.chip-dropdown .p-dropdown-panel {
+    width: 16rem !important;
+}

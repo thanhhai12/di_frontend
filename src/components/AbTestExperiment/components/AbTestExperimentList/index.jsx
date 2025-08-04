@@ -10,30 +10,51 @@ import InsetSpinner from "../../../InsetSpinner";
 import MetricBadge from "../MetricBadge";
 import { Tooltip } from "primereact/tooltip";
 
-function AbTestExperimentList({ experiments, loading }) {
+function AbTestExperimentList({ experiments, loading, onLatestSyncTimeChange }) {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const selectedApp = useSelector((state) => state.game.selectedGame);
-  const [screenSize, setScreenSize] = useState('lg');
+  const [screenSize, setScreenSize] = useState("lg");
+
+  // Calculate the latest sync time from experiments data
+  const latestSyncTime = React.useMemo(() => {
+    if (!experiments || experiments.length === 0) return null;
+    
+    const timestamps = experiments
+      .map(exp => exp.updated_at)
+      .filter(timestamp => timestamp) // Filter out null/undefined values
+      .map(timestamp => new Date(timestamp));
+    
+    if (timestamps.length === 0) return null;
+    
+    return new Date(Math.max(...timestamps));
+  }, [experiments]);
+
+  // Notify parent component of latest sync time changes
+  useEffect(() => {
+    if (typeof onLatestSyncTimeChange === 'function') {
+      onLatestSyncTimeChange(latestSyncTime);
+    }
+  }, [latestSyncTime, onLatestSyncTimeChange]);
 
   // Responsive breakpoint detection
   useEffect(() => {
     const handleResize = () => {
       const width = window.innerWidth;
       if (width < 640) {
-        setScreenSize('sm');
+        setScreenSize("sm");
       } else if (width < 768) {
-        setScreenSize('md');
+        setScreenSize("md");
       } else if (width < 1024) {
-        setScreenSize('lg');
+        setScreenSize("lg");
       } else {
-        setScreenSize('xl');
+        setScreenSize("xl");
       }
     };
 
     handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
   }, []);
 
   const rowSelected = useCallback(
@@ -71,7 +92,7 @@ function AbTestExperimentList({ experiments, loading }) {
     return {
       width: width,
       maxWidth: width,
-      minWidth: screenSize === 'sm' ? 'auto' : width
+      minWidth: screenSize === "sm" ? "auto" : width,
     };
   };
 
@@ -88,7 +109,7 @@ function AbTestExperimentList({ experiments, loading }) {
       status: { sm: true, md: true, lg: true, xl: true },
       start_date: { sm: false, md: false, lg: true, xl: true },
       end_date: { sm: false, md: false, lg: true, xl: true },
-      actions: { sm: true, md: true, lg: true, xl: true }
+      actions: { sm: true, md: true, lg: true, xl: true },
     };
     return columnVisibility[columnName]?.[screenSize] ?? true;
   };
@@ -104,7 +125,7 @@ function AbTestExperimentList({ experiments, loading }) {
       <Tooltip target=".col-tooltip" position="top" />
 
       {/* Mobile Card View for Small Screens */}
-      {screenSize === 'sm' && (
+      {screenSize === "sm" && (
         <div className="space-y-4">
           {experiments.map((experiment) => (
             <div
@@ -150,8 +171,11 @@ function AbTestExperimentList({ experiments, loading }) {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-gray-600 dark:text-gray-400">Status:</span>
-                  <div className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${getStatusConfig(experiment.status).bg
-                    } ${getStatusConfig(experiment.status).text}`}>
+                  <div
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${
+                      getStatusConfig(experiment.status).bg
+                    } ${getStatusConfig(experiment.status).text}`}
+                  >
                     <i className={`pi ${getStatusConfig(experiment.status).icon.split(" ")[0]}`}></i>
                     {getStatusConfig(experiment.status).label}
                   </div>
@@ -176,8 +200,16 @@ function AbTestExperimentList({ experiments, loading }) {
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-gray-600 dark:text-gray-400">Type:</span>
                   <div className="flex items-center gap-2">
-                    <div className={`flex items-center justify-center w-5 h-5 ${getTypeConfig(experiment.type).bg} rounded`}>
-                      <i className={`pi ${getTypeConfig(experiment.type).icon} text-xs ${getTypeConfig(experiment.type).color}`}></i>
+                    <div
+                      className={`flex items-center justify-center w-5 h-5 ${
+                        getTypeConfig(experiment.type).bg
+                      } rounded`}
+                    >
+                      <i
+                        className={`pi ${getTypeConfig(experiment.type).icon} text-xs ${
+                          getTypeConfig(experiment.type).color
+                        }`}
+                      ></i>
                     </div>
                     <span className="text-xs text-gray-700 dark:text-gray-300 font-medium">
                       {getTypeConfig(experiment.type).label}
@@ -191,7 +223,7 @@ function AbTestExperimentList({ experiments, loading }) {
       )}
 
       {/* Tablet Card View for Medium Screens */}
-      {screenSize === 'md' && (
+      {screenSize === "md" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {experiments.map((experiment) => (
             <div
@@ -243,8 +275,11 @@ function AbTestExperimentList({ experiments, loading }) {
                 </div>
                 <div className="flex items-center gap-1">
                   <span className="text-gray-600 dark:text-gray-400">Status:</span>
-                  <div className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${getStatusConfig(experiment.status).bg
-                    } ${getStatusConfig(experiment.status).text}`}>
+                  <div
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${
+                      getStatusConfig(experiment.status).bg
+                    } ${getStatusConfig(experiment.status).text}`}
+                  >
                     <i className={`pi ${getStatusConfig(experiment.status).icon.split(" ")[0]}`}></i>
                     {getStatusConfig(experiment.status).label}
                   </div>
@@ -257,8 +292,16 @@ function AbTestExperimentList({ experiments, loading }) {
                   <div className="flex items-center gap-2">
                     <span className="text-gray-600 dark:text-gray-400">Type:</span>
                     <div className="flex items-center gap-1">
-                      <div className={`flex items-center justify-center w-4 h-4 ${getTypeConfig(experiment.type).bg} rounded`}>
-                        <i className={`pi ${getTypeConfig(experiment.type).icon} text-xs ${getTypeConfig(experiment.type).color}`}></i>
+                      <div
+                        className={`flex items-center justify-center w-4 h-4 ${
+                          getTypeConfig(experiment.type).bg
+                        } rounded`}
+                      >
+                        <i
+                          className={`pi ${getTypeConfig(experiment.type).icon} text-xs ${
+                            getTypeConfig(experiment.type).color
+                          }`}
+                        ></i>
                       </div>
                       <span className="text-gray-700 dark:text-gray-300 font-medium">
                         {getTypeConfig(experiment.type).label}
@@ -285,14 +328,14 @@ function AbTestExperimentList({ experiments, loading }) {
       )}
 
       {/* Table View for Large Screens */}
-      {screenSize !== 'sm' && screenSize !== 'md' && (
+      {screenSize !== "sm" && screenSize !== "md" && (
         <div className="overflow-x-auto">
           <div className="min-w-[600px] lg:min-w-0">
             <DataTable
               value={experiments}
               selectionMode="single"
               onSelectionChange={rowSelected}
-              emptyMessage="No experiments found for this app. Try syncing from BigQuery."
+              emptyMessage="No experiments found for this app. Try syncing from BigQuery or change filters."
               showGridlines={false}
               style={{
                 border: "none",
@@ -304,16 +347,18 @@ function AbTestExperimentList({ experiments, loading }) {
               scrollable={true}
               scrollHeight="flex"
             >
-              {shouldShowColumn('id') && (
+              {shouldShowColumn("id") && (
                 <Column
                   field="id"
                   header="ID"
                   style={getColumnStyle("40px")}
-                  body={(rowData) => <div className="text-gray-700 dark:text-gray-300 text-sm font-mono">#{rowData.id}</div>}
+                  body={(rowData) => (
+                    <div className="text-gray-700 dark:text-gray-300 text-sm font-mono">#{rowData.id}</div>
+                  )}
                 />
               )}
 
-              {shouldShowColumn('name') && (
+              {shouldShowColumn("name") && (
                 <Column
                   field="name"
                   header="Name"
@@ -321,23 +366,27 @@ function AbTestExperimentList({ experiments, loading }) {
                   style={getColumnStyle("140px", { md: "180px", lg: "160px", xl: "160px" })}
                   body={(rowData) => (
                     <div>
-                      <span className="font-semibold text-gray-900 dark:text-gray-100 text-sm truncate block">{rowData.name}</span>
+                      <span className="font-semibold text-gray-900 dark:text-gray-100 text-sm truncate block">
+                        {rowData.name}
+                      </span>
                       {rowData.experiment_key && (
-                        <div className="text-xs text-gray-500 dark:text-gray-400 font-mono truncate">{rowData.experiment_key}</div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400 font-mono truncate">
+                          {rowData.experiment_key}
+                        </div>
                       )}
                     </div>
                   )}
                 />
               )}
 
-              {shouldShowColumn('source') && (
+              {shouldShowColumn("source") && (
                 <Column
                   field="source"
                   header={
                     <span className="flex items-center gap-1">
                       Source{" "}
                       <i
-                        className="pi pi-info-circle text-gray-400 text-xs col-tooltip cursor-pointer"
+                        className="pi pi-info-circle text-gray-400 col-tooltip cursor-pointer"
                         data-pr-tooltip="Where the experiment was created (DI or Firebase)."
                       />
                     </span>
@@ -351,14 +400,14 @@ function AbTestExperimentList({ experiments, loading }) {
                     return (
                       <div className="inline-flex items-center gap-2 px-2 py-1 rounded-full">
                         <div className={`w-2 h-2 rounded-full ${sourceConfig.color}`}></div>
-                        <span className="text-xs">{isDiCreated ? "DI" : "Firebase"}</span>
+                        <span>{isDiCreated ? "DI Platform" : "Firebase"}</span>
                       </div>
                     );
                   }}
                 />
               )}
 
-              {shouldShowColumn('primary_metric') && (
+              {shouldShowColumn("primary_metric") && (
                 <Column
                   field="primary_metric"
                   header={
@@ -381,7 +430,7 @@ function AbTestExperimentList({ experiments, loading }) {
                 />
               )}
 
-              {shouldShowColumn('variants') && (
+              {shouldShowColumn("variants") && (
                 <Column
                   field="variants"
                   header={
@@ -397,14 +446,16 @@ function AbTestExperimentList({ experiments, loading }) {
                   body={(rowData) => (
                     <div className="flex justify-center">
                       <div className="inline-flex items-center justify-center">
-                        <span className="text-sm text-gray-700 dark:text-gray-300">{rowData.variants_count || "2"}</span>
+                        <span className="text-sm text-gray-700 dark:text-gray-300">
+                          {rowData.variants_count || "2"}
+                        </span>
                       </div>
                     </div>
                   )}
                 />
               )}
 
-              {shouldShowColumn('users_count') && (
+              {shouldShowColumn("users_count") && (
                 <Column
                   field="users_count"
                   header={
@@ -431,12 +482,12 @@ function AbTestExperimentList({ experiments, loading }) {
                 />
               )}
 
-              {shouldShowColumn('type') && (
+              {shouldShowColumn("type") && (
                 <Column
                   field="type"
                   header="Type"
                   sortable
-                  style={getColumnStyle("140px", { md: "140px", lg: "160px", xl: "200px" })}
+                  style={getColumnStyle("100px", { md: "120px", lg: "140px", xl: "160px" })}
                   body={(rowData) => {
                     const config = getTypeConfig(rowData.type);
 
@@ -445,14 +496,16 @@ function AbTestExperimentList({ experiments, loading }) {
                         <div className={`flex items-center justify-center w-6 h-6 ${config.bg} rounded-lg`}>
                           <i className={`pi ${config.icon} text-xs ${config.color}`}></i>
                         </div>
-                        <span className="text-gray-700 dark:text-gray-300 text-sm font-medium truncate">{config.label}</span>
+                        <span className="text-gray-700 dark:text-gray-300 text-sm font-medium truncate">
+                          {config.label}
+                        </span>
                       </div>
                     );
                   }}
                 />
               )}
 
-              {shouldShowColumn('status') && (
+              {shouldShowColumn("status") && (
                 <Column
                   field="status"
                   header="Status"
@@ -473,7 +526,7 @@ function AbTestExperimentList({ experiments, loading }) {
                 />
               )}
 
-              {shouldShowColumn('start_date') && (
+              {shouldShowColumn("start_date") && (
                 <Column
                   field="start_date"
                   header="Start"
@@ -496,7 +549,7 @@ function AbTestExperimentList({ experiments, loading }) {
                 />
               )}
 
-              {shouldShowColumn('end_date') && (
+              {shouldShowColumn("end_date") && (
                 <Column
                   field="end_date"
                   header="End"
@@ -519,7 +572,7 @@ function AbTestExperimentList({ experiments, loading }) {
                 />
               )}
 
-              {shouldShowColumn('actions') && (
+              {shouldShowColumn("actions") && (
                 <Column
                   header="Actions"
                   style={getColumnStyle("60px", { md: "60px", lg: "80px", xl: "80px" })}
@@ -562,9 +615,11 @@ AbTestExperimentList.propTypes = {
       status: PropTypes.string,
       start_date: PropTypes.string,
       end_date: PropTypes.string,
+      updated_at: PropTypes.string, // Add updated_at field
     })
   ),
   loading: PropTypes.bool,
+  onLatestSyncTimeChange: PropTypes.func, // Add callback prop
 };
 
 AbTestExperimentList.defaultProps = {

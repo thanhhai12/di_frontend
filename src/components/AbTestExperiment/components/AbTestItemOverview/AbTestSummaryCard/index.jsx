@@ -1,7 +1,49 @@
 import React from "react";
 import { Tooltip } from "primereact/tooltip";
-import PropTypes from "prop-types";
 
+/**
+ * @typedef {Object} Summary
+ * @property {number} user_count - Total user count
+ * @property {string} experiment_key - Experiment key
+ * @property {number} significant_interval - Significance interval
+ * @property {number} confidence_level - Confidence level
+ * @property {number} est_days_left - Estimated days left
+ */
+
+/**
+ * @typedef {Object} Experiment
+ * @property {string} name - Experiment name
+ * @property {string} experiment_key - Experiment key
+ */
+
+/**
+ * @typedef {Object} PrimaryMetricSignificance
+ * @property {boolean} isSignificant - Whether the metric is significant
+ * @property {string} winningVariant - Winning variant identifier
+ */
+
+/**
+ * @typedef {Object} AbTestSummaryCardProps
+ * @property {Summary} summary - Summary data object
+ * @property {Experiment} experiment - Experiment data object
+ * @property {boolean} [loading=false] - Loading state
+ * @property {PrimaryMetricSignificance} [primaryMetricSignificance] - Primary metric significance data
+ * @property {string} [winner] - Winner variant
+ * @property {number} [winnerProb] - Winner probability
+ * @property {string} [significance] - Significance status
+ * @property {string} [testStatus] - Test status
+ * @property {number} [nVariants] - Number of variants
+ * @property {number} [userCount] - User count
+ * @property {string} [experimentStartDate] - Experiment start date
+ * @property {string} [experimentEndDate] - Experiment end date
+ * @property {Function} [getDaysLeft] - Function to get days left
+ */
+
+/**
+ * AbTestSummaryCard component for displaying A/B test summary information
+ * @param {AbTestSummaryCardProps} props - Component props
+ * @returns {JSX.Element} AbTestSummaryCard component
+ */
 const AbTestSummaryCard = ({
   summary,
   experiment,
@@ -76,8 +118,8 @@ const AbTestSummaryCard = ({
     winnerProb: loading ? null : winnerProb,
     testStatus: loading ? "LOADING" : testStatus,
     significance: loading ? "LOADING" : significance,
-    nVariants: getDisplayValue(nVariants, 0),
-    userCount: getDisplayValue(summary?.user_count, 0).toLocaleString(),
+    nVariants: getDisplayValue(nVariants, 0) - 1,
+    userCount: getDisplayValue(userCount, 0).toLocaleString(),
     startDate: getDisplayString(experimentStartDate, "N/A"),
     endDate: getDisplayString(experimentEndDate, "N/A"),
     daysLeft: loading ? "0" : getDaysLeft(),
@@ -97,6 +139,17 @@ const AbTestSummaryCard = ({
           : "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300"
       }`,
       tooltip: !isSignificant ? "Based on primary metric's result" : undefined,
+    };
+  };
+
+  const getTestStatusStyles = (testStatus) => {
+    const isFinished = testStatus === "FINISHED";
+    return {
+      className: `px-3 py-1 rounded-full text-sm font-semibold ${
+        isFinished
+          ? "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+          : "bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300"
+      }`,
     };
   };
 
@@ -124,6 +177,7 @@ const AbTestSummaryCard = ({
   };
 
   const significanceStyles = getSignificanceStyles(displayValues.significance);
+  const testStatusStyles = getTestStatusStyles(displayValues.testStatus);
   const winnerDisplay = getWinnerDisplay();
 
   return (
@@ -132,7 +186,7 @@ const AbTestSummaryCard = ({
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-indigo-100 dark:border-gray-700 p-4 h-full">
         <div className="space-y-4">
           {/* Header Row */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-gray-200 dark:border-gray-700">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-2 border-b border-gray-200 dark:border-gray-700">
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
                 <i className="pi pi-flask text-lg text-indigo-500" />
@@ -153,7 +207,9 @@ const AbTestSummaryCard = ({
               >
                 {displayValues.significance}
               </span>
-              <span className="text-sm text-gray-600 dark:text-gray-400">{displayValues.testStatus}</span>
+              <span className={testStatusStyles.className}>
+                {displayValues.testStatus}
+              </span>
             </div>
           </div>
 
@@ -218,36 +274,6 @@ const AbTestSummaryCard = ({
       </div>
     </div>
   );
-};
-
-AbTestSummaryCard.propTypes = {
-  summary: PropTypes.object.isRequired,
-  experiment: PropTypes.object.isRequired,
-  loading: PropTypes.bool,
-  primaryMetricSignificance: PropTypes.object,
-  winner: PropTypes.string,
-  winnerProb: PropTypes.number,
-  significance: PropTypes.string,
-  testStatus: PropTypes.string,
-  nVariants: PropTypes.number,
-  userCount: PropTypes.number,
-  experimentStartDate: PropTypes.string,
-  experimentEndDate: PropTypes.string,
-  getDaysLeft: PropTypes.func,
-};
-
-AbTestSummaryCard.defaultProps = {
-  loading: false,
-  primaryMetricSignificance: null,
-  winner: null,
-  winnerProb: null,
-  significance: null,
-  testStatus: null,
-  nVariants: 0,
-  userCount: 0,
-  experimentStartDate: null,
-  experimentEndDate: null,
-  getDaysLeft: () => 0,
 };
 
 export default AbTestSummaryCard;
