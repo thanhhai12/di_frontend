@@ -1,6 +1,14 @@
 import React from "react";
-import PropTypes from "prop-types";
 
+/**
+ * @typedef {Object} MetricBadgeProps
+ * @property {string} label - Metric label
+ * @property {string} value - Metric value
+ * @property {string} type - Metric type
+ * @property {Function} onRemove - Callback function to remove metric
+ * @property {boolean} disabled - Whether the metric is disabled
+ * @property {boolean} removable - Whether the metric is removable
+ */
 const MetricBadge = ({
   label,
   value,
@@ -49,20 +57,6 @@ const MetricBadge = ({
       )}
     </div>
   );
-};
-
-MetricBadge.propTypes = {
-  label: PropTypes.string,
-  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
-  type: PropTypes.oneOf(['firebase_metric', 'manual_metric', 'event_metric']),
-  onRemove: PropTypes.func,
-  disabled: PropTypes.bool,
-  removable: PropTypes.bool,
-};
-
-MetricBadge.defaultProps = {
-  disabled: false,
-  removable: true,
 };
 
 export default MetricBadge;

@@ -1,7 +1,15 @@
 import React from "react";
 import { Button } from "primereact/button";
-import PropTypes from "prop-types";
 
+/**
+ * @typedef {Object} AbTestConfigActionsProps
+ * @property {number} currentStep - Current step
+ * @property {number} totalSteps - Total steps
+ * @property {boolean} loading - Loading state
+ * @property {Function} onPrevious - Callback function to go to previous step
+ * @property {Function} onNext - Callback function to go to next step
+ * @property {Function} onSave - Callback function to save
+ */
 const AbTestConfigActions = ({ currentStep, totalSteps, loading, onPrevious, onNext, onSave }) => {
   return (
     <div className="flex justify-between items-center p-4 sm:p-6 border-t border-gray-200 bg-gray-50">
@@ -36,15 +44,6 @@ const AbTestConfigActions = ({ currentStep, totalSteps, loading, onPrevious, onN
       )}
     </div>
   );
-};
-
-AbTestConfigActions.propTypes = {
-  currentStep: PropTypes.number.isRequired,
-  totalSteps: PropTypes.number.isRequired,
-  loading: PropTypes.bool,
-  onPrevious: PropTypes.func.isRequired,
-  onNext: PropTypes.func.isRequired,
-  onSave: PropTypes.func.isRequired,
 };
 
 export default AbTestConfigActions;

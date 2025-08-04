@@ -7,11 +7,13 @@ import { InputText } from "primereact/inputtext";
 import { Button } from "primereact/button";
 import { Toast } from "primereact/toast";
 import { EXPERIMENT_STATUS, STATUS_OPTIONS, STATUS_CONFIG } from "../../../components/AbTestExperiment/constants";
+import { formatLastSyncTime } from "../../../utils/formatLastSync";
+import { syncExperiments } from "../../../components/AbTestExperiment/api/abTestExperimentApi";
 
 function ExperimentTicketPage() {
   const navigate = useNavigate();
   const toast = useRef(null);
-  const selectedGame = useSelector((state) => state.game.selectedGame || null);
+  const selectedApp = useSelector((state) => state.game.selectedGame || null);
   const { pathname } = useLocation();
   const isDetailView = pathname.includes("/ab-test-overview/") && !pathname.endsWith("/ab-test-overview");
 
@@ -20,6 +22,10 @@ function ExperimentTicketPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [syncing, setSyncing] = useState(false);
   const [refreshExperiments, setRefreshExperiments] = useState(null);
+  const [lastSyncTime, setLastSyncTime] = useState(() => {
+    const stored = localStorage.getItem(`lastSyncTime_${selectedApp?.id}`);
+    return stored ? new Date(stored) : null;
+  });
   const [experimentCounts, setExperimentCounts] = useState({
     [EXPERIMENT_STATUS.RUNNING]: 0,
     [EXPERIMENT_STATUS.COMPLETED]: 0,
@@ -39,6 +45,17 @@ function ExperimentTicketPage() {
     setRefreshExperiments(() => refreshFunction);
   }, []);
 
+  // Memoize the latest sync time callback
+  const handleLatestSyncTimeChange = useCallback(
+    (latestSyncTime) => {
+      if (latestSyncTime) {
+        setLastSyncTime(latestSyncTime);
+        localStorage.setItem(`lastSyncTime_${selectedApp?.id}`, latestSyncTime.toISOString());
+      }
+    },
+    [selectedApp?.id]
+  );
+
   // Add "All" option to the existing STATUS_OPTIONS
   const statusOptionsWithAll = [{ label: "All", value: "all" }, ...STATUS_OPTIONS];
 
@@ -47,64 +64,50 @@ function ExperimentTicketPage() {
   }, []);
 
   useEffect(() => {
-    if (!selectedGame) {
+    if (!selectedApp) {
       // navigate('/project-list?redirect=/ab-test-overview');
+    } else {
+      // Update last sync time when app changes
+      const stored = localStorage.getItem(`lastSyncTime_${selectedApp.id}`);
+      setLastSyncTime(stored ? new Date(stored) : null);
     }
-  }, [selectedGame, navigate]);
+  }, [selectedApp, navigate]);
 
   const handleSync = async () => {
-    if (!selectedGame || syncing) return;
+    if (!selectedApp || syncing) return;
 
     try {
       setSyncing(true);
-      const token = localStorage.getItem("userToken");
-      const BASE_URL = window.env?.API_URL || "";
-
-      const response = await fetch(`${BASE_URL}/api/ab-test/sync-experiments?app_id=${selectedGame.id}`, {
-        method: "POST",
-        headers: {
-          Authorization: `Token ${token}`,
-          "Content-Type": "application/json",
-        },
+      
+      const data = await syncExperiments({
+        appId: selectedApp.id,
+        asyncTask: false
       });
 
-      if (response.ok) {
-        const data = await response.json();
-        console.log("Sync completed:", data);
+      console.log("Sync completed:", data);
 
-        // Show success toast
-        toast.current?.show({
-          severity: "success",
-          summary: "Sync Successful",
-          detail: "Experiments have been successfully synced from BigQuery",
-          life: 4000,
-        });
+      // Show success toast
+      toast.current?.show({
+        severity: "success",
+        summary: "Sync Successful",
+        detail: "Experiments have been successfully synced from BigQuery",
+        life: 4000,
+      });
 
-        // Refresh the experiments data instead of full page reload
-        // Use setTimeout to ensure this runs after the current render cycle
-        if (refreshExperiments) {
-          setTimeout(() => {
-            refreshExperiments();
-          }, 0);
-        }
-      } else {
-        const errorData = await response.json();
-        console.error("Sync failed:", errorData);
+      // Update last sync time - use current time for immediate feedback
+      const syncTime = new Date();
+      setLastSyncTime(syncTime);
+      localStorage.setItem(`lastSyncTime_${selectedApp.id}`, syncTime.toISOString());
 
-        // Handle specific BigQuery errors
-        let errorMessage = errorData.error || errorData.detail || "Unknown error occurred during sync";
+      // Note: The actual latest sync time from experiments will be updated
+      // when the experiments data is refreshed and handleLatestSyncTimeChange is called
 
-        if (errorMessage.includes("QueryJobConfig") || errorMessage.includes("not iterable")) {
-          errorMessage = "BigQuery configuration error. Please contact system administrator.";
-        }
-
-        // Show error toast
-        toast.current?.show({
-          severity: "error",
-          summary: "Sync Failed",
-          detail: errorMessage,
-          life: 6000,
-        });
+      // Refresh the experiments data instead of full page reload
+      // Use setTimeout to ensure this runs after the current render cycle
+      if (refreshExperiments) {
+        setTimeout(() => {
+          refreshExperiments();
+        }, 0);
       }
     } catch (error) {
       console.error("Sync error:", error);
@@ -137,22 +140,29 @@ function ExperimentTicketPage() {
           {!isDetailView && (
             <div>
               {/* Header */}
-              <div className="m-2 p-4">
+              <div className="m-2 px-4 pt-4">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 w-full">
-                  <div className="mb-2 sm:mb-0">
+                  <div className="flex flex-col">
                     <h1 className="text-xl font-bold text-gray-900">A/B Testing</h1>
                     <p className="text-sm text-gray-600">Manage and analyze Firebase's experiments</p>
                   </div>
-                  <div className="flex gap-2 sm:gap-4 w-full sm:w-auto">
+                  <div className="flex flex-col gap-2 w-full sm:w-auto">
                     <Button
                       label={syncing ? "Syncing..." : "Sync from BigQuery"}
                       icon={syncing ? "pi pi-spin pi-spinner" : "pi pi-refresh"}
                       onClick={handleSync}
-                      disabled={syncing || !selectedGame}
+                      disabled={syncing || !selectedApp}
                       className="w-full sm:w-auto"
+                      aria-label="Sync from BigQuery"
                     />
                   </div>
                 </div>
+                {lastSyncTime && (
+                  <div className="text-xs text-gray-500 dark:text-gray-400 flex gap-1  text-center sm:gap-1 justify-center sm:justify-end sm:text-right">
+                    <i className="pi pi-clock text-xs"></i>
+                    <span>Last synced: {formatLastSyncTime(lastSyncTime)}</span>
+                  </div>
+                )}
               </div>
 
               {/* Content */}
@@ -181,25 +191,35 @@ function ExperimentTicketPage() {
                         {STATUS_OPTIONS.map((statusOption) => {
                           const statusConfig = STATUS_CONFIG[statusOption.value];
                           const isActive = statusFilter === statusOption.value;
-                          
+
                           // Get border color based on status
                           const getBorderColor = () => {
                             switch (statusOption.value) {
                               case EXPERIMENT_STATUS.DRAFT:
-                                return isActive ? 'border-gray-400 dark:border-gray-500' : 'border-gray-200 dark:border-gray-600';
+                                return isActive
+                                  ? "border-gray-400 dark:border-gray-500"
+                                  : "border-gray-200 dark:border-gray-600";
                               case EXPERIMENT_STATUS.RUNNING:
-                                return isActive ? 'border-green-400 dark:border-green-500' : 'border-gray-200 dark:border-gray-600';
+                                return isActive
+                                  ? "border-green-400 dark:border-green-500"
+                                  : "border-gray-200 dark:border-gray-600";
                               case EXPERIMENT_STATUS.PAUSED:
-                                return isActive ? 'border-orange-400 dark:border-orange-500' : 'border-gray-200 dark:border-gray-600';
+                                return isActive
+                                  ? "border-orange-400 dark:border-orange-500"
+                                  : "border-gray-200 dark:border-gray-600";
                               case EXPERIMENT_STATUS.COMPLETED:
-                                return isActive ? 'border-blue-400 dark:border-blue-500' : 'border-gray-200 dark:border-gray-600';
+                                return isActive
+                                  ? "border-blue-400 dark:border-blue-500"
+                                  : "border-gray-200 dark:border-gray-600";
                               case EXPERIMENT_STATUS.ARCHIVED:
-                                return isActive ? 'border-red-400 dark:border-red-500' : 'border-gray-200 dark:border-gray-600';
+                                return isActive
+                                  ? "border-red-400 dark:border-red-500"
+                                  : "border-gray-200 dark:border-gray-600";
                               default:
-                                return 'border-gray-200 dark:border-gray-600';
+                                return "border-gray-200 dark:border-gray-600";
                             }
                           };
-                          
+
                           return (
                             <Button
                               key={statusOption.value}
@@ -239,6 +259,7 @@ function ExperimentTicketPage() {
                       statusFilter={statusFilter}
                       onRefreshReady={handleRefreshReady}
                       onExperimentCountsChange={handleExperimentCountsChange}
+                      onLatestSyncTimeChange={handleLatestSyncTimeChange}
                     />
                   </div>
                 </div>

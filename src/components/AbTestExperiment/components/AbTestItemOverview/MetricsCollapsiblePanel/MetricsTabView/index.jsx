@@ -1,14 +1,42 @@
 import React, { useState, useCallback, useMemo } from "react";
-import PropTypes from "prop-types";
-import { Dialog } from "primereact/dialog";
-import { Button } from "primereact/button";
 import MetricPanel from "../MetricPanel";
-import AbTestGoalsForm from "../../AbTestConfig/AbTestGoalsForm";
-import { updateExperimentMetrics } from "../../../api/abTestExperimentApi";
-import { Toast } from "primereact/toast";
-import { useRef } from "react";
+import AbTestGoalsForm from "../../../AbTestConfig/AbTestGoalsForm";
+import { updateExperimentMetrics } from "../../../../api/abTestExperimentApi";
 import { TabView, TabPanel } from "primereact/tabview";
+import ConfigureTab from "../../ConfigureTab";
+import TabHeaderTemplate from "../../shared/TabHeaderTemplate";
 
+/**
+ * @typedef {Object} Metric
+ * @property {string|number} id - Metric ID
+ * @property {string} [label] - Metric label
+ * @property {string} [role] - Metric role
+ */
+
+/**
+ * @typedef {Object} SelectedApp
+ * @property {string} app_id - App ID
+ */
+
+/**
+ * @typedef {Object} MetricsTabViewProps
+ * @property {boolean} experimentLoaded - Whether experiment is loaded
+ * @property {Metric[]} sortedExperimentMetrics - Sorted experiment metrics
+ * @property {Function} getMetricActivityChartData - Function to get metric activity chart data
+ * @property {Function} getMetricCohortChartData - Function to get metric cohort chart data
+ * @property {Function} getPvalueDataForMetric - Function to get p-value data for metric
+ * @property {boolean} [loading=false] - Loading state
+ * @property {string|number} experimentId - Experiment ID
+ * @property {Function} [onMetricsUpdated] - Metrics updated handler
+ * @property {SelectedApp} [selectedApp] - Selected app data
+ * @property {boolean} [compareMode=false] - Compare mode state
+ */
+
+/**
+ * MetricsTabView component for displaying metrics in a tabbed interface
+ * @param {MetricsTabViewProps} props - Component props
+ * @returns {JSX.Element} MetricsTabView component
+ */
 const MetricsTabView = ({
   experimentLoaded,
   sortedExperimentMetrics,
@@ -16,17 +44,13 @@ const MetricsTabView = ({
   getMetricCohortChartData,
   getPvalueDataForMetric,
   loading = false,
-  compareMode = false,
-  onCompareModeChange = () => { },
-  onExportCSV = () => { },
-  onRefresh = () => { },
   experimentId,
   onMetricsUpdated,
   selectedApp,
+  compareMode = false,
 }) => {
-  const toast = useRef(null);
   const [activeTabIndex, setActiveTabIndex] = useState(0);
-  const [showAddMetricsDialog, setShowAddMetricsDialog] = useState(false);
+  const [lastActiveTabIndex, setLastActiveTabIndex] = useState(0);
   const [metricsFormData, setMetricsFormData] = useState({
     primary_metric: null,
     secondary_metrics: [],
@@ -65,16 +89,14 @@ const MetricsTabView = ({
   const handleTabChange = useCallback(
     (e) => {
       const newIndex = e.index;
-      setActiveTabIndex(newIndex);
-
-      // Check if the "Add Metrics" tab was clicked (it's always the last tab)
       const totalTabs = sortedExperimentMetrics.length + 1;
       const isAddMetricsTab = newIndex === totalTabs - 1;
 
-      console.log('Tab clicked:', { newIndex, totalTabs, isAddMetricsTab, metricsCount: sortedExperimentMetrics.length });
-
       if (isAddMetricsTab) {
-        console.log('Opening Add Metrics dialog...');
+        // Store the current active tab before switching to ConfigureTab
+        setLastActiveTabIndex(activeTabIndex);
+        setActiveTabIndex(newIndex);
+
         // Initialize form data with current metrics
         setMetricsFormData({
           primary_metric: currentMetrics.primary || null,
@@ -82,15 +104,12 @@ const MetricsTabView = ({
           app: selectedApp,
         });
         setMetricsFormErrors({});
-        setShowAddMetricsDialog(true);
-
-        // Reset to the first tab after opening dialog
-        setTimeout(() => {
-          setActiveTabIndex(0);
-        }, 100);
+      } else {
+        // Regular tab change - update active tab
+        setActiveTabIndex(newIndex);
       }
     },
-    [currentMetrics, selectedApp, sortedExperimentMetrics.length]
+    [activeTabIndex, currentMetrics, selectedApp, sortedExperimentMetrics.length]
   );
 
   // Handle add metrics click with proper event handling
@@ -108,7 +127,6 @@ const MetricsTabView = ({
         app: selectedApp,
       });
       setMetricsFormErrors({});
-      setShowAddMetricsDialog(true);
     },
     [currentMetrics, selectedApp]
   );
@@ -178,26 +196,12 @@ const MetricsTabView = ({
         // Update experiment metrics using the simplified API
         await updateExperimentMetrics(experimentId, payload);
 
-        // Close dialogs and reset state
-        setShowAddMetricsDialog(false);
+        // Reset form data
         setMetricsFormData({
           primary_metric: null,
           secondary_metrics: [],
         });
         setMetricsFormErrors({});
-
-        // Show success toast
-        if (toast.current) {
-          toast.current.show({
-            severity: "success",
-            summary: "Success",
-            detail: "Updated metrics successfully",
-            life: 3000,
-          });
-        }
-
-        // Reset active tab to first tab
-        setActiveTabIndex(0);
 
         // Trigger reload of experiment data instead of page reload
         if (onMetricsUpdated) {
@@ -205,9 +209,7 @@ const MetricsTabView = ({
         }
       } catch (error) {
         console.error("Error saving metrics:", error);
-        setMetricsFormErrors({
-          general: error.message || "Failed to save metrics. Please try again.",
-        });
+        throw error; // Re-throw to let ConfigureTab handle the error
       } finally {
         setSavingMetrics(false);
       }
@@ -230,25 +232,22 @@ const MetricsTabView = ({
 
       // Always save immediately
       await performSaveMetrics(metricsFormData);
+
+      // Navigate back to the last active tab after successful save
+      setActiveTabIndex(lastActiveTabIndex);
     } catch (error) {
       console.error("Error in save metrics validation:", error);
-      setMetricsFormErrors({
-        general: error.message || "Failed to validate metrics. Please try again.",
-      });
+      throw error; // Re-throw to let ConfigureTab handle the error
     } finally {
       setSavingMetrics(false);
     }
-  }, [metricsFormData, validateFormData, performSaveMetrics]);
+  }, [metricsFormData, validateFormData, performSaveMetrics, lastActiveTabIndex]);
 
-  // Handle close add metrics dialog
-  const handleCloseAddMetricsDialog = useCallback(() => {
-    setShowAddMetricsDialog(false);
-    setMetricsFormData({
-      primary_metric: null,
-      secondary_metrics: [],
-    });
-    setMetricsFormErrors({});
-  }, []);
+  // Handle metrics dialog close
+  const handleMetricsDialogClose = useCallback(() => {
+    // Navigate back to the last active tab when dialog is closed
+    setActiveTabIndex(lastActiveTabIndex);
+  }, [lastActiveTabIndex]);
 
   // Handle metrics loaded
   const handleMetricsLoaded = useCallback((metrics) => {
@@ -258,8 +257,6 @@ const MetricsTabView = ({
   // Always render the component structure, but conditionally show content
   return (
     <div className="w-full">
-      <Toast ref={toast} />
-
       {!experimentLoaded ? (
         <div className="w-full p-8">
           <div className="text-center text-gray-400">
@@ -268,15 +265,26 @@ const MetricsTabView = ({
         </div>
       ) : !hasExistingMetrics ? (
         <div className="w-full p-8">
-          <div className="text-center text-gray-400">
-            <i className="pi pi-chart-line text-4xl mb-4"></i>
-            <p className="text-lg">No metrics configured for this experiment.</p>
-            <Button
-              icon="pi pi-plus"
-              className="p-button-sm p-button-outlined mt-4 hover:bg-blue-50 dark:hover:bg-blue-900/20 focus:outline-none"
-              onClick={handleAddMetricsClick}
-              label="Add Metrics"
-              aria-label="Add metrics to experiment"
+          <div className="text-center">
+            <ConfigureTab
+              title="Metrics"
+              icon="pi pi-chart-line"
+              description="Configure experiment metrics"
+              buttonLabel="Add Metrics"
+              dialogTitle="Configure Experiment Metrics"
+              onConfigure={handleAddMetricsClick}
+              formComponent={AbTestGoalsForm}
+              formProps={{
+                formData: memoizedFormData,
+                errors: metricsFormErrors,
+                onInputChange: handleMetricsFormChange,
+                loading: savingMetrics,
+                onMetricsLoaded: handleMetricsLoaded,
+              }}
+              onSave={handleSaveMetrics}
+              onClose={handleMetricsDialogClose}
+              loading={loading}
+              showTabContent={true}
             />
           </div>
         </div>
@@ -291,17 +299,20 @@ const MetricsTabView = ({
 
                 // Custom header template for each tab
                 const headerTemplate = (
-                  <div className="flex items-center gap-2 rounded-lg hover:text-blue-400 hover:bg-gray-100 dark:bg-gray-800 dark:hover:text-blue-200">
-                    <span className="font-medium">{metric.label || metric.id}</span>
-                    {isPrimaryMetric && (
-                      <span
-                        className="bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded-full font-medium"
-                        aria-label="Primary metric"
-                      >
-                        Primary
-                      </span>
-                    )}
-                  </div>
+                  <TabHeaderTemplate
+                    title={metric.label || metric.id}
+                    badges={
+                      isPrimaryMetric
+                        ? [
+                            {
+                              text: "Primary",
+                              color: "bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200",
+                              ariaLabel: "Primary metric",
+                            },
+                          ]
+                        : []
+                    }
+                  />
                 );
 
                 const metricActivityChartData = getMetricActivityChartData(metric.id);
@@ -326,9 +337,6 @@ const MetricsTabView = ({
                       pValueData={pValueData}
                       loading={isActivityChartLoading || isCohortChartLoading || isPValueDataLoading}
                       compareMode={compareMode}
-                      onCompareModeChange={onCompareModeChange}
-                      onExportCSV={onExportCSV}
-                      onRefresh={onRefresh}
                     />
                   </TabPanel>
                 );
@@ -339,159 +347,43 @@ const MetricsTabView = ({
                 key="add-metrics-tab"
                 data-tab-type="add-metrics"
                 header={
-                  <div
-                    className="flex items-center gap-2 cursor-pointer text-blue-800 dark:text-blue-400"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      // Initialize form data with current metrics
-                      setMetricsFormData({
-                        primary_metric: currentMetrics.primary || null,
-                        secondary_metrics: [...currentMetrics.secondary],
-                        app: selectedApp,
-                      });
-                      setMetricsFormErrors({});
-                      setShowAddMetricsDialog(true);
-                    }}
-                  >
+                  <div className="flex items-center gap-2 cursor-pointer text-blue-800 dark:text-blue-400">
                     <i className="pi pi-plus text-sm"></i>
                     <span className="font-medium">Add Metrics</span>
                   </div>
                 }
                 headerClassName="gap-2 py-0 text-sm font-medium transition-all rounded-t-lg hover:bg-gray-50 dark:hover:bg-gray-700 active:bg-gray-100 dark:active:bg-gray-600 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600"
               >
-                <div className="p-8 text-center">
-                  <div className="text-gray-400 mb-4">
-                    <i className="pi pi-chart-line text-4xl mb-4 block"></i>
-                    <p className="text-lg">Configure experiment metrics</p>
-                    <p className="text-sm mt-2">Add primary and secondary metrics to track experiment performance</p>
-                  </div>
-                  <Button
-                    icon="pi pi-plus"
-                    label="Configure Metrics"
-                    className="p-button-primary"
-                    onClick={handleAddMetricsClick}
-                    aria-label="Configure experiment metrics"
-                  />
-                </div>
+                <ConfigureTab
+                  title="Metrics"
+                  icon="pi pi-chart-line"
+                  description="Configure experiment metrics"
+                  buttonLabel="Configure Metrics"
+                  dialogTitle="Configure Experiment Metrics"
+                  onConfigure={handleAddMetricsClick}
+                  formComponent={AbTestGoalsForm}
+                  formProps={{
+                    formData: memoizedFormData,
+                    errors: metricsFormErrors,
+                    onInputChange: handleMetricsFormChange,
+                    loading: savingMetrics,
+                    onMetricsLoaded: handleMetricsLoaded,
+                  }}
+                  onSave={handleSaveMetrics}
+                  loading={loading}
+                  autoOpen={false}
+                  isActiveTab={activeTabIndex === sortedExperimentMetrics.length}
+                  showTabContent={false}
+                  onClose={handleMetricsDialogClose}
+                  renderAsTabPanel={false}
+                />
               </TabPanel>
             </TabView>
           </div>
         </>
       )}
-
-      {/* Add Metrics Dialog */}
-      <Dialog
-        visible={showAddMetricsDialog}
-        onHide={handleCloseAddMetricsDialog}
-        header="Configure Experiment Metrics"
-        className="w-full max-w-4xl"
-        modal
-        closeOnEscape={!savingMetrics}
-        closable={!savingMetrics}
-        dismissableMask={true}
-        breakpoints={{ "960px": "75vw", "641px": "95vw" }}
-        draggable={false}
-        resizable={false}
-        blockScroll={true}
-        onKeyDown={(e) => {
-          // Prevent closing on Enter key during save operation
-          if (e.key === "Enter" && savingMetrics) {
-            e.preventDefault();
-          }
-        }}
-        footer={
-          <div className="flex justify-end gap-2">
-            <Button
-              label="Cancel"
-              icon="pi pi-times"
-              className="p-button-text"
-              onClick={handleCloseAddMetricsDialog}
-              disabled={savingMetrics}
-              aria-label="Cancel metrics configuration"
-            />
-            <Button
-              label="Save"
-              icon="pi pi-check"
-              className="p-button-primary"
-              onClick={handleSaveMetrics}
-              loading={savingMetrics}
-              disabled={savingMetrics}
-              aria-label="Save metrics configuration"
-            />
-          </div>
-        }
-      >
-        <div className="p-4">
-          {/* General Error Display */}
-          {metricsFormErrors.general && (
-            <div
-              className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg"
-              role="alert"
-            >
-              <div className="flex items-center gap-2 text-red-700 dark:text-red-300">
-                <i className="pi pi-exclamation-triangle" aria-hidden="true"></i>
-                <span className="text-sm font-medium">{metricsFormErrors.general}</span>
-              </div>
-            </div>
-          )}
-
-          {/* Loading Overlay */}
-          {savingMetrics && (
-            <div className="absolute inset-0 bg-white/80 dark:bg-gray-800/80 flex items-center justify-center z-10 rounded-lg">
-              <div className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
-                <i className="pi pi-spin pi-spinner" aria-hidden="true"></i>
-                <span className="text-sm">Saving metrics...</span>
-              </div>
-            </div>
-          )}
-
-          {/* Form Content */}
-          <div className={savingMetrics ? "pointer-events-none opacity-60" : ""}>
-            <AbTestGoalsForm
-              formData={memoizedFormData}
-              errors={metricsFormErrors}
-              onInputChange={handleMetricsFormChange}
-              loading={savingMetrics}
-              onMetricsLoaded={handleMetricsLoaded}
-            />
-          </div>
-        </div>
-      </Dialog>
     </div>
   );
-};
-
-MetricsTabView.propTypes = {
-  experimentLoaded: PropTypes.bool.isRequired,
-  sortedExperimentMetrics: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
-      label: PropTypes.string,
-      role: PropTypes.string,
-    })
-  ),
-  getMetricActivityChartData: PropTypes.func.isRequired,
-  getMetricCohortChartData: PropTypes.func.isRequired,
-  getPvalueDataForMetric: PropTypes.func.isRequired,
-  loading: PropTypes.bool,
-  compareMode: PropTypes.bool,
-  onCompareModeChange: PropTypes.func,
-  onExportCSV: PropTypes.func,
-  onRefresh: PropTypes.func,
-  experimentId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
-  onMetricsUpdated: PropTypes.func,
-  selectedApp: PropTypes.shape({
-    app_id: PropTypes.string.isRequired,
-  }),
-};
-
-MetricsTabView.defaultProps = {
-  loading: false,
-  compareMode: false,
-  onCompareModeChange: () => { },
-  onExportCSV: () => { },
-  onRefresh: () => { },
-  onMetricsUpdated: () => { },
 };
 
 export default MetricsTabView;

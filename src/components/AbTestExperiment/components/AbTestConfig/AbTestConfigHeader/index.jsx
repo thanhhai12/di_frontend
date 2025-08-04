@@ -1,7 +1,12 @@
 import React from "react";
 import { Button } from "primereact/button";
-import PropTypes from "prop-types";
 
+/**
+ * @typedef {Object} AbTestConfigHeaderProps
+ * @property {Object} formData - Form data
+ * @property {Function} onCancel - Callback function to cancel
+ * @property {boolean} loading - Loading state
+ */
 const AbTestConfigHeader = ({ formData, onCancel, loading }) => {
   return (
     <div className="relative border-b border-gray-200 dark:border-gray-800 dark:bg-gray-900 px-2 py-2 sm:px-2 md:px-4 lg:px-8">
@@ -14,7 +19,7 @@ const AbTestConfigHeader = ({ formData, onCancel, loading }) => {
               onClick={onCancel}
               tooltip="Back to experiments"
             />
-            <div className="min-w-0">
+            <div className="min-w-0 flex flex-col pl-2">
               <h1 className="text-base sm:text-xl font-semibold text-gray-900 dark:text-gray-100 truncate">
                 Experiment Configuration
               </h1>
@@ -38,12 +43,6 @@ const AbTestConfigHeader = ({ formData, onCancel, loading }) => {
       </div>
     </div>
   );
-};
-
-AbTestConfigHeader.propTypes = {
-  formData: PropTypes.object.isRequired,
-  onCancel: PropTypes.func.isRequired,
-  loading: PropTypes.bool,
 };
 
 export default AbTestConfigHeader; 

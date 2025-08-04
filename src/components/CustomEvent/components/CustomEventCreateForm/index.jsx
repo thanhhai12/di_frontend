@@ -22,7 +22,7 @@ import {
   getMissingRequiredFields,
 } from "../../utils/customEventUtils";
 import { platformApi } from "../../../ProjectManagement/api/platformApi";
-import { sortEventParamValues } from "../../../../utils/eventParams/sortEventParamValues";
+import { sortEventParamValues } from "../../../../utils/sortEventParamValues";
 
 const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
   const selectedApp = useSelector((state) => state.game.selectedGame);

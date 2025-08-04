@@ -39,24 +39,3 @@ export const fetchAbTestOverviewChartData = async (filterValues, refresh = false
   
   return data;
 };
-
-/**
- * Fetch filter values for AB test overview
- * @param {string} appId - App ID
- * @returns {Promise<Object>} Filter values
- */
-export const fetchAbTestFilterValues = async (appId) => {
-  const base_url = window.env.API_URL;
-  let url_builder = `${base_url}/api/filters/general-filter-with-custom-events`;
-  url_builder += `?project_id=${appId}`;
-  
-  const response = await fetch(url_builder);
-  
-  if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.message || 'Failed to fetch filter values');
-  }
-  
-  const data = await response.json();
-  return data;
-};

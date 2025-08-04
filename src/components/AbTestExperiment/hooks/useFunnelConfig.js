@@ -1,26 +1,18 @@
 import { useState, useEffect, useRef } from "react";
-import { createFunnel, updateFunnel, getFunnelsByExperiment } from "../api/abTestFunnelApi";
+import { createFunnel, updateFunnel, getFunnelsByExperiment, bulkUpdateFunnels, deleteFunnel } from "../api/abTestFunnelApi";
 
-// Normalize backend funnels to frontend format
-const normalizeFunnels = (fetchedFunnels) =>
-  fetchedFunnels.map((funnel) => ({
+// Normalize backend funnels to frontend format (API format is now standard)
+const normalizeFunnels = (fetchedFunnels) => {
+  if (!Array.isArray(fetchedFunnels)) return [];
+  
+  return fetchedFunnels.map((funnel) => ({
     name: funnel.name || "",
     id: funnel.id,
     index: funnel.index,
-    funnel_type: funnel.funnel_type || "direct",
-    steps: Array.isArray(funnel.steps) 
-      ? funnel.steps.map((step) => ({
-          event: step.event_name || "", // Convert event_name back to event
-          params: Array.isArray(step.event_params) 
-            ? step.event_params.map((param) => ({
-                param: param.key || "", // Convert key back to param
-                value: Array.isArray(param.value) ? param.value : [], // Keep value as array
-                operator: param.operator || "", // Keep operator as is
-              }))
-            : [],
-        }))
-      : [],
+    funnel_type: funnel.funnel_type || "S",
+    steps: Array.isArray(funnel.steps) ? funnel.steps : [],
   }));
+};
 
 export const useFunnelConfig = (experimentId) => {
   const [funnelConfig, setFunnelConfig] = useState([]);
@@ -74,17 +66,18 @@ export const useFunnelConfig = (experimentId) => {
       if (!funnel.steps || !Array.isArray(funnel.steps)) return true;
 
       return funnel.steps.every((step) => {
-        // Check if event is provided
-        if (!step.event || step.event.trim() === "") {
+        // Check if event_name is provided
+        if (!step.event_name || step.event_name.trim() === "") {
           return false;
         }
 
-        if (!step.params || !Array.isArray(step.params)) return true;
+        // event_params can be empty array [] - that's valid
+        if (!step.event_params || !Array.isArray(step.event_params)) return true;
 
-        return step.params.every((param) => {
-          // If param has any value, both param and operator must be filled
-          if (param.param || param.operator || (Array.isArray(param.value) && param.value.length > 0)) {
-            return param.param && param.param.trim() !== "" && param.operator && param.operator.trim() !== "";
+        return step.event_params.every((param) => {
+          // If param has any value, both key and operator must be filled
+          if (param.key || param.operator || (Array.isArray(param.value) && param.value.length > 0)) {
+            return param.key && param.key.trim() !== "" && param.operator && param.operator.trim() !== "";
           }
           return true; // Empty parameters are allowed (will be filtered out)
         });
@@ -94,55 +87,89 @@ export const useFunnelConfig = (experimentId) => {
 
   const saveFunnels = async (funnelConfig, experimentId, toast) => {
     if (!funnelConfig || funnelConfig.length === 0) {
-      return;
-    }
-
-    for (let i = 0; i < funnelConfig.length; i++) {
-      const funnel = funnelConfig[i];
-
-      // Clean the funnel data to remove empty parameters
-      const cleanedFunnel = {
-        ...funnel,
-        steps:
-          funnel.steps?.map((step) => ({
-            ...step,
-            params:
-              step.params?.filter(
-                (param) =>
-                  param.param && param.param.trim() !== "" && param.operator && param.operator.trim() !== ""
-              ) || [],
-          })) || [],
-      };
-
-      const payload = {
-        experiment: experimentId,
-        index: funnel.index !== undefined ? funnel.index : i,
-        name: funnel.name || "",
-        funnel_type: funnel.funnel_type || "direct",
-        steps: (cleanedFunnel.steps || []).map((step, stepIndex) => ({
-          step_index: stepIndex,
-          event_name: step.event,
-          event_params: (step.params || []).map((param) => ({
-            key: param.param,
-            value: Array.isArray(param.value) ? param.value : [],
-            operator: param.operator,
-          })),
-        })),
-      };
-      
-      // Debug log to see the exact payload structure
-      console.log(`Saving funnel ${i}:`, payload);
-      
+      // If no funnels in config, delete all existing funnels
       try {
-        if (funnel.id) {
-          await updateFunnel(funnel.id, payload);
-        } else {
-          await createFunnel(experimentId, payload);
+        const existingFunnels = await getFunnelsByExperiment(experimentId);
+        if (Array.isArray(existingFunnels) && existingFunnels.length > 0) {
+          for (const funnel of existingFunnels) {
+            if (funnel.id) {
+              await deleteFunnel(funnel.id);
+            }
+          }
         }
+        return;
       } catch (error) {
-        console.error(`Error saving funnel ${i}:`, error);
+        console.error("Error deleting existing funnels:", error);
         throw error;
       }
+    }
+
+    try {
+      // First, try to use bulk update endpoint
+      const cleanedFunnels = funnelConfig.map((funnel, index) => {
+        // Clean the funnel data to remove empty parameters
+        const cleanedFunnel = {
+          ...funnel,
+          steps: funnel.steps?.map((step) => ({
+            ...step,
+            event_params: step.event_params?.filter(
+              (param) =>
+                param.key && param.key.trim() !== "" && param.operator && param.operator.trim() !== ""
+            ) || [],
+          })) || [],
+        };
+
+        return {
+          experiment: experimentId,
+          index: index, // Use current array index
+          name: funnel.name || `Funnel ${index + 1}`,
+          funnel_type: funnel.funnel_type || "S",
+          steps: (cleanedFunnel.steps || []).map((step, stepIndex) => ({
+            step_index: stepIndex,
+            event_name: step.event_name,
+            event_params: (step.event_params || []).map((param) => ({
+              key: param.key,
+              value: Array.isArray(param.value) ? param.value : [],
+              operator: param.operator,
+            })),
+          })),
+        };
+      });
+
+      console.log("Attempting bulk update with funnels:", cleanedFunnels);
+
+      try {
+        // Try bulk update first
+        await bulkUpdateFunnels(experimentId, cleanedFunnels);
+        console.log("Bulk update successful");
+        return;
+      } catch (bulkError) {
+        console.warn("Bulk update failed, falling back to individual updates:", bulkError);
+        
+        // Fallback: Delete all existing funnels and recreate
+        const existingFunnels = await getFunnelsByExperiment(experimentId);
+        if (Array.isArray(existingFunnels) && existingFunnels.length > 0) {
+          for (const funnel of existingFunnels) {
+            if (funnel.id) {
+              await deleteFunnel(funnel.id);
+            }
+          }
+        }
+
+        // Create new funnels
+        for (let i = 0; i < cleanedFunnels.length; i++) {
+          const funnel = cleanedFunnels[i];
+          const { id, ...createPayload } = funnel; // Remove id for creation
+          
+          console.log(`Creating funnel ${i}:`, createPayload);
+          await createFunnel(experimentId, createPayload);
+        }
+        
+        console.log("Individual create/delete strategy completed");
+      }
+    } catch (error) {
+      console.error("Error saving funnels:", error);
+      throw error;
     }
   };
 

@@ -1,41 +1,99 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Button } from "primereact/button";
 import { Dropdown } from "primereact/dropdown";
 import { InputText } from "primereact/inputtext";
-import { MultiSelect } from "primereact/multiselect";
-import { conditionOptions } from "../../../constants";
+import { FUNNEL_TYPE_OPTIONS } from "../../../constants";
 import { platformApi } from "../../../../ProjectManagement/api/platformApi";
-import { sortEventParamValues } from "../../../../../utils/eventParams/sortEventParamValues";
-import PropTypes from "prop-types";
+import SteppedEventParamSelector from "../../../../Common/SteppedEventParamSelector";
+
+/**
+ * @typedef {Object} FunnelStep
+ * @property {string} event - Event name
+ * @property {Array<{param: string, operator: string, value: string[]}>} params - Step parameters
+ */
+
+/**
+ * @typedef {Object} Funnel
+ * @property {string} name - Funnel name
+ * @property {'S'|'NS'} funnel_type - Type of funnel
+ * @property {FunnelStep[]} steps - Array of funnel steps
+ */
+
+/**
+ * @typedef {Object} FormData
+ * @property {Object} app - Application data
+ * @property {string|number} app.id - Application ID
+ */
+
+/**
+ * @typedef {Object} AbTestFunnelFormProps
+ * @property {FormData} formData - Form data containing app information
+ * @property {Object} errors - Validation errors
+ * @property {Function} onInputChange - Input change handler
+ * @property {boolean} loading - Loading state
+ * @property {Funnel[]} funnels - Array of funnels
+ * @property {Function} setFunnels - Function to update funnels
+ */
+
+/**
+ * @typedef {Object} SteppedEventParamSelectorData
+ * @property {string} eventName - Event name
+ * @property {Array<{paramName: string, condition: string, value: string}>} params - Parameters
+ */
 
 const defaultStep = () => ({
-  event: "",
-  params: [], // Optional parameters
+  event_name: "",
+  step_index: 0,
+  event_params: [], // API format
 });
 
 const defaultFunnel = (idx = 0) => ({
   name: `Funnel ${idx + 1}`,
-  funnel_type: "direct",
+  funnel_type: "S",
   steps: [defaultStep()],
 });
 
-// Funnel type options
-const funnelTypeOptions = [
-  { label: "Direct Funnel", value: "direct", description: "Events must occur in chronological order" },
-  { label: "Indirect Funnel", value: "indirect", description: "Events can occur in any order" },
-];
+/**
+ * Convert API format step to SteppedEventParamSelector format
+ * @param {Object} step - Step in API format
+ * @returns {Object} Step in Selector format
+ */
+const convertStepToSelectorFormat = (step) => ({
+  eventName: step.event_name || "",
+  params: (step.event_params || []).map((param) => ({
+    paramName: param.key || "",
+    condition: param.operator || "em",
+    value: Array.isArray(param.value) ? param.value.join(",") : param.value || "",
+  })),
+});
 
-// Helper to ensure operator options are always {label, value}
-const getOperatorOptions = () => {
-  if (Array.isArray(conditionOptions) && conditionOptions.length > 0 && typeof conditionOptions[0] === "object") {
-    return conditionOptions;
-  }
-  return Array.isArray(conditionOptions)
-    ? conditionOptions.map((opt) => ({ label: String(opt), value: String(opt) }))
-    : [];
-};
+/**
+ * Convert SteppedEventParamSelector format to API format
+ * @param {Object} selectorData - Step in Selector format
+ * @returns {Object} Step in API format
+ */
+const convertSelectorToStepFormat = (selectorData) => ({
+  event_name: selectorData.eventName || "",
+  step_index: selectorData.step_index || 0,
+  event_params: (selectorData.params || []).map((param) => ({
+    key: param.paramName || "",
+    value: param.value ? param.value.split(",").filter((v) => v.trim()) : [],
+    operator: param.condition || "em",
+  })),
+});
 
+/**
+ * AbTestFunnelForm component for managing A/B test funnel configuration
+ * @param {AbTestFunnelFormProps} props - Component props
+ * @returns {JSX.Element} AbTestFunnelForm component
+ */
 const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, setFunnels }) => {
+  // Refs for SteppedEventParamSelector components
+  const stepSelectorRefs = useRef({});
+
+  // Debug: Log the funnels data
+  console.log("AbTestFunnelForm - funnels prop:", funnels);
+
   // Validate funnel data to ensure no empty parameters
   const validateFunnelData = (funnelData) => {
     if (!funnelData || !Array.isArray(funnelData)) return false;
@@ -44,18 +102,19 @@ const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, s
       if (!funnel.steps || !Array.isArray(funnel.steps)) return true;
 
       return funnel.steps.every((step) => {
-        if (!step.params || !Array.isArray(step.params)) return true;
+        if (!step.event_params || !Array.isArray(step.event_params)) return true;
 
-        return step.params.every((param) => {
-          // If param has any value, both param and operator must be filled
-          if (param.param || param.operator || (Array.isArray(param.value) && param.value.length > 0)) {
-            return param.param && param.param.trim() !== "" && param.operator && param.operator.trim() !== "";
+        return step.event_params.every((param) => {
+          // If param has any value, both key and operator must be filled
+          if (param.key || param.operator || (Array.isArray(param.value) && param.value.length > 0)) {
+            return param.key && param.key.trim() !== "" && param.operator && param.operator.trim() !== "";
           }
           return true; // Empty parameters are allowed (will be filtered out)
         });
       });
     });
   };
+
   // Multiple funnels (tabs)
   const [activeFunnel, setActiveFunnel] = useState(0);
   const [editingTab, setEditingTab] = useState(null);
@@ -66,13 +125,18 @@ const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, s
   const [eventOptions, setEventOptions] = useState([]);
   const [eventLoading, setEventLoading] = useState(false);
 
-  // Add a new funnel (tab) with incremented index
+  /**
+   * Add a new funnel (tab) with incremented index
+   */
   const addFunnel = () => {
     setFunnels([...safeFunnels, defaultFunnel(safeFunnels.length)]);
     setActiveFunnel(safeFunnels.length);
   };
 
-  // Remove a funnel (tab)
+  /**
+   * Remove a funnel (tab)
+   * @param {number} idx - Index of funnel to remove
+   */
   const removeFunnel = (idx) => {
     const updated = safeFunnels.filter((_, i) => i !== idx).map((f) => ({ ...f }));
     // Clamp activeFunnel to a valid index after removal
@@ -86,17 +150,27 @@ const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, s
     setActiveFunnel(newActive);
   };
 
-  // Update a funnel name
+  /**
+   * Update a funnel name
+   * @param {number} idx - Funnel index
+   * @param {string} name - New funnel name
+   */
   const updateFunnelName = (idx, name) => {
     setFunnels(safeFunnels.map((f, i) => (i === idx ? { ...f, name } : { ...f })));
   };
 
-  // Update funnel type
+  /**
+   * Update funnel type
+   * @param {number} idx - Funnel index
+   * @param {'S'|'NS'} funnelType - New funnel type
+   */
   const updateFunnelType = (idx, funnelType) => {
     setFunnels(safeFunnels.map((f, i) => (i === idx ? { ...f, funnel_type: funnelType } : { ...f })));
   };
 
-  // Add a step to the current funnel
+  /**
+   * Add a step to the current funnel
+   */
   const addStep = () => {
     // Safety check: ensure there's at least one funnel and activeFunnel is valid
     if (!safeFunnels.length || activeFunnel >= safeFunnels.length) {
@@ -114,92 +188,10 @@ const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, s
     setEventParamOptions((prev) => ({ ...prev, [`${activeFunnel}_${newStepIdx}`]: [] }));
   };
 
-  // Add a parameter row to a step
-  const addParam = (stepIdx) => {
-    const newParamIdx = safeFunnels[activeFunnel].steps[stepIdx].params.length;
-    const updated = safeFunnels.map((f, i) =>
-      i === activeFunnel
-        ? {
-            ...f,
-            steps: (f.steps || []).map((step, j) =>
-              j === stepIdx
-                ? { ...step, params: [...(step.params || []), { param: "", operator: "", value: [] }] }
-                : step
-            ),
-          }
-        : { ...f }
-    );
-    setFunnels(updated);
-
-    // Initialize loading states for the new parameter
-    setValueLoading((prev) => ({ ...prev, [`${activeFunnel}_${stepIdx}_${newParamIdx}`]: false }));
-    setEventValueOptions((prev) => ({ ...prev, [`${activeFunnel}_${stepIdx}_${newParamIdx}`]: [] }));
-  };
-
-  // Remove a parameter row from a step
-  const removeParam = (stepIdx, paramIdx) => {
-    const updated = safeFunnels.map((f, i) =>
-      i === activeFunnel
-        ? {
-            ...f,
-            steps: (f.steps || []).map((step, j) =>
-              j === stepIdx ? { ...step, params: (step.params || []).filter((_, k) => k !== paramIdx) } : step
-            ),
-          }
-        : { ...f }
-    );
-    setFunnels(updated);
-  };
-
-  // Update a parameter in a step
-  const updateParam = async (stepIdx, paramIdx, field, value) => {
-    // If param changes, fetch values
-    if (field === "param") {
-      setValueLoading((prev) => ({ ...prev, [`${activeFunnel}_${stepIdx}_${paramIdx}`]: true }));
-      setEventValueOptions((prev) => ({ ...prev, [`${activeFunnel}_${stepIdx}_${paramIdx}`]: [] }));
-
-      const step = safeFunnels[activeFunnel].steps[stepIdx];
-      if (formData.app && formData.app.id && step.event && value) {
-        try {
-          const values = await platformApi.fetchParameterValues(formData.app.id, step.event, value);
-          const sortedValues = sortEventParamValues(values);
-          setEventValueOptions((prev) => ({ ...prev, [`${activeFunnel}_${stepIdx}_${paramIdx}`]: sortedValues }));
-        } catch (err) {
-          setEventValueOptions((prev) => ({ ...prev, [`${activeFunnel}_${stepIdx}_${paramIdx}`]: [] }));
-        } finally {
-          setValueLoading((prev) => ({ ...prev, [`${activeFunnel}_${stepIdx}_${paramIdx}`]: false }));
-        }
-      } else {
-        setValueLoading((prev) => ({ ...prev, [`${activeFunnel}_${stepIdx}_${paramIdx}`]: false }));
-      }
-    }
-
-    // If value field changes, clear the value array if it's not an array
-    if (field === "value" && !Array.isArray(value)) {
-      value = [];
-    }
-
-    const updated = safeFunnels.map((f, i) =>
-      i === activeFunnel
-        ? {
-            ...f,
-            steps: (f.steps || []).map((step, j) =>
-              j === stepIdx
-                ? {
-                    ...step,
-                    params: (step.params || []).map((param, k) =>
-                      k === paramIdx ? { ...param, [field]: value } : param
-                    ),
-                  }
-                : step
-            ),
-          }
-        : { ...f }
-    );
-    setFunnels(updated);
-  };
-
-  // Remove a step from the current funnel
+  /**
+   * Remove a step from the current funnel
+   * @param {number} stepIdx - Step index to remove
+   */
   const removeStep = (stepIdx) => {
     const updated = safeFunnels.map((f, i) =>
       i === activeFunnel ? { ...f, steps: (f.steps || []).filter((_, j) => j !== stepIdx) } : { ...f }
@@ -207,57 +199,30 @@ const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, s
     setFunnels(updated);
   };
 
-  // Update a step in the current funnel
-  const updateStep = async (stepIdx, field, value) => {
-    // If the event name is changed, fetch event parameters for that event
-    if (field === "event") {
-      setEventParamLoading((prev) => ({ ...prev, [`${activeFunnel}_${stepIdx}`]: true }));
-      setEventParamOptions((prev) => ({ ...prev, [`${activeFunnel}_${stepIdx}`]: [] }));
+  /**
+   * Handle step data change from SteppedEventParamSelector
+   * @param {number} stepIdx - Step index
+   * @param {SteppedEventParamSelectorData[]} selectorData - Data from SteppedEventParamSelector
+   */
+  const handleStepDataChange = (stepIdx, selectorData) => {
+    if (!selectorData || selectorData.length === 0) return;
 
-      // Remove all parameters for this step when event changes (since they're no longer valid)
-      const updated = safeFunnels.map((f, i) =>
-        i === activeFunnel
-          ? {
-              ...f,
-              steps: (f.steps || []).map((step, j) => (j === stepIdx ? { ...step, params: [] } : step)),
-            }
-          : { ...f }
-      );
-      setFunnels(updated);
-
-      if (formData.app && formData.app.id && value) {
-        try {
-          const params = await platformApi.fetchEventParameters(formData.app.id, value);
-          setEventParamOptions((prev) => ({ ...prev, [`${activeFunnel}_${stepIdx}`]: params }));
-        } catch (err) {
-          setEventParamOptions((prev) => ({ ...prev, [`${activeFunnel}_${stepIdx}`]: [] }));
-        } finally {
-          setEventParamLoading((prev) => ({ ...prev, [`${activeFunnel}_${stepIdx}`]: false }));
-        }
-      } else {
-        setEventParamLoading((prev) => ({ ...prev, [`${activeFunnel}_${stepIdx}`]: false }));
-      }
-
-      // Clear all value options for this step
-      const stepValueKeys = Object.keys(eventValueOptions).filter((key) =>
-        key.startsWith(`${activeFunnel}_${stepIdx}_`)
-      );
-      const clearedValueOptions = { ...eventValueOptions };
-      stepValueKeys.forEach((key) => {
-        clearedValueOptions[key] = [];
-      });
-      setEventValueOptions(clearedValueOptions);
-    }
-
+    const updatedStep = convertSelectorToStepFormat(selectorData[0]);
     const updated = safeFunnels.map((f, i) =>
       i === activeFunnel
-        ? { ...f, steps: (f.steps || []).map((step, j) => (j === stepIdx ? { ...step, [field]: value } : step)) }
+        ? {
+            ...f,
+            steps: (f.steps || []).map((step, j) => (j === stepIdx ? updatedStep : step)),
+          }
         : { ...f }
     );
     setFunnels(updated);
   };
 
-  // Copy step as next step
+  /**
+   * Copy step as next step
+   * @param {number} stepIdx - Step index to copy
+   */
   const copyStep = (stepIdx) => {
     const stepToCopy = safeFunnels[activeFunnel].steps[stepIdx];
     const copiedStep = JSON.parse(JSON.stringify(stepToCopy));
@@ -269,13 +234,28 @@ const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, s
     setFunnels(updated);
   };
 
+  /**
+   * Handle tab editing
+   * @param {number} idx - Tab index to edit
+   */
   const handleEditTab = (idx) => setEditingTab(idx);
+
+  /**
+   * Handle tab edit blur
+   */
   const handleEditTabBlur = () => setEditingTab(null);
+
+  /**
+   * Handle tab edit key down
+   * @param {KeyboardEvent} e - Keyboard event
+   */
   const handleEditTabKeyDown = (e) => {
     if (e.key === "Enter" || e.key === "Escape") setEditingTab(null);
   };
 
-  // Add reloadEvents function
+  /**
+   * Reload events from API
+   */
   const reloadEvents = async () => {
     if (!formData.app || !formData.app.id) {
       setEventOptions([]);
@@ -307,53 +287,12 @@ const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, s
   // Add fallback for funnels
   const safeFunnels = funnels || [];
 
-  // Load parameters for existing steps when app changes
-  useEffect(() => {
-    if (!formData.app || !formData.app.id) return;
-
-    // Load parameters for existing steps that have events
-    safeFunnels.forEach((funnel, funnelIdx) => {
-      (funnel.steps || []).forEach(async (step, stepIdx) => {
-        if (step.event) {
-          const stepKey = `${funnelIdx}_${stepIdx}`;
-          setEventParamLoading((prev) => ({ ...prev, [stepKey]: true }));
-          try {
-            const params = await platformApi.fetchEventParameters(formData.app.id, step.event);
-            setEventParamOptions((prev) => ({ ...prev, [stepKey]: params }));
-          } catch (err) {
-            setEventParamOptions((prev) => ({ ...prev, [stepKey]: [] }));
-          } finally {
-            setEventParamLoading((prev) => ({ ...prev, [stepKey]: false }));
-          }
-
-          // Load values for existing parameters
-          (step.params || []).forEach(async (param, paramIdx) => {
-            if (param.param) {
-              const valueKey = `${funnelIdx}_${stepIdx}_${paramIdx}`;
-              setValueLoading((prev) => ({ ...prev, [valueKey]: true }));
-              try {
-                const values = await platformApi.fetchParameterValues(formData.app.id, step.event, param.param);
-                const sortedValues = sortEventParamValues(values);
-                setEventValueOptions((prev) => ({ ...prev, [valueKey]: sortedValues }));
-              } catch (err) {
-                setEventValueOptions((prev) => ({ ...prev, [valueKey]: [] }));
-              } finally {
-                setValueLoading((prev) => ({ ...prev, [valueKey]: false }));
-              }
-            }
-          });
-        }
-      });
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formData.app, funnels]);
-
   // Ensure at least one funnel with one step exists on initial load
   useEffect(() => {
-    if ((!funnels || funnels.length === 0) && setFunnels) {
+    if (funnels && funnels.length === 0 && setFunnels) {
       setFunnels([defaultFunnel(0)]);
     }
-  }, []);
+  }, [funnels, setFunnels]);
 
   return (
     <div className="space-y-4 w-full max-w-full">
@@ -431,8 +370,8 @@ const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, s
         <div className="flex items-center gap-3 mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
           <label className="text-sm font-medium text-gray-700 whitespace-nowrap">Funnel Type:</label>
           <Dropdown
-            value={safeFunnels[activeFunnel]?.funnel_type || "direct"}
-            options={funnelTypeOptions}
+            value={safeFunnels[activeFunnel]?.funnel_type || "S"}
+            options={FUNNEL_TYPE_OPTIONS}
             onChange={(e) => updateFunnelType(activeFunnel, e.value)}
             placeholder="Select funnel type"
             className="w-48"
@@ -442,24 +381,27 @@ const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, s
           />
           <div className="text-xs text-gray-500 flex-1">
             {
-              funnelTypeOptions.find((opt) => opt.value === (safeFunnels[activeFunnel]?.funnel_type || "direct"))
+              FUNNEL_TYPE_OPTIONS.find((opt) => opt.value === (safeFunnels[activeFunnel]?.funnel_type || "S"))
                 ?.description
             }
           </div>
         </div>
       )}
 
-      {/* Steps for Active Funnel - Card Style */}
+      {/* Steps for Active Funnel - Using SteppedEventParamSelector */}
       <div className="space-y-6 w-full">
-        {safeFunnels[activeFunnel]?.steps?.map((step, idx) => (
-          <div key={idx} className="bg-white border border-gray-200 rounded-xl shadow-sm p-4 md:p-6 relative w-full">
+        {safeFunnels[activeFunnel]?.steps?.map((step, stepIdx) => (
+          <div
+            key={stepIdx}
+            className="bg-white border border-gray-200 rounded-xl shadow-sm p-4 md:p-6 relative w-full"
+          >
             {/* Step Header */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-3 w-full">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="flex items-center justify-center bg-blue-500 text-white rounded-full h-8 w-8 text-base font-bold mr-2 flex-shrink-0">
-                  {idx + 1}
+                  {stepIdx + 1}
                 </span>
-                <span className="text-lg font-semibold text-gray-700">Step {idx + 1}</span>
+                <span className="text-lg font-semibold text-gray-700">Step {stepIdx + 1}</span>
                 <span className="ml-2 cursor-move text-gray-400" title="Drag to reorder">
                   <i className="pi pi-bars" />
                 </span>
@@ -469,170 +411,41 @@ const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, s
                   icon="pi pi-copy"
                   className="p-button-text p-button-secondary p-button-sm"
                   tooltip="Copy step"
-                  onClick={() => copyStep(idx)}
+                  onClick={() => copyStep(stepIdx)}
                 />
                 <Button
                   icon="pi pi-trash"
                   className="p-button-text p-button-danger"
-                  onClick={() => removeStep(idx)}
+                  onClick={() => removeStep(stepIdx)}
                   disabled={safeFunnels[activeFunnel]?.steps?.length <= 1}
                   tooltip="Remove step"
                 />
               </div>
             </div>
-            {/* Event Dropdown */}
-            <div className="mb-4 grid grid-cols-3 gap-3 w-full items-center">
-              <div className="col-span-1 w-full min-w-0 lg:min-w-[200px]">
-                <Dropdown
-                  value={step.event}
-                  options={Array.isArray(eventOptions) ? eventOptions : []}
-                  onChange={(e) => updateStep(idx, "event", e.value)}
-                  placeholder={eventLoading ? "Loading events..." : "Select an event"}
-                  className="w-full p-button-sm"
-                  disabled={loading || eventLoading}
-                  showClear
-                  filter
-                  loading={eventLoading}
-                />
-              </div>
-              <div className="col-span-2 flex justify-end">
-                <Button
-                  icon="pi pi-refresh"
-                  className="p-button-text p-button-sm flex-shrink-0"
-                  onClick={reloadEvents}
-                  tooltip="Reload events"
-                  type="button"
-                  style={{ minWidth: 0, padding: "0 6px" }}
-                />
-              </div>
-            </div>
-            {/* Parameter Rows */}
-            <div className="space-y-4 w-full">
-              {(step.params || []).length === 0 ? (
-                <div className="text-center py-4 border-2 border-dashed border-gray-300 rounded-lg bg-gray-50">
-                  <p className="text-gray-500 mb-2">No parameters configured</p>
-                  <p className="text-sm text-gray-400 mb-3">
-                    Parameters are optional. Add them to filter events by specific criteria.
-                  </p>
-                  <Button
-                    label="Add parameter"
-                    icon="pi pi-plus-circle"
-                    className="p-button-outlined"
-                    onClick={() => addParam(idx)}
-                  />
-                </div>
-              ) : (
-                <>
-                  {(step.params || []).map((param, paramIdx) => {
-                    // Check if this parameter is invalid (has some values but missing required fields)
-                    const isInvalid =
-                      (param.param || param.operator || (Array.isArray(param.value) && param.value.length > 0)) &&
-                      (!param.param || !param.param.trim() || !param.operator || !param.operator.trim());
 
-                    return (
-                      <div
-                        key={paramIdx}
-                        className="flex flex-col xl:flex-row gap-3 w-full items-start xl:items-center"
-                      >
-                        <div className="flex-1 w-full min-w-0 lg:min-w-[200px]">
-                          <Dropdown
-                            value={param.param}
-                            options={
-                              Array.isArray(eventParamOptions[`${activeFunnel}_${idx}`])
-                                ? eventParamOptions[`${activeFunnel}_${idx}`]
-                                : []
-                            }
-                            onChange={(e) => updateParam(idx, paramIdx, "param", e.value)}
-                            placeholder={
-                              eventParamLoading[`${activeFunnel}_${idx}`] ? "Loading parameters..." : "Parameter"
-                            }
-                            className={`w-full ${isInvalid && !param.param ? "p-invalid" : ""}`}
-                            disabled={loading || eventParamLoading[`${activeFunnel}_${idx}`]}
-                            showClear
-                            filter
-                            loading={eventParamLoading[`${activeFunnel}_${idx}`]}
-                          />
-                          {isInvalid && !param.param && (
-                            <small className="p-error text-xs">Parameter is required</small>
-                          )}
-                        </div>
-                        <div className="flex-1 w-full min-w-0 lg:min-w-[150px]">
-                          <Dropdown
-                            value={param.operator}
-                            options={Array.isArray(getOperatorOptions()) ? getOperatorOptions() : []}
-                            onChange={(e) => updateParam(idx, paramIdx, "operator", e.value)}
-                            placeholder="Operator"
-                            className={`w-full ${isInvalid && !param.operator ? "p-invalid" : ""}`}
-                            disabled={loading}
-                            showClear
-                            filter
-                          />
-                          {isInvalid && !param.operator && (
-                            <small className="p-error text-xs">Operator is required</small>
-                          )}
-                        </div>
-                        <div className="flex-1 w-full min-w-0 max-w-full lg:min-w-[250px] overflow-hidden">
-                          <MultiSelect
-                            value={Array.isArray(param.value) ? param.value : []}
-                            options={
-                              Array.isArray(eventValueOptions[`${activeFunnel}_${idx}_${paramIdx}`])
-                                ? eventValueOptions[`${activeFunnel}_${idx}_${paramIdx}`]
-                                : []
-                            }
-                            onChange={(e) => updateParam(idx, paramIdx, "value", e.value)}
-                            placeholder="Value"
-                            className="w-full"
-                            disabled={loading}
-                            showClear
-                            filter
-                            editable="true"
-                            loading={!!valueLoading[`${activeFunnel}_${idx}_${paramIdx}`]}
-                            display="chip"
-                            size="small"
-                            style={{ maxWidth: "100%" }}
-                            maxSelectedLabels={2}
-                            selectedItemsLabel={`${Array.isArray(param.value) ? param.value.length : 0} items selected`}
-                          />
-                        </div>
-                        <div className="flex items-center justify-end xl:justify-start flex-shrink-0">
-                          <Button
-                            icon="pi pi-trash"
-                            className="p-button-text p-button-danger p-button-sm"
-                            onClick={() => removeParam(idx, paramIdx)}
-                            tooltip="Remove parameter"
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                  <div className="mt-2">
-                    <Button
-                      label="Add parameter"
-                      icon="pi pi-plus-circle"
-                      className="p-button-text p-button-info"
-                      onClick={() => addParam(idx)}
-                    />
-                  </div>
-                </>
-              )}
+            {/* SteppedEventParamSelector Integration */}
+            <div className="mt-4">
+              <SteppedEventParamSelector
+                ref={(el) => {
+                  if (el) {
+                    stepSelectorRefs.current[`${activeFunnel}_${stepIdx}`] = el;
+                  }
+                }}
+                steps_={[convertStepToSelectorFormat(step)]}
+                projectId={formData.app?.id}
+                maxSteps={1}
+                onStepsChange={(newSteps) => handleStepDataChange(stepIdx, newSteps)}
+              />
             </div>
           </div>
         ))}
+
         {safeFunnels.length > 0 && (
           <Button label="Add Step" icon="pi pi-plus" className="p-button-outlined p-button-sm" onClick={addStep} />
         )}
       </div>
     </div>
   );
-};
-
-AbTestFunnelForm.propTypes = {
-  funnels: PropTypes.array.isRequired,
-  setFunnels: PropTypes.func.isRequired,
-  formData: PropTypes.object,
-  errors: PropTypes.object,
-  onInputChange: PropTypes.func,
-  loading: PropTypes.bool,
 };
 
 export default AbTestFunnelForm;

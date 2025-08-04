@@ -1,6 +1,6 @@
 import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
-import InsetSpinner from "../../../../InsetSpinner";
+import InsetSpinner from "../../../../../InsetSpinner";
 import { useState, useEffect } from "react";
 
 function PvalueViewer({ pValueData, loading = false }) {

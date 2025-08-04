@@ -1,6 +1,14 @@
 import React, { useState } from "react";
-import PropTypes from "prop-types";
 import { Panel } from "primereact/panel";
+
+/**
+ * @typedef {Object} CollapsiblePanelProps
+ * @property {string} title - Panel title
+ * @property {React.ReactNode} children - Panel content
+ * @property {boolean} [initiallyCollapsed=false] - Whether panel is initially collapsed
+ * @property {string} [className="shadow-sm"] - Additional CSS classes
+ * @property {Function} [onToggle] - Callback when panel is toggled
+ */
 
 // Panel Header Template
 const panelHeaderTemplate = (title) => (options) =>
@@ -34,6 +42,11 @@ const panelHeaderTemplate = (title) => (options) =>
     </div>
   );
 
+/**
+ * CollapsiblePanel component for collapsible content panels
+ * @param {CollapsiblePanelProps} props - Component props
+ * @returns {JSX.Element} CollapsiblePanel component
+ */
 const CollapsiblePanel = ({
   title,
   children,
@@ -63,19 +76,6 @@ const CollapsiblePanel = ({
       {children}
     </Panel>
   );
-};
-
-CollapsiblePanel.propTypes = {
-  title: PropTypes.string.isRequired,
-  children: PropTypes.node.isRequired,
-  initiallyCollapsed: PropTypes.bool,
-  className: PropTypes.string,
-  onToggle: PropTypes.func,
-};
-
-CollapsiblePanel.defaultProps = {
-  initiallyCollapsed: false,
-  className: "shadow-sm",
 };
 
 export default CollapsiblePanel;

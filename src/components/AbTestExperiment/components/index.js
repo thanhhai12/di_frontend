@@ -4,14 +4,14 @@ export { default as AbTestOverviewFilterPanel } from "./AbTestItemOverview/AbTes
 export { default as AbTestSummaryCard } from "./AbTestItemOverview/AbTestSummaryCard";
 export { default as CollapsiblePanel } from "./AbTestItemOverview/CollapsiblePanel";
 export { default as MetricBadge } from "./MetricBadge";
-export { default as MetricsTabView } from "./AbTestItemOverview/MetricsTabView";
-export { default as MetricPanel } from "./AbTestItemOverview/MetricPanel";
-export { default as PValueViewer } from "./AbTestItemOverview/PValueTable";
-export { default as MainCharts } from "./AbTestItemOverview/MainCharts";
-export { default as FunnelChart } from "./AbTestItemOverview/FunnelChart";
-export { default as FunnelPanel } from "./AbTestItemOverview/FunnelPanel";
+export { default as MetricsTabView } from "./AbTestItemOverview/MetricsCollapsiblePanel/MetricsTabView";
+export { default as MetricPanel } from "./AbTestItemOverview/MetricsCollapsiblePanel/MetricPanel";
+export { default as PValueViewer } from "./AbTestItemOverview/MetricsCollapsiblePanel/PValueTable";
+export { default as MainCharts } from "./AbTestItemOverview/MetricsCollapsiblePanel/MainCharts";
+export { default as FunnelChart } from "./AbTestItemOverview/FunnelCollapsiblePanel/FunnelChart";
+export { default as FunnelPanel } from "./AbTestItemOverview/FunnelCollapsiblePanel/FunnelsTabView";
 export { default as FunnelCollapsiblePanel } from "./AbTestItemOverview/FunnelCollapsiblePanel";
-export { default as FunnelStepIndicator } from "./AbTestItemOverview/FunnelStepIndicator";
+export { default as FunnelStepIndicator } from "./AbTestItemOverview/FunnelCollapsiblePanel/FunnelStepIndicator";
 
 // AB Test Experiment List
 export { default as AbTestExperimentList } from "./AbTestExperimentList";

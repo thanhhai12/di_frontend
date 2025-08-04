@@ -184,6 +184,11 @@ export const updateExperiment = async (experimentId, formData, metricsById = {})
  * @param {string|number} appId - App ID to include custom events
  * @returns {Promise} - API response with goal metrics
  */
+/**
+ * Get all available goal metrics (global + app-specific) for A/B test experiments
+ * @param {string|number|null} appId - The app ID (optional, if provided returns app-specific metrics as well)
+ * @returns {Promise} - API response with all available goal metrics (Firebase defaults + in-app events)
+ */
 export const getGoalMetrics = async (appId = null) => {
   try {
     const baseUrl = getBaseUrl();
@@ -211,21 +216,21 @@ export const getGoalMetrics = async (appId = null) => {
 };
 
 /**
- * Get all metrics configured for a given experiment
+ * Get configured metrics for a specific experiment
  * @param {string|number} experimentId - The experiment ID
- * @returns {Promise} - API response with metric configs
+ * @returns {Promise} - API response with configured metrics (primary and secondary) for the experiment
  */
-export const getMetricsByExperimentId = async (experimentId) => {
+export const getExperimentMetrics = async (experimentId) => {
   try {
     const baseUrl = getBaseUrl();
-    // Try the new dedicated endpoint first
-    const response = await fetch(`${baseUrl}/api/ab-test/experiment-metrics/by-experiment/${experimentId}/`, {
+    // Get configured metrics from the experiment's metrics endpoint
+    const response = await fetch(`${baseUrl}/api/ab-test/experiments/${experimentId}/metrics/`, {
       method: "GET",
       headers: getAuthHeaders(),
     });
 
     if (!response.ok) {
-      let errorMessage = "Failed to fetch experiment metrics";
+      let errorMessage = "Failed to fetch experiment configured metrics";
       try {
         const errorData = await response.json();
         errorMessage = errorData.message || errorData.detail || errorData.error || errorMessage;
@@ -239,7 +244,7 @@ export const getMetricsByExperimentId = async (experimentId) => {
     const data = await response.json();
     return data;
   } catch (error) {
-    console.error("Error fetching experiment metrics:", error);
+    console.error("Error fetching experiment configured metrics:", error);
     throw error;
   }
 };
@@ -442,4 +447,94 @@ export const validateExperimentMetricsPayload = (payload) => {
     isValid: errors.length === 0,
     errors,
   };
+};
+
+/**
+ * Sync AB Test experiments from BigQuery
+ * @param {Object} options - Sync options
+ * @param {number} options.appId - Specific app ID to sync (optional, syncs all if not provided)
+ * @param {string} options.startDate - Start date for sync in YYYY-MM-DD format (optional)
+ * @param {boolean} options.asyncTask - Run sync as background task (default: false)
+ * @returns {Promise<Object>} - API response with sync result
+ */
+export const syncExperiments = async (options = {}) => {
+  try {
+    const { appId, startDate, asyncTask = false } = options;
+    const baseUrl = getBaseUrl();
+
+    // Build query parameters
+    const params = new URLSearchParams();
+    if (appId) {
+      params.append("app_id", appId.toString());
+    }
+    if (startDate) {
+      params.append("start_date", startDate);
+    }
+    if (asyncTask) {
+      params.append("async_task", "true");
+    }
+    const paramsString = params.toString();
+    const url = `${baseUrl}/api/ab-test/experiments/sync/${paramsString ? `?${paramsString}` : ""}`;
+
+    const response = await fetch(url, {
+      method: "POST",
+      headers: getAuthHeaders(),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || errorData.detail || errorData.message || "Failed to sync experiments");
+    }
+
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error("Error syncing experiments:", error);
+    throw error;
+  }
+};
+
+/**
+ * Clear BigQuery cache for AB Test experiments
+ * @param {Object} options - Cache clear options
+ * @param {number} options.experimentId - Specific experiment ID to clear cache for (optional)
+ * @param {number} options.userId - Specific user ID to clear cache for (optional)
+ * @param {string} options.cacheType - Type of cache to clear: 'funnel', 'overview', or 'all' (default: 'all')
+ * @returns {Promise<Object>} - API response with cache clear result
+ */
+export const clearBigQueryCache = async (options = {}) => {
+  try {
+    const { experimentId, userId, cacheType = "all" } = options;
+    const baseUrl = getBaseUrl();
+
+    // Build query parameters
+    const params = new URLSearchParams();
+    if (experimentId) {
+      params.append("experiment_id", experimentId.toString());
+    }
+    if (userId) {
+      params.append("user_id", userId.toString());
+    }
+    if (cacheType) {
+      params.append("cache_type", cacheType);
+    }
+
+    const url = `${baseUrl}/api/ab-test/experiments/cache/clear/${params.toString() ? `?${params.toString()}` : ""}`;
+
+    const response = await fetch(url, {
+      method: "POST",
+      headers: getAuthHeaders(),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || errorData.detail || errorData.message || "Failed to clear cache");
+    }
+
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error("Error clearing BigQuery cache:", error);
+    throw error;
+  }
 };
