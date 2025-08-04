@@ -322,8 +322,6 @@ function ExplorationTicketList() {
     }
   }
 
-  if (isDetailView) return null;
-
   const removeFormData = () => {
     setFormData(null);
     setFormErrors({ name: false, reportType: false, message: "" });
@@ -381,6 +379,8 @@ function ExplorationTicketList() {
       (item.report_type && reportTypeLabels[item.report_type]?.label.toLowerCase().includes(term))
     );
   }, [itemList, searchTerm]);
+
+  if (isDetailView) return null;
 
   return (
     <div className="w-full px-4 mx-auto">
