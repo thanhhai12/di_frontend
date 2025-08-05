@@ -65,7 +65,7 @@ function AbTestExperimentList({ experiments, loading, onLatestSyncTimeChange }) 
       const experimentKey = experiment.experiment_key || null;
 
       // Navigate first, then update state to avoid render issues
-      navigate(`/${selectedApp.app_id}/ab-test-experiment/${experimentKey}`);
+      navigate(`/${selectedApp.app_id}/ab-test-experiments/${experimentKey}`);
 
       // Update state after navigation
       dispatch(selectExperiment(experimentKey));

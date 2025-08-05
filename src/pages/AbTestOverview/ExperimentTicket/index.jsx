@@ -15,7 +15,7 @@ function ExperimentTicketPage() {
   const toast = useRef(null);
   const selectedApp = useSelector((state) => state.game.selectedGame || null);
   const { pathname } = useLocation();
-  const isDetailView = pathname.includes("/ab-test-overview/") && !pathname.endsWith("/ab-test-overview");
+  const isDetailView = pathname.includes("/ab-test-experiments/") && !pathname.endsWith("/ab-test-experiments");
 
   // Modern UI state
   const [searchValue, setSearchValue] = useState("");
@@ -65,7 +65,7 @@ function ExperimentTicketPage() {
 
   useEffect(() => {
     if (!selectedApp) {
-      // navigate('/project-list?redirect=/ab-test-overview');
+      // navigate('/project-list?redirect=/ab-test-experiments');
     } else {
       // Update last sync time when app changes
       const stored = localStorage.getItem(`lastSyncTime_${selectedApp.id}`);

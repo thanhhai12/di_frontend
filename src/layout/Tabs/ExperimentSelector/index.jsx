@@ -21,8 +21,8 @@ function ExperimentSelector() {
 
   const setExperiment = (e) => {
     dispatch(selectExperiment(e.value));
-    if (e.value && pathname.includes("/ab-test-experiment")) {
-      navigate(`/${selectedGame.app_id}/ab-test-experiment/${e.value}`);
+    if (e.value && pathname.includes("/ab-test-experiments")) {
+      navigate(`/${selectedGame.app_id}/ab-test-experiments/${e.value}`);
     }
   };
 
@@ -91,22 +91,20 @@ function ExperimentSelector() {
     };
   }, [selectedGame]);
 
-  const visible = pathname.includes("/ab-test-experiment/") || pathname.includes("/ab-test-advanced-analysis");
+  const visible = pathname.includes("/ab-test-experiments/") || pathname.includes("/ab-test-advanced-analysis");
 
   if (visible)
     return (
       <div>
         <div className="flex items-center h-10">
           <Dropdown
-            loading={loading}
+            // loading={loading}
             value={selectedExperiment}
             onChange={setExperiment}
             options={experimentOptions}
             optionLabel="name"
             placeholder="Select experiment"
-            filter
-            showClear
-            className="w-[200px]"
+            className="w-auto min-h-[35.6px]"
             ariaLabel="Select experiment"
           />
         </div>

@@ -80,14 +80,13 @@ function TicketSelector() {
       {/* <button onClick={test}>test</button> */}
       <div className="text-sm">
         <Dropdown
-          loading={loading}
+          // loading={loading}
           value={selectedTicket?.id}
           onChange={setTicket}
           options={experimentOptions}
           optionLabel="name"
           placeholder="Select ticket"
-          filter
-          className="w-[200px]" />
+          className="w-auto min-h-[35.6px]" />
       </div>
     </div>
   );

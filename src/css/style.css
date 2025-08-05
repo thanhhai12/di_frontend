@@ -143,8 +143,8 @@
   .p-dropdown .p-dropdown-label,
   .p-dropdown .p-dropdown-trigger,
   .p-inputtext {
-    border-color: #d1d5db !important;
+    /* border-color: #d1d5db !important; */
     padding: 0.2rem !important;
-    font-size: 1rem !important;
+    font-size: 0.75rem !important;
   }
 }

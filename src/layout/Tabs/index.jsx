@@ -80,10 +80,10 @@ const Tabs = () => {
       });
     }
     const abTestSubItems = [];
-    if (permissions.includes("v_ab_overview") || isAdmin) {
+    if (permissions.includes("v_ab_experiments") || isAdmin) {
       abTestSubItems.push({
-        to: `/${selectedGame?.app_id}/ab-test-experiment`,
-        label: "Experiment",
+        to: `/${selectedGame?.app_id}/ab-test-experiments`,
+        label: "Experiments",
       });
     }
     if (permissions.includes("v_ab_custom") || isAdmin) {
@@ -134,41 +134,61 @@ const Tabs = () => {
             {/* Render all navItems except Configuration */}
             {navItems
               .filter((item) => item.label !== "Settings" && item.label !== "Configuration")
-              .map((item) => (
-                <div
-                  key={item.label}
-                  className="relative tab-item"
-                  onMouseEnter={() => setHoveredItem(item.label)}
-                  onMouseLeave={() => setHoveredItem(null)}
-                >
-                  <NavLink to={item.to} className="block">
+              .map((item, idx, arr) => {
+                // Insert selectors right after A/B Testing tab
+                const isAbTestTab = item.label === "A/B Testing";
+                return (
+                  <React.Fragment key={item.label}>
                     <div
-                      className={`px-6 ${pathname.includes(item.glow) ? "py-1.5" : "py-3"} text-sm font-medium transition-all duration-50 border-b-2 
-                ${pathname.includes(item.glow)
-                        ? "bg-white rounded-lg text-blue-500 border-white shadow"
-                        : "text-blue-100 hover:text-white border-transparent"
-                      }
-              `}
+                      className="relative tab-item"
+                      onMouseEnter={() => setHoveredItem(item.label)}
+                      onMouseLeave={() => setHoveredItem(null)}
                     >
-                      {item.label}
-                    </div>
-                  </NavLink>
-                  {/* Dropdown Menu */}
-                  {hoveredItem === item.label && item.subItems && (
-                    <div className="absolute top-full left-0 w-48 bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700 py-2 z-50 animate-fadeIn">
-                      {item.subItems.map((subItem) => (
-                        <NavLink
-                          key={subItem.label}
-                          to={subItem.to}
-                          className="block px-4 py-2 text-gray-800 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors duration-10 text-sm"
+                      <NavLink to={item.to} className="block">
+                        <div
+                          className={`px-6 ${pathname.includes(item.glow) ? "py-1.5" : "py-3"} text-sm font-medium transition-all duration-50 border-b-2 
+                ${pathname.includes(item.glow)
+                            ? "bg-white rounded-lg text-blue-500 border-white shadow"
+                            : "text-blue-100 hover:text-white border-transparent"
+                          }
+              `}
                         >
-                          {subItem.label}
-                        </NavLink>
-                      ))}
+                          {item.label}
+                        </div>
+                      </NavLink>
+                      {/* Dropdown Menu */}
+                      {hoveredItem === item.label && item.subItems && (
+                        <div className="absolute top-full left-0 w-48 bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700 py-2 z-50 animate-fadeIn">
+                          {item.subItems.map((subItem) => (
+                            <NavLink
+                              key={subItem.label}
+                              to={subItem.to}
+                              className="block px-4 py-2 text-gray-800 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors duration-10 text-sm"
+                            >
+                              {subItem.label}
+                            </NavLink>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              ))}
+                    {/* Insert selectors immediately after A/B Testing tab */}
+                    {isAbTestTab && (
+                      <>
+                        {pathname.includes("/ab-test") && (
+                          <div className="rounded py-1 ml-2">
+                            <ExperimentSelector />
+                          </div>
+                        )}
+                        {pathname.includes("/ab-test-advanced-analysis/") && (
+                          <div className="rounded py-1 ml-2">
+                            <TicketSelector />
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </React.Fragment>
+                );
+              })}
           </div>
 
           {/* Configuration and Settings tabs on the far right */}
@@ -211,17 +231,6 @@ const Tabs = () => {
                   )}
                 </div>
               ))}
-            {/* Existing selectors */}
-            {pathname.includes("/ab-test-advanced-analysis/") && (
-              <div className="rounded py-1">
-                <TicketSelector />
-              </div>
-            )}
-            {pathname.includes("/ab-test") && (
-              <div className="rounded py-1">
-                <ExperimentSelector />
-              </div>
-            )}
           </div>
         </div>
       </div>

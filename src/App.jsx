@@ -177,7 +177,7 @@ function App() {
             <Route index element={<></>} />
             <Route path=":id" element={<UserFlowDetailPage />} />
           </Route>
-          <Route path="ab-test-experiment" element={<ExperimentTicketPage />}>
+          <Route path="ab-test-experiments" element={<ExperimentTicketPage />}>
             <Route index element={<></>} />
             <Route path=":id" element={<AbTestItemOverviewPage />} />
           </Route>
