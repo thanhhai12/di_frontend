@@ -1,6 +1,22 @@
-import PropTypes from "prop-types";
 import { Dialog } from "primereact/dialog";
 
+/**
+ * ConfirmDialog - A reusable component for confirmation dialogs
+ * @param {Object} props - Component props
+ * @param {boolean} props.visible - Whether the dialog is visible
+ * @param {Function} props.onHide - Callback when the dialog is hidden
+ * @param {Function} props.onConfirm - Callback when the dialog is confirmed
+ * @param {string} props.title - The title of the dialog
+ * @param {string} props.message - The message to display
+ * @param {string} [props.confirmLabel] - The label for the confirm button
+ * @param {string} [props.cancelLabel] - The label for the cancel button
+ * @param {('default'|'danger'|'warning'|'success')} [props.type='default'] - Alert type
+ * @param {React.ReactNode} [props.icon] - The icon to display
+ * @param {string} [props.className] - Additional CSS classes
+ * @param {string} [props.size] - Size variant ('sm', 'md', 'lg')
+ * @param {boolean} [props.loading] - Whether the dialog is loading
+ * @param {boolean} [props.disabled] - Whether the dialog is disabled
+ */
 const ConfirmDialog = ({
   visible,
   onHide,
@@ -260,22 +276,6 @@ const ConfirmDialog = ({
       </div>
     </Dialog>
   );
-};
-
-ConfirmDialog.propTypes = {
-  visible: PropTypes.bool.isRequired,
-  onHide: PropTypes.func.isRequired,
-  onConfirm: PropTypes.func.isRequired,
-  title: PropTypes.string.isRequired,
-  message: PropTypes.string.isRequired,
-  confirmLabel: PropTypes.string,
-  cancelLabel: PropTypes.string,
-  type: PropTypes.oneOf(["default", "danger", "warning", "success"]),
-  icon: PropTypes.node,
-  className: PropTypes.string,
-  size: PropTypes.oneOf(["sm", "md", "lg"]),
-  loading: PropTypes.bool,
-  disabled: PropTypes.bool,
 };
 
 export default ConfirmDialog;

@@ -292,12 +292,12 @@ const MetricsTabView = ({
         <>
           {/* PrimeReact TabView for Metrics */}
           <div className="bg-white dark:bg-gray-800">
-            <TabView activeIndex={activeTabIndex} onTabChange={handleTabChange} scrollable className="metrics-tabview">
+            <TabView activeIndex={activeTabIndex} onTabChange={handleTabChange} scrollable>
               {/* Metric Tabs */}
               {sortedExperimentMetrics.map((metric, idx) => {
                 const isPrimaryMetric = metric.role === "primary" || idx === 0;
 
-                // Custom header template for each tab
+                // Use standardized TabHeaderTemplate for metric tabs
                 const headerTemplate = (
                   <TabHeaderTemplate
                     title={metric.label || metric.id}
@@ -328,7 +328,7 @@ const MetricsTabView = ({
                   <TabPanel
                     key={`tab-${String(metric.id)}-${idx}`}
                     header={headerTemplate}
-                    headerClassName="font-medium transition-all rounded-t-lg hover:bg-gray-300 dark:hover:bg-gray-700 active:bg-gray-100 dark:active:bg-gray-600 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600"
+                    headerClassName="p-0 border-none"
                   >
                     <MetricPanel
                       metric={metric}
@@ -347,12 +347,15 @@ const MetricsTabView = ({
                 key="add-metrics-tab"
                 data-tab-type="add-metrics"
                 header={
-                  <div className="flex items-center gap-2 cursor-pointer text-blue-800 dark:text-blue-400">
-                    <i className="pi pi-plus text-sm"></i>
-                    <span className="font-medium">Add Metrics</span>
-                  </div>
+                  <TabHeaderTemplate
+                    title="Add Metrics"
+                    icon="pi pi-plus"
+                    iconPosition="left"
+                    showActions={false}
+                    className="text-blue-800 dark:text-blue-400"
+                  />
                 }
-                headerClassName="gap-2 py-0 text-sm font-medium transition-all rounded-t-lg hover:bg-gray-50 dark:hover:bg-gray-700 active:bg-gray-100 dark:active:bg-gray-600 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600"
+                headerClassName="p-0 border-none"
               >
                 <ConfigureTab
                   title="Metrics"

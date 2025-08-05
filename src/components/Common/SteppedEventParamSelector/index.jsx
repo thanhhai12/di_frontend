@@ -5,7 +5,7 @@ import { InputText } from "primereact/inputtext";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 
-const conditionOptions = [
+export const conditionOptions = [
   { label: 'exacly matches', value: 'em' },
   { label: 'begins with', value: 'bw' },
   { label: 'ends with', value: 'ew' },

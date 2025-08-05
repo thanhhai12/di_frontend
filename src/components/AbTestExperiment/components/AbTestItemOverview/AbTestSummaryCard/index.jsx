@@ -1,5 +1,6 @@
 import React from "react";
 import { Tooltip } from "primereact/tooltip";
+import InsetSpinner from "../../../../InsetSpinner";
 
 /**
  * @typedef {Object} Summary
@@ -118,7 +119,7 @@ const AbTestSummaryCard = ({
     winnerProb: loading ? null : winnerProb,
     testStatus: loading ? "LOADING" : testStatus,
     significance: loading ? "LOADING" : significance,
-    nVariants: getDisplayValue(nVariants, 0) - 1,
+    nVariants: getDisplayValue(nVariants, 1) - 1,
     userCount: getDisplayValue(userCount, 0).toLocaleString(),
     startDate: getDisplayString(experimentStartDate, "N/A"),
     endDate: getDisplayString(experimentEndDate, "N/A"),
@@ -183,7 +184,8 @@ const AbTestSummaryCard = ({
   return (
     <div className="col-span-12 xl:col-span-6">
       <Tooltip target="[data-pr-tooltip]" />
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-indigo-100 dark:border-gray-700 p-4 h-full">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-indigo-100 dark:border-gray-700 p-4 h-full relative">
+        {loading && <InsetSpinner loading={loading} />}
         <div className="space-y-4">
           {/* Header Row */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-2 border-b border-gray-200 dark:border-gray-700">

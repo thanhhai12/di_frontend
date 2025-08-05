@@ -14,7 +14,7 @@ import { Panel } from "primereact/panel";
 const panelHeaderTemplate = (title) => (options) =>
   (
     <div
-      className={`flex items-center gap-2 w-full cursor-pointer select-none bg-indigo-500 dark:bg-gray-800 p-2 ${
+      className={`flex items-center gap-2 w-full cursor-pointer select-none bg-blue-500 dark:bg-gray-800 p-2 ${
         options.collapsed ? "rounded-md" : "rounded-t-md"
       }`}
       onClick={(e) => {

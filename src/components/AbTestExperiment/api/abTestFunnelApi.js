@@ -67,6 +67,10 @@ export const deleteFunnel = (funnelId) =>
     headers: getAuthHeaders(),
   }).then(async (res) => {
     if (!res.ok) throw new Error(await res.text());
+    // For DELETE requests that return 204 No Content, don't try to parse JSON
+    if (res.status === 204) {
+      return { success: true };
+    }
     return res.json();
   });
 

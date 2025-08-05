@@ -1,14 +1,16 @@
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useRef } from "react";
 import { TabView, TabPanel } from "primereact/tabview";
-import { DataTable } from "primereact/datatable";
-import { Column } from "primereact/column";
 import { Card } from "primereact/card";
+import { Toast } from "primereact/toast";
+import ConfirmDialog from "../../../../../Common/ConfirmDialog";
 import ErrorMessage from "../../../../../ErrorMessage";
 import InsetSpinner from "../../../../../InsetSpinner";
 import FunnelChart from "../FunnelChart";
+import FunnelPivotedTable from "../FunnelPivotedTable";
 import ConfigureTab from "../../ConfigureTab";
 import AbTestFunnelForm from "../../../AbTestConfig/AbTestFunnelForm";
 import TabHeaderTemplate from "../../shared/TabHeaderTemplate";
+import { deleteFunnel } from "../../../../api/abTestFunnelApi";
 
 /**
  * @typedef {Object} FunnelStep
@@ -108,12 +110,28 @@ const FunnelsTabView = ({
 }) => {
   const [activeTabIndex, setActiveTabIndex] = useState(0);
   const [lastActiveTabIndex, setLastActiveTabIndex] = useState(0);
-  const [funnelFormData, setFunnelFormData] = useState({
-    funnels: funnelData || [],
-    app: formData?.app,
-  });
+  const [editingFunnel, setEditingFunnel] = useState(null);
+  const [funnelFormData, setFunnelFormData] = useState({ funnels: [], app: null });
   const [funnelFormErrors, setFunnelFormErrors] = useState({});
   const [savingFunnels, setSavingFunnels] = useState(false);
+  const [deletingFunnel, setDeletingFunnel] = useState(null);
+  
+  // Confirm dialog state
+  const [confirmDialogVisible, setConfirmDialogVisible] = useState(false);
+  const [confirmDialogConfig, setConfirmDialogConfig] = useState({
+    title: "",
+    message: "",
+    onConfirm: () => {},
+  });
+
+  // Toast state
+  const [toastVisible, setToastVisible] = useState(false);
+  const [toastSeverity, setToastSeverity] = useState("success");
+  const [toastSummary, setToastSummary] = useState("");
+  const [toastDetail, setToastDetail] = useState("");
+
+  // Toast ref
+  const toast = useRef(null);
 
   // Memoized function to get available variants
   const getAvailableVariants = useCallback(
@@ -225,11 +243,7 @@ const FunnelsTabView = ({
 
   // Transform experiment funnel data to form format
   const transformFunnelDataForForm = useCallback((experimentFunnels) => {
-    console.log("transformFunnelDataForForm - input:", experimentFunnels);
-
     if (!experimentFunnels || !Array.isArray(experimentFunnels)) return [];
-
-    // Since we're using API format as standard, just return as-is
     const transformed = experimentFunnels.map((funnel) => ({
       name: funnel.name || `Funnel ${funnel.index + 1}`,
       funnel_type: funnel.funnel_type || "S",
@@ -250,6 +264,10 @@ const FunnelsTabView = ({
 
   // Handle add funnels click
   const handleAddFunnelsClick = useCallback(() => {
+    if (editingFunnel) {
+      return;
+    }
+
     console.log("handleAddFunnelsClick - funnelData:", funnelData);
 
     // Transform experiment funnel data to form format
@@ -263,9 +281,9 @@ const FunnelsTabView = ({
       app: formData?.app,
     });
     setFunnelFormErrors({});
-  }, [funnelData, formData?.app, transformFunnelDataForForm]);
+  }, [funnelData, formData?.app, transformFunnelDataForForm, editingFunnel]);
 
-  // Handle save funnels
+  // Handle save funnels (updated to handle both create and edit)
   const handleSaveFunnels = useCallback(async () => {
     if (!onSaveFunnels) return;
 
@@ -273,7 +291,58 @@ const FunnelsTabView = ({
       setSavingFunnels(true);
       setFunnelFormErrors({});
 
-      await onSaveFunnels(funnelFormData);
+      if (editingFunnel) {
+        // Edit mode: merge the edited funnel with existing funnels
+        const existingFunnels = funnelData.filter(f => f.id !== editingFunnel.id);
+        const updatedFunnels = [
+          ...existingFunnels,
+          {
+            id: editingFunnel.id,
+            name: funnelFormData.funnels[0]?.name || editingFunnel.name,
+            funnel_type: funnelFormData.funnels[0]?.funnel_type || editingFunnel.funnel_type,
+            index: editingFunnel.index,
+            steps: funnelFormData.funnels[0]?.steps || editingFunnel.steps,
+          }
+        ];
+
+        // Transform to API format
+        const transformedFunnels = updatedFunnels.map((f) => ({
+          id: f.id,
+          name: f.name || `Funnel ${f.index + 1}`,
+          funnel_type: f.funnel_type || "S",
+          index: f.index,
+          steps: (f.steps || []).map((step) => ({
+            event_name: step.event_name || "",
+            step_index: step.step_index || 0,
+            event_params: (step.event_params || []).map((param) => ({
+              key: param.key || "",
+              value: Array.isArray(param.value) ? param.value : [param.value].filter(Boolean),
+              operator: param.operator || "em",
+            })),
+          })),
+        }));
+
+        await onSaveFunnels({
+          funnels: transformedFunnels,
+          app: formData?.app,
+        });
+      } else {
+        // Create mode: use the form data as-is
+        await onSaveFunnels(funnelFormData);
+      }
+
+      // Clear editing state
+      setEditingFunnel(null);
+
+      // Show success toast
+      toast.current?.show({
+        severity: 'success',
+        summary: editingFunnel ? 'Funnel Updated' : 'Funnels Saved',
+        detail: editingFunnel 
+          ? `"${editingFunnel.name || `Funnel ${editingFunnel.index + 1}`}" has been successfully updated.`
+          : 'Funnels have been successfully saved.',
+        life: 3000
+      });
 
       // Navigate back to the last active tab after successful save
       setActiveTabIndex(lastActiveTabIndex);
@@ -284,17 +353,117 @@ const FunnelsTabView = ({
       }
     } catch (error) {
       console.error("Error saving funnels:", error);
+      
+      // Show error toast
+      toast.current?.show({
+        severity: 'error',
+        summary: 'Save Failed',
+        detail: 'Failed to save funnels. Please try again.',
+        life: 5000
+      });
+      
       throw error; // Re-throw to let ConfigureTab handle the error
     } finally {
       setSavingFunnels(false);
     }
-  }, [onSaveFunnels, funnelFormData, onFunnelsUpdated, lastActiveTabIndex]);
+  }, [onSaveFunnels, funnelFormData, onFunnelsUpdated, lastActiveTabIndex, editingFunnel, funnelData, formData?.app]);
 
-  // Handle funnel dialog close
+  // Handle funnel dialog close (updated to clear editing state)
   const handleFunnelDialogClose = useCallback(() => {
+    // Clear editing state
+    setEditingFunnel(null);
+    
     // Navigate back to the last active tab when dialog is closed
     setActiveTabIndex(lastActiveTabIndex);
   }, [lastActiveTabIndex]);
+
+  // Handle edit funnel
+  const handleEditFunnel = useCallback((funnel) => {
+    console.log("handleEditFunnel - funnel:", funnel);
+    
+    // Store the current active tab before switching to edit mode
+    setLastActiveTabIndex(activeTabIndex);
+    
+    // Set the funnel being edited
+    setEditingFunnel(funnel);
+    
+    // Transform the specific funnel to form format
+    const transformedFunnel = {
+      name: funnel.name || `Funnel ${funnel.index + 1}`,
+      funnel_type: funnel.funnel_type || "S",
+      steps: (funnel.steps || []).map((step) => ({
+        event_name: step.event_name || "",
+        step_index: step.step_index || 0,
+        event_params: (step.event_params || []).map((param) => ({
+          key: param.key || "",
+          value: Array.isArray(param.value) ? param.value : [param.value].filter(Boolean),
+          operator: param.operator || "=",
+        })),
+      })),
+    };
+
+    // Initialize form data with the single funnel being edited
+    setFunnelFormData({
+      funnels: [transformedFunnel],
+      app: formData?.app,
+    });
+    setFunnelFormErrors({});
+    
+    // Switch to the "Add Funnels" tab (which will show the edit form)
+    setActiveTabIndex(funnelData.length);
+  }, [activeTabIndex, funnelData.length, formData?.app]);
+
+  // Handle delete funnel
+  const handleDeleteFunnel = useCallback(async (funnel) => {
+    console.log("handleDeleteFunnel - funnel:", funnel);
+    
+    try {
+      setDeletingFunnel(funnel.id);
+      
+      // Call the deleteFunnel API
+      await deleteFunnel(funnel.id);
+
+      // Show success toast
+      toast.current?.show({
+        severity: 'success',
+        summary: 'Funnel Deleted',
+        detail: `"${funnel.name || `Funnel ${funnel.index + 1}`}" has been successfully deleted.`,
+        life: 3000
+      });
+
+      // Trigger reload of experiment data
+      if (onFunnelsUpdated) {
+        onFunnelsUpdated();
+      }
+    } catch (error) {
+      console.error("Error deleting funnel:", error);
+      
+      // Show error toast
+      toast.current?.show({
+        severity: 'error',
+        summary: 'Delete Failed',
+        detail: 'Failed to delete funnel. Please try again.',
+        life: 5000
+      });
+      
+      throw error;
+    } finally {
+      setDeletingFunnel(null);
+    }
+  }, [onFunnelsUpdated]);
+
+  // Handle delete button click
+  const handleDeleteClick = useCallback((funnel) => {
+    setConfirmDialogConfig({
+      title: "Delete Funnel",
+      message: `Are you sure you want to delete "${funnel.name || `Funnel ${funnel.index + 1}`}"? This action cannot be undone.`,
+      onConfirm: () => {
+        setConfirmDialogVisible(false);
+        handleDeleteFunnel(funnel);
+      },
+    });
+    setConfirmDialogVisible(true);
+  }, [handleDeleteFunnel]);
 
   // Memoized funnel tabs data
   const funnelTabsData = useMemo(() => {
@@ -360,6 +529,17 @@ const FunnelsTabView = ({
 
   return (
     <div className="w-full">
+      <Toast ref={toast} />
+      <ConfirmDialog
+        visible={confirmDialogVisible}
+        onHide={() => setConfirmDialogVisible(false)}
+        onConfirm={confirmDialogConfig.onConfirm}
+        title={confirmDialogConfig.title}
+        message={confirmDialogConfig.message}
+        type="danger"
+        confirmLabel="Yes"
+        cancelLabel="No"
+      />
       <TabView
         activeIndex={activeTabIndex}
         onTabChange={(e) => {
@@ -372,15 +552,18 @@ const FunnelsTabView = ({
             setLastActiveTabIndex(activeTabIndex);
             setActiveTabIndex(newIndex);
 
-            // Transform experiment funnel data to form format
-            const transformedFunnels = transformFunnelDataForForm(funnelData);
+            if (!editingFunnel) {
+              // Only transform data if we're not in edit mode
+              // Transform experiment funnel data to form format
+              const transformedFunnels = transformFunnelDataForForm(funnelData);
 
-            // Initialize form data with transformed funnels
-            setFunnelFormData({
-              funnels: transformedFunnels,
-              app: formData?.app,
-            });
-            setFunnelFormErrors({});
+              // Initialize form data with transformed funnels
+              setFunnelFormData({
+                funnels: transformedFunnels,
+                app: formData?.app,
+              });
+              setFunnelFormErrors({});
+            }
           } else {
             // Regular tab change - update active tab
             setActiveTabIndex(newIndex);
@@ -390,232 +573,111 @@ const FunnelsTabView = ({
         scrollable={true}
       >
         {funnelTabsData.map(({ funnel, chartData, variantList, gridCols }, index) => {
-          // Custom header template for each funnel tab
+          // Use standardized TabHeaderTemplate for funnel tabs
           const headerTemplate = (
-            <TabHeaderTemplate
+            <TabHeaderTemplate 
               title={funnel.name || `Funnel ${funnel.index + 1}`}
-              badges={[
-                ...(funnel.funnel_type === "S"
-                  ? [
-                      {
-                        text: "Sequential",
-                        color: "bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200",
-                        ariaLabel: "Sequential funnel",
-                      },
-                    ]
-                  : []),
-                ...(funnel.funnel_type === "NS"
-                  ? [
-                      {
-                        text: "Non-sequential",
-                        color: "bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200",
-                        ariaLabel: "Non-sequential funnel",
-                      },
-                    ]
-                  : []),
-              ]}
+              onEdit={() => handleEditFunnel(funnel)}
+              onDelete={() => handleDeleteClick(funnel)}
+              loading={deletingFunnel === funnel.id}
+              showActions={true}
             />
           );
 
           return (
-            <TabPanel key={`funnel-${String(funnel.id)}-${index}-tab`} header={headerTemplate}>
+            <TabPanel 
+              key={`funnel-${String(funnel.id)}-${index}-tab`} 
+              header={headerTemplate}
+              headerClassName="p-0 border-none"
+            >
               <div className="space-y-6">
                 {/* Funnel Charts Grid */}
                 {variantList.length > 0 ? (
-                  <div
-                    className={`grid grid-cols-1 ${
-                      focusMode
-                        ? `md:grid-cols-${Math.min(gridCols, 2)} lg:grid-cols-${Math.min(
-                            gridCols,
-                            2
-                          )} xl:grid-cols-${Math.min(gridCols, 2)} gap-8`
-                        : `md:grid-cols-${Math.min(gridCols, 3)} lg:grid-cols-${Math.min(
-                            gridCols,
-                            4
-                          )} xl:grid-cols-${Math.min(gridCols, 5)} gap-6`
-                    }`}
-                  >
-                    {variantList.map((variant) => {
-                      const transformedFunnelData = getTransformedFunnelData(funnel, chartData, variant);
-                      const tableData = getTableDataForVariant(funnel, chartData, variant);
-                      const variantLabel = variant === "0" ? "Baseline" : `Variant ${variant}`;
+                  <>
+                    <div
+                      className={`grid grid-cols-1 ${
+                        focusMode
+                          ? `md:grid-cols-${Math.min(gridCols, 2)} lg:grid-cols-${Math.min(
+                              gridCols,
+                              2
+                            )} xl:grid-cols-${Math.min(gridCols, 2)} gap-8`
+                          : `md:grid-cols-${Math.min(gridCols, 3)} lg:grid-cols-${Math.min(
+                              gridCols,
+                              4
+                            )} xl:grid-cols-${Math.min(gridCols, 5)} gap-6`
+                      }`}
+                    >
+                      {variantList.map((variant) => {
+                        const transformedFunnelData = getTransformedFunnelData(funnel, chartData, variant);
+                        const variantLabel = variant === "0" ? "Baseline" : `Variant ${variant}`;
 
-                      return (
-                        <div key={`funnel-${funnel.id}-variant-${variant}`} className="space-y-4">
-                          {/* Variant Header */}
-                          <div className="text-center">
-                            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{variantLabel}</h3>
-                          </div>
+                        return (
+                          <div key={`funnel-${funnel.id}-variant-${variant}`} className="space-y-4">
+                            {/* Variant Header */}
+                            <div className="text-center">
+                              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{variantLabel}</h3>
+                            </div>
 
-                          {/* Funnel Chart */}
-                          {transformedFunnelData.length > 0 ? (
-                            <div
-                              className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${
-                                focusMode ? "p-6" : "p-4"
-                              }`}
-                            >
-                              <FunnelChart
-                                data={transformedFunnelData}
-                                title=""
-                                subtitle=""
-                                height={focusMode ? 585 : 390}
-                                loading={funnelLoading}
-                                showTitle={false}
-                              />
-                            </div>
-                          ) : funnelLoading ? (
-                            <div
-                              className="relative dark:bg-gray-700 rounded-lg p-2"
-                              style={{ height: focusMode ? "585px" : "390px" }}
-                            >
-                              <InsetSpinner loading={funnelLoading} />
-                            </div>
-                          ) : (
-                            <div
-                              className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${
-                                focusMode ? "p-6" : "p-4"
-                              }`}
-                            >
+                            {/* Funnel Chart */}
+                            {funnelLoading ? (
                               <div
-                                className="flex items-center justify-center"
-                                style={{ height: focusMode ? "585px" : "312px" }}
+                                className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${
+                                  focusMode ? "p-6" : "p-4"
+                                }`}
                               >
-                                <div className="text-center">
-                                  <i className="pi pi-chart-line text-2xl text-gray-400 mb-2"></i>
-                                  <p className="text-sm text-gray-500 dark:text-gray-400">No data available</p>
+                                <div
+                                  className="relative dark:bg-gray-700 rounded-lg p-2"
+                                  style={{ height: focusMode ? "585px" : "390px" }}
+                                >
+                                  <InsetSpinner loading={funnelLoading} />
                                 </div>
                               </div>
-                            </div>
-                          )}
-
-                          {/* Conversion Table for this Variant */}
-                          {tableData.length > 0 ? (
-                            <div
-                              className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${
-                                focusMode ? "p-6" : "p-4"
-                              }`}
-                            >
-                              <div className="mb-3">
-                                <h4
-                                  className={`font-semibold text-gray-900 dark:text-white text-center ${
-                                    focusMode ? "text-lg" : "text-md"
-                                  }`}
-                                >
-                                  Conversion Table
-                                </h4>
-                              </div>
-
-                              <DataTable
-                                value={tableData}
-                                size={focusMode ? "normal" : "small"}
-                                className="w-full"
-                                showGridlines={false}
-                                rowHover
-                                paginator={false}
-                                dataKey="id"
-                              >
-                                <Column
-                                  field="step_number"
-                                  header="Step"
-                                  body={(rowData) => (
-                                    <span className="flex justify-center font-semibold">{rowData.step_number}</span>
-                                  )}
-                                />
-                                <Column
-                                  field="event_name"
-                                  header="Event Name"
-                                  body={(rowData) => (
-                                    <span className="font-medium text-gray-900 dark:text-white">
-                                      {rowData.event_name}
-                                    </span>
-                                  )}
-                                />
-                                <Column
-                                  field="params"
-                                  header="Event Params"
-                                  body={(rowData) => {
-                                    const params = rowData.params || [];
-                                    if (params.length === 0) {
-                                      return <span className="text-gray-400 text-sm italic">No parameters</span>;
-                                    }
-
-                                    return (
-                                      <div className="space-y-1">
-                                        {params.map((param, index) => {
-                                          const paramName = param.param || param.key || "Unknown";
-                                          const operator = param.operator || "=";
-                                          const value = Array.isArray(param.value)
-                                            ? param.value.join(", ")
-                                            : param.value;
-
-                                          return (
-                                            <div
-                                              key={index}
-                                              className="text-xs bg-gray-50 dark:bg-gray-700 rounded px-2 py-1"
-                                            >
-                                              <span className="font-medium text-gray-700 dark:text-gray-300">
-                                                {paramName}
-                                              </span>
-                                              <span className="text-gray-500 dark:text-gray-400 mx-1">
-                                                {operator === "=" ? "exactly matches" : operator}
-                                              </span>
-                                              <span className="text-green-600 dark:text-green-400 font-medium">
-                                                {value}
-                                              </span>
-                                            </div>
-                                          );
-                                        })}
-                                      </div>
-                                    );
-                                  }}
-                                />
-                                <Column
-                                  field="user_count"
-                                  header="User Count"
-                                  body={(rowData) => (
-                                    <span className="flex justify-center font-semibold">
-                                      {rowData.user_count?.toLocaleString()}
-                                    </span>
-                                  )}
-                                />
-                                <Column
-                                  field="user_rate"
-                                  header="Conversion Rate"
-                                  body={(rowData) => (
-                                    <span className="flex justify-center font-semibold text-blue-600 dark:text-blue-400">
-                                      {(rowData.user_rate * 100).toFixed(2)}%
-                                    </span>
-                                  )}
-                                />
-                              </DataTable>
-                            </div>
-                          ) : funnelLoading ? (
-                            <div
-                              className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${
-                                focusMode ? "p-6" : "p-4"
-                              }`}
-                            >
-                              <div className="mb-3">
-                                <h4
-                                  className={`font-semibold text-gray-900 dark:text-white text-center ${
-                                    focusMode ? "text-lg" : "text-md"
-                                  }`}
-                                >
-                                  Conversion Table
-                                </h4>
-                              </div>
+                            ) : transformedFunnelData.length > 0 ? (
                               <div
-                                className="relative dark:bg-gray-700 rounded-lg p-2"
-                                style={{ height: focusMode ? "300px" : "200px" }}
+                                className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${
+                                  focusMode ? "p-6" : "p-4"
+                                }`}
                               >
-                                <InsetSpinner loading={funnelLoading} />
+                                <FunnelChart
+                                  data={transformedFunnelData}
+                                  title=""
+                                  subtitle=""
+                                  height={focusMode ? 585 : 390}
+                                  loading={false}
+                                  showTitle={false}
+                                />
                               </div>
-                            </div>
-                          ) : null}
-                        </div>
-                      );
-                    })}
-                  </div>
+                            ) : (
+                              <div
+                                className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${
+                                  focusMode ? "p-6" : "p-4"
+                                }`}
+                              >
+                                <div
+                                  className="flex items-center justify-center"
+                                  style={{ height: focusMode ? "585px" : "312px" }}
+                                >
+                                  <div className="text-center">
+                                    <i className="pi pi-chart-line text-2xl text-gray-400 mb-2"></i>
+                                    <p className="text-sm text-gray-500 dark:text-gray-400">No data available</p>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Funnel Comparison Table */}
+                    <FunnelPivotedTable
+                      funnel={funnel}
+                      chartData={chartData}
+                      variantList={variantList}
+                      loading={funnelLoading}
+                      focusMode={focusMode}
+                    />
+                  </>
                 ) : (
                   <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
                     {funnelLoading ? (
@@ -655,19 +717,22 @@ const FunnelsTabView = ({
           key="add-funnels-tab"
           data-tab-type="add-funnels"
           header={
-            <div className="flex items-center gap-2 cursor-pointer text-blue-800 dark:text-blue-400">
-              <i className="pi pi-plus text-sm"></i>
-              <span className="font-medium">Add Funnels</span>
-            </div>
+            <TabHeaderTemplate 
+              title={editingFunnel ? `Edit ${editingFunnel.name || `Funnel ${editingFunnel.index + 1}`}` : "Add Funnels"}
+              icon="pi pi-plus"
+              iconPosition="left"
+              showActions={false}
+              className="text-blue-800 dark:text-blue-400"
+            />
           }
-          headerClassName="gap-2 py-0 text-sm font-medium transition-all rounded-t-lg hover:bg-gray-50 dark:hover:bg-gray-700 active:bg-gray-100 dark:active:bg-gray-600 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600"
+          headerClassName="p-0 border-none"
         >
           <ConfigureTab
-            title="Funnels"
+            title={editingFunnel ? "Edit Funnel" : "Funnels"}
             icon="pi pi-chart-funnel"
-            description="Configure experiment funnels"
-            buttonLabel="Configure Funnels"
-            dialogTitle="Configure Conversion Funnels"
+            description={editingFunnel ? `Edit the configuration for ${editingFunnel.name || `Funnel ${editingFunnel.index + 1}`}` : "Configure experiment funnels"}
+            buttonLabel={editingFunnel ? "Update Funnel" : "Configure Funnels"}
+            dialogTitle={editingFunnel ? `Edit ${editingFunnel.name || `Funnel ${editingFunnel.index + 1}`}` : "Configure Conversion Funnels"}
             onConfigure={handleAddFunnelsClick}
             formComponent={AbTestFunnelForm}
             formProps={{
