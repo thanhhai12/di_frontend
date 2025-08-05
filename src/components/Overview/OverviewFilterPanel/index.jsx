@@ -1,3 +1,4 @@
+import React from 'react';
 import MyDateRangePicker from "../../AbTestTicket/AbTestNewTicket/MyDateRangePicker";
 import { useState, useMemo, useEffect } from 'react';
 import { Dropdown } from 'primereact/dropdown';
@@ -27,35 +28,43 @@ function getDefaultDateRange() {
   return { start, end };
 }
 
-function OverviewFilterPanel({ fetchingChartData, onClose, filtersLoaded, localKey, appliedAdvancedFilterCount, projectList }) {
-  const savedFilterValues = JSON.parse(localStorage.getItem(localKey.filterValue))
+const OverviewFilterPanel = React.memo(function OverviewFilterPanel({ fetchingChartData, onClose, filtersLoaded, localKey, appliedAdvancedFilterCount, projectList }) {
+  const savedFilterValues = useMemo(() => {
+    try {
+      return JSON.parse(localStorage.getItem(localKey.filterValue));
+    } catch {
+      return {};
+    }
+  }, [localKey.filterValue, filtersLoaded]);
 
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
   const [selectedProjects, setSelectedProjects] = useState([]);
-  const [groupBy, setGroupBy] = useState(defaultGroupBy)
+  const [groupBy, setGroupBy] = useState(defaultGroupBy);
   useEffect(() => {
     const defaultRange = getDefaultDateRange();
     setStartDate(savedFilterValues?.startDate ? new Date(savedFilterValues.startDate) : defaultRange.start);
     setEndDate(savedFilterValues?.endDate ? new Date(savedFilterValues.endDate) : defaultRange.end);
-    setSelectedProjects((savedFilterValues?.appBundleIds || []).map(item => ({ app_bundle_id: item })))
+    setSelectedProjects((savedFilterValues?.appBundleIds || []).map(item => ({ app_bundle_id: item })));
     setGroupBy(savedFilterValues?.groupBy ?? defaultGroupBy);
-  }, [filtersLoaded]);
+  }, [savedFilterValues, filtersLoaded]);
 
   const [myProjectList, setMyProjectList] = useState([]);
 
   useEffect(() => {
+    let ignore = false;
     const fetchGames = async () => {
       try {
         const response = await fetch(`${window.env.API_URL}/api/game-list/project-platforms/`);
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         const data = await response.json();
-        setMyProjectList(Array.isArray(data) ? data : []);
+        if (!ignore) setMyProjectList(Array.isArray(data) ? data : []);
       } catch (error) {
-        console.error("Error fetching games:", error);
+        if (!ignore) console.error("Error fetching games:", error);
       }
     };
     fetchGames();
+    return () => { ignore = true; };
   }, []);
 
   const filterData = () => {
@@ -255,6 +264,6 @@ function OverviewFilterPanel({ fetchingChartData, onClose, filtersLoaded, localK
     </Card>
   )
 
-}
+});
 
 export default OverviewFilterPanel

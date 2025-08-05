@@ -1,3 +1,4 @@
+import React from 'react';
 import InsetSpinner from "../../InsetSpinner";
 import { useState, useEffect, useMemo } from "react";
 import ReactECharts from 'echarts-for-react';
@@ -5,8 +6,14 @@ import ErrorMessage from "../../ErrorMessage";
 import { Dropdown } from "primereact/dropdown";
 
 
-function OverviewPnLChart({ refreshCount, filtersLoaded, localKey }) {
-  const savedValues = JSON.parse(localStorage.getItem(localKey.filterValue))
+const OverviewPnLChart = React.memo(function OverviewPnLChart({ refreshCount, filtersLoaded, localKey }) {
+  const savedValues = useMemo(() => {
+    try {
+      return JSON.parse(localStorage.getItem(localKey.filterValue));
+    } catch {
+      return {};
+    }
+  }, [localKey.filterValue, refreshCount, filtersLoaded]);
   const [chartData, setChartData] = useState(null);
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [error, setError] = useState(null);
@@ -16,35 +23,31 @@ function OverviewPnLChart({ refreshCount, filtersLoaded, localKey }) {
   function getDefaultDateRange() {
     const today = new Date();
     const end = new Date(today);
-    end.setDate(end.getDate() - 1); // hôm qua
+    end.setDate(end.getDate() - 1);
     const start = new Date(end);
-    start.setDate(start.getDate() - 6); // 7 ngày trước (bao gồm end)
+    start.setDate(start.getDate() - 6);
     return { start, end };
   }
-  const getFilterValues = () => {
+  const getFilterValues = useMemo(() => {
     const formatLocalDate = (date) => {
       const d = new Date(date);
-      return d.getFullYear() + '-' +
-        String(d.getMonth() + 1).padStart(2, '0') + '-' +
-        String(d.getDate()).padStart(2, '0');
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     };
     const defaultRange = getDefaultDateRange();
-
-    const values = {
+    return () => ({
       start_date: formatLocalDate(savedValues?.startDate || defaultRange.start),
       end_date: formatLocalDate(savedValues?.endDate || defaultRange.end),
-
       country: (savedValues?.country || []).join(","),
       app_bundle_id: (savedValues?.appBundleIds || []).join(","),
-
       group_by_date: selectedGroupBy,
-    };
-    return values;
-  };
+    });
+  }, [savedValues, selectedGroupBy]);
   useEffect(() => {
+    if (!filtersLoaded) return;
+    let ignore = false;
     const fetchChartData = async () => {
+      setFetchingChartData(true);
       try {
-        setFetchingChartData(true);
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/overview/pnl-chart`;
         const payload = getFilterValues();
@@ -58,23 +61,22 @@ function OverviewPnLChart({ refreshCount, filtersLoaded, localKey }) {
           body: JSON.stringify(payload),
         });
         const data = await response.json();
-        if (response.ok) {
-          setChartData(data);
-        } else {
-          setError(data);
+        if (!ignore) {
+          if (response.ok) {
+            setChartData(data);
+          } else {
+            setError(data);
+          }
         }
       } catch (error) {
-        setError(error);
-        console.error("Error fetching projects:", error);
+        if (!ignore) setError(error);
       } finally {
-        setFetchingChartData(false);
+        if (!ignore) setFetchingChartData(false);
       }
     };
-
-    if (filtersLoaded) {
-      fetchChartData();
-    }
-  }, [refreshCount, filtersLoaded, selectedGroupBy]);
+    fetchChartData();
+    return () => { ignore = true; };
+  }, [refreshCount, filtersLoaded, getFilterValues]);
 
 
   // Helper: format tiền USD ngắn gọn
@@ -112,15 +114,28 @@ function OverviewPnLChart({ refreshCount, filtersLoaded, localKey }) {
 
     return {
       animation: true,
+      animationDuration: 600,
+      animationEasing: 'cubicOut',
+      backgroundColor: '#fff',
+      grid: { left: 40, right: 20, top: 20, bottom: 30 },
+      legend: {
+        type: 'scroll',
+        orient: 'horizontal',
+        right: 0,
+        top: 0,
+        itemWidth: 20,
+        itemHeight: 10,
+        textStyle: { fontSize: 12, fontFamily: 'Inter, Arial', color: '#555' },
+      },
       tooltip: {
         trigger: 'axis',
-        // axisPointer: { type: 'shadow' },
         backgroundColor: '#fff',
-        // borderColor: '#ffffffff',
+        borderColor: '#e5e7eb',
         borderWidth: 1,
-        textStyle: { color: '#222', fontSize: 13 },
+        textStyle: { color: '#222', fontSize: 13, fontFamily: 'Inter, Arial' },
+        padding: 12,
+        extraCssText: 'box-shadow:0 2px 12px rgba(0,0,0,0.12);',
         formatter: params => {
-          // Rút gọn ngày thành dạng 'Jul 17'
           function formatShortDate(dateStr) {
             const d = new Date(dateStr);
             if (isNaN(d)) return dateStr;
@@ -140,18 +155,18 @@ function OverviewPnLChart({ refreshCount, filtersLoaded, localKey }) {
           return str;
         }
       },
-      grid: { left: 40, right: 20, top: 20, bottom: 30 },
       xAxis: {
         type: 'category',
         data: x,
-        axisLabel: { color: '#555', fontWeight: 500 },
+        axisLabel: { color: '#555', fontWeight: 500, fontFamily: 'Inter, Arial', fontSize: 12 },
         axisLine: { lineStyle: { color: '#555' } },
       },
       yAxis: {
         type: 'value',
-        // name: 'USD',
         axisLabel: {
           color: '#555',
+          fontFamily: 'Inter, Arial',
+          fontSize: 12,
           formatter: function(value) {
             return formatUSD(value);
           }
@@ -208,7 +223,6 @@ function OverviewPnLChart({ refreshCount, filtersLoaded, localKey }) {
           z: 3,
         }
       ],
-      backgroundColor: '#fff',
       responsive: true,
     };
   }, [chartData]);
@@ -272,6 +286,6 @@ function OverviewPnLChart({ refreshCount, filtersLoaded, localKey }) {
     </div>
   )
 
-}
+});
 
 export default OverviewPnLChart;

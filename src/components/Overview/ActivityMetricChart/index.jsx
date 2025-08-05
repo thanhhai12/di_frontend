@@ -1,3 +1,4 @@
+import React from 'react';
 import InsetSpinner from "../../InsetSpinner";
 import { useState, useEffect, useMemo } from "react";
 import ReactECharts from 'echarts-for-react';
@@ -169,13 +170,28 @@ function OverviewActivityChart({ refreshCount, filtersLoaded, localKey }) {
 
     return {
       animation: true,
+      animationDuration: 600,
+      animationEasing: 'cubicOut',
+      backgroundColor: '#fff',
+      grid: { left: 40, right: 20, top: 20, bottom: 30 },
+      legend: {
+        type: 'scroll',
+        orient: 'horizontal',
+        right: 0,
+        top: 0,
+        itemWidth: 20,
+        itemHeight: 10,
+        textStyle: { fontSize: 12, fontFamily: 'Inter, Arial', color: '#555' },
+      },
       tooltip: {
         trigger: 'axis',
         backgroundColor: '#fff',
+        borderColor: '#e5e7eb',
         borderWidth: 1,
-        textStyle: { color: '#222', fontSize: 13 },
+        textStyle: { color: '#222', fontSize: 13, fontFamily: 'Inter, Arial' },
+        padding: 12,
+        extraCssText: 'box-shadow:0 2px 12px rgba(0,0,0,0.12);',
         formatter: params => {
-          // Rút gọn ngày thành dạng 'Jul 17'
           function formatShortDate(dateStr) {
             const d = new Date(dateStr);
             if (isNaN(d)) return dateStr;
@@ -193,17 +209,18 @@ function OverviewActivityChart({ refreshCount, filtersLoaded, localKey }) {
           return str;
         }
       },
-      grid: { left: 40, right: 20, top: 20, bottom: 30 },
       xAxis: {
         type: 'category',
         data: allDates,
-        axisLabel: { color: '#555', fontWeight: 500 },
+        axisLabel: { color: '#555', fontWeight: 500, fontFamily: 'Inter, Arial', fontSize: 12 },
         axisLine: { lineStyle: { color: '#555' } },
       },
       yAxis: {
         type: 'value',
         axisLabel: {
           color: '#555',
+          fontFamily: 'Inter, Arial',
+          fontSize: 12,
           formatter: function(value) {
             if (selectedMetric === "pay_rate") return value + '%';
             else if (["revenue","cost","profit","ad_revenue","iap_revenue"].includes(selectedMetric)) return formatUSD(value);
@@ -214,17 +231,7 @@ function OverviewActivityChart({ refreshCount, filtersLoaded, localKey }) {
         splitLine: { lineStyle: { color: '#e5e7eb' } },
       },
       series,
-      backgroundColor: '#fff',
       responsive: true,
-      legend: {
-        type: 'scroll',
-        orient: 'horizontal',
-        right: 0,
-        top: 0,
-        itemWidth: 20,
-        itemHeight: 10,
-        textStyle: { fontSize: 10 },
-      },
     };
   }, [chartData, selectedMetric, selectedGroupBy]);
 

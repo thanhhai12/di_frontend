@@ -1,18 +1,19 @@
-import { Button } from "primereact/button";
-import { Dropdown } from "primereact/dropdown";
+import React from 'react';
 import { useState, useEffect, useMemo, useRef } from "react";
 import ReactECharts from 'echarts-for-react';
-import { Checkbox } from "primereact/checkbox";
 import InsetSpinner from "../InsetSpinner";
 import OverviewFilterPanel from "./OverviewFilterPanel";
 import ErrorMessage from '../ErrorMessage';
 import MyFilterBoard from "../MyFilterBoard";
-import { FaCalendarAlt, FaFilter } from "react-icons/fa";
-import { MdOutlineSegment } from "react-icons/md";
-import OverviewPnLChart from "./PnLChart";
-import OverviewActivityChart from "./ActivityMetricChart";
-import CohortMetricChart from "./CohortMetricChart";
-import { Card } from 'primereact/card';
+import { FaFilter } from "react-icons/fa";
+import OverviewPnLChartRaw from "./PnLChart";
+import OverviewActivityChartRaw from "./ActivityMetricChart";
+import CohortMetricChartRaw from "./CohortMetricChart";
+
+// Memoize chart components to avoid unnecessary re-renders
+const OverviewPnLChart = React.memo(OverviewPnLChartRaw);
+const OverviewActivityChart = React.memo(OverviewActivityChartRaw);
+const CohortMetricChart = React.memo(CohortMetricChartRaw);
 
 const savedKey = {
   filterValue: "overview__FilterValues",
@@ -22,116 +23,94 @@ const savedKey = {
 
 const formatLocalDate = (date) => {
   const d = new Date(date);
-  return d.getFullYear() + '-' +
-    String(d.getMonth() + 1).padStart(2, '0') + '-' +
-    String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
 function getDefaultDateRange() {
   const today = new Date();
   const end = new Date(today);
-  end.setDate(end.getDate() - 1); // hôm qua
+  end.setDate(end.getDate() - 1);
   const start = new Date(end);
-  start.setDate(start.getDate() - 6); // 7 ngày trước (bao gồm end)
+  start.setDate(start.getDate() - 6);
   return { start, end };
 }
 
 function Overview() {
 
-  const savedChartData = JSON.parse(
-    localStorage.getItem(savedKey.chartData)
-  );
-  const [chartData, setChartData] = useState(savedChartData);
+  const [chartData, setChartData] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(savedKey.chartData));
+    } catch {
+      return null;
+    }
+  });
   const [filtersLoaded, setFiltersLoaded] = useState(false);
-
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [openFilterBoard, setOpenFilterBoard] = useState(false);
   const [compareMode, setCompareMode] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const [error, setError] = useState(null);
-
   const [fetchingFilters, setFetchingFilters] = useState(false);
   const [filters, setFilters] = useState({});
 
-  // State for sunburst hover effect
-  const [hoveredId, setHoveredId] = useState(null);
-  const plotRef = useRef();
-
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const settingLs = [
-      savedKey.filterValue,
-      savedKey.filterId,
-    ]
-    let settingsFromUrl = false
-    for (const settingKey of settingLs) {
-      const settingVal = params.get(settingKey)
-      if (settingVal) {
-        settingsFromUrl = true
-      }
-    }
+    const params = new URLSearchParams(window.location.search);
+    const settingLs = [savedKey.filterValue, savedKey.filterId];
+    let settingsFromUrl = settingLs.some(key => params.get(key));
     if (settingsFromUrl) {
-      for (const settingKey of settingLs) {
-        const settingVal = params.get(settingKey)
-        if (settingVal) {
-          localStorage.setItem(settingKey, settingVal);
-        }
-      }
+      settingLs.forEach(key => {
+        const val = params.get(key);
+        if (val) localStorage.setItem(key, val);
+      });
     } else {
-      const params = new URLSearchParams(window.location.search);
-      for (const settingKey of settingLs) {
-        params.set(settingKey, localStorage.getItem(settingKey));
-      }
-      window.history.replaceState(
-        {},
-        '',
-        `${window.location.pathname}?${params.toString()}`
-      );
+      settingLs.forEach(key => {
+        params.set(key, localStorage.getItem(key));
+      });
+      window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
     }
-    setFiltersLoaded(true)
+    setFiltersLoaded(true);
   }, []);
-  const savedValues = JSON.parse(
-    localStorage.getItem(savedKey.filterValue)
-  );
+  const savedValues = useMemo(() => {
+    try {
+      return JSON.parse(localStorage.getItem(savedKey.filterValue));
+    } catch {
+      return {};
+    }
+  }, [filtersLoaded, refreshCount]);
   const selectedGroupBy = savedValues?.groupBy || "app_full_name";
 
-  const getFilterValues = () => {
+  const getFilterValues = useMemo(() => {
     const defaultRange = getDefaultDateRange();
-
-    const values = {
+    return () => ({
       start_date: formatLocalDate(savedValues?.startDate || defaultRange.start),
       end_date: formatLocalDate(savedValues?.endDate || defaultRange.end),
-
       country: (savedValues?.country || []).join(","),
-
       channel: (savedValues?.channel || []).join(","),
       campaign: (savedValues?.campaign || []).join(","),
       adgroup: (savedValues?.adgroup || []).join(","),
       creative: (savedValues?.creative || []).join(","),
-
       app_bundle_id: (savedValues?.appBundleIds || []).join(","),
-
       group_by: selectedGroupBy,
-    };
-    return values;
-  };
+    });
+  }, [savedValues, selectedGroupBy]);
   const handleOnFilterBoardClose = (e) => {
-    console.log(e);
     if (e.status === "MORE_FILTERS") {
       setOpenFilterBoard(true);
       return;
     }
     setOpenFilterBoard(false);
-    if (e.status == "CANCEL") return;
-    setRefreshCount(refreshCount + 1);
+    if (e.status === "CANCEL") return;
+    setRefreshCount(c => c + 1);
   };
 
   useEffect(() => {
+    if (!filtersLoaded) return;
+    let ignore = false;
     const fetchChartData = async () => {
+      setFetchingChartData(true);
       try {
-        setFetchingChartData(true);
         const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/overview/charts`;
+        const url_builder = `${base_url}/api/overview/charts`;
         const payload = getFilterValues();
         const token = localStorage.getItem("userToken");
         const response = await fetch(url_builder, {
@@ -143,46 +122,47 @@ function Overview() {
           body: JSON.stringify(payload),
         });
         const data = await response.json();
-        if (response.ok) {
-          setChartData(data);
-          localStorage.setItem(savedKey.chartData, JSON.stringify(data));
-        } else {
-          setError(data);
+        if (!ignore) {
+          if (response.ok) {
+            setChartData(data);
+            localStorage.setItem(savedKey.chartData, JSON.stringify(data));
+          } else {
+            setError(data);
+          }
         }
       } catch (error) {
-        setError(error);
-        console.error("Error fetching projects:", error);
+        if (!ignore) setError(error);
       } finally {
-        setFetchingChartData(false);
+        if (!ignore) setFetchingChartData(false);
       }
     };
-
-    if (filtersLoaded) {
-      fetchChartData();
-    }
-  }, [refreshCount, filtersLoaded]);
+    fetchChartData();
+    return () => { ignore = true; };
+  }, [refreshCount, filtersLoaded, getFilterValues]);
 
   useEffect(() => {
+    let ignore = false;
     const fetchFilterValues = async () => {
+      setFetchingFilters(true);
       try {
-        setFetchingFilters(true);
         const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/filters/general-filters`
+        const url_builder = `${base_url}/api/filters/general-filters`;
         const response = await fetch(url_builder);
         if (response.ok) {
           const data = await response.json();
-          setFilters(data);
-          setFetchingFilters(false);
+          if (!ignore) setFilters(data);
         } else {
           const errorData = await response.json();
-          setError(errorData);
+          if (!ignore) setError(errorData);
         }
       } catch (error) {
-        console.error("Error fetching projects:", error);
+        if (!ignore) setError(error);
+      } finally {
+        if (!ignore) setFetchingFilters(false);
       }
     };
-
     fetchFilterValues();
+    return () => { ignore = true; };
   }, []);
 
 
@@ -374,18 +354,20 @@ function Overview() {
 
 
   // Đếm số filter nâng cao được áp dụng
-  const getAppliedAdvancedFilterCount = () => {
-    const saved = JSON.parse(localStorage.getItem(savedKey.filterValue)) || {};
-    // Các key filter nâng cao (không tính date, source, metric)
+  const appliedAdvancedFilterCount = useMemo(() => {
+    const saved = savedValues || {};
     const advancedKeys = [
       'dateDiff', 'session', 'variant', 'version', 'country',
       'channel', 'campaign', 'adgroup', 'creative',
       'includeSegment', 'excludeSegment', 'segmentDateDiff'
     ];
-    let count = 0;
-    return count;
-  };
-  const appliedAdvancedFilterCount = getAppliedAdvancedFilterCount();
+    return advancedKeys.reduce((count, key) => {
+      const val = saved[key];
+      if (Array.isArray(val)) return count + val.length;
+      if (val != null && val !== "") return count + 1;
+      return count;
+    }, 0);
+  }, [savedValues]);
 
 
   const annotations = chartData?.annotations || [];
@@ -457,6 +439,7 @@ function Overview() {
                   notMerge={true}
                   lazyUpdate={true}
                   theme={undefined}
+                  opts={{ renderer: 'canvas' }}
                 />
               </div>
             </div>

@@ -175,7 +175,7 @@ const Tabs = () => {
                     {isAbTestTab && (
                       <>
                         {pathname.includes("/ab-test") && (
-                          <div className="rounded py-1 ml-2">
+                          <div className="rounded py-1 ml-2 p-5">
                             <ExperimentSelector />
                           </div>
                         )}
