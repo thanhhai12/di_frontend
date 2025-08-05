@@ -164,6 +164,11 @@ function MyFilterBoard({
         const value = filterValues[key];
         const isActive = selectedGroupIdx[tabIdx] === idx;
         const isSelected = (Array.isArray(value) && value.length > 0) || (!!value && !Array.isArray(value));
+        // Calculate selected count for array values
+        let selectedCount = null;
+        if (Array.isArray(value) && value.length > 0) {
+          selectedCount = value.length;
+        }
         return (
           <button
             key={group.key}
@@ -181,6 +186,10 @@ function MyFilterBoard({
           >
             <span>{group.icon}</span>
             <span>{group.label}</span>
+            {/* Show selected count if > 0 and value is array */}
+            {selectedCount !== null && selectedCount > 0 && (
+              <span className="text-gray-400 rounded px-1 text-xs">+{selectedCount}</span>
+            )}
             {isSelected && <FaCheckCircle className="ml-auto text-blue-400" />}
           </button>
         );
@@ -533,19 +542,38 @@ function MyFilterBoard({
       <InsetSpinner loading={fetchingFilters} />
       <div className="dark:bg-gray-800 shadow-xl rounded-xl border border-gray-200 dark:border-gray-700 flex flex-col bg-white">
         <div className="flex border-b bg-white">
-          {tabs.map((tab, idx) => (
-            <button
-              key={tab}
-              className={`px-6 py-3 font-semibold focus:outline-none transition-all duration-150
+          {tabs.map((tab, idx) => {
+            // Count selected filters in this tab
+            const filterGroups = tabFilterGroups[idx];
+            let selectedCount = 0;
+            if (filterGroups) {
+              selectedCount = filterGroups.reduce((acc, group) => {
+                const value = filterValues[group.key];
+                if (Array.isArray(value)) {
+                  return acc + (value.length > 0 ? 1 : 0);
+                } else if (value !== undefined && value !== null && value !== "") {
+                  return acc + 1;
+                }
+                return acc;
+              }, 0);
+            }
+            return (
+              <button
+                key={tab}
+                className={`px-6 py-3 font-semibold focus:outline-none transition-all duration-150
                   ${activeTab === idx
                   ? "border-b-4 border-blue-500 text-blue-700 bg-white shadow"
                   : "text-gray-500 bg-gray-50 hover:bg-white"}
                 `}
-              onClick={() => setActiveTab(idx)}
-            >
-              {tab}
-            </button>
-          ))}
+                onClick={() => setActiveTab(idx)}
+              >
+                {tab}
+                {selectedCount > 0 && (
+                  <span className="ml-2 bg-blue-100 text-blue-700 rounded px-2 py-0.5 text-xs font-semibold">{selectedCount}</span>
+                )}
+              </button>
+            );
+          })}
         </div>
         <div className="p-6  h-[500px]">
           {/* Date range only for General filters */}
