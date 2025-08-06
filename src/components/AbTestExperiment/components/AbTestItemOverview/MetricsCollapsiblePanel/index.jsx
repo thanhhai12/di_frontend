@@ -2,6 +2,7 @@ import React from "react";
 import CollapsiblePanel from "../CollapsiblePanel";
 import MetricsTabView from "./MetricsTabView";
 import MetricsToolBar from "./MetricsToolBar";
+import InsetSpinner from "@/components/InsetSpinner";
 
 /**
  * @typedef {Object} FilterData
@@ -85,7 +86,9 @@ const MetricsCollapsiblePanel = ({
 }) => {
   return (
     <CollapsiblePanel title={title} initiallyCollapsed={initiallyCollapsed}>
-      <div className="space-y-4">
+      <div className="relative space-y-4">
+        <InsetSpinner loading={loading} />
+        
         {/* ToolBar with Compare, Export, Refresh buttons */}
         <MetricsToolBar
           compareMode={compareMode}

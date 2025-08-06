@@ -531,11 +531,21 @@ function AbTestItemOverview() {
     const { sql, ...chartDataWithoutSql } = chartData;
   }
 
-  let winner = primaryMetricSignificance.isSignificant ? primaryMetricSignificance.winningVariant : "0";
-  let significance = primaryMetricSignificance.isSignificant ? "SIGNIFICANT" : "NOT SIGNIFICANT";
+  // Check both primary metric significance and summary data for winner
+  let winner = "0";
+  let significance = "NOT SIGNIFICANT";
+  
+  if (primaryMetricSignificance.isSignificant) {
+    winner = primaryMetricSignificance.winningVariant;
+    significance = "SIGNIFICANT";
+  } else if (summary?.winning_variant && summary.winning_variant !== "0") {
+    // Use the winning variant from summary even if not statistically significant
+    winner = summary.winning_variant;
+    significance = "NOT SIGNIFICANT";
+  }
 
-  // If winning_variant is "0", override display
-  if (winner === "0") {
+  // If no winner found, show "No winner yet"
+  if (winner === "0" || !winner) {
     winner = "No winner yet";
     significance = "NOT SIGNIFICANT";
   }
@@ -843,6 +853,7 @@ function AbTestItemOverview() {
           loading={fetchingChartData}
           primaryMetricSignificance={primaryMetricSignificance}
           winner={winner}
+          winnerProb={summary?.winner_prob}
           significance={significance}
           testStatus={experimentStatus}
           nVariants={nVariants}

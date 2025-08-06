@@ -2,6 +2,7 @@ import React from "react";
 import CollapsiblePanel from "../CollapsiblePanel";
 import FunnelsTabView from "./FunnelsTabView";
 import FunnelToolBar from "./FunnelToolBar";
+import InsetSpinner from "../../../../InsetSpinner";
 
 /**
  * @typedef {Object} FilterData
@@ -88,7 +89,9 @@ const FunnelCollapsiblePanel = ({
 }) => {
   return (
     <CollapsiblePanel title={title} initiallyCollapsed={initiallyCollapsed}>
-      <div className="space-y-4">
+      <div className="relative space-y-4">
+        <InsetSpinner loading={funnelLoading} />
+        
         {/* ToolBar with Focus, Export, Refresh buttons */}
         <FunnelToolBar
           focusMode={focusMode}

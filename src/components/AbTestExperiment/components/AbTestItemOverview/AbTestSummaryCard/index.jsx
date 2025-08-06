@@ -160,19 +160,30 @@ const AbTestSummaryCard = ({
     }
 
     const isNoWinner = displayValues.winner === "No winner yet";
-    const tooltip = primaryMetricSignificance?.isSignificant
-      ? `Statistical significance reached!${
-          !isNoWinner
-            ? ` Variant ${displayValues.winner} is likely the best variant.${
-                displayValues.winnerProb ? ` ${displayValues.winnerProb}% probability to be best.` : ""
-              }`
-            : ""
-        }`
-      : "No statistical significance reached yet";
+    const isSignificant = primaryMetricSignificance?.isSignificant;
+    
+    let tooltip = "";
+    if (isSignificant) {
+      tooltip = `Statistical significance reached! Variant ${displayValues.winner} is likely the best variant.${
+        displayValues.winnerProb ? ` ${displayValues.winnerProb}% probability to be best.` : ""
+      }`;
+    } else if (!isNoWinner) {
+      tooltip = `Variant ${displayValues.winner} is currently performing best, but statistical significance has not been reached yet.${
+        displayValues.winnerProb ? ` ${displayValues.winnerProb}% probability to be best.` : ""
+      }`;
+    } else {
+      tooltip = "No statistical significance reached yet";
+    }
 
     return {
       value: isNoWinner ? "No winner yet" : `Variant ${displayValues.winner}`,
-      className: "text-md font-bold text-blue-600 dark:text-blue-400 cursor-help",
+      className: `text-md font-bold cursor-help ${
+        isSignificant 
+          ? "text-green-600 dark:text-green-400" 
+          : isNoWinner 
+            ? "text-gray-500 dark:text-gray-400" 
+            : "text-blue-600 dark:text-blue-400"
+      }`,
       tooltip,
     };
   };
@@ -238,7 +249,7 @@ const AbTestSummaryCard = ({
                   </div>
                 </div>
               </div>
-              {displayValues.winnerProb && displayValues.winner !== "N/A" && (
+              {displayValues.winnerProb && displayValues.winner !== "N/A" && displayValues.winner !== "No winner yet" && (
                 <div className="text-sm text-gray-600 dark:text-gray-400 mt-2">
                   {displayValues.winnerProb}% probability to be best
                 </div>
