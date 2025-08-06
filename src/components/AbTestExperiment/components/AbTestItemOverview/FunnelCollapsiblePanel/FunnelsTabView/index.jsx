@@ -458,7 +458,15 @@ const FunnelsTabView = ({
 
         // Trigger reload of experiment data
         if (onFunnelsUpdated) {
-          onFunnelsUpdated();
+          await onFunnelsUpdated();
+        }
+
+        // After deletion, ensure we stay on a valid tab
+        // Don't automatically navigate to "Add Funnels" tab
+        const newTotalTabs = (funnelData.length - 1) + 1; // -1 because we just deleted one
+        if (activeTabIndex >= newTotalTabs) {
+          // If we were on the "Add Funnels" tab, go to the last funnel tab instead
+          setActiveTabIndex(Math.max(0, newTotalTabs - 2)); // -2 to avoid "Add Funnels" tab
         }
       } catch (error) {
         console.error("Error deleting funnel:", error);
