@@ -317,7 +317,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
               ✔
             </span>
           ) : (
-            <span className="ml-1 text-gray-400" title="Not Significant">
+            <span className="ml-1 text-gray-400" title="INSIGNIFICANT">
               ✖
             </span>
           ),

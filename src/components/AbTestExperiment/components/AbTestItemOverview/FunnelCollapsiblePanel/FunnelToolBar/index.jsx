@@ -7,7 +7,6 @@ import { InputSwitch } from "primereact/inputswitch";
  * @property {boolean} [focusMode=false] - Focus mode state
  * @property {Function} [onFocusModeChange] - Focus mode change handler
  * @property {Function} [onExportCSV] - Export CSV handler
- * @property {Function} [onRefresh] - Refresh handler
  * @property {boolean} [loading=false] - Loading state
  */
 
@@ -20,7 +19,6 @@ const FunnelsToolBar = ({
   focusMode = false,
   onFocusModeChange = () => {},
   onExportCSV = () => {},
-  onRefresh = () => {},
   loading = false,
 }) => {
   return (
@@ -49,15 +47,6 @@ const FunnelsToolBar = ({
         onClick={onExportCSV}
         tooltip="Export current funnels as CSV"
         tooltipOptions={{ position: "top" }}
-      />
-
-      {/* Refresh */}
-      <Button
-        label="Refresh"
-        icon="pi pi-refresh"
-        className="p-button-primary p-button-sm rounded-lg shadow-sm"
-        onClick={onRefresh}
-        loading={loading}
       />
     </div>
   );

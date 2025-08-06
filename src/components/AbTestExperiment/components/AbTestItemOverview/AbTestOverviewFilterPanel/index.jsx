@@ -143,16 +143,34 @@ function AbTestOverviewFilterPanel({ onClose, filtersLoaded, localKey, appliedAd
     if (!data.validate) {
       return;
     }
-    if (data.message == "CANCEL") {
-      onClose({ status: "PANEL_REFRESH" });
-      return;
-    }
+    
+    console.log("AbTestOverviewFilterPanel - onRefresh called");
+    console.log("Filter data to save:", data.ticket);
+    console.log("Current savedFilterValues:", savedFilterValues);
+    
+    // Always update localStorage and trigger refresh, even if no changes
     localStorage.setItem(localKey.filterValue, JSON.stringify(data.ticket));
     const timestamp = JSON.stringify(Date.now());
     localStorage.setItem(localKey.filterId, timestamp);
+    
+    console.log("Updated localStorage with:", {
+      filterValue: data.ticket,
+      filterId: timestamp
+    });
+    
+    // Only update the filter values in URL, not the filterId
+    // filterId is only for localStorage state management, not needed in URL
     const params = new URLSearchParams(window.location.search);
     params.set(localKey.filterValue, JSON.stringify(data.ticket));
-    params.set(localKey.filterId, timestamp);
+    // Remove filterId from URL since it's not needed for API calls
+    params.delete(localKey.filterId);
+    
+    console.log("Updated URL parameters:", {
+      newUrl: `${window.location.pathname}?${params.toString()}`,
+      filterValueInUrl: params.get(localKey.filterValue),
+      filterIdInUrl: params.get(localKey.filterId)
+    });
+    
     navigate(`${window.location.pathname}?${params.toString()}`);
     onClose({ status: "PANEL_REFRESH" });
   };
@@ -201,7 +219,7 @@ function AbTestOverviewFilterPanel({ onClose, filtersLoaded, localKey, appliedAd
               </span>
             )}
           </div>
-          <Button icon="pi pi-refresh" label="Apply" className="flex items-center" onClick={onRefresh} />
+          <Button icon="pi pi-refresh" label="Apply Filters" className="flex items-center" onClick={onRefresh} />
         </div>
       </div>
     </div>

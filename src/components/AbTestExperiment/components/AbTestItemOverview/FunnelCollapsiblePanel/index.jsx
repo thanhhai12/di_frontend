@@ -59,7 +59,6 @@ import InsetSpinner from "../../../../InsetSpinner";
  * @property {boolean} [focusMode=false] - Focus mode state
  * @property {Function} [onFocusModeChange] - Focus mode change handler
  * @property {Function} [onExportCSV] - Export CSV handler
- * @property {Function} [onRefresh] - Refresh handler
  */
 
 /**
@@ -85,19 +84,17 @@ const FunnelCollapsiblePanel = ({
   focusMode = false,
   onFocusModeChange,
   onExportCSV,
-  onRefresh,
 }) => {
   return (
     <CollapsiblePanel title={title} initiallyCollapsed={initiallyCollapsed}>
       <div className="relative space-y-4">
         <InsetSpinner loading={funnelLoading} />
         
-        {/* ToolBar with Focus, Export, Refresh buttons */}
+        {/* ToolBar with Focus, Export buttons */}
         <FunnelToolBar
           focusMode={focusMode}
           onFocusModeChange={onFocusModeChange}
           onExportCSV={onExportCSV}
-          onRefresh={onRefresh}
           loading={funnelLoading}
         />
 

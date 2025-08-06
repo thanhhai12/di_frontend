@@ -1,10 +1,9 @@
-import React, { useState, useCallback, useMemo, useRef } from "react";
+import React, { useState, useCallback, useMemo, useRef, useEffect } from "react";
 import { TabView, TabPanel } from "primereact/tabview";
 import { Card } from "primereact/card";
 import { Toast } from "primereact/toast";
 import ConfirmDialog from "../../../../../Common/ConfirmDialog";
 import ErrorMessage from "../../../../../ErrorMessage";
-import InsetSpinner from "../../../../../InsetSpinner";
 import FunnelChart from "../FunnelChart";
 import FunnelPivotedTable from "../FunnelPivotedTable";
 import ConfigureTab from "../../ConfigureTab";
@@ -115,7 +114,7 @@ const FunnelsTabView = ({
   const [funnelFormErrors, setFunnelFormErrors] = useState({});
   const [savingFunnels, setSavingFunnels] = useState(false);
   const [deletingFunnel, setDeletingFunnel] = useState(null);
-  
+
   // Confirm dialog state
   const [confirmDialogVisible, setConfirmDialogVisible] = useState(false);
   const [confirmDialogConfig, setConfirmDialogConfig] = useState({
@@ -258,7 +257,6 @@ const FunnelsTabView = ({
       })),
     }));
 
-    console.log("transformFunnelDataForForm - output:", transformed);
     return transformed;
   }, []);
 
@@ -268,20 +266,13 @@ const FunnelsTabView = ({
       return;
     }
 
-    console.log("handleAddFunnelsClick - funnelData:", funnelData);
-
-    // Transform experiment funnel data to form format
-    const transformedFunnels = transformFunnelDataForForm(funnelData);
-
-    console.log("handleAddFunnelsClick - transformedFunnels:", transformedFunnels);
-
-    // Initialize form data with transformed funnels
+    // For Add Funnel mode, start with empty funnels (no existing funnels)
     setFunnelFormData({
-      funnels: transformedFunnels,
+      funnels: [], // Start with empty funnels for Add mode
       app: formData?.app,
     });
     setFunnelFormErrors({});
-  }, [funnelData, formData?.app, transformFunnelDataForForm, editingFunnel]);
+  }, [formData?.app, editingFunnel]);
 
   // Handle save funnels (updated to handle both create and edit)
   const handleSaveFunnels = useCallback(async () => {
@@ -293,7 +284,7 @@ const FunnelsTabView = ({
 
       if (editingFunnel) {
         // Edit mode: merge the edited funnel with existing funnels
-        const existingFunnels = funnelData.filter(f => f.id !== editingFunnel.id);
+        const existingFunnels = funnelData.filter((f) => f.id !== editingFunnel.id);
         const updatedFunnels = [
           ...existingFunnels,
           {
@@ -302,7 +293,7 @@ const FunnelsTabView = ({
             funnel_type: funnelFormData.funnels[0]?.funnel_type || editingFunnel.funnel_type,
             index: editingFunnel.index,
             steps: funnelFormData.funnels[0]?.steps || editingFunnel.steps,
-          }
+          },
         ];
 
         // Transform to API format
@@ -327,8 +318,33 @@ const FunnelsTabView = ({
           app: formData?.app,
         });
       } else {
-        // Create mode: use the form data as-is
-        await onSaveFunnels(funnelFormData);
+        // Create mode: filter only new funnels (those without id) and use CREATE endpoint
+        const newFunnels = funnelFormData.funnels.filter(funnel => !funnel.id);
+        
+        if (newFunnels.length === 0) {
+          throw new Error("No new funnels to create");
+        }
+        
+        // Transform new funnels to API format
+        const transformedNewFunnels = newFunnels.map((funnel, index) => ({
+          name: funnel.name || `Funnel ${index + 1}`,
+          funnel_type: funnel.funnel_type || "S",
+          steps: (funnel.steps || []).map((step) => ({
+            event_name: step.event_name || "",
+            step_index: step.step_index || 0,
+            event_params: (step.event_params || []).map((param) => ({
+              key: param.key || "",
+              value: Array.isArray(param.value) ? param.value : [param.value].filter(Boolean),
+              operator: param.operator || "=",
+            })),
+          })),
+        }));
+        
+        await onSaveFunnels({
+          funnels: transformedNewFunnels,
+          app: formData?.app,
+          isAddMode: true, // Flag to indicate this is for CREATE endpoint
+        });
       }
 
       // Clear editing state
@@ -336,12 +352,12 @@ const FunnelsTabView = ({
 
       // Show success toast
       toast.current?.show({
-        severity: 'success',
-        summary: editingFunnel ? 'Funnel Updated' : 'Funnels Saved',
-        detail: editingFunnel 
+        severity: "success",
+        summary: editingFunnel ? "Funnel Updated" : "Funnels Saved",
+        detail: editingFunnel
           ? `"${editingFunnel.name || `Funnel ${editingFunnel.index + 1}`}" has been successfully updated.`
-          : 'Funnels have been successfully saved.',
-        life: 3000
+          : "Funnels have been successfully saved.",
+        life: 3000,
       });
 
       // Navigate back to the last active tab after successful save
@@ -349,19 +365,21 @@ const FunnelsTabView = ({
 
       // Trigger reload of experiment data
       if (onFunnelsUpdated) {
-        onFunnelsUpdated();
+        await onFunnelsUpdated();
+      } else {
+        console.warn("onFunnelsUpdated callback is not provided");
       }
     } catch (error) {
       console.error("Error saving funnels:", error);
-      
+
       // Show error toast
       toast.current?.show({
-        severity: 'error',
-        summary: 'Save Failed',
-        detail: 'Failed to save funnels. Please try again.',
-        life: 5000
+        severity: "error",
+        summary: "Save Failed",
+        detail: "Failed to save funnels. Please try again.",
+        life: 5000,
       });
-      
+
       throw error; // Re-throw to let ConfigureTab handle the error
     } finally {
       setSavingFunnels(false);
@@ -372,98 +390,112 @@ const FunnelsTabView = ({
   const handleFunnelDialogClose = useCallback(() => {
     // Clear editing state
     setEditingFunnel(null);
-    
+
     // Navigate back to the last active tab when dialog is closed
     setActiveTabIndex(lastActiveTabIndex);
   }, [lastActiveTabIndex]);
 
   // Handle edit funnel
-  const handleEditFunnel = useCallback((funnel) => {
-    console.log("handleEditFunnel - funnel:", funnel);
-    
-    // Store the current active tab before switching to edit mode
-    setLastActiveTabIndex(activeTabIndex);
-    
-    // Set the funnel being edited
-    setEditingFunnel(funnel);
-    
-    // Transform the specific funnel to form format
-    const transformedFunnel = {
-      name: funnel.name || `Funnel ${funnel.index + 1}`,
-      funnel_type: funnel.funnel_type || "S",
-      steps: (funnel.steps || []).map((step) => ({
-        event_name: step.event_name || "",
-        step_index: step.step_index || 0,
-        event_params: (step.event_params || []).map((param) => ({
-          key: param.key || "",
-          value: Array.isArray(param.value) ? param.value : [param.value].filter(Boolean),
-          operator: param.operator || "=",
-        })),
-      })),
-    };
+  const handleEditFunnel = useCallback(
+    (funnel) => {
+      // Store the current active tab before switching to edit mode
+      setLastActiveTabIndex(activeTabIndex);
 
-    // Initialize form data with the single funnel being edited
-    setFunnelFormData({
-      funnels: [transformedFunnel],
-      app: formData?.app,
-    });
-    setFunnelFormErrors({});
-    
-    // Switch to the "Add Funnels" tab (which will show the edit form)
-    setActiveTabIndex(funnelData.length);
-  }, [activeTabIndex, funnelData.length, formData?.app]);
+      // Set the funnel being edited
+      setEditingFunnel(funnel);
+
+      // Transform the specific funnel to form format
+      const transformedFunnel = {
+        name: funnel.name || `Funnel ${funnel.index + 1}`,
+        funnel_type: funnel.funnel_type || "S",
+        steps: (funnel.steps || []).map((step) => ({
+          event_name: step.event_name || "",
+          step_index: step.step_index || 0,
+          event_params: (step.event_params || []).map((param) => ({
+            key: param.key || "",
+            value: Array.isArray(param.value) ? param.value : [param.value].filter(Boolean),
+            operator: param.operator || "=",
+          })),
+        })),
+      };
+
+      // Initialize form data with the single funnel being edited
+      setFunnelFormData({
+        funnels: [transformedFunnel],
+        app: formData?.app,
+      });
+      setFunnelFormErrors({});
+
+      // Switch to the "Add Funnels" tab (which will show the edit form)
+      setActiveTabIndex(funnelData.length);
+    },
+    [activeTabIndex, funnelData.length, formData?.app]
+  );
 
   // Handle delete funnel
-  const handleDeleteFunnel = useCallback(async (funnel) => {
-    console.log("handleDeleteFunnel - funnel:", funnel);
-    
-    try {
-      setDeletingFunnel(funnel.id);
-      
-      // Call the deleteFunnel API
-      await deleteFunnel(funnel.id);
+  const handleDeleteFunnel = useCallback(
+    async (funnel) => {
+      try {
+        setDeletingFunnel(funnel.id);
 
-      // Show success toast
-      toast.current?.show({
-        severity: 'success',
-        summary: 'Funnel Deleted',
-        detail: `"${funnel.name || `Funnel ${funnel.index + 1}`}" has been successfully deleted.`,
-        life: 3000
-      });
+        // Call the deleteFunnel API
+        await deleteFunnel(funnel.id);
 
-      // Trigger reload of experiment data
-      if (onFunnelsUpdated) {
-        onFunnelsUpdated();
+        // Show success toast
+        toast.current?.show({
+          severity: "success",
+          summary: "Funnel Deleted",
+          detail: `"${funnel.name || `Funnel ${funnel.index + 1}`}" has been successfully deleted.`,
+          life: 3000,
+        });
+
+        // Clear editing state if the deleted funnel was being edited
+        if (editingFunnel && editingFunnel.id === funnel.id) {
+          setEditingFunnel(null);
+          setActiveTabIndex(0); // Reset to first tab
+          setLastActiveTabIndex(0);
+        }
+
+        // Trigger reload of experiment data
+        if (onFunnelsUpdated) {
+          onFunnelsUpdated();
+        }
+      } catch (error) {
+        console.error("Error deleting funnel:", error);
+
+        // Show error toast
+        toast.current?.show({
+          severity: "error",
+          summary: "Delete Failed",
+          detail: "Failed to delete funnel. Please try again.",
+          life: 5000,
+        });
+
+        throw error;
+      } finally {
+        setDeletingFunnel(null);
       }
-    } catch (error) {
-      console.error("Error deleting funnel:", error);
-      
-      // Show error toast
-      toast.current?.show({
-        severity: 'error',
-        summary: 'Delete Failed',
-        detail: 'Failed to delete funnel. Please try again.',
-        life: 5000
-      });
-      
-      throw error;
-    } finally {
-      setDeletingFunnel(null);
-    }
-  }, [onFunnelsUpdated]);
+    },
+    [onFunnelsUpdated, editingFunnel]
+  );
 
   // Handle delete button click
-  const handleDeleteClick = useCallback((funnel) => {
-    setConfirmDialogConfig({
-      title: "Delete Funnel",
-      message: `Are you sure you want to delete "${funnel.name || `Funnel ${funnel.index + 1}`}"? This action cannot be undone.`,
-      onConfirm: () => {
-        setConfirmDialogVisible(false);
-        handleDeleteFunnel(funnel);
-      },
-    });
-    setConfirmDialogVisible(true);
-  }, [handleDeleteFunnel]);
+  const handleDeleteClick = useCallback(
+    (funnel) => {
+      setConfirmDialogConfig({
+        title: "Delete Funnel",
+        message: `Are you sure you want to delete "${
+          funnel.name || `Funnel ${funnel.index + 1}`
+        }"? This action cannot be undone.`,
+        onConfirm: () => {
+          setConfirmDialogVisible(false);
+          handleDeleteFunnel(funnel);
+        },
+      });
+      setConfirmDialogVisible(true);
+    },
+    [handleDeleteFunnel]
+  );
 
   // Memoized funnel tabs data
   const funnelTabsData = useMemo(() => {
@@ -484,6 +516,16 @@ const FunnelsTabView = ({
     });
   }, [funnelData, funnelChartData, getAvailableVariants, getGridCols]);
 
+  // Reset active tab index when funnels change to prevent invalid indices
+  useEffect(() => {
+    const totalTabs = funnelData.length + 1;
+    if (activeTabIndex >= totalTabs) {
+      // If current active tab index is invalid, reset to first tab
+      setActiveTabIndex(0);
+      setLastActiveTabIndex(0);
+    }
+  }, [funnelData.length, activeTabIndex]);
+
   if (funnelError) {
     return (
       <div className="w-full">
@@ -494,36 +536,28 @@ const FunnelsTabView = ({
 
   if (funnelData.length === 0) {
     return (
-      <div className="w-full bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700 p-6">
-        <div className="text-center">
-          <i className="pi pi-chart-funnel text-4xl text-gray-400 mb-3"></i>
-          <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2">No Conversion Funnels</h3>
-          <p className="text-gray-500 dark:text-gray-400">
-            This experiment doesn't have any conversion funnels configured yet.
-          </p>
-          <ConfigureTab
-            title="Funnels"
-            icon="pi pi-chart-funnel"
-            description="Configure experiment funnels"
-            buttonLabel="Add Funnels"
-            dialogTitle="Configure Conversion Funnels"
-            onConfigure={handleAddFunnelsClick}
-            formComponent={AbTestFunnelForm}
-            formProps={{
-              formData: funnelFormData,
-              errors: funnelFormErrors,
-              onInputChange: handleFunnelFormChange,
-              loading: savingFunnels,
-              funnels: funnelFormData.funnels,
-              setFunnels: (funnels) => setFunnelFormData((prev) => ({ ...prev, funnels })),
-            }}
-            onSave={handleSaveFunnels}
-            onClose={handleFunnelDialogClose}
-            loading={funnelLoading}
-            showTabContent={true}
-          />
-        </div>
-      </div>
+      <ConfigureTab
+        title="Funnels"
+        icon="pi pi-filter-fill"
+        description="Configure experiment funnels"
+        buttonLabel="Add Funnels"
+        dialogTitle="Configure Conversion Funnels"
+        onConfigure={handleAddFunnelsClick}
+        formComponent={AbTestFunnelForm}
+        formProps={{
+          formData: funnelFormData,
+          errors: funnelFormErrors,
+          onInputChange: handleFunnelFormChange,
+          loading: savingFunnels,
+          funnels: funnelFormData.funnels,
+          setFunnels: (funnels) => setFunnelFormData((prev) => ({ ...prev, funnels })),
+        }}
+        onSave={handleSaveFunnels}
+        onClose={handleFunnelDialogClose}
+        loading={funnelLoading}
+        showTabContent={true}
+        renderAsTabPanel={false}
+      />
     );
   }
 
@@ -553,13 +587,9 @@ const FunnelsTabView = ({
             setActiveTabIndex(newIndex);
 
             if (!editingFunnel) {
-              // Only transform data if we're not in edit mode
-              // Transform experiment funnel data to form format
-              const transformedFunnels = transformFunnelDataForForm(funnelData);
-
-              // Initialize form data with transformed funnels
+              // For Add Funnel mode, start with an empty funnel (no existing funnels)
               setFunnelFormData({
-                funnels: transformedFunnels,
+                funnels: [], // Start with empty funnels for Add mode
                 app: formData?.app,
               });
               setFunnelFormErrors({});
@@ -575,7 +605,7 @@ const FunnelsTabView = ({
         {funnelTabsData.map(({ funnel, chartData, variantList, gridCols }, index) => {
           // Use standardized TabHeaderTemplate for funnel tabs
           const headerTemplate = (
-            <TabHeaderTemplate 
+            <TabHeaderTemplate
               title={funnel.name || `Funnel ${funnel.index + 1}`}
               onEdit={() => handleEditFunnel(funnel)}
               onDelete={() => handleDeleteClick(funnel)}
@@ -585,12 +615,19 @@ const FunnelsTabView = ({
           );
 
           return (
-            <TabPanel 
-              key={`funnel-${String(funnel.id)}-${index}-tab`} 
+            <TabPanel
+              key={`funnel-${String(funnel.id)}-${index}-tab`}
               header={headerTemplate}
               headerClassName="p-0 border-none"
             >
               <div className="space-y-6">
+                {/* Funnel Type */}
+                <div className="p-0 text-left">
+                  <h3 className="text-sm text-gray-600 dark:text-gray-400">
+                    Funnel Type: {funnel.funnel_type === "S" ? "Sequential" : "Non-sequential"}
+                  </h3>
+                </div>
+
                 {/* Funnel Charts Grid */}
                 {variantList.length > 0 ? (
                   <>
@@ -615,7 +652,7 @@ const FunnelsTabView = ({
                           <div key={`funnel-${funnel.id}-variant-${variant}`} className="space-y-4">
                             {/* Variant Header */}
                             <div className="text-center">
-                              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{variantLabel}</h3>
+                              <h3 className="text-md font-semibold text-gray-800 dark:text-gray-200">{variantLabel}</h3>
                             </div>
 
                             {/* Funnel Chart */}
@@ -629,7 +666,12 @@ const FunnelsTabView = ({
                                   className="relative dark:bg-gray-700 rounded-lg p-2"
                                   style={{ height: focusMode ? "585px" : "390px" }}
                                 >
-                                  <InsetSpinner loading={funnelLoading} />
+                                  <div className="flex items-center justify-center">
+                                    <div className="text-center">
+                                      <i className="pi pi-chart-line text-2xl text-gray-400 mb-2"></i>
+                                      <p className="text-sm text-gray-500 dark:text-gray-400">Loading data...</p>
+                                    </div>
+                                  </div>
                                 </div>
                               </div>
                             ) : transformedFunnelData.length > 0 ? (
@@ -640,11 +682,10 @@ const FunnelsTabView = ({
                               >
                                 <FunnelChart
                                   data={transformedFunnelData}
-                                  title=""
+                                  showTitle={false}
                                   subtitle=""
                                   height={focusMode ? 585 : 390}
                                   loading={false}
-                                  showTitle={false}
                                 />
                               </div>
                             ) : (
@@ -685,7 +726,19 @@ const FunnelsTabView = ({
                         className="relative dark:bg-gray-700 rounded-lg p-2"
                         style={{ height: focusMode ? "585px" : "416px" }}
                       >
-                        <InsetSpinner loading={funnelLoading} />
+                        <div className="flex items-center justify-center">
+                          <div className="text-center">
+                            <i
+                              className={`pi pi-chart-line text-gray-400 mb-3 ${focusMode ? "text-5xl" : "text-4xl"}`}
+                            ></i>
+                            <p className={`text-gray-500 dark:text-gray-400 mb-2 ${focusMode ? "text-lg" : ""}`}>
+                              No chart data available for this funnel
+                            </p>
+                            <p className={`text-gray-400 ${focusMode ? "text-base" : "text-sm"}`}>
+                              Data will appear once the experiment starts collecting user interactions
+                            </p>
+                          </div>
+                        </div>
                       </div>
                     ) : (
                       <div
@@ -717,8 +770,10 @@ const FunnelsTabView = ({
           key="add-funnels-tab"
           data-tab-type="add-funnels"
           header={
-            <TabHeaderTemplate 
-              title={editingFunnel ? `Edit ${editingFunnel.name || `Funnel ${editingFunnel.index + 1}`}` : "Add Funnels"}
+            <TabHeaderTemplate
+              title={
+                editingFunnel ? `Edit ${editingFunnel.name || `Funnel ${editingFunnel.index + 1}`}` : "Add Funnels"
+              }
               icon="pi pi-plus"
               iconPosition="left"
               showActions={false}
@@ -729,10 +784,18 @@ const FunnelsTabView = ({
         >
           <ConfigureTab
             title={editingFunnel ? "Edit Funnel" : "Funnels"}
-            icon="pi pi-chart-funnel"
-            description={editingFunnel ? `Edit the configuration for ${editingFunnel.name || `Funnel ${editingFunnel.index + 1}`}` : "Configure experiment funnels"}
+            icon="pi pi-filter-fill"
+            description={
+              editingFunnel
+                ? `Edit the configuration for ${editingFunnel.name || `Funnel ${editingFunnel.index + 1}`}`
+                : "Configure experiment funnels"
+            }
             buttonLabel={editingFunnel ? "Update Funnel" : "Configure Funnels"}
-            dialogTitle={editingFunnel ? `Edit ${editingFunnel.name || `Funnel ${editingFunnel.index + 1}`}` : "Configure Conversion Funnels"}
+            dialogTitle={
+              editingFunnel
+                ? `Edit ${editingFunnel.name || `Funnel ${editingFunnel.index + 1}`}`
+                : "Configure Conversion Funnels"
+            }
             onConfigure={handleAddFunnelsClick}
             formComponent={AbTestFunnelForm}
             formProps={{
@@ -742,6 +805,8 @@ const FunnelsTabView = ({
               loading: savingFunnels,
               funnels: funnelFormData.funnels,
               setFunnels: (funnels) => setFunnelFormData((prev) => ({ ...prev, funnels })),
+              isEditing: !!editingFunnel,
+              isAddMode: !editingFunnel, // true when not editing (i.e., from Add Funnel tab)
             }}
             onSave={handleSaveFunnels}
             onClose={handleFunnelDialogClose}

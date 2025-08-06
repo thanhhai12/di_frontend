@@ -57,7 +57,6 @@ const ConfigureTab = ({
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
   const [hasBeenOpened, setHasBeenOpened] = useState(false);
-  const [manualClick, setManualClick] = useState(false);
   const [dialogClosed, setDialogClosed] = useState(false);
 
   // Handle configure click
@@ -68,7 +67,6 @@ const ConfigureTab = ({
         event.preventDefault();
       }
 
-      setManualClick(true);
       setShowDialog(true);
       setHasBeenOpened(true);
       setDialogClosed(false);
@@ -105,7 +103,6 @@ const ConfigureTab = ({
     } else if (!isActiveTab) {
       // Reset the flags when tab becomes inactive
       setHasBeenOpened(false);
-      setManualClick(false);
       setDialogClosed(false);
     }
   }, [isActiveTab, showDialog, hasBeenOpened, onConfigure, dialogClosed]);
@@ -147,8 +144,7 @@ const ConfigureTab = ({
   const handleCloseDialog = useCallback(() => {
     setShowDialog(false);
     setErrors({});
-    setHasBeenOpened(false); // Reset so tab can be clicked again
-    setManualClick(false);
+    setHasBeenOpened(false);
     setDialogClosed(true); // Mark dialog as closed on manual close
     if (onClose) {
       onClose();
@@ -159,8 +155,7 @@ const ConfigureTab = ({
   const handleDialogHide = useCallback(() => {
     setShowDialog(false);
     setErrors({});
-    setHasBeenOpened(false); // Reset so tab can be clicked again
-    setManualClick(false);
+    setHasBeenOpened(false);
     setDialogClosed(true); // Mark dialog as closed on auto-hide
     if (onClose) {
       onClose();
@@ -182,7 +177,7 @@ const ConfigureTab = ({
 
       {/* Tab Content - Only show if showTabContent is true */}
       {showTabContent && (
-        <div className="p-8 text-center">
+        <div className="p-4 text-center bg-gray-50 border-2 border-dashed rounded-lg border-gray-200 dark:border-gray-700 rounded-lg">
           <div className="text-gray-400 mb-4">
             <i className={`${icon} text-4xl mb-4 block`}></i>
             <p className="text-lg">{description}</p>

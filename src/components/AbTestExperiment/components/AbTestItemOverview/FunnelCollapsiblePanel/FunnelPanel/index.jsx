@@ -4,7 +4,6 @@ import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
 import { Card } from "primereact/card";
 import ErrorMessage from "../../../../../ErrorMessage";
-import InsetSpinner from "../../../../../InsetSpinner";
 import FunnelChart from "../FunnelChart";
 import ConfigureTab from "../../ConfigureTab";
 import AbTestFunnelForm from "../../../AbTestConfig/AbTestFunnelForm";
@@ -195,10 +194,10 @@ const FunnelPanel = ({
 
   // Transform experiment funnel data to form format
   const transformFunnelDataForForm = useCallback((experimentFunnels) => {
-    console.log('transformFunnelDataForForm - input:', experimentFunnels);
-    
+    console.log("transformFunnelDataForForm - input:", experimentFunnels);
+
     if (!experimentFunnels || !Array.isArray(experimentFunnels)) return [];
-    
+
     // Since we're using API format as standard, just return as-is
     const transformed = experimentFunnels.map((funnel) => ({
       name: funnel.name || `Funnel ${funnel.index + 1}`,
@@ -213,8 +212,8 @@ const FunnelPanel = ({
         })),
       })),
     }));
-    
-    console.log('transformFunnelDataForForm - output:', transformed);
+
+    console.log("transformFunnelDataForForm - output:", transformed);
     return transformed;
   }, []);
 
@@ -239,13 +238,13 @@ const FunnelPanel = ({
 
   // Handle add funnels click
   const handleAddFunnelsClick = useCallback(() => {
-    console.log('handleAddFunnelsClick - funnelData:', funnelData);
-    
+    console.log("handleAddFunnelsClick - funnelData:", funnelData);
+
     // Transform experiment funnel data to form format
     const transformedFunnels = transformFunnelDataForForm(funnelData);
-    
-    console.log('handleAddFunnelsClick - transformedFunnels:', transformedFunnels);
-    
+
+    console.log("handleAddFunnelsClick - transformedFunnels:", transformedFunnels);
+
     // Initialize form data with transformed funnels
     setFunnelFormData({
       funnels: transformedFunnels,
@@ -314,36 +313,27 @@ const FunnelPanel = ({
 
   if (funnelData.length === 0) {
     return (
-      <div className="w-full bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700 p-6">
-        <div className="text-center">
-          <i className="pi pi-chart-funnel text-4xl text-gray-400 mb-3"></i>
-          <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-300">No Conversion Funnels</h3>
-          <p className="text-gray-500 dark:text-gray-400">
-            This experiment doesn't have any conversion funnels configured yet.
-          </p>
-          <ConfigureTab
-            title="Funnels"
-            icon="pi pi-chart-funnel"
-            description="Configure experiment funnels"
-            buttonLabel="Add Funnels"
-            dialogTitle="Configure Conversion Funnels"
-            onConfigure={handleAddFunnelsClick}
-            formComponent={AbTestFunnelForm}
-            formProps={{
-              formData: funnelFormData,
-              errors: funnelFormErrors,
-              onInputChange: handleFunnelFormChange,
-              loading: savingFunnels,
-              funnels: funnelFormData.funnels,
-              setFunnels: (funnels) => setFunnelFormData((prev) => ({ ...prev, funnels })),
-            }}
-            onSave={handleSaveFunnels}
-            onClose={handleFunnelDialogClose}
-            loading={funnelLoading}
-            showTabContent={true}
-          />
-        </div>
-      </div>
+      <ConfigureTab
+        title="Funnels"
+        icon="pi pi-filter-fill"
+        description="Configure experiment funnels"
+        buttonLabel="Add Funnels"
+        dialogTitle="Configure Conversion Funnels"
+        onConfigure={handleAddFunnelsClick}
+        formComponent={AbTestFunnelForm}
+        formProps={{
+          formData: funnelFormData,
+          errors: funnelFormErrors,
+          onInputChange: handleFunnelFormChange,
+          loading: savingFunnels,
+          funnels: funnelFormData.funnels,
+          setFunnels: (funnels) => setFunnelFormData((prev) => ({ ...prev, funnels })),
+        }}
+        onSave={handleSaveFunnels}
+        onClose={handleFunnelDialogClose}
+        loading={funnelLoading}
+        showTabContent={true}
+      />
     );
   }
 
@@ -363,7 +353,7 @@ const FunnelPanel = ({
 
             // Transform experiment funnel data to form format
             const transformedFunnels = transformFunnelDataForForm(funnelData);
-            
+
             // Initialize form data with transformed funnels
             setFunnelFormData({
               funnels: transformedFunnels,
@@ -420,6 +410,13 @@ const FunnelPanel = ({
 
                       return (
                         <div key={`funnel-${funnel.id}-variant-${variant}`} className="space-y-4">
+                          {/* Funnel Type */}
+                          <div className="text-center">
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                              {funnel.funnel_type === "S" ? "Sequential" : "Non-sequential"}
+                            </h3>
+                          </div>
+
                           {/* Variant Header */}
                           <div className="text-center">
                             <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{variantLabel}</h3>
@@ -510,7 +507,14 @@ const FunnelPanel = ({
                                 </h4>
                               </div>
                               <div className="relative dark:bg-gray-700 rounded-lg p-2" style={{ height: "200px" }}>
-                                <InsetSpinner loading={funnelLoading} />
+                                <div className="flex items-center justify-center h-full">
+                                  <div className="text-center">
+                                    <i className="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
+                                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                                      Loading conversion data...
+                                    </p>
+                                  </div>
+                                </div>
                               </div>
                             </div>
                           ) : null}
@@ -550,7 +554,7 @@ const FunnelPanel = ({
         >
           <ConfigureTab
             title="Funnels"
-            icon="pi pi-chart-funnel"
+            icon="pi pi-filter-fill"
             description="Configure experiment funnels"
             buttonLabel="Configure Funnels"
             dialogTitle="Configure Conversion Funnels"

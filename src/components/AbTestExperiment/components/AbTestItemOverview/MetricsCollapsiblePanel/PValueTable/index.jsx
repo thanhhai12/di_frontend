@@ -1,6 +1,6 @@
+import React from "react";
 import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
-import InsetSpinner from "../../../../../InsetSpinner";
 import { useState, useEffect } from "react";
 
 function PvalueViewer({ pValueData, loading = false }) {
@@ -91,7 +91,7 @@ function PvalueViewer({ pValueData, loading = false }) {
                 }`}
               >
                 <i className={`pi ${item.is_significant ? "pi-check" : "pi-times"} text-xs`}></i>
-                {item.is_significant ? "Significant" : "Not Significant"}
+                {item.is_significant ? "Significant" : "INSIGNIFICANT"}
               </div>
             </div>
 
@@ -107,7 +107,6 @@ function PvalueViewer({ pValueData, loading = false }) {
             </div>
           </div>
         ))}
-        <InsetSpinner loading={loading} />
       </div>
     );
   }
@@ -232,13 +231,12 @@ function PvalueViewer({ pValueData, loading = false }) {
                 }`}
               >
                 <i className={`pi ${rowData.is_significant ? "pi-check" : "pi-times"} text-xs`}></i>
-                {rowData.is_significant ? "Significant" : "Not Significant"}
+                {rowData.is_significant ? "Significant" : "INSIGNIFICANT"}
               </div>
             )}
           />
         )}
       </DataTable>
-      <InsetSpinner loading={loading} />
     </div>
   );
 }

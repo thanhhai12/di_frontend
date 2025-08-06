@@ -283,7 +283,7 @@ function AbTestTicketDetail() {
 
           <div className="flex flex-wrap gap-4 mb-6">
             {[
-              { color: "bg-slate-300", label: "Not Significant", icon: "pi-pause-circle" },
+              { color: "bg-slate-300", label: "INSIGNIFICANT", icon: "pi-pause-circle" },
               { color: "bg-red-300", label: "Negative Impact", icon: "pi-arrow-down" },
               { color: "bg-green-300", label: "Positive Impact", icon: "pi-arrow-up" }
             ].map(item => (

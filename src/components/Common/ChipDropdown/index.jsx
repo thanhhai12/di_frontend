@@ -30,7 +30,7 @@ import "./style.css";
  *   value={selectedValue}
  *   options={metricOptions}
  *   onChange={(e) => setSelectedValue(e.value)}
- *   placeholder="Add Metric"
+ *   placeholder="Add Metric(s)"
  *   filterPlaceholder="Search metrics..."
  *   itemTemplate={(option) => (
  *     <div className="flex items-center gap-2">
@@ -67,8 +67,8 @@ const ChipDropdown = ({
       disabled={disabled}
       itemTemplate={itemTemplate}
       valueTemplate={() => (
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 text-gray-600 dark:text-gray-300 rounded-full transition-colors text-sm hover:text-gray-800 dark:hover:text-gray-100">
-          <i className="pi pi-plus text-xs"></i>
+        <div className="inline-flex items-center gap-1 px-1 py-1 rounded-full text-xs font-medium text-gray-600 dark:text-gray-300 transition-colors hover:text-gray-800 dark:hover:text-gray-100">
+          <i className="pi pi-plus text-sm"></i>
           <span>{placeholder}</span>
         </div>
       )}

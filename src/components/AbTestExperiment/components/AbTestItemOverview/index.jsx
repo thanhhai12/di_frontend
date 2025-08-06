@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { useParams } from "react-router-dom";
 import { selectExperiment } from "../../../../action/ExperimentSelect";
@@ -29,7 +29,6 @@ function AbTestItemOverview() {
   const [experimentLoaded, setExperimentLoaded] = useState(false);
   const [experimentId, setExperimentId] = useState(null);
   const [experimentDetails, setExperimentDetails] = useState(null);
-  const [metricsRefreshCount, setMetricsRefreshCount] = useState(0);
 
   // Funnel data state
   const [funnelData, setFunnelData] = useState([]);
@@ -52,86 +51,104 @@ function AbTestItemOverview() {
   }, [experimentKey]);
 
   // Fetch experiment metrics using numeric ID
-  useEffect(() => {
-    async function fetchExperimentMetrics() {
-      if (!experimentId) return;
+  const fetchExperimentMetrics = useCallback(async () => {
+    if (!experimentId) return;
 
-      try {
-        const metricsData = await getExperimentMetrics(experimentId);
+    try {
+      const metricsData = await getExperimentMetrics(experimentId);
 
-        // Compose metrics: primary first, then secondary
-        const metrics = [];
-        // Handle new response format: {metrics: [...], total_count: number}
-        const results = metricsData.metrics || metricsData.results || metricsData;
+      // Compose metrics: primary first, then secondary
+      const metrics = [];
+      // Handle new response format: {metrics: [...], total_count: number}
+      const results = metricsData.metrics || metricsData.results || metricsData;
 
-        if (Array.isArray(results)) {
-          results.forEach((metric) => {
-            metrics.push({
-              id: metric.id,
-              label: metric.name || metric.id,
-              ...metric,
-              role: metric.role,
-            });
+      if (Array.isArray(results)) {
+        results.forEach((metric) => {
+          metrics.push({
+            id: metric.id,
+            label: metric.name || metric.id,
+            ...metric,
+            role: metric.role,
           });
-        }
-        setExperimentMetrics(metrics);
-        setExperimentLoaded(true);
-      } catch (err) {
-        console.error("Error fetching experiment metrics:", err);
-        setExperimentMetrics([]);
-        setExperimentLoaded(true);
+        });
       }
+      setExperimentMetrics(metrics);
+      setExperimentLoaded(true);
+    } catch (err) {
+      console.error("Error fetching experiment metrics:", err);
+      setExperimentMetrics([]);
+      setExperimentLoaded(true);
     }
+  }, [experimentId]);
+
+  useEffect(() => {
     fetchExperimentMetrics();
-  }, [experimentId, metricsRefreshCount]);
+  }, [experimentId, fetchExperimentMetrics]);
 
   const [chartData, setChartData] = useState({});
   const [filtersLoaded, setFiltersLoaded] = useState(false);
 
   const [retentionDateDiff, setRetentionDateDiff] = useState("1");
 
-  const baseline = "0";
+  const baseLine = "0";
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [openFilterBoard, setOpenFilterBoard] = useState(false);
   // Separate state for each panel
   const [metricsCompareMode, setMetricsCompareMode] = useState(false);
   const [funnelsFocusMode, setFunnelsFocusMode] = useState(false);
-  const [funnelsRefreshCount, setFunnelsRefreshCount] = useState(0);
 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [error, setError] = useState(null);
   const [isPanelCollapsed, setIsPanelCollapsed] = useState(false);
+  const [filterRefreshTrigger, setFilterRefreshTrigger] = useState(0);
+  const [metricsUpdateTrigger, setMetricsUpdateTrigger] = useState(0);
+
+  // Trigger chart data refresh when metrics are updated
+  useEffect(() => {
+    if (metricsUpdateTrigger > 0 && experimentMetrics.length > 0) {
+      setFilterRefreshTrigger(prev => prev + 1);
+    }
+  }, [experimentMetrics, metricsUpdateTrigger]);
 
   const filters = useSelector((state) => state.filter.filters) || {};
   const fetchingFilters = !filters;
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
-    const settingLs = [savedKey.filterValue, savedKey.filterId];
-    let settingsFromUrl = false;
-    for (const settingKey of settingLs) {
-      const settingVal = params.get(settingKey);
-      if (settingVal) {
-        settingsFromUrl = true;
-      }
-    }
-    if (settingsFromUrl) {
-      for (const settingKey of settingLs) {
-        const settingVal = params.get(settingKey);
-        if (settingVal) {
-          localStorage.setItem(settingKey, settingVal);
-        }
-      }
+    // Only check for filterValue in URL, not filterId
+    // filterId is only for localStorage state management
+    const filterValueFromUrl = params.get(savedKey.filterValue);
+    
+    if (filterValueFromUrl) {
+      // Restore filter values from URL to localStorage
+      localStorage.setItem(savedKey.filterValue, filterValueFromUrl);
     } else {
+      // Add filter values to URL if not present
       const params = new URLSearchParams(window.location.search);
-      for (const settingKey of settingLs) {
-        params.set(settingKey, localStorage.getItem(settingKey));
-      }
+      params.set(savedKey.filterValue, localStorage.getItem(savedKey.filterValue));
       window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
     }
     setFiltersLoaded(true);
   }, []);
-  const savedValues = JSON.parse(localStorage.getItem(savedKey.filterValue));
+
+  // Make savedValues reactive to localStorage changes
+  const [savedValues, setSavedValues] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(savedKey.filterValue)) || {};
+    } catch {
+      return {};
+    }
+  });
+
+  // Update savedValues when filterRefreshTrigger changes
+  useEffect(() => {
+    try {
+      const newValues = JSON.parse(localStorage.getItem(savedKey.filterValue)) || {};
+      setSavedValues(newValues);
+    } catch (error) {
+      console.error("Error parsing filter values from localStorage:", error);
+    }
+  }, [filterRefreshTrigger]);
 
   // Helper function to safely parse and format dates from localStorage
   const parseAndFormatDate = (dateValue, defaultDate) => {
@@ -167,6 +184,15 @@ function AbTestItemOverview() {
   // 1. filterPanelFilterValues: all common filter comes from FilterPanel
   const getFilterPanelFilterValues = () => {
     const defaultRange = getDefaultDateRange();
+    
+    // Always read the latest values from localStorage to ensure we have the most current data
+    let currentSavedValues;
+    try {
+      currentSavedValues = JSON.parse(localStorage.getItem(savedKey.filterValue)) || {};
+    } catch (error) {
+      console.error("Error parsing filter values from localStorage:", error);
+      currentSavedValues = savedValues || {}; // Fallback to state if localStorage fails
+    }
 
     const values = {
       source_data: "ingame", // HARD CODED
@@ -174,26 +200,26 @@ function AbTestItemOverview() {
       app_id: appId,
 
       // Date Filters - properly handle ISO date strings from localStorage
-      start_date: parseAndFormatDate(savedValues?.startDate, defaultRange.start),
-      end_date: parseAndFormatDate(savedValues?.endDate, defaultRange.end),
-      date_diff: (savedValues?.dateDiff || []).join(","),
+      start_date: parseAndFormatDate(currentSavedValues?.startDate, defaultRange.start),
+      end_date: parseAndFormatDate(currentSavedValues?.endDate, defaultRange.end),
+      date_diff: (currentSavedValues?.dateDiff || []).join(","),
 
       // Variant Filters
-      session: (savedValues?.session || []).join(","),
-      variant: (savedValues?.variant || []).join(","),
-      version: (savedValues?.version || []).join(","),
-      country: (savedValues?.country || []).join(","),
+      session: (currentSavedValues?.session || []).join(","),
+      variant: (currentSavedValues?.variant || []).join(","),
+      version: (currentSavedValues?.version || []).join(","),
+      country: (currentSavedValues?.country || []).join(","),
 
       // MKT Filters
-      channel: (savedValues?.channel || []).join(","),
-      campaign: (savedValues?.campaign || []).join(","),
-      adgroup: (savedValues?.adgroup || []).join(","),
-      creative: (savedValues?.creative || []).join(","),
+      channel: (currentSavedValues?.channel || []).join(","),
+      campaign: (currentSavedValues?.campaign || []).join(","),
+      adgroup: (currentSavedValues?.adgroup || []).join(","),
+      creative: (currentSavedValues?.creative || []).join(","),
 
       // Segment Filters
-      include_segment: (savedValues?.includeSegment || []).join(","),
-      exclude_segment: (savedValues?.excludeSegment || []).join(","),
-      segment_date_diff: savedValues?.segmentDateDiff || undefined,
+      include_segment: (currentSavedValues?.includeSegment || []).join(","),
+      exclude_segment: (currentSavedValues?.excludeSegment || []).join(","),
+      segment_date_diff: currentSavedValues?.segmentDateDiff || undefined,
     };
 
     return values;
@@ -205,9 +231,9 @@ function AbTestItemOverview() {
 
     // Format metrics as list of objects with required properties
     const metricOptions = experimentMetrics.map((metric) => ({
-      name: metric.name,
-      type: metric.type,
-      role: metric.role,
+      name: metric.name || metric.id, // Use name if available, otherwise use id
+      type: metric.type || 'custom', // Default to 'custom' if type is not specified
+      role: metric.role || 'secondary', // Default to 'secondary' if role is not specified
     }));
 
     return {
@@ -229,7 +255,6 @@ function AbTestItemOverview() {
   };
 
   const handleOnFilterBoardClose = (e) => {
-    console.log(e);
     if (e.status === "MORE_FILTERS") {
       setOpenFilterBoard(true);
       return;
@@ -237,9 +262,18 @@ function AbTestItemOverview() {
     setOpenFilterBoard(false);
     if (e.status == "CANCEL") return;
     if (e.status == "PANEL_REFRESH") {
-      // Refresh both panels when filter changes
-      handleMetricsRefresh();
-      handleFunnelsRefresh();
+      // Trigger data refresh when filters are applied
+      
+      // First, update savedValues from localStorage to ensure we have the latest values
+      try {
+        const newValues = JSON.parse(localStorage.getItem(savedKey.filterValue)) || {};
+        setSavedValues(newValues);
+      } catch (error) {
+        console.error("Error parsing filter values from localStorage:", error);
+      }
+      
+      // Then increment filterRefreshTrigger to trigger API calls
+      setFilterRefreshTrigger((prev) => prev + 1);
     }
   };
 
@@ -258,17 +292,10 @@ function AbTestItemOverview() {
         setFetchingChartData(true);
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/ab-test/overview-charts?`;
-        const filterId = localStorage.getItem("overviewFilterValuesID");
-        if (filterId) {
-          url_builder += `filter_id=${filterId}`;
-        }
-        if (metricsRefreshCount != 0) {
-          url_builder += "&refresh=true";
-        }
-        const payload = getExperimentResultFilterValues();
+        // Remove filterId from API call since it's not needed for backend caching
+        // The actual filter values are in the request body, not in URL parameters
 
-        // Debug: Log API URL and payload for troubleshooting
-        console.log("API Payload Filters", payload);
+        const payload = getExperimentResultFilterValues();
 
         const token = localStorage.getItem("userToken");
         const response = await fetch(url_builder, {
@@ -302,70 +329,77 @@ function AbTestItemOverview() {
       }
     }
     dispatch(selectExperiment(experimentKey));
-  }, [metricsRefreshCount, filtersLoaded, experimentMetrics, appId]);
+  }, [filtersLoaded, experimentMetrics, appId, filterRefreshTrigger]);
 
   // Fetch funnel data - separate from metrics
-  useEffect(() => {
-    const fetchFunnelData = async () => {
-      if (!experimentId || !filtersLoaded) return;
+  const fetchFunnelData = useCallback(async () => {
+    if (!experimentId || !filtersLoaded) return;
 
-      try {
-        setFunnelLoading(true);
-        setFunnelError(null);
+    try {
+      setFunnelLoading(true);
+      setFunnelError(null);
 
-        // Fetch funnels
-        const response = await getFunnelsByExperiment(experimentId);
+      // Fetch funnels
+      const response = await getFunnelsByExperiment(experimentId);
 
-        // Handle different response formats
-        let funnelsData;
-        if (Array.isArray(response)) {
-          funnelsData = response;
-        } else if (response && Array.isArray(response.results)) {
-          funnelsData = response.results;
-        } else if (response && Array.isArray(response.data)) {
-          funnelsData = response.data;
-        } else {
-          funnelsData = response || [];
-        }
-
-        if (!Array.isArray(funnelsData)) {
-          throw new Error("Invalid response format from server");
-        }
-
-        setFunnelData(funnelsData);
-
-        // Fetch chart data for each funnel with refresh parameter
-        const chartDataPromises = funnelsData.map(async (funnel) => {
-          try {
-            const funnelFilterValues = getFunnelFilterValues(funnel.id);
-            // Add refresh parameter for funnel charts
-            const refreshParam = funnelsRefreshCount > 0;
-            const chartData = await getExperimentFunnelChart(experimentId, funnelFilterValues, funnel.id, refreshParam);
-            return { funnelId: funnel.id, data: chartData };
-          } catch (err) {
-            console.error(`Error fetching chart data for funnel ${funnel.id}:`, err);
-            return { funnelId: funnel.id, data: null };
-          }
-        });
-
-        const chartResults = await Promise.all(chartDataPromises);
-        const chartDataMap = {};
-        chartResults.forEach((result) => {
-          if (result.data) {
-            chartDataMap[result.funnelId] = result.data;
-          }
-        });
-        setFunnelChartData(chartDataMap);
-      } catch (err) {
-        setFunnelError(err.message);
-        console.error("Error fetching funnels:", err);
-      } finally {
-        setFunnelLoading(false);
+      // Handle different response formats
+      let funnelsData;
+      if (Array.isArray(response)) {
+        funnelsData = response;
+      } else if (response && Array.isArray(response.results)) {
+        funnelsData = response.results;
+      } else if (response && Array.isArray(response.data)) {
+        funnelsData = response.data;
+      } else {
+        funnelsData = response || [];
       }
-    };
 
+      if (!Array.isArray(funnelsData)) {
+        throw new Error("Invalid response format from server");
+      }
+
+      console.log("Processed funnels:", funnelsData);
+      setFunnelData(funnelsData);
+
+      // Fetch chart data for each funnel with refresh parameter
+      const chartDataPromises = funnelsData.map(async (funnel) => {
+        try {
+          // Get filter values inline to avoid dependency issues
+          const filterPanelValues = getFilterPanelFilterValues();
+          const funnelFilterValues = {
+            ...filterPanelValues,
+            funnel_id: funnel.id,
+            app_id: appId,
+          };
+          
+          const chartData = await getExperimentFunnelChart(experimentId, funnelFilterValues, funnel.id, false);
+          return { funnelId: funnel.id, data: chartData };
+        } catch (err) {
+          console.error(`Error fetching chart data for funnel ${funnel.id}:`, err);
+          return { funnelId: funnel.id, data: null };
+        }
+      });
+
+      const chartResults = await Promise.all(chartDataPromises);
+      const chartDataMap = {};
+      chartResults.forEach((result) => {
+        if (result.data) {
+          chartDataMap[result.funnelId] = result.data;
+        }
+      });
+      console.log("Processed funnel chart data:", chartDataMap);
+      setFunnelChartData(chartDataMap);
+    } catch (err) {
+      setFunnelError(err.message);
+      console.error("Error fetching funnels:", err);
+    } finally {
+      setFunnelLoading(false);
+    }
+  }, [experimentId, filtersLoaded, appId, filterRefreshTrigger]);
+
+  useEffect(() => {
     fetchFunnelData();
-  }, [experimentId, filtersLoaded, funnelsRefreshCount]);
+  }, [fetchFunnelData, filterRefreshTrigger]);
 
   // Reset initial load state when experiment changes
   useEffect(() => {
@@ -454,7 +488,7 @@ function AbTestItemOverview() {
           ? byDateDiff.map((item, index) => {
               let value = null;
               try {
-                value = item["avg_metric_value"] / chart[baseline][retentionDateDiff][index]["avg_metric_value"] - 1;
+                value = item["avg_metric_value"] / chart[baseLine][retentionDateDiff][index]["avg_metric_value"] - 1;
               } catch {}
               return value;
             })
@@ -467,17 +501,17 @@ function AbTestItemOverview() {
         return {
           x,
           y,
-          name: key == baseline ? "Baseline" : `Variant ${key}`,
+          name: key == baseLine ? "Baseline" : `Variant ${key}`,
           type: "scatter",
           mode: "lines+markers",
-          marker: { size: 7, symbol: key == baseline ? "diamond" : "circle" },
+          marker: { size: 7, symbol: key == baseLine ? "diamond" : "circle" },
           line: {
             ...getLineStyle(pValue),
             shape: "spline",
-            color: key === baseline ? "#6366f1" : undefined,
+            color: key === baseLine ? "#6366f1" : undefined,
           },
           hovertemplate: `<b>%{text}</b><br>Date: %{x}<br>Value: %{y:.3f}<extra></extra>`,
-          text: x.map(() => (key === baseline ? "Baseline" : `Variant ${key}`)),
+          text: x.map(() => (key === baseLine ? "Baseline" : `Variant ${key}`)),
         };
       }),
       layout: layout,
@@ -533,21 +567,21 @@ function AbTestItemOverview() {
 
   // Check both primary metric significance and summary data for winner
   let winner = "0";
-  let significance = "NOT SIGNIFICANT";
-  
+  let significance = "INSIGNIFICANT";
+
   if (primaryMetricSignificance.isSignificant) {
     winner = primaryMetricSignificance.winningVariant;
     significance = "SIGNIFICANT";
   } else if (summary?.winning_variant && summary.winning_variant !== "0") {
     // Use the winning variant from summary even if not statistically significant
     winner = summary.winning_variant;
-    significance = "NOT SIGNIFICANT";
+    significance = "INSIGNIFICANT";
   }
 
   // If no winner found, show "No winner yet"
   if (winner === "0" || !winner) {
     winner = "No winner yet";
-    significance = "NOT SIGNIFICANT";
+    significance = "INSIGNIFICANT";
   }
 
   // Use experiment details for more accurate data
@@ -637,7 +671,7 @@ function AbTestItemOverview() {
             ? byDateDiff.map((item, index) => {
                 let value = null;
                 try {
-                  value = item["avg_metric_value"] / chart[baseline][retentionDateDiff][index]["avg_metric_value"] - 1;
+                  value = item["avg_metric_value"] / chart[baseLine][retentionDateDiff][index]["avg_metric_value"] - 1;
                 } catch {}
                 return value;
               })
@@ -650,17 +684,17 @@ function AbTestItemOverview() {
           return {
             x,
             y,
-            name: key == baseline ? "Baseline" : `Variant ${key}`,
+            name: key == baseLine ? "Baseline" : `Variant ${key}`,
             type: "scatter",
             mode: "lines+markers",
-            marker: { size: 7, symbol: key == baseline ? "diamond" : "circle" },
+            marker: { size: 7, symbol: key == baseLine ? "diamond" : "circle" },
             line: {
               ...getLineStyle(pValue),
               shape: "spline",
-              color: key === baseline ? "#6366f1" : undefined,
+              color: key === baseLine ? "#6366f1" : undefined,
             },
             hovertemplate: `<b>%{text}</b><br>Days: %{x}<br>Value: %{y:.3f}<extra></extra>`,
-            text: x.map(() => (key === baseline ? "Baseline" : `Variant ${key}`)),
+            text: x.map(() => (key === baseLine ? "Baseline" : `Variant ${key}`)),
           };
         }),
         layout: layout,
@@ -792,14 +826,6 @@ function AbTestItemOverview() {
   };
 
   // Separate handlers for each panel
-  const handleMetricsRefresh = () => {
-    setMetricsRefreshCount((prev) => prev + 1);
-  };
-
-  const handleFunnelsRefresh = () => {
-    setFunnelsRefreshCount((prev) => prev + 1);
-  };
-
   const handleMetricsExportCSV = () => {
     if (!chartData?.metrics_by_date) return;
     const rows = [];
@@ -901,10 +927,12 @@ function AbTestItemOverview() {
         compareMode={metricsCompareMode}
         onCompareModeChange={setMetricsCompareMode}
         onExportCSV={handleMetricsExportCSV}
-        onRefresh={handleMetricsRefresh}
-        onMetricsUpdated={() => {
-          // Trigger refresh data (same as Refresh button)
-          handleMetricsRefresh();
+        onMetricsUpdated={async () => {
+          // Refresh experiment metrics and chart data when metrics are updated
+          await fetchExperimentMetrics();
+          // Trigger chart data refresh by incrementing metricsUpdateTrigger
+          // This will trigger the useEffect that refreshes chart data with updated metrics
+          setMetricsUpdateTrigger(prev => prev + 1);
         }}
         selectedApp={selectedApp}
       />
@@ -923,24 +951,55 @@ function AbTestItemOverview() {
           transformFunnelData={transformFunnelData}
           getFunnelTableData={getFunnelTableData}
           formData={{ app: selectedApp }}
-          onFunnelsUpdated={() => {
-            // Trigger refresh data
-            handleFunnelsRefresh();
+          onFunnelsUpdated={async () => {
+            // Refresh funnel data when funnels are updated
+            await fetchFunnelData();
           }}
           onSaveFunnels={async (funnelFormData) => {
             try {
               console.log("Saving funnels:", funnelFormData);
 
-              // Get existing funnel data to preserve IDs
-              const existingFunnels = getFunnelData();
-
-              // Transform the form data to match the expected format using utility function
-              const transformedFunnels = transformFormDataToAPI(funnelFormData, existingFunnels);
-
-              console.log("Transformed funnels for API:", transformedFunnels);
-
-              // Save funnels using the API
-              await saveFunnelsToApi(transformedFunnels, experimentId);
+              // Check if this is Add Mode (creating new funnels)
+              if (funnelFormData.isAddMode) {
+                // Use CREATE endpoint for new funnels
+                const { createFunnel } = await import("../../api/abTestFunnelApi");
+                
+                // Get existing funnels to calculate the next available index
+                const existingFunnels = getFunnelData();
+                const maxExistingIndex = existingFunnels.length > 0 
+                  ? Math.max(...existingFunnels.map(f => f.index))
+                  : -1;
+                const startIndex = maxExistingIndex + 1;
+                
+                // Create each new funnel individually
+                for (let i = 0; i < funnelFormData.funnels.length; i++) {
+                  const funnel = funnelFormData.funnels[i];
+                  const createPayload = {
+                    experiment: experimentId,
+                    index: startIndex + i, // Set unique index based on existing funnels
+                    name: funnel.name || "New Funnel",
+                    funnel_type: funnel.funnel_type || "S",
+                    steps: (funnel.steps || []).map((step, stepIndex) => ({
+                      step_index: stepIndex,
+                      event_name: step.event_name,
+                      event_params: (step.event_params || []).map((param) => ({
+                        key: param.key,
+                        value: Array.isArray(param.value) ? param.value : [],
+                        operator: param.operator,
+                      })),
+                    })),
+                  };
+                  
+                  console.log("Creating new funnel:", createPayload);
+                  await createFunnel(experimentId, createPayload);
+                }
+              } else {
+                // Edit mode: use existing logic
+                const existingFunnels = getFunnelData();
+                const transformedFunnels = transformFormDataToAPI(funnelFormData, existingFunnels);
+                console.log("Transformed funnels for API:", transformedFunnels);
+                await saveFunnelsToApi(transformedFunnels, experimentId);
+              }
 
               console.log("Funnels saved successfully");
             } catch (error) {
@@ -951,7 +1010,6 @@ function AbTestItemOverview() {
           focusMode={funnelsFocusMode}
           onFocusModeChange={setFunnelsFocusMode}
           onExportCSV={handleFunnelsExportCSV}
-          onRefresh={handleFunnelsRefresh}
         />
       )}
 

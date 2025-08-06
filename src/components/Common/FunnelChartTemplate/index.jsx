@@ -34,7 +34,6 @@ const conditionOptions = [
 /**
  * @typedef {Object} FunnelChartTemplateProps
  * @property {FunnelChartData[]} chartData - Chart data array
- * @property {boolean} isPrimary - Whether this is primary funnel
  * @property {Object} ticketFilters - Ticket filters containing event and event_param
  * @property {string} [title] - Chart title
  * @property {string|number} [height="70vh"] - Chart height
@@ -49,7 +48,6 @@ const conditionOptions = [
  */
 const FunnelChartTemplate = ({
   chartData = [],
-  isPrimary = true,
   ticketFilters = {},
   title,
   height = "70vh",
@@ -57,7 +55,7 @@ const FunnelChartTemplate = ({
   onItemClick = null,
 }) => {
   const calculateChartDataFinal = useCallback(
-    (chartDataRaw, isPrimary) => {
+    (chartDataRaw) => {
       const chartData2 = chartDataRaw;
       const labels = chartData2.map((item) => item.event_name);
 
@@ -79,32 +77,18 @@ const FunnelChartTemplate = ({
         }
       } catch {}
 
-      const getStepColor = (idx, isPrimary) => {
-        if (isPrimary) {
-          return {
-            type: "linear",
-            x: 0,
-            y: 0,
-            x2: 1,
-            y2: 0,
-            colorStops: [
-              { offset: 0, color: "#2563eb" },
-              { offset: 1, color: "#60a5fa" },
-            ],
-          };
-        } else {
-          return {
-            type: "linear",
-            x: 0,
-            y: 0,
-            x2: 1,
-            y2: 0,
-            colorStops: [
-              { offset: 0, color: "#ef4444" },
-              { offset: 1, color: "#fca5a5" },
-            ],
-          };
-        }
+      const getStepColor = (idx) => {
+        return {
+          type: "linear",
+          x: 0,
+          y: 0,
+          x2: 1,
+          y2: 0,
+          colorStops: [
+            { offset: 0, color: "#2563eb" },
+            { offset: 1, color: "#60a5fa" },
+          ],
+        };
       };
 
       const data = chartData2.map((item, itemIndex) => ({
@@ -113,7 +97,7 @@ const FunnelChartTemplate = ({
         rate: item.user_rate,
         eventParams: steps[itemIndex]?.params || [],
         itemStyle: {
-          color: getStepColor(itemIndex, isPrimary),
+          color: getStepColor(itemIndex),
         },
       }));
 
@@ -182,22 +166,22 @@ const FunnelChartTemplate = ({
           `;
           },
         },
-        title: {
-          text: title || (isPrimary ? "Primary Funnel" : "Comparative Funnel"),
+        title: title ? {
+          text: title,
           left: "center",
           textStyle: {
             color: "#333",
             fontSize: 15,
             fontWeight: "bold",
           },
-        },
+        } : undefined,
         series: [
           {
             type: "funnel",
             left: "center",
-            top: 40,
+            top: 20,
             bottom: 20,
-            width: "80%",
+            width: "60%",
             sort: "descending",
             funnelAlign: "center",
             gap: 6,
@@ -268,12 +252,12 @@ const FunnelChartTemplate = ({
         ],
       };
     },
-    [ticketFilters, title, isPrimary]
+    [ticketFilters, title]
   );
 
   const chartDataFinal = useMemo(() => {
-    return calculateChartDataFinal(chartData || [], isPrimary);
-  }, [chartData, isPrimary, calculateChartDataFinal]);
+    return calculateChartDataFinal(chartData || []);
+  }, [chartData, calculateChartDataFinal]);
 
   // Handle item click
   const handleChartClick = (params) => {

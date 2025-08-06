@@ -55,7 +55,6 @@ import InsetSpinner from "@/components/InsetSpinner";
  * @property {boolean} [compareMode=false] - Compare mode state
  * @property {Function} [onCompareModeChange] - Compare mode change handler
  * @property {Function} [onExportCSV] - Export CSV handler
- * @property {Function} [onRefresh] - Refresh handler
  * @property {Function} [onMetricsUpdated] - Metrics updated handler
  * @property {SelectedApp} [selectedApp] - Selected app data
  */
@@ -80,7 +79,6 @@ const MetricsCollapsiblePanel = ({
   compareMode = false,
   onCompareModeChange,
   onExportCSV,
-  onRefresh,
   onMetricsUpdated,
   selectedApp,
 }) => {
@@ -89,16 +87,15 @@ const MetricsCollapsiblePanel = ({
       <div className="relative space-y-4">
         <InsetSpinner loading={loading} />
         
-        {/* ToolBar with Compare, Export, Refresh buttons */}
+        {/* ToolBar with Compare, Export buttons */}
         <MetricsToolBar
           compareMode={compareMode}
           onCompareModeChange={onCompareModeChange}
           onExportCSV={onExportCSV}
-          onRefresh={onRefresh}
           loading={loading}
         />
 
-        {/* MetricsTabView without buttons (moved to ToolBar) */}
+        {/* MetricsTabView */}
         <MetricsTabView
           experimentLoaded={experimentLoaded}
           sortedExperimentMetrics={sortedExperimentMetrics}

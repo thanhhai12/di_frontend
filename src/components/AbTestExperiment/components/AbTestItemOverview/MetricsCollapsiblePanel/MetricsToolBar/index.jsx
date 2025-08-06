@@ -7,7 +7,6 @@ import { InputSwitch } from "primereact/inputswitch";
  * @property {boolean} [compareMode=false] - Compare mode state
  * @property {Function} [onCompareModeChange] - Compare mode change handler
  * @property {Function} [onExportCSV] - Export CSV handler
- * @property {Function} [onRefresh] - Refresh handler
  * @property {boolean} [loading=false] - Loading state
  */
 
@@ -20,7 +19,6 @@ const MetricsToolBar = ({
   compareMode = false,
   onCompareModeChange = () => {},
   onExportCSV = () => {},
-  onRefresh = () => {},
   loading = false,
 }) => {
   return (
@@ -32,6 +30,7 @@ const MetricsToolBar = ({
           onChange={() => onCompareModeChange(!compareMode)}
           checked={compareMode}
           aria-label="Compare mode"
+         
         />
         <label
           htmlFor="compare-mode-toolbar"
@@ -49,15 +48,6 @@ const MetricsToolBar = ({
         onClick={onExportCSV}
         tooltip="Export current metrics as CSV"
         tooltipOptions={{ position: "top" }}
-      />
-
-      {/* Refresh */}
-      <Button
-        label="Refresh"
-        icon="pi pi-refresh"
-        className="p-button-primary p-button-sm rounded-lg shadow-sm"
-        onClick={onRefresh}
-        loading={loading}
       />
     </div>
   );

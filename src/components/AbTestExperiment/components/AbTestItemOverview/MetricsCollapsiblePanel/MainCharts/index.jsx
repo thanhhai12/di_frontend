@@ -1,11 +1,10 @@
 import React from "react";
 import ReactECharts from "echarts-for-react";
-import InsetSpinner from "../../../../../InsetSpinner";
 import {
   transformDataForCompareMode,
   getCompareModeYAxisRange,
   createTooltipFormatter,
-} from "../../../../utils/compareMode";
+} from "@/components/AbTestExperiment/utils/compareMode";
 
 /**
  * @typedef {Object} ChartDataItem
@@ -43,7 +42,6 @@ import {
  * @property {boolean} [compareMode=false] - Compare mode state
  * @property {Function} [onCompareModeChange] - Compare mode change handler
  * @property {Function} [onExportCSV] - Export CSV handler
- * @property {Function} [onRefresh] - Refresh handler
  * @property {string} [chartId="main-charts"] - Chart ID
  * @property {boolean} [hideToolbar=false] - Whether to hide toolbar
  */
@@ -75,7 +73,6 @@ const MainCharts = ({
   compareMode = false,
   onCompareModeChange = () => {},
   onExportCSV = () => {},
-  onRefresh = () => {},
   chartId = "main-charts", // Add unique identifier prop
   hideToolbar = false, // New prop to hide toolbar when provided externally
 }) => {
@@ -364,7 +361,9 @@ const MainCharts = ({
             </div>
             {loading ? (
               <div className="relative dark:bg-gray-700 rounded-lg p-2" style={{ height: "350px" }}>
-                <InsetSpinner loading={loading} />
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-gray-500 dark:text-gray-400">Loading...</div>
+                </div>
               </div>
             ) : (
               <div className="dark:bg-gray-700 rounded-lg p-2">
@@ -399,7 +398,9 @@ const MainCharts = ({
             </div>
             {loading ? (
               <div className="relative dark:bg-gray-700 rounded-lg p-2" style={{ height: "350px" }}>
-                <InsetSpinner loading={loading} />
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-gray-500 dark:text-gray-400">Loading...</div>
+                </div>
               </div>
             ) : (
               <div className="dark:bg-gray-700 rounded-lg p-2">

@@ -33,6 +33,8 @@ import SteppedEventParamSelector from "../../../../Common/SteppedEventParamSelec
  * @property {boolean} loading - Loading state
  * @property {Funnel[]} funnels - Array of funnels
  * @property {Function} setFunnels - Function to update funnels
+ * @property {boolean} [isEditing=false] - Whether the form is in editing mode
+ * @property {boolean} [isAddMode=false] - Whether the form is in add mode (from Add Funnel tab)
  */
 
 /**
@@ -87,33 +89,21 @@ const convertSelectorToStepFormat = (selectorData) => ({
  * @param {AbTestFunnelFormProps} props - Component props
  * @returns {JSX.Element} AbTestFunnelForm component
  */
-const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, setFunnels }) => {
+const AbTestFunnelForm = ({
+  formData,
+  errors,
+  onInputChange,
+  loading,
+  funnels,
+  setFunnels,
+  isEditing = false,
+  isAddMode = false,
+}) => {
   // Refs for SteppedEventParamSelector components
   const stepSelectorRefs = useRef({});
 
   // Debug: Log the funnels data
   console.log("AbTestFunnelForm - funnels prop:", funnels);
-
-  // Validate funnel data to ensure no empty parameters
-  const validateFunnelData = (funnelData) => {
-    if (!funnelData || !Array.isArray(funnelData)) return false;
-
-    return funnelData.every((funnel) => {
-      if (!funnel.steps || !Array.isArray(funnel.steps)) return true;
-
-      return funnel.steps.every((step) => {
-        if (!step.event_params || !Array.isArray(step.event_params)) return true;
-
-        return step.event_params.every((param) => {
-          // If param has any value, both key and operator must be filled
-          if (param.key || param.operator || (Array.isArray(param.value) && param.value.length > 0)) {
-            return param.key && param.key.trim() !== "" && param.operator && param.operator.trim() !== "";
-          }
-          return true; // Empty parameters are allowed (will be filtered out)
-        });
-      });
-    });
-  };
 
   // Multiple funnels (tabs)
   const [activeFunnel, setActiveFunnel] = useState(0);
@@ -294,13 +284,36 @@ const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, s
     }
   }, [funnels, setFunnels]);
 
+  // In Add Mode, ensure we have a new funnel and set it as active
+  useEffect(() => {
+    if (isAddMode && setFunnels) {
+      // Filter out existing funnels (those with id) and ensure we have at least one new funnel
+      const newFunnels = safeFunnels.filter(funnel => !funnel.id);
+      if (newFunnels.length === 0) {
+        setFunnels([defaultFunnel(0)]);
+        setActiveFunnel(0);
+      } else {
+        // Set the first new funnel as active
+        const firstNewFunnelIndex = safeFunnels.findIndex(funnel => !funnel.id);
+        if (firstNewFunnelIndex !== -1) {
+          setActiveFunnel(firstNewFunnelIndex);
+        }
+      }
+    }
+  }, [isAddMode, safeFunnels, setFunnels]);
+
   return (
     <div className="space-y-4 w-full max-w-full">
       {/* Funnel Tabs */}
       <div className="flex gap-2 mb-2 overflow-x-auto whitespace-nowrap w-full pb-2">
         {safeFunnels.map((funnel, idx) => {
+          // In Add Mode, only show new funnels (those without an id)
+          if (isAddMode && funnel.id) {
+            return null;
+          }
+          
           const isActive = idx === activeFunnel;
-          const isEditing = editingTab === idx;
+          const isEditingTab = editingTab === idx;
           return (
             <div
               key={idx}
@@ -309,7 +322,7 @@ const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, s
               }`}
               style={{ minWidth: 100 }}
             >
-              {isEditing ? (
+              {isEditingTab ? (
                 <InputText
                   value={funnel.name || `Funnel ${idx + 1}`}
                   onChange={(e) => updateFunnelName(idx, e.target.value)}
@@ -329,7 +342,7 @@ const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, s
                 </span>
               )}
               {/* Edit icon */}
-              {!isEditing && (
+              {!isEditingTab && (
                 <span
                   className={`ml-1 cursor-pointer text-gray-400 hover:text-blue-600 ${
                     isActive ? "text-white" : "text-gray-400"
@@ -341,28 +354,32 @@ const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, s
                 </span>
               )}
               {/* Close icon */}
-              <span
-                className={`ml-1 cursor-pointer text-gray-400 hover:text-red-600 ${
-                  isActive ? "text-white" : "text-gray-400"
-                }`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  removeFunnel(idx);
-                }}
-                title="Remove funnel"
-              >
-                <i className="pi pi-times" />
-              </span>
+              {!isEditingTab && !isEditing && !isAddMode && (
+                <span
+                  className={`ml-1 cursor-pointer text-gray-400 hover:text-red-600 ${
+                    isActive ? "text-white" : "text-gray-400"
+                  }`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeFunnel(idx);
+                  }}
+                  title="Remove funnel"
+                >
+                  <i className="pi pi-times" />
+                </span>
+              )}
             </div>
           );
         })}
-        <Button
-          icon="pi pi-plus"
-          className="p-button-text p-button-sm ml-2 bg-transparent shadow-none border-none focus:ring-2 focus:ring-blue-200 flex-shrink-0"
-          onClick={addFunnel}
-          tooltip="Add funnel"
-          style={{ boxShadow: "none", background: "none", border: "none" }}
-        ></Button>
+        {!isEditing && !isAddMode && (
+          <Button
+            icon="pi pi-plus"
+            className="p-button-text p-button-sm ml-2 bg-transparent shadow-none border-none focus:ring-2 focus:ring-blue-200 flex-shrink-0"
+            onClick={addFunnel}
+            tooltip="Add funnel"
+            style={{ boxShadow: "none", background: "none", border: "none" }}
+          ></Button>
+        )}
       </div>
 
       {/* Funnel Type Selector for Active Funnel */}
@@ -407,12 +424,14 @@ const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, s
                 </span>
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
-                <Button
-                  icon="pi pi-copy"
-                  className="p-button-text p-button-secondary p-button-sm"
-                  tooltip="Copy step"
-                  onClick={() => copyStep(stepIdx)}
-                />
+                {!isEditing && !isAddMode && (
+                  <Button
+                    icon="pi pi-copy"
+                    className="p-button-text p-button-secondary p-button-sm"
+                    tooltip="Copy step"
+                    onClick={() => copyStep(stepIdx)}
+                  />
+                )}
                 <Button
                   icon="pi pi-trash"
                   className="p-button-text p-button-danger"
@@ -440,8 +459,14 @@ const AbTestFunnelForm = ({ formData, errors, onInputChange, loading, funnels, s
           </div>
         ))}
 
-        {safeFunnels.length > 0 && (
-          <Button label="Add Step" icon="pi pi-plus" className="p-button-outlined p-button-sm" onClick={addStep} />
+        {safeFunnels.length > 0 && !isEditing && !isAddMode && (
+          <Button
+            label="Add Step"
+            icon="pi pi-plus"
+            className="p-button-outlined p-button-sm"
+            onClick={addStep}
+            tooltip="Add step"
+          />
         )}
       </div>
     </div>

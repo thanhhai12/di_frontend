@@ -1,6 +1,5 @@
 import React from "react";
 import FunnelChartTemplate from "../../../../../Common/FunnelChartTemplate";
-import InsetSpinner from "../../../../../InsetSpinner";
 
 /**
  * @typedef {Object} EventParam
@@ -96,7 +95,9 @@ const FunnelChart = ({
   if (loading) {
     return (
       <div className="relative dark:bg-gray-700 rounded-lg p-2" style={{ height }}>
-        <InsetSpinner loading={loading} />
+        <div className="flex items-center justify-center h-full">
+          <div className="text-gray-500 dark:text-gray-400">Loading...</div>
+        </div>
       </div>
     );
   }
@@ -113,7 +114,6 @@ const FunnelChart = ({
     <div style={{ height, width }}>
       <FunnelChartTemplate
         chartData={transformedData}
-        isPrimary={true}
         ticketFilters={ticketFilters}
         title={showTitle ? title : undefined}
         height="100%"

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useEffect } from "react";
 import MetricPanel from "../MetricPanel";
 import AbTestGoalsForm from "../../../AbTestConfig/AbTestGoalsForm";
 import { updateExperimentMetrics } from "../../../../api/abTestExperimentApi";
@@ -205,7 +205,10 @@ const MetricsTabView = ({
 
         // Trigger reload of experiment data instead of page reload
         if (onMetricsUpdated) {
-          onMetricsUpdated();
+          console.log("Calling onMetricsUpdated callback");
+          await onMetricsUpdated();
+        } else {
+          console.warn("onMetricsUpdated callback is not provided");
         }
       } catch (error) {
         console.error("Error saving metrics:", error);
@@ -254,18 +257,36 @@ const MetricsTabView = ({
     setAvailableMetrics(metrics);
   }, []);
 
+  // Reset active tab index when metrics change to prevent invalid indices
+  useEffect(() => {
+    const totalTabs = sortedExperimentMetrics.length + 1;
+    if (activeTabIndex >= totalTabs) {
+      // If current active tab index is invalid, reset to first tab
+      setActiveTabIndex(0);
+      setLastActiveTabIndex(0);
+    }
+  }, [sortedExperimentMetrics.length, activeTabIndex]);
+
   // Always render the component structure, but conditionally show content
   return (
     <div className="w-full">
-      {!experimentLoaded ? (
-        <div className="w-full p-8">
-          <div className="text-center text-gray-400">
-            <p className="text-lg mt-4">Loading experiment metrics...</p>
-          </div>
-        </div>
-      ) : !hasExistingMetrics ? (
-        <div className="w-full p-8">
-          <div className="text-center">
+      {(() => {
+        // Show loading state
+        if (!experimentLoaded) {
+          return (
+            <div className="w-full p-8">
+              <div className="text-center text-gray-400">
+                <p className="text-lg mt-4">Loading experiment metrics...</p>
+              </div>
+            </div>
+          );
+        }
+
+        // Always show ConfigureTab, but conditionally show its content
+        const shouldShowTabContent = !sortedExperimentMetrics || sortedExperimentMetrics.length === 0;
+
+        if (shouldShowTabContent) {
+          return (
             <ConfigureTab
               title="Metrics"
               icon="pi pi-chart-line"
@@ -285,106 +306,110 @@ const MetricsTabView = ({
               onClose={handleMetricsDialogClose}
               loading={loading}
               showTabContent={true}
+              renderAsTabPanel={false}
             />
-          </div>
-        </div>
-      ) : (
-        <>
-          {/* PrimeReact TabView for Metrics */}
-          <div className="bg-white dark:bg-gray-800">
-            <TabView activeIndex={activeTabIndex} onTabChange={handleTabChange} scrollable>
-              {/* Metric Tabs */}
-              {sortedExperimentMetrics.map((metric, idx) => {
-                const isPrimaryMetric = metric.role === "primary" || idx === 0;
+          );
+        }
 
-                // Use standardized TabHeaderTemplate for metric tabs
-                const headerTemplate = (
-                  <TabHeaderTemplate
-                    title={metric.label || metric.id}
-                    badges={
-                      isPrimaryMetric
-                        ? [
-                            {
-                              text: "Primary",
-                              color: "bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200",
-                              ariaLabel: "Primary metric",
-                            },
-                          ]
-                        : []
-                    }
-                  />
-                );
+        // Show metrics tabs when metrics exist
+        return (
+          <>
+            {/* PrimeReact TabView for Metrics */}
+            <div className="bg-white dark:bg-gray-800">
+              <TabView activeIndex={activeTabIndex} onTabChange={handleTabChange} scrollable>
+                {/* Metric Tabs */}
+                {sortedExperimentMetrics.map((metric, idx) => {
+                  const isPrimaryMetric = metric.role === "primary" || idx === 0;
 
-                const metricActivityChartData = getMetricActivityChartData(metric.id);
-                const metricCohortChartData = getMetricCohortChartData(metric.id);
-                const pValueData = getPvalueDataForMetric(metric.id);
-
-                // Show loading state for all metrics when data is being fetched
-                const isActivityChartLoading = loading;
-                const isCohortChartLoading = loading;
-                const isPValueDataLoading = loading;
-
-                return (
-                  <TabPanel
-                    key={`tab-${String(metric.id)}-${idx}`}
-                    header={headerTemplate}
-                    headerClassName="p-0 border-none"
-                  >
-                    <MetricPanel
-                      metric={metric}
-                      metricActivityChartData={metricActivityChartData}
-                      metricCohortChartData={metricCohortChartData}
-                      pValueData={pValueData}
-                      loading={isActivityChartLoading || isCohortChartLoading || isPValueDataLoading}
-                      compareMode={compareMode}
+                  // Use standardized TabHeaderTemplate for metric tabs
+                  const headerTemplate = (
+                    <TabHeaderTemplate
+                      title={metric.label || metric.id}
+                      badges={
+                        isPrimaryMetric
+                          ? [
+                              {
+                                text: "Primary",
+                                color: "bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200",
+                                ariaLabel: "Primary metric",
+                              },
+                            ]
+                          : []
+                      }
                     />
-                  </TabPanel>
-                );
-              })}
+                  );
 
-              {/* Add Metrics Tab */}
-              <TabPanel
-                key="add-metrics-tab"
-                data-tab-type="add-metrics"
-                header={
-                  <TabHeaderTemplate
-                    title="Add Metrics"
-                    icon="pi pi-plus"
-                    iconPosition="left"
-                    showActions={false}
-                    className="text-blue-800 dark:text-blue-400"
+                  const metricActivityChartData = getMetricActivityChartData(metric.id);
+                  const metricCohortChartData = getMetricCohortChartData(metric.id);
+                  const pValueData = getPvalueDataForMetric(metric.id);
+
+                  // Show loading state for all metrics when data is being fetched
+                  const isActivityChartLoading = loading;
+                  const isCohortChartLoading = loading;
+                  const isPValueDataLoading = loading;
+
+                  return (
+                    <TabPanel
+                      key={`tab-${String(metric.id)}-${idx}`}
+                      header={headerTemplate}
+                      headerClassName="p-0 border-none"
+                    >
+                      <MetricPanel
+                        metric={metric}
+                        metricActivityChartData={metricActivityChartData}
+                        metricCohortChartData={metricCohortChartData}
+                        pValueData={pValueData}
+                        loading={isActivityChartLoading || isCohortChartLoading || isPValueDataLoading}
+                        compareMode={compareMode}
+                      />
+                    </TabPanel>
+                  );
+                })}
+
+                {/* Add Metrics Tab */}
+                <TabPanel
+                  key="add-metrics-tab"
+                  data-tab-type="add-metrics"
+                  header={
+                    <TabHeaderTemplate
+                      title="Add Metrics"
+                      icon="pi pi-plus"
+                      iconPosition="left"
+                      showActions={false}
+                      className="text-blue-800 dark:text-blue-400"
+                    />
+                  }
+                  headerClassName="p-0 border-none"
+                >
+                  <ConfigureTab
+                    title="Metrics"
+                    icon="pi pi-chart-line"
+                    description="Configure experiment metrics"
+                    buttonLabel="Configure Metrics"
+                    dialogTitle="Configure Experiment Metrics"
+                    onConfigure={handleAddMetricsClick}
+                    formComponent={AbTestGoalsForm}
+                    formProps={{
+                      formData: memoizedFormData,
+                      errors: metricsFormErrors,
+                      onInputChange: handleMetricsFormChange,
+                      loading: savingMetrics,
+                      onMetricsLoaded: handleMetricsLoaded,
+                    }}
+                    onSave={handleSaveMetrics}
+                    loading={loading}
+                    autoOpen={false}
+                    isActiveTab={activeTabIndex === sortedExperimentMetrics.length}
+                    showTabContent={false}
+                    onClose={handleMetricsDialogClose}
+                    renderAsTabPanel={false}
                   />
-                }
-                headerClassName="p-0 border-none"
-              >
-                <ConfigureTab
-                  title="Metrics"
-                  icon="pi pi-chart-line"
-                  description="Configure experiment metrics"
-                  buttonLabel="Configure Metrics"
-                  dialogTitle="Configure Experiment Metrics"
-                  onConfigure={handleAddMetricsClick}
-                  formComponent={AbTestGoalsForm}
-                  formProps={{
-                    formData: memoizedFormData,
-                    errors: metricsFormErrors,
-                    onInputChange: handleMetricsFormChange,
-                    loading: savingMetrics,
-                    onMetricsLoaded: handleMetricsLoaded,
-                  }}
-                  onSave={handleSaveMetrics}
-                  loading={loading}
-                  autoOpen={false}
-                  isActiveTab={activeTabIndex === sortedExperimentMetrics.length}
-                  showTabContent={false}
-                  onClose={handleMetricsDialogClose}
-                  renderAsTabPanel={false}
-                />
-              </TabPanel>
-            </TabView>
-          </div>
-        </>
-      )}
+                </TabPanel>
+              </TabView>
+            </div>
+          </>
+        );
+      })()}
     </div>
   );
 };
