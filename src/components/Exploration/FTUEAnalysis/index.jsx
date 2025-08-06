@@ -39,6 +39,7 @@ export default function FTUEAnalysisChart() {
   const [ticketDetail, setTicketDetail] = useState({})
   const ticketFilters = ticketDetail.filters || {}
   const [ticketNewData, setTicketNewData] = useState({})
+  const hasUpdates = Object.keys(ticketNewData).length > 0
   const [fetchingTicket, setFetchingTicket] = useState(false)
 
   const [chartDataPrimary, setChartDataPrimary] = useState([]);
@@ -383,7 +384,8 @@ export default function FTUEAnalysisChart() {
 
       <div className='flex justify-end'>
         <Button
-          label="Refresh"
+          label="Apply"
+          severity={hasUpdates ? 'danger' : ''}
           icon="pi pi-refresh"
           onClick={() => setRefreshCount(refreshCount + 1)}
           disabled={fetchingTicket || fetchingChartData}

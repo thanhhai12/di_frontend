@@ -31,6 +31,7 @@ function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading }) 
   const [events, setEvents] = useState("")
   const [generalFilters, setGeneralFilters] = useState("")
   const [openGeneralFilters, setOpenGeneralFilters] = useState(false)
+  const [hasUpdates, setHasUpdates] = useState(false)
 
   useEffect(() => {
     setSelectFirstOrLast(ticketFilters.select_first_or_last)
@@ -39,6 +40,10 @@ function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading }) 
     setEvents(ticketFilters.event_id)
     setGeneralFilters(ticketFilters.general_filter)
   }, [ticketFilters])
+
+  // useEffect(() => {
+  //   setHasUpdates(true)
+  // }, [chartType, generalFilters])
 
 
   const startOver = () => {
@@ -57,6 +62,7 @@ function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading }) 
       first_or_last_event: first_or_last_event,
       chart_type: chartType || "1"
     })
+    setHasUpdates(false)
   }
 
 
@@ -105,6 +111,7 @@ function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading }) 
       }
       setGeneralFilters(JSON.stringify(dataFormatted))
       setEvents((saved?.event || []).join(","))
+      setHasUpdates(true)
     }
   }, [setGeneralFilters, setEvents])
   return (
@@ -130,7 +137,7 @@ function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading }) 
           <MyMultipleSelector
             options={chartTypeOptions}
             value={chartType}
-            onChange={setChartType}
+            onChange={e => { setChartType(e); setHasUpdates(true) }}
             showSearch={false}
           />
         </div>
@@ -142,7 +149,8 @@ function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading }) 
           onClick={() => setOpenGeneralFilters(true)}
         />
         <Button
-          label="Refresh"
+          label="Apply"
+          severity={hasUpdates ? 'danger' : ''}
           icon="pi pi-refresh"
           className="p-button-primary"
           onClick={() => refresh()}

@@ -56,6 +56,7 @@ export default function FunnelChart() {
   const [ticketDetail, setTicketDetail] = useState({})
   const ticketFilters = ticketDetail.filters || {}
   const [ticketNewData, setTicketNewData] = useState({})
+  const hasUpdates = Object.keys(ticketNewData).length > 0
   const [fetchingTicket, setFetchingTicket] = useState(false)
 
 
@@ -421,8 +422,8 @@ export default function FunnelChart() {
       <div className='flex justify-end mt-2 mb-2'>
         <div className='bg-white rounded-xl'>
           <Button
-            label="Refresh"
-            // outlined
+            label="Apply"
+            severity={hasUpdates ? 'danger' : ''}
             icon="pi pi-refresh"
             onClick={() => setRefreshCount(refreshCount + 1)}
           />

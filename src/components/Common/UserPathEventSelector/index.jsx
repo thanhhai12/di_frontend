@@ -1,7 +1,7 @@
 import { Tooltip } from "primereact/tooltip";
 import { Card } from "primereact/card";
 import { useSelector } from "react-redux";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import MyMultipleSelector from "../MyMultipleSelector";
 
 function UserPathEventSelector({ ticketDetail, ticketNewData, callbackUpdate }) {
@@ -17,6 +17,8 @@ function UserPathEventSelector({ ticketDetail, ticketNewData, callbackUpdate }) 
   }, [filters]);
 
   const [selectedEvent, setSelectedEvent] = useState([]);
+  const hasUpdatesRef = useRef(false);
+
 
   useEffect(() => {
     const f = ticketDetail.filters || {}
@@ -24,9 +26,12 @@ function UserPathEventSelector({ ticketDetail, ticketNewData, callbackUpdate }) 
   }, [ticketDetail])
 
   const onEventSelectDone = (e) => {
-    callbackUpdate({
-      event_id: selectedEvent.join(","),
-    });
+    if (hasUpdatesRef.current) {
+      hasUpdatesRef.current = false;
+      callbackUpdate({
+        event_id: selectedEvent.join(","),
+      });
+    }
   }
 
   const getDisplaySelected = () => {
@@ -63,7 +68,9 @@ function UserPathEventSelector({ ticketDetail, ticketNewData, callbackUpdate }) 
           <MyMultipleSelector
             options={eventOptions}
             value={selectedEvent}
-            onChange={setSelectedEvent}
+            onChange={e => {
+              setSelectedEvent(e); hasUpdatesRef.current = true;
+            }}
             groupBy="group"
             isMultiple={true}
             placeholder="Select events"

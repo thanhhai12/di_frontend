@@ -48,9 +48,6 @@ const MyMultipleSelector = ({
     if (isOpen && searchBoxRef.current) {
       searchBoxRef.current.focus();
     }
-    if (onClose && !isOpen) {
-      onClose();
-    }
   }, [isOpen]);
 
 
@@ -61,6 +58,10 @@ const MyMultipleSelector = ({
       if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
         setIsOpen(false);
         setSearchTerm("")
+
+        if (onClose && !isOpen) {
+          onClose();
+        }
       }
     }
     document.addEventListener('mousedown', handleClickOutside);

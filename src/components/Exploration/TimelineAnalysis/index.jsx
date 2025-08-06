@@ -35,6 +35,7 @@ export default function TimelineAnalysisChart() {
   const [ticketDetail, setTicketDetail] = useState({})
   const ticketFilters = ticketDetail.filters || {}
   const [ticketNewData, setTicketNewData] = useState({})
+  const hasUpdates = Object.keys(ticketNewData).length > 0
   const [fetchingTicket, setFetchingTicket] = useState(false)
 
   const [chartDataWithTimePrimary, setChartDataWithTimePrimary] = useState(null);
@@ -238,7 +239,8 @@ export default function TimelineAnalysisChart() {
 
       <div className='flex justify-end'>
         <Button
-          label="Refresh"
+          label="Apply"
+          severity={hasUpdates ? 'danger' : ''}
           icon="pi pi-refresh"
           onClick={() => setRefreshCount(refreshCount + 1)}
           disabled={fetchingTicket || fetchingChartData}
