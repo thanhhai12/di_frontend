@@ -161,10 +161,13 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
 
   // Create comparison element and tooltip for variants
   const createComparisonElement = (users, baselineUsers, rate, isBaseline) => {
+    // Calculate churn rate as 1 - CVR
+    const churnRate = (1 - rate) * 100;
+    
     if (isBaseline) {
       return {
         element: null,
-        tooltip: `${users?.toLocaleString()} users completed this step\nChurn rate: ${(rate * 100).toFixed(1)}%`
+        tooltip: `${users?.toLocaleString()} users completed this step\nChurn rate: ${churnRate.toFixed(1)}%`
       };
     }
 
@@ -191,7 +194,7 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
       );
 
       const changeText = isIncrease ? "increase" : isDecrease ? "decrease" : "no change";
-      const tooltip = `${users?.toLocaleString()} users completed this step\nChurn rate: ${(rate * 100).toFixed(1)}%\n${Math.abs(
+      const tooltip = `${users?.toLocaleString()} users completed this step\nChurn rate: ${churnRate.toFixed(1)}%\n${Math.abs(
         percentageChange
       ).toFixed(1)}% ${changeText} compared to baseline`;
 
@@ -200,7 +203,7 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
 
     return {
       element: null,
-      tooltip: `${users?.toLocaleString()} users completed this step\nChurn rate: ${(rate * 100).toFixed(1)}%`
+      tooltip: `${users?.toLocaleString()} users completed this step\nChurn rate: ${churnRate.toFixed(1)}%`
     };
   };
 
