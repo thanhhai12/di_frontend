@@ -811,7 +811,6 @@ function AbTestItemOverview() {
         id: existingFunnel?.id, // Preserve existing ID if found
         name: funnel.name || `Funnel ${index + 1}`,
         funnel_type: funnel.funnel_type || "S",
-        index: existingFunnel?.index ?? index,
         steps: (funnel.steps || []).map((step, stepIndex) => ({
           event_name: step.event_name || "",
           step_index: stepIndex,
@@ -964,19 +963,11 @@ function AbTestItemOverview() {
                 // Use CREATE endpoint for new funnels
                 const { createFunnel } = await import("../../api/abTestFunnelApi");
                 
-                // Get existing funnels to calculate the next available index
-                const existingFunnels = getFunnelData();
-                const maxExistingIndex = existingFunnels.length > 0 
-                  ? Math.max(...existingFunnels.map(f => f.index))
-                  : -1;
-                const startIndex = maxExistingIndex + 1;
-                
                 // Create each new funnel individually
                 for (let i = 0; i < funnelFormData.funnels.length; i++) {
                   const funnel = funnelFormData.funnels[i];
                   const createPayload = {
                     experiment: experimentId,
-                    index: startIndex + i, // Set unique index based on existing funnels
                     name: funnel.name || "New Funnel",
                     funnel_type: funnel.funnel_type || "S",
                     steps: (funnel.steps || []).map((step, stepIndex) => ({

@@ -288,13 +288,13 @@ const AbTestFunnelForm = ({
   useEffect(() => {
     if (isAddMode && setFunnels) {
       // Filter out existing funnels (those with id) and ensure we have at least one new funnel
-      const newFunnels = safeFunnels.filter(funnel => !funnel.id);
+      const newFunnels = safeFunnels.filter((funnel) => !funnel.id);
       if (newFunnels.length === 0) {
         setFunnels([defaultFunnel(0)]);
         setActiveFunnel(0);
       } else {
         // Set the first new funnel as active
-        const firstNewFunnelIndex = safeFunnels.findIndex(funnel => !funnel.id);
+        const firstNewFunnelIndex = safeFunnels.findIndex((funnel) => !funnel.id);
         if (firstNewFunnelIndex !== -1) {
           setActiveFunnel(firstNewFunnelIndex);
         }
@@ -311,7 +311,7 @@ const AbTestFunnelForm = ({
           if (isAddMode && funnel.id) {
             return null;
           }
-          
+
           const isActive = idx === activeFunnel;
           const isEditingTab = editingTab === idx;
           return (
@@ -459,7 +459,7 @@ const AbTestFunnelForm = ({
           </div>
         ))}
 
-        {safeFunnels.length > 0 && !isEditing && !isAddMode && (
+        {safeFunnels.length > 0 && (
           <Button
             label="Add Step"
             icon="pi pi-plus"

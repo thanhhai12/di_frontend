@@ -39,7 +39,7 @@ import { deleteFunnel } from "../../../../api/abTestFunnelApi";
  * @typedef {Object} FunnelData
  * @property {string|number} id - Funnel ID
  * @property {string} [name] - Optional funnel name
- * @property {number} index - Funnel index
+ * @property {number} id - Funnel ID
  * @property {'S'|'NS'} funnel_type - Type of funnel
  */
 
@@ -244,7 +244,7 @@ const FunnelsTabView = ({
   const transformFunnelDataForForm = useCallback((experimentFunnels) => {
     if (!experimentFunnels || !Array.isArray(experimentFunnels)) return [];
     const transformed = experimentFunnels.map((funnel) => ({
-      name: funnel.name || `Funnel ${funnel.index + 1}`,
+      name: funnel.name || `Funnel ${funnel.id}`,
       funnel_type: funnel.funnel_type || "S",
       steps: (funnel.steps || []).map((step) => ({
         event_name: step.event_name || "",
@@ -291,7 +291,6 @@ const FunnelsTabView = ({
             id: editingFunnel.id,
             name: funnelFormData.funnels[0]?.name || editingFunnel.name,
             funnel_type: funnelFormData.funnels[0]?.funnel_type || editingFunnel.funnel_type,
-            index: editingFunnel.index,
             steps: funnelFormData.funnels[0]?.steps || editingFunnel.steps,
           },
         ];
@@ -299,9 +298,8 @@ const FunnelsTabView = ({
         // Transform to API format
         const transformedFunnels = updatedFunnels.map((f) => ({
           id: f.id,
-          name: f.name || `Funnel ${f.index + 1}`,
+          name: f.name || `Funnel ${f.id}`,
           funnel_type: f.funnel_type || "S",
-          index: f.index,
           steps: (f.steps || []).map((step) => ({
             event_name: step.event_name || "",
             step_index: step.step_index || 0,
@@ -355,7 +353,7 @@ const FunnelsTabView = ({
         severity: "success",
         summary: editingFunnel ? "Funnel Updated" : "Funnels Saved",
         detail: editingFunnel
-          ? `"${editingFunnel.name || `Funnel ${editingFunnel.index + 1}`}" has been successfully updated.`
+          ? `"${editingFunnel.name || `Funnel ${editingFunnel.id}`}" has been successfully updated.`
           : "Funnels have been successfully saved.",
         life: 3000,
       });
@@ -406,7 +404,7 @@ const FunnelsTabView = ({
 
       // Transform the specific funnel to form format
       const transformedFunnel = {
-        name: funnel.name || `Funnel ${funnel.index + 1}`,
+        name: funnel.name || `Funnel ${funnel.id}`,
         funnel_type: funnel.funnel_type || "S",
         steps: (funnel.steps || []).map((step) => ({
           event_name: step.event_name || "",
@@ -445,7 +443,7 @@ const FunnelsTabView = ({
         toast.current?.show({
           severity: "success",
           summary: "Funnel Deleted",
-          detail: `"${funnel.name || `Funnel ${funnel.index + 1}`}" has been successfully deleted.`,
+          detail: `"${funnel.name || `Funnel ${funnel.id}`}" has been successfully deleted.`,
           life: 3000,
         });
 
@@ -461,12 +459,20 @@ const FunnelsTabView = ({
           await onFunnelsUpdated();
         }
 
-        // After deletion, ensure we stay on a valid tab
-        // Don't automatically navigate to "Add Funnels" tab
-        const newTotalTabs = (funnelData.length - 1) + 1; // -1 because we just deleted one
+        // After deletion, ensure we stay on a valid funnel tab (not Add Funnels tab)
+        const remainingFunnels = funnelData.length - 1; // -1 because we just deleted one
+        const newTotalTabs = remainingFunnels + 1; // +1 for Add Funnels tab
+        
         if (activeTabIndex >= newTotalTabs) {
-          // If we were on the "Add Funnels" tab, go to the last funnel tab instead
-          setActiveTabIndex(Math.max(0, newTotalTabs - 2)); // -2 to avoid "Add Funnels" tab
+          // If current tab index is invalid, go to the last remaining funnel tab
+          const lastFunnelTabIndex = Math.max(0, remainingFunnels - 1);
+          setActiveTabIndex(lastFunnelTabIndex);
+          setLastActiveTabIndex(lastFunnelTabIndex);
+        } else if (activeTabIndex === remainingFunnels) {
+          // If we're on the Add Funnels tab, go to the last funnel tab
+          const lastFunnelTabIndex = Math.max(0, remainingFunnels - 1);
+          setActiveTabIndex(lastFunnelTabIndex);
+          setLastActiveTabIndex(lastFunnelTabIndex);
         }
       } catch (error) {
         console.error("Error deleting funnel:", error);
@@ -493,7 +499,7 @@ const FunnelsTabView = ({
       setConfirmDialogConfig({
         title: "Delete Funnel",
         message: `Are you sure you want to delete "${
-          funnel.name || `Funnel ${funnel.index + 1}`
+          funnel.name || `Funnel ${funnel.id}`
         }"? This action cannot be undone.`,
         onConfirm: () => {
           setConfirmDialogVisible(false);
@@ -528,9 +534,10 @@ const FunnelsTabView = ({
   useEffect(() => {
     const totalTabs = funnelData.length + 1;
     if (activeTabIndex >= totalTabs) {
-      // If current active tab index is invalid, reset to first tab
-      setActiveTabIndex(0);
-      setLastActiveTabIndex(0);
+      // If current active tab index is invalid, go to the last funnel tab (not Add Funnels tab)
+      const lastFunnelTabIndex = Math.max(0, funnelData.length - 1);
+      setActiveTabIndex(lastFunnelTabIndex);
+      setLastActiveTabIndex(lastFunnelTabIndex);
     }
   }, [funnelData.length, activeTabIndex]);
 
@@ -614,7 +621,7 @@ const FunnelsTabView = ({
           // Use standardized TabHeaderTemplate for funnel tabs
           const headerTemplate = (
             <TabHeaderTemplate
-              title={funnel.name || `Funnel ${funnel.index + 1}`}
+              title={funnel.name || `Funnel ${funnel.id}`}
               onEdit={() => handleEditFunnel(funnel)}
               onDelete={() => handleDeleteClick(funnel)}
               loading={deletingFunnel === funnel.id}
@@ -780,7 +787,7 @@ const FunnelsTabView = ({
           header={
             <TabHeaderTemplate
               title={
-                editingFunnel ? `Edit ${editingFunnel.name || `Funnel ${editingFunnel.index + 1}`}` : "Add Funnels"
+                editingFunnel ? `Edit ${editingFunnel.name || `Funnel ${editingFunnel.id}`}` : "Add Funnels"
               }
               icon="pi pi-plus"
               iconPosition="left"
@@ -795,13 +802,13 @@ const FunnelsTabView = ({
             icon="pi pi-filter-fill"
             description={
               editingFunnel
-                ? `Edit the configuration for ${editingFunnel.name || `Funnel ${editingFunnel.index + 1}`}`
+                ? `Edit the configuration for ${editingFunnel.name || `Funnel ${editingFunnel.id}`}`
                 : "Configure experiment funnels"
             }
             buttonLabel={editingFunnel ? "Update Funnel" : "Configure Funnels"}
             dialogTitle={
               editingFunnel
-                ? `Edit ${editingFunnel.name || `Funnel ${editingFunnel.index + 1}`}`
+                ? `Edit ${editingFunnel.name || `Funnel ${editingFunnel.id}`}`
                 : "Configure Conversion Funnels"
             }
             onConfigure={handleAddFunnelsClick}

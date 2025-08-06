@@ -37,7 +37,7 @@ import TabHeaderTemplate from "../../shared/TabHeaderTemplate";
  * @typedef {Object} FunnelData
  * @property {string|number} id - Funnel ID
  * @property {string} [name] - Optional funnel name
- * @property {number} index - Funnel index
+ * @property {number} id - Funnel ID
  * @property {'S'|'NS'} funnel_type - Type of funnel
  */
 
@@ -200,7 +200,7 @@ const FunnelPanel = ({
 
     // Since we're using API format as standard, just return as-is
     const transformed = experimentFunnels.map((funnel) => ({
-      name: funnel.name || `Funnel ${funnel.index + 1}`,
+      name: funnel.name || `Funnel ${funnel.id}`,
       funnel_type: funnel.funnel_type || "S",
       steps: (funnel.steps || []).map((step) => ({
         event_name: step.event_name || "",
@@ -372,7 +372,7 @@ const FunnelPanel = ({
           // Custom header template for each funnel tab
           const headerTemplate = (
             <div className="flex items-center gap-2 rounded-lg hover:text-blue-400 hover:bg-gray-100 dark:bg-gray-800 dark:hover:text-blue-200">
-              <span className="font-medium">{funnel.name || `Funnel ${funnel.index + 1}`}</span>
+              <span className="font-medium">{funnel.name || `Funnel ${funnel.id}`}</span>
               {funnel.funnel_type === "S" && (
                 <span
                   className="bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded-full text-xs"
