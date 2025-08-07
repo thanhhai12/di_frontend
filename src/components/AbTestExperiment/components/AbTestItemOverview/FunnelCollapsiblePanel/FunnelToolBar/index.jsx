@@ -45,7 +45,7 @@ const FunnelsToolBar = ({
         label="Export CSV"
         className="p-button-sm p-button-text text-sm"
         onClick={onExportCSV}
-        tooltip="Export current funnels as CSV"
+        tooltip="Export funnels as CSV"
         tooltipOptions={{ position: "top" }}
       />
     </div>

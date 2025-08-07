@@ -3,7 +3,6 @@ import { useSelector, useDispatch } from "react-redux";
 import { useParams } from "react-router-dom";
 import { selectExperiment } from "../../../../action/ExperimentSelect";
 import ErrorMessage from "../../../ErrorMessage";
-import MyFilterBoard from "../../../MyFilterBoard";
 import { getDefaultDateRange, formatLocalDate } from "../../../../utils/datetime";
 import { getExperimentMetrics, getExperimentByKey } from "../../api/abTestExperimentApi";
 import { getFunnelsByExperiment, getExperimentFunnelChart } from "../../api/abTestFunnelApi";
@@ -92,7 +91,6 @@ function AbTestItemOverview() {
 
   const baseLine = "0";
   const [fetchingChartData, setFetchingChartData] = useState(false);
-  const [openFilterBoard, setOpenFilterBoard] = useState(false);
   // Separate state for each panel
   const [metricsCompareMode, setMetricsCompareMode] = useState(false);
   const [funnelsFocusMode, setFunnelsFocusMode] = useState(false);
@@ -106,7 +104,7 @@ function AbTestItemOverview() {
   // Trigger chart data refresh when metrics are updated
   useEffect(() => {
     if (metricsUpdateTrigger > 0 && experimentMetrics.length > 0) {
-      setFilterRefreshTrigger(prev => prev + 1);
+      setFilterRefreshTrigger((prev) => prev + 1);
     }
   }, [experimentMetrics, metricsUpdateTrigger]);
 
@@ -118,7 +116,7 @@ function AbTestItemOverview() {
     // Only check for filterValue in URL, not filterId
     // filterId is only for localStorage state management
     const filterValueFromUrl = params.get(savedKey.filterValue);
-    
+
     if (filterValueFromUrl) {
       // Restore filter values from URL to localStorage
       localStorage.setItem(savedKey.filterValue, filterValueFromUrl);
@@ -184,42 +182,86 @@ function AbTestItemOverview() {
   // 1. filterPanelFilterValues: all common filter comes from FilterPanel
   const getFilterPanelFilterValues = () => {
     const defaultRange = getDefaultDateRange();
-    
+
     // Always read the latest values from localStorage to ensure we have the most current data
     let currentSavedValues;
     try {
-      currentSavedValues = JSON.parse(localStorage.getItem(savedKey.filterValue)) || {};
+      const rawData = localStorage.getItem(savedKey.filterValue);
+      if (rawData) {
+        // Try to parse as JSON string first (SingleFilterSelector format)
+        try {
+          currentSavedValues = JSON.parse(rawData);
+        } catch {
+          // If that fails, try to parse as object (old format)
+          currentSavedValues = JSON.parse(rawData);
+        }
+      } else {
+        currentSavedValues = savedValues || {};
+      }
     } catch (error) {
       console.error("Error parsing filter values from localStorage:", error);
       currentSavedValues = savedValues || {}; // Fallback to state if localStorage fails
     }
 
+    // Handle both old and new data formats
     const values = {
       source_data: "ingame", // HARD CODED
       ab_test: experimentKey,
       app_id: appId,
 
-      // Date Filters - properly handle ISO date strings from localStorage
-      start_date: parseAndFormatDate(currentSavedValues?.startDate, defaultRange.start),
-      end_date: parseAndFormatDate(currentSavedValues?.endDate, defaultRange.end),
-      date_diff: (currentSavedValues?.dateDiff || []).join(","),
+      // Date Filters - handle both old (startDate/endDate) and new (start_date/end_date) formats
+      start_date: parseAndFormatDate(
+        currentSavedValues?.startDate || currentSavedValues?.start_date,
+        defaultRange.start
+      ),
+      end_date: parseAndFormatDate(currentSavedValues?.endDate || currentSavedValues?.end_date, defaultRange.end),
 
-      // Variant Filters
-      session: (currentSavedValues?.session || []).join(","),
-      variant: (currentSavedValues?.variant || []).join(","),
-      version: (currentSavedValues?.version || []).join(","),
-      country: (currentSavedValues?.country || []).join(","),
+      // Handle array and string formats for filter values
+      date_diff: Array.isArray(currentSavedValues?.dateDiff)
+        ? currentSavedValues.dateDiff.join(",")
+        : currentSavedValues?.date_diff || "",
 
-      // MKT Filters
-      channel: (currentSavedValues?.channel || []).join(","),
-      campaign: (currentSavedValues?.campaign || []).join(","),
-      adgroup: (currentSavedValues?.adgroup || []).join(","),
-      creative: (currentSavedValues?.creative || []).join(","),
+      session: Array.isArray(currentSavedValues?.session)
+        ? currentSavedValues.session.join(",")
+        : currentSavedValues?.session || "",
 
-      // Segment Filters
-      include_segment: (currentSavedValues?.includeSegment || []).join(","),
-      exclude_segment: (currentSavedValues?.excludeSegment || []).join(","),
-      segment_date_diff: currentSavedValues?.segmentDateDiff || undefined,
+      variant: Array.isArray(currentSavedValues?.variant)
+        ? currentSavedValues.variant.join(",")
+        : currentSavedValues?.variant || "",
+
+      version: Array.isArray(currentSavedValues?.version)
+        ? currentSavedValues.version.join(",")
+        : currentSavedValues?.version || "",
+
+      country: Array.isArray(currentSavedValues?.country)
+        ? currentSavedValues.country.join(",")
+        : currentSavedValues?.country || "",
+
+      channel: Array.isArray(currentSavedValues?.channel)
+        ? currentSavedValues.channel.join(",")
+        : currentSavedValues?.channel || "",
+
+      campaign: Array.isArray(currentSavedValues?.campaign)
+        ? currentSavedValues.campaign.join(",")
+        : currentSavedValues?.campaign || "",
+
+      adgroup: Array.isArray(currentSavedValues?.adgroup)
+        ? currentSavedValues.adgroup.join(",")
+        : currentSavedValues?.adgroup || "",
+
+      creative: Array.isArray(currentSavedValues?.creative)
+        ? currentSavedValues.creative.join(",")
+        : currentSavedValues?.creative || "",
+
+      include_segment: Array.isArray(currentSavedValues?.includeSegment)
+        ? currentSavedValues.includeSegment.join(",")
+        : currentSavedValues?.include_segment || "",
+
+      exclude_segment: Array.isArray(currentSavedValues?.excludeSegment)
+        ? currentSavedValues.excludeSegment.join(",")
+        : currentSavedValues?.exclude_segment || "",
+
+      segment_date_diff: currentSavedValues?.segmentDateDiff || currentSavedValues?.segment_date_diff || undefined,
     };
 
     return values;
@@ -232,8 +274,8 @@ function AbTestItemOverview() {
     // Format metrics as list of objects with required properties
     const metricOptions = experimentMetrics.map((metric) => ({
       name: metric.name || metric.id, // Use name if available, otherwise use id
-      type: metric.type || 'custom', // Default to 'custom' if type is not specified
-      role: metric.role || 'secondary', // Default to 'secondary' if role is not specified
+      type: metric.type || "custom", // Default to 'custom' if type is not specified
+      role: metric.role || "secondary", // Default to 'secondary' if role is not specified
     }));
 
     return {
@@ -255,23 +297,15 @@ function AbTestItemOverview() {
   };
 
   const handleOnFilterBoardClose = (e) => {
-    if (e.status === "MORE_FILTERS") {
-      setOpenFilterBoard(true);
-      return;
-    }
-    setOpenFilterBoard(false);
     if (e.status == "CANCEL") return;
     if (e.status == "PANEL_REFRESH") {
-      // Trigger data refresh when filters are applied
-      
-      // First, update savedValues from localStorage to ensure we have the latest values
       try {
         const newValues = JSON.parse(localStorage.getItem(savedKey.filterValue)) || {};
         setSavedValues(newValues);
       } catch (error) {
         console.error("Error parsing filter values from localStorage:", error);
       }
-      
+
       // Then increment filterRefreshTrigger to trigger API calls
       setFilterRefreshTrigger((prev) => prev + 1);
     }
@@ -371,7 +405,7 @@ function AbTestItemOverview() {
             funnel_id: funnel.id,
             app_id: appId,
           };
-          
+
           const chartData = await getExperimentFunnelChart(experimentId, funnelFilterValues, funnel.id, false);
           return { funnelId: funnel.id, data: chartData };
         } catch (err) {
@@ -589,8 +623,8 @@ function AbTestItemOverview() {
   const userCount = experimentDetails?.users_count || "0";
 
   // Use experiment dates for period
-  const startDate = experimentDetails?.start_date || "0";
-  const endDate = experimentDetails?.end_date || "Ongoing";
+  const startDate = experimentDetails?.start_date || "N/A";
+  const endDate = experimentDetails?.end_date || "N/A";
   const experimentStatus =
     experimentDetails?.end_date && new Date(experimentDetails.end_date) <= new Date() ? "FINISHED" : "NOT FINISHED";
 
@@ -608,34 +642,6 @@ function AbTestItemOverview() {
       return "0";
     }
   };
-
-  // Đếm số filter nâng cao được áp dụng
-  const getAppliedAdvancedFilterCount = () => {
-    const saved = JSON.parse(localStorage.getItem(savedKey.filterValue)) || {};
-    // Các key filter nâng cao (không tính date, source, metric)
-    const advancedKeys = [
-      "dateDiff",
-      "session",
-      "variant",
-      "version",
-      "country",
-      "channel",
-      "campaign",
-      "adgroup",
-      "creative",
-      "includeSegment",
-      "excludeSegment",
-      "segmentDateDiff",
-    ];
-    let count = 0;
-    advancedKeys.forEach((key) => {
-      const val = saved[key];
-      if (Array.isArray(val) && val.length > 0) count++;
-      else if (val && !Array.isArray(val)) count++;
-    });
-    return count;
-  };
-  const appliedAdvancedFilterCount = getAppliedAdvancedFilterCount();
 
   // Helper functions to extract chart data for a given metricId
   function getMetricActivityChartData(metricId) {
@@ -855,8 +861,89 @@ function AbTestItemOverview() {
   };
 
   const handleFunnelsExportCSV = () => {
-    // TODO: Implement funnel CSV export
-    console.log("Exporting funnel CSV");
+    if (!funnelData || funnelData.length === 0) {
+      console.warn("No funnel data available for export");
+      return;
+    }
+
+    const rows = [];
+
+    // Add experiment info as header
+    const experimentName = experimentDetails?.name || experimentKey;
+    rows.push(["Experiment", experimentName]);
+    rows.push(["Export Date", new Date().toISOString().split("T")[0]]);
+    rows.push([]); // Empty row for spacing
+
+    // Process each funnel
+    funnelData.forEach((funnel) => {
+      // Add funnel header
+      rows.push([`Funnel: ${funnel.name || `Funnel ${funnel.id}`}`]);
+      rows.push(["Step", "Event Name", "User Count", "Conversion Rate (%)", "Parameters"]);
+
+      // Get funnel performance data
+      const funnelTableData = getFunnelTableData(funnel, funnelChartData);
+
+      if (funnelTableData.length > 0) {
+        // Add step data
+        funnelTableData.forEach((step) => {
+          const params =
+            step.params?.map((p) => `${p.param || p.key || "param"}: ${p.value || "N/A"}`).join("; ") || "N/A";
+          rows.push([
+            step.step_number,
+            step.event_name,
+            step.user_count || 0,
+            step.user_rate ? (step.user_rate * 100).toFixed(2) : "0.00",
+            params,
+          ]);
+        });
+      } else {
+        // If no performance data, show funnel definition
+        if (funnel.steps && funnel.steps.length > 0) {
+          funnel.steps.forEach((step, index) => {
+            const params =
+              step.event_params
+                ?.map((p) => `${p.key}: ${Array.isArray(p.value) ? p.value.join(",") : p.value}`)
+                .join("; ") || "N/A";
+            rows.push([
+              index + 1,
+              step.event_name,
+              "N/A", // No performance data
+              "N/A",
+              params,
+            ]);
+          });
+        } else {
+          rows.push(["No steps defined", "", "", "", ""]);
+        }
+      }
+
+      rows.push([]); // Empty row between funnels
+    });
+
+    // Convert to CSV format
+    const csv = rows
+      .map((row) =>
+        row
+          .map((cell) => {
+            // Escape commas and quotes in cell values
+            const cellStr = String(cell || "");
+            if (cellStr.includes(",") || cellStr.includes('"') || cellStr.includes("\n")) {
+              return `"${cellStr.replace(/"/g, '""')}"`;
+            }
+            return cellStr;
+          })
+          .join(",")
+      )
+      .join("\n");
+
+    // Create and download the file
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `funnel_data_${experimentKey}_${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   // Main content
@@ -894,21 +981,10 @@ function AbTestItemOverview() {
           filtersLoaded={filtersLoaded}
           chartData={chartData}
           localKey={savedKey}
-          appliedAdvancedFilterCount={appliedAdvancedFilterCount}
-        />
-      </div>
-
-      {/* Filter Board Modal */}
-      {openFilterBoard && (
-        <MyFilterBoard
-          onClose={handleOnFilterBoardClose}
           filters={filters}
           fetchingFilters={fetchingFilters}
-          localKey={savedKey}
-          showDatePicker={false}
-          keepFilterKeys={["startDate", "endDate", "sourceData", "metricOptions"]}
         />
-      )}
+      </div>
 
       {/* Experiment Results Panel */}
       <MetricsCollapsiblePanel
@@ -931,7 +1007,7 @@ function AbTestItemOverview() {
           await fetchExperimentMetrics();
           // Trigger chart data refresh by incrementing metricsUpdateTrigger
           // This will trigger the useEffect that refreshes chart data with updated metrics
-          setMetricsUpdateTrigger(prev => prev + 1);
+          setMetricsUpdateTrigger((prev) => prev + 1);
         }}
         selectedApp={selectedApp}
       />
@@ -962,7 +1038,7 @@ function AbTestItemOverview() {
               if (funnelFormData.isAddMode) {
                 // Use CREATE endpoint for new funnels
                 const { createFunnel } = await import("../../api/abTestFunnelApi");
-                
+
                 // Create each new funnel individually
                 for (let i = 0; i < funnelFormData.funnels.length; i++) {
                   const funnel = funnelFormData.funnels[i];
@@ -980,7 +1056,7 @@ function AbTestItemOverview() {
                       })),
                     })),
                   };
-                  
+
                   console.log("Creating new funnel:", createPayload);
                   await createFunnel(experimentId, createPayload);
                 }

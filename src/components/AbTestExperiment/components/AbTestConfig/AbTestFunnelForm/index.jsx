@@ -114,6 +114,10 @@ const AbTestFunnelForm = ({
   const [eventParamLoading, setEventParamLoading] = useState({});
   const [eventOptions, setEventOptions] = useState([]);
   const [eventLoading, setEventLoading] = useState(false);
+  
+  // Drag and drop state
+  const [draggedStepIndex, setDraggedStepIndex] = useState(null);
+  const [dragOverStepIndex, setDragOverStepIndex] = useState(null);
 
   /**
    * Add a new funnel (tab) with incremented index
@@ -225,6 +229,79 @@ const AbTestFunnelForm = ({
   };
 
   /**
+   * Handle drag start for step reordering
+   * @param {number} stepIdx - Step index being dragged
+   * @param {DragEvent} e - Drag event
+   */
+  const handleDragStart = (stepIdx, e) => {
+    setDraggedStepIndex(stepIdx);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/html', e.target.outerHTML);
+  };
+
+  /**
+   * Handle drag over for step reordering
+   * @param {number} stepIdx - Step index being dragged over
+   * @param {DragEvent} e - Drag event
+   */
+  const handleDragOver = (stepIdx, e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverStepIndex(stepIdx);
+  };
+
+  /**
+   * Handle drag leave for step reordering
+   * @param {DragEvent} e - Drag event
+   */
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    setDragOverStepIndex(null);
+  };
+
+  /**
+   * Handle drop for step reordering
+   * @param {number} dropStepIdx - Step index where item is dropped
+   * @param {DragEvent} e - Drag event
+   */
+  const handleDrop = (dropStepIdx, e) => {
+    e.preventDefault();
+    if (draggedStepIndex === null || draggedStepIndex === dropStepIdx) {
+      setDraggedStepIndex(null);
+      setDragOverStepIndex(null);
+      return;
+    }
+
+    const steps = [...safeFunnels[activeFunnel].steps];
+    const draggedStep = steps[draggedStepIndex];
+    
+    // Remove the dragged step from its original position
+    steps.splice(draggedStepIndex, 1);
+    
+    // Insert the dragged step at the new position
+    steps.splice(dropStepIdx, 0, draggedStep);
+    
+    // Update the funnel with reordered steps
+    const updated = safeFunnels.map((f, i) =>
+      i === activeFunnel ? { ...f, steps } : { ...f }
+    );
+    setFunnels(updated);
+    
+    setDraggedStepIndex(null);
+    setDragOverStepIndex(null);
+  };
+
+  /**
+   * Handle drag end for step reordering
+   * @param {DragEvent} e - Drag event
+   */
+  const handleDragEnd = (e) => {
+    e.preventDefault();
+    setDraggedStepIndex(null);
+    setDragOverStepIndex(null);
+  };
+
+  /**
    * Handle tab editing
    * @param {number} idx - Tab index to edit
    */
@@ -277,13 +354,6 @@ const AbTestFunnelForm = ({
   // Add fallback for funnels
   const safeFunnels = funnels || [];
 
-  // Ensure at least one funnel with one step exists on initial load
-  useEffect(() => {
-    if (funnels && funnels.length === 0 && setFunnels) {
-      setFunnels([defaultFunnel(0)]);
-    }
-  }, [funnels, setFunnels]);
-
   // In Add Mode, ensure we have a new funnel and set it as active
   useEffect(() => {
     if (isAddMode && setFunnels) {
@@ -305,82 +375,107 @@ const AbTestFunnelForm = ({
   return (
     <div className="space-y-4 w-full max-w-full">
       {/* Funnel Tabs */}
-      <div className="flex gap-2 mb-2 overflow-x-auto whitespace-nowrap w-full pb-2">
-        {safeFunnels.map((funnel, idx) => {
-          // In Add Mode, only show new funnels (those without an id)
-          if (isAddMode && funnel.id) {
-            return null;
-          }
+      {safeFunnels.length > 0 && (
+        <div className="flex gap-2 mb-2 overflow-x-auto whitespace-nowrap w-full pb-2">
+          {safeFunnels.map((funnel, idx) => {
+            // In Add Mode, only show new funnels (those without an id)
+            if (isAddMode && funnel.id) {
+              return null;
+            }
 
-          const isActive = idx === activeFunnel;
-          const isEditingTab = editingTab === idx;
-          return (
-            <div
-              key={idx}
-              className={`relative flex items-center px-3 py-2 rounded-t-lg border-b-2 font-semibold text-sm transition-all duration-150 select-none ${
-                isActive ? "border-blue-500 bg-blue-500 text-white" : "border-transparent bg-gray-200 text-gray-600"
-              }`}
-              style={{ minWidth: 100 }}
-            >
-              {isEditingTab ? (
-                <InputText
-                  value={funnel.name || `Funnel ${idx + 1}`}
-                  onChange={(e) => updateFunnelName(idx, e.target.value)}
-                  onBlur={handleEditTabBlur}
-                  onKeyDown={handleEditTabKeyDown}
-                  autoFocus
-                  className="w-24 sm:w-28 text-xs font-semibold border-none outline-none bg-transparent h-8"
-                  style={{ minWidth: 60, height: 24, lineHeight: "24px", padding: 0, margin: 0 }}
-                />
-              ) : (
-                <span
-                  className="cursor-pointer font-semibold truncate max-w-20 sm:max-w-24"
-                  style={{ color: isActive ? "white" : "inherit" }}
-                  onClick={() => setActiveFunnel(idx)}
-                >
-                  {funnel.name || `Funnel ${idx + 1}`}
-                </span>
-              )}
-              {/* Edit icon */}
-              {!isEditingTab && (
-                <span
-                  className={`ml-1 cursor-pointer text-gray-400 hover:text-blue-600 ${
-                    isActive ? "text-white" : "text-gray-400"
-                  }`}
-                  onClick={() => handleEditTab(idx)}
-                  title="Edit name"
-                >
-                  <i className="pi pi-pencil" />
-                </span>
-              )}
-              {/* Close icon */}
-              {!isEditingTab && !isEditing && !isAddMode && (
-                <span
-                  className={`ml-1 cursor-pointer text-gray-400 hover:text-red-600 ${
-                    isActive ? "text-white" : "text-gray-400"
-                  }`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    removeFunnel(idx);
-                  }}
-                  title="Remove funnel"
-                >
-                  <i className="pi pi-times" />
-                </span>
-              )}
-            </div>
-          );
-        })}
-        {!isEditing && !isAddMode && (
-          <Button
-            icon="pi pi-plus"
-            className="p-button-text p-button-sm ml-2 bg-transparent shadow-none border-none focus:ring-2 focus:ring-blue-200 flex-shrink-0"
-            onClick={addFunnel}
-            tooltip="Add funnel"
-            style={{ boxShadow: "none", background: "none", border: "none" }}
-          ></Button>
-        )}
-      </div>
+            const isActive = idx === activeFunnel;
+            const isEditingTab = editingTab === idx;
+            return (
+              <div
+                key={idx}
+                className={`relative flex items-center px-3 py-2 rounded-t-lg border-b-2 font-semibold text-sm select-none ${
+                  isActive ? "border-blue-500 bg-blue-500 text-white" : "border-transparent bg-gray-200 text-gray-600"
+                }`}
+                style={{ minWidth: 100 }}
+                onClick={() => !isActive && setActiveFunnel(idx)}
+              >
+                {isActive ? (
+                  <InputText
+                    value={funnel.name || `Funnel ${idx + 1}`}
+                    onChange={(e) => updateFunnelName(idx, e.target.value)}
+                    onKeyDown={handleEditTabKeyDown}
+                    className="w-24 sm:w-28 text-xs font-semibold border-none bg-transparent h-8 cursor-text focus:border-none focus:outline-none focus:ring-0 focus:bg-transparent"
+                    style={{ 
+                      minWidth: 60, 
+                      height: 24, 
+                      lineHeight: "24px", 
+                      padding: 0, 
+                      margin: 0,
+                      color: "white",
+                      border: "none",
+                      outline: "none",
+                      boxShadow: "none",
+                      backgroundColor: "transparent"
+                    }}
+                  />
+                ) : (
+                  <span
+                    className="w-24 sm:w-28 text-base font-semibold truncate cursor-pointer"
+                    style={{ 
+                      minWidth: 60, 
+                      height: 24, 
+                      lineHeight: "24px", 
+                      padding: 0, 
+                      margin: 0,
+                      color: "inherit"
+                    }}
+                  >
+                    {funnel.name || `Funnel ${idx + 1}`}
+                  </span>
+                )}
+                {/* Close icon */}
+                {!isEditing && !isAddMode && (
+                  <span
+                    className={`ml-1 cursor-pointer text-gray-400 hover:text-red-600 ${
+                      isActive ? "text-white" : "text-gray-400"
+                    }`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeFunnel(idx);
+                    }}
+                    title="Remove funnel"
+                  >
+                    <i className="pi pi-times" />
+                  </span>
+                )}
+              </div>
+            );
+          })}
+          {!isEditing && !isAddMode && (
+            <Button
+              icon="pi pi-plus"
+              className="p-button-text p-button-sm ml-2 bg-transparent shadow-none border-none focus:ring-2 focus:ring-blue-200 flex-shrink-0"
+              onClick={addFunnel}
+              tooltip="Add funnel"
+              style={{ boxShadow: "none", background: "none", border: "none" }}
+            ></Button>
+          )}
+        </div>
+      )}
+
+      {/* No Funnels Message */}
+      {safeFunnels.length === 0 && (
+        <div className="flex flex-col items-center justify-center p-8 bg-gray-50 rounded-lg border border-gray-200">
+          <div className="text-gray-500 text-center">
+            <i className="pi pi-filter text-3xl mb-3"></i>
+            <h3 className="text-lg font-semibold mb-2">No Conversion Funnels</h3>
+            <p className="text-sm mb-4">This experiment doesn't have any conversion funnels defined.</p>
+            {!isEditing && !isAddMode && (
+              <Button
+                label="Add Funnel"
+                icon="pi pi-plus"
+                className="p-button-outlined p-button-sm"
+                onClick={addFunnel}
+              />
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Funnel Type Selector for Active Funnel */}
       {safeFunnels.length > 0 && (
@@ -406,69 +501,83 @@ const AbTestFunnelForm = ({
       )}
 
       {/* Steps for Active Funnel - Using SteppedEventParamSelector */}
-      <div className="space-y-6 w-full">
-        {safeFunnels[activeFunnel]?.steps?.map((step, stepIdx) => (
-          <div
-            key={stepIdx}
-            className="bg-white border border-gray-200 rounded-xl shadow-sm p-4 md:p-6 relative w-full"
-          >
-            {/* Step Header */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-3 w-full">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="flex items-center justify-center bg-blue-500 text-white rounded-full h-8 w-8 text-base font-bold mr-2 flex-shrink-0">
-                  {stepIdx + 1}
-                </span>
-                <span className="text-lg font-semibold text-gray-700">Step {stepIdx + 1}</span>
-                <span className="ml-2 cursor-move text-gray-400" title="Drag to reorder">
-                  <i className="pi pi-bars" />
-                </span>
-              </div>
-              <div className="flex items-center gap-2 flex-shrink-0">
-                {!isEditing && !isAddMode && (
+      {safeFunnels.length > 0 && (
+        <div className="space-y-6 w-full">
+          {safeFunnels[activeFunnel]?.steps?.map((step, stepIdx) => (
+            <div
+              key={stepIdx}
+              className={`bg-white border border-gray-200 rounded-xl shadow-sm p-4 md:p-6 relative w-full transition-all duration-200 ${
+                draggedStepIndex === stepIdx ? 'opacity-50 scale-95' : ''
+              } ${
+                dragOverStepIndex === stepIdx && draggedStepIndex !== stepIdx ? 'border-blue-400 bg-blue-50' : ''
+              }`}
+              draggable={true}
+              onDragStart={(e) => handleDragStart(stepIdx, e)}
+              onDragOver={(e) => handleDragOver(stepIdx, e)}
+              onDragLeave={handleDragLeave}
+              onDrop={(e) => handleDrop(stepIdx, e)}
+              onDragEnd={handleDragEnd}
+            >
+              {/* Step Header */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-3 w-full">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="flex items-center justify-center bg-blue-500 text-white rounded-full h-8 w-8 text-base font-bold mr-2 flex-shrink-0">
+                    {stepIdx + 1}
+                  </span>
+                  <span className="text-lg font-semibold text-gray-700">Step {stepIdx + 1}</span>
+                  <span 
+                    className="ml-2 cursor-move text-gray-400 hover:text-gray-600 transition-colors" 
+                    title="Drag to reorder"
+                    onMouseDown={(e) => e.stopPropagation()}
+                  >
+                    <i className="pi pi-bars" />
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
                   <Button
                     icon="pi pi-copy"
                     className="p-button-text p-button-secondary p-button-sm"
                     tooltip="Copy step"
                     onClick={() => copyStep(stepIdx)}
                   />
-                )}
-                <Button
-                  icon="pi pi-trash"
-                  className="p-button-text p-button-danger"
-                  onClick={() => removeStep(stepIdx)}
-                  disabled={safeFunnels[activeFunnel]?.steps?.length <= 1}
-                  tooltip="Remove step"
+                  <Button
+                    icon="pi pi-trash"
+                    className="p-button-text p-button-danger"
+                    onClick={() => removeStep(stepIdx)}
+                    disabled={safeFunnels[activeFunnel]?.steps?.length <= 1}
+                    tooltip="Remove step"
+                  />
+                </div>
+              </div>
+
+              {/* SteppedEventParamSelector Integration */}
+              <div className="mt-4">
+                <SteppedEventParamSelector
+                  ref={(el) => {
+                    if (el) {
+                      stepSelectorRefs.current[`${activeFunnel}_${stepIdx}`] = el;
+                    }
+                  }}
+                  steps_={[convertStepToSelectorFormat(step)]}
+                  projectId={formData.app?.id}
+                  maxSteps={1}
+                  onStepsChange={(newSteps) => handleStepDataChange(stepIdx, newSteps)}
                 />
               </div>
             </div>
+          ))}
 
-            {/* SteppedEventParamSelector Integration */}
-            <div className="mt-4">
-              <SteppedEventParamSelector
-                ref={(el) => {
-                  if (el) {
-                    stepSelectorRefs.current[`${activeFunnel}_${stepIdx}`] = el;
-                  }
-                }}
-                steps_={[convertStepToSelectorFormat(step)]}
-                projectId={formData.app?.id}
-                maxSteps={1}
-                onStepsChange={(newSteps) => handleStepDataChange(stepIdx, newSteps)}
-              />
-            </div>
-          </div>
-        ))}
-
-        {safeFunnels.length > 0 && (
-          <Button
-            label="Add Step"
-            icon="pi pi-plus"
-            className="p-button-outlined p-button-sm"
-            onClick={addStep}
-            tooltip="Add step"
-          />
-        )}
-      </div>
+          {safeFunnels.length > 0 && (
+            <Button
+              label="Add Step"
+              icon="pi pi-plus"
+              className="p-button-outlined p-button-sm"
+              onClick={addStep}
+              tooltip="Add step"
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 };

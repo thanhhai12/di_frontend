@@ -72,7 +72,7 @@ const AbTestSummaryCard = ({
   };
 
   const formatDate = (dateString) => {
-    if (!dateString || dateString === "N/A" || dateString === "Ongoing") {
+    if (!dateString || dateString === "N/A") {
       return dateString;
     }
     try {
@@ -92,14 +92,14 @@ const AbTestSummaryCard = ({
   // Reusable component for metric cards
   const MetricCard = ({ value, label, className = "" }) => (
     <div className={`text-center ${className}`}>
-      <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">{value}</div>
+      <div className="text-xl font-bold text-gray-900 dark:text-gray-100">{value}</div>
       <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">{label}</div>
     </div>
   );
 
   // Reusable component for info sections
   const InfoSection = ({ icon, title, value, subtitle, iconColor = "text-blue-500" }) => (
-    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+    <div className="p-2 bg-gray-50 dark:bg-gray-800 rounded-lg">
       <div className="grid grid-cols-12 gap-4">
         <div className="col-span-4 flex items-center gap-2">
           <i className={`pi ${icon} text-lg ${iconColor}`} />
@@ -195,9 +195,9 @@ const AbTestSummaryCard = ({
   return (
     <div className="col-span-12 xl:col-span-6">
       <Tooltip target="[data-pr-tooltip]" />
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-indigo-100 dark:border-gray-700 p-4 h-full relative">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-indigo-100 dark:border-gray-700 p-2 h-full relative">
         {loading && <InsetSpinner loading={loading} />}
-        <div className="space-y-4">
+        <div className="space-y-6">
           {/* Header Row */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-2 border-b border-gray-200 dark:border-gray-700">
             <div className="flex items-center gap-3">
@@ -237,7 +237,7 @@ const AbTestSummaryCard = ({
           {/* Winner & Experiment Details Section */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Winner Information */}
-            <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+            <div className="p-2 bg-gray-50 dark:bg-gray-800 rounded-lg">
               <div className="grid grid-cols-12 gap-4">
                 <div className="col-span-4 flex items-center gap-2">
                   <i className="pi pi-trophy text-lg text-yellow-500" />

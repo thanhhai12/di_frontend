@@ -329,7 +329,7 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
   const containerClasses = "bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm";
   const headerClasses = "flex items-center justify-center gap-3 mb-4";
   const headerIconClasses = "pi pi-chart-funnel text-xl text-blue-500";
-  const headerTitleClasses = "font-bold text-gray-900 dark:text-white text-lg";
+  const headerTitleClasses = "font-bold text-gray-600 dark:text-gray-400 text-md";
   const contentClasses = "p-6";
 
   // Common header component
@@ -385,7 +385,7 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
       <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
         <div className="flex items-center justify-center gap-3">
           <i className="pi pi-chart-funnel text-xl text-blue-600 dark:text-blue-400"></i>
-          <h4 className="font-bold text-gray-900 dark:text-white text-lg">Funnel Comparison Table</h4>
+          <h4 className="font-bold text-gray-600 dark:text-gray-400 text-md">Funnel Comparison Table</h4>
           <div className="text-xs text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-700 px-2 py-1 rounded-full">
             {pivotedData.length} steps
           </div>
@@ -410,8 +410,8 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
             header="Step"
             className="text-center"
             body={(rowData) => (
-              <div className="relative">
-                <span className="font-bold text-sm text-white bg-blue-500 rounded-full w-8 h-8 flex items-center justify-center shadow-sm">
+              <div className="py-2">
+                <span className="font-bold text-sm text-gray-600 dark:text-gray-400">
                   {rowData.step_number}
                 </span>
               </div>
@@ -426,24 +426,15 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
             body={(rowData) => (
               <div className="py-2">
                 <div className="flex items-center gap-2">
-                  <i className="pi pi-circle-fill text-xs text-blue-500"></i>
-                  <span className="font-semibold text-gray-900 dark:text-white text-sm">{rowData.event_name}</span>
+                  <span className="font-semibold text-gray-600 dark:text-gray-400 text-sm">{rowData.event_name}</span>
+                  {rowData.event_params && rowData.event_params.length > 0 && (
+                    <span className="text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-2 py-1 rounded-full">
+                      +{rowData.event_params.length} param{rowData.event_params.length !== 1 ? 's' : ''}
+                    </span>
+                  )}
                 </div>
               </div>
             )}
-          />
-
-          {/* Event Parameters Column */}
-          <Column
-            field="event_params"
-            header={
-              <div className="flex items-center gap-2">
-                <i className="pi pi-filter text-blue-500"></i>
-                <span className="font-semibold">Filters</span>
-              </div>
-            }
-            className="text-left"
-            body={(rowData) => <div className="py-2">{formatEventParams(rowData.event_params)}</div>}
           />
 
           {/* Variant Columns */}

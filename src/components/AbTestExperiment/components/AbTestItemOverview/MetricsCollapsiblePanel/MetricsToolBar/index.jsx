@@ -46,7 +46,7 @@ const MetricsToolBar = ({
         label="Export CSV"
         className="p-button-sm p-button-text text-sm"
         onClick={onExportCSV}
-        tooltip="Export current metrics as CSV"
+        tooltip="Export metrics as CSV"
         tooltipOptions={{ position: "top" }}
       />
     </div>

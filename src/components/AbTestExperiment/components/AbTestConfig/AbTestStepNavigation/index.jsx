@@ -1,7 +1,15 @@
 import React from "react";
-import PropTypes from "prop-types";
 import { Tooltip } from "primereact/tooltip";
 
+/**
+ * AbTestStepNavigation component
+ * @param {Object} props - Component props
+ * @param {Array} props.steps - Array of step objects
+ * @param {number} props.currentStep - Current step number
+ * @param {Function} props.onStepClick - Function to handle step click
+ * @param {boolean} [props.horizontal=false] - Whether to render horizontally
+ * @returns {JSX.Element} The rendered component
+ */
 const AbTestStepNavigation = ({ steps, currentStep, onStepClick, horizontal = false }) => {
   if (horizontal) {
     return (
@@ -155,22 +163,6 @@ const AbTestStepNavigation = ({ steps, currentStep, onStepClick, horizontal = fa
       </div>
     </div>
   );
-};
-
-AbTestStepNavigation.propTypes = {
-  steps: PropTypes.arrayOf(
-    PropTypes.shape({
-      number: PropTypes.number.isRequired,
-      title: PropTypes.string.isRequired,
-    })
-  ).isRequired,
-  currentStep: PropTypes.number.isRequired,
-  onStepClick: PropTypes.func.isRequired,
-  horizontal: PropTypes.bool,
-};
-
-AbTestStepNavigation.defaultProps = {
-  horizontal: false,
 };
 
 export default AbTestStepNavigation;
