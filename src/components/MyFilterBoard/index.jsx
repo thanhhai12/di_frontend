@@ -36,7 +36,10 @@ function MyFilterBoard({
   tabs_,
   tabFilterGroups_
 }) {
-  const [search, setSearch] = useState("")
+  // Store search value per filter key
+  const [searchMap, setSearchMap] = useState({});
+  // Track custom values per filter key
+  const [customValues, setCustomValues] = useState({});
   const [error, setError] = useState(null);
 
   const savedFilterValues = savedFilterValues_ || JSON.parse(localStorage.getItem(localKey.filterValue))
@@ -120,17 +123,32 @@ function MyFilterBoard({
     return options
   }
   const getOptions = useMemo(() => {
-    const key = currentKey
-    const options = getOptionsLabelValue(key)
+    const key = currentKey;
+    const search = searchMap[key] || "";
+    let options = getOptionsLabelValue(key)
       .filter(x => x.label.toLowerCase().includes(search.toLowerCase()))
       .sort((a, b) => {
-        const selected = filterValues[key] || []
+        const selected = filterValues[key] || [];
         const aSelected = selected.includes(a.value);
         const bSelected = selected.includes(b.value);
         return bSelected - aSelected;
       });
-    return options
-  }, [currentKey, filters, search]);
+    // Always show selected custom values in the list
+    let selected = filterValues[key];
+    if (!Array.isArray(selected)) selected = selected ? [selected] : [];
+    const customForKey = customValues[key] || [];
+    const customToShow = [...new Set([...customForKey, ...selected.filter(v => !options.some(x => x.value === v))])];
+    for (const val of customToShow) {
+      if (!options.some(x => x.value === val)) {
+        options.unshift({ value: val, label: val, isCustom: true });
+      }
+    }
+    // If search is not empty and not in options, allow custom value
+    if (search && !options.some(x => x.label.toLowerCase() === search.toLowerCase())) {
+      options.unshift({ value: search, label: search, isCustom: true });
+    }
+    return options;
+  }, [currentKey, filters, searchMap, filterValues, customValues]);
 
 
   // Handle filter value change
@@ -206,6 +224,7 @@ function MyFilterBoard({
 
     // Single select (experiment)
     if (key === "experiment") {
+      const search = searchMap[key] || "";
       return (
         <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[340px] overflow-y-auto px-2">
           <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
@@ -214,7 +233,16 @@ function MyFilterBoard({
               style={{ 'padding': "2px" }}
               placeholder='Search...'
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={e => setSearchMap(prev => ({ ...prev, [key]: e.target.value }))}
+              onKeyDown={e => {
+                if (e.key === 'Enter' && search) {
+                  if (value !== search) handleValueChange(key, search);
+                  setCustomValues(prev => ({
+                    ...prev,
+                    [key]: [...new Set([...(prev[key] || []), search])]
+                  }));
+                }
+              }}
             />
             {options.length === 0 && (
               <span className="text-xs text-gray-400">No options</span>
@@ -236,6 +264,7 @@ function MyFilterBoard({
                 />
                 <span className="truncate max-w-[180px]" title={opt.label}>{opt.label}</span>
                 {value === opt.value && <FaCheckCircle className="text-blue-400 ml-2" />}
+                {opt.isCustom && <span className="ml-2 text-xs text-gray-500">New</span>}
               </label>
             ))}
           </div>
@@ -265,6 +294,7 @@ function MyFilterBoard({
     }
 
     // Multi select (checkboxes)
+    const search = searchMap[key] || "";
     return (
       <div className="w-full sm:w-1/2 flex flex-col gap-2 overflow-y-auto px-2">
         <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
@@ -272,7 +302,19 @@ function MyFilterBoard({
           style={{ 'padding': "2px" }}
           placeholder='Search...'
           value={search}
-          onChange={e => setSearch(e.target.value)}
+          onChange={e => setSearchMap(prev => ({ ...prev, [key]: e.target.value }))}
+          onKeyDown={e => {
+            if (e.key === 'Enter' && search) {
+              // Only add if not already selected
+              if (!Array.isArray(value) || !value.includes(search)) {
+                handleValueChange(key, [...(value || []), search]);
+                setCustomValues(prev => ({
+                  ...prev,
+                  [key]: [...new Set([...(prev[key] || []), search])]
+                }));
+              }
+            }
+          }}
         />
         <div className="flex flex-col">
           {options.length > 0 && (
@@ -317,6 +359,7 @@ function MyFilterBoard({
                       className="accent-blue-500"
                     />
                     <span className="truncate max-w-[180px]" title={opt.label}>{opt.label}</span>
+                    {opt.isCustom && <span className="ml-2 text-xs text-blue-200">New</span>}
                   </label>
                 )}
               />
@@ -380,6 +423,7 @@ function MyFilterBoard({
                           className={item.groupType === "custom" ? "accent-pink-500" : "accent-blue-500"}
                         />
                         <span className="truncate max-w-[180px]" title={item.label}>{item.label}</span>
+                        {item.isCustom && <span className="ml-2 text-xs text-pink-500">New</span>}
                       </label>
                     );
                   }}
@@ -510,6 +554,15 @@ function MyFilterBoard({
   };
 
   const onSave = () => {
+    // Remove custom values that are not selected anymore before closing
+    setCustomValues(prev => {
+      const newCustom = { ...prev };
+      for (const key in newCustom) {
+        const selected = filterValues[key] || [];
+        newCustom[key] = newCustom[key].filter(val => selected.includes(val));
+      }
+      return newCustom;
+    });
     const data = filterData();
     if (!data.validated) return;
     if (!data.hasChanges) {
