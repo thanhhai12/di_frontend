@@ -256,6 +256,56 @@ function AbTestChart({ ticketInfo, refreshCount }) {
 
   return (
     <div className="flex flex-col gap-y-4 animate-fade">
+      <style>{`
+        .tooltip-cell { position: relative; }
+        .tooltip-cell .custom-tooltip {
+          display: block;
+          opacity: 0;
+          pointer-events: none;
+          position: absolute;
+          z-index: 20;
+          left: 50%;
+          top: 100%;
+          transform: translateX(-50%) translateY(8px);
+          background: rgba(255,255,255,0.98);
+          color: #222;
+          border-radius: 12px;
+          box-shadow: 0 4px 24px 0 rgba(0,0,0,0.10);
+          padding: 0.75rem 1.1rem;
+          font-size: 14px;
+          font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+          min-width: 160px;
+          max-width: 320px;
+          white-space: normal;
+          border: none;
+          transition: opacity 0.18s cubic-bezier(.4,0,.2,1), transform 0.18s cubic-bezier(.4,0,.2,1);
+          box-sizing: border-box;
+          line-height: 1.6;
+        }
+        .tooltip-cell .custom-tooltip::before {
+          content: '';
+          position: absolute;
+          top: -8px;
+          left: 50%;
+          transform: translateX(-50%);
+          border-width: 0 8px 8px 8px;
+          border-style: solid;
+          border-color: transparent transparent rgba(255,255,255,0.98) transparent;
+          filter: drop-shadow(0 1px 2px rgba(0,0,0,0.08));
+        }
+        .dark .tooltip-cell .custom-tooltip {
+          background: rgba(34,34,34,0.98);
+          color: #fff;
+        }
+        .dark .tooltip-cell .custom-tooltip::before {
+          border-color: transparent transparent rgba(34,34,34,0.98) transparent;
+        }
+        .tooltip-cell:hover .custom-tooltip {
+          opacity: 1;
+          pointer-events: auto;
+          transform: translateX(-50%) translateY(16px);
+        }
+      `}</style>
       <div className='flex justify-end items-center'>
         <Checkbox
           inputId="table-mode"
@@ -269,77 +319,180 @@ function AbTestChart({ ticketInfo, refreshCount }) {
           Table mode
         </label>
       </div>
-      <Accordion multiple activeIndex={[0, 1, 2, 3, 4]}>
-        {Object.entries(calculatedChartData).map(([metricType, value]) => (
-          <AccordionTab
-            key={metricType}
-            header={
-              <span className="flex items-center gap-2 text-lg font-semibold text-indigo-700 dark:text-indigo-300">
-                <i className="pi pi-chart-bar" /> {metricType}
-              </span>
-            }
-          >
-            <div className="flex flex-wrap justify-between gap-6">
-              <div className='flex justify-center w-full'>
-                {Object.entries(value).length == 0 ? "No data." : null}
+      {tableMode ? (
+        <div className="overflow-x-auto">
+          {Object.entries(calculatedChartData).map(([metricType, value]) => {
+            // Lấy tất cả các variant cho metricType này
+            const allVariants = Array.from(new Set(
+              Object.values(value).flatMap(v => (v.raw_data?.variants || []).map(x => x.variant))
+            ));
+            return (
+              <div key={metricType} className="mb-8">
+                <div className="font-semibold text-indigo-700 dark:text-indigo-300 text-lg mb-2 flex items-center gap-2">
+                  <i className="pi pi-chart-bar" /> {metricType}
+                </div>
+                <table className="min-w-max w-fit border border-gray-200 dark:border-gray-700 rounded-xl shadow bg-white dark:bg-gray-900">
+                  <thead>
+                    <tr>
+                      <th className="min-w-[200px] px-3 py-2 border-b border-gray-200 dark:border-gray-700 text-left bg-gray-50 dark:bg-gray-800">Metric</th>
+                      <th className="min-w-[200px] px-3 py-2 border-b border-gray-200 dark:border-gray-700 text-center bg-gray-50 dark:bg-gray-800">Baseline</th>
+                      {allVariants.map(variant => (
+                        <th key={variant} className=" min-w-[200px] px-3 py-2 border-b border-gray-200 dark:border-gray-700 text-center bg-gray-50 dark:bg-gray-800">Variant {variant}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(value).map(([metricName, metricValue]) => {
+                      // retention metrics: metricName startsWith 'retention'
+                      // cvr_event_metric: metricType === 'cvr_event_metric'
+                      // app_remove: metricName === 'app_remove'
+                      let baselineMean = '-';
+                      if (metricValue.raw_data?.variants && metricValue.raw_data.variants.length > 0) {
+                        const v0 = metricValue.raw_data.variants[0];
+                        if (v0 && v0.baseline_mean !== undefined) {
+                          const isPercentMetric = metricName.startsWith('retention') || metricType === 'cvr_event_metric' || metricName === 'app_remove';
+                          if (isPercentMetric) {
+                            baselineMean = (parseFloat(v0.baseline_mean) * 100).toFixed(2) + '%';
+                          } else {
+                            baselineMean = parseFloat(v0.baseline_mean).toFixed(2);
+                          }
+                        }
+                      }
+                      return (
+                        <tr key={metricName}>
+                          <td className="px-3 py-2 border-b border-gray-100 dark:border-gray-800 font-medium text-gray-800 dark:text-white whitespace-nowrap">{metricValue.metric_name}</td>
+                          <td className="px-3 py-2 border-b border-gray-100 dark:border-gray-800 text-center text-blue-700 dark:text-blue-300 font-semibold bg-blue-50 dark:bg-blue-900">{baselineMean}</td>
+                          {allVariants.map(variant => {
+                            const v = (metricValue.raw_data?.variants || []).find(x => x.variant === variant);
+                            let color = '#d1d5db'; // gray
+                            let bg = 'bg-gray-100 dark:bg-gray-800';
+                            if (v?.is_significant) {
+                              if (parseFloat(v.diff) >= 0) {
+                                color = '#22c55e'; bg = 'bg-green-100 dark:bg-green-900';
+                              } else {
+                                color = '#ef4444'; bg = 'bg-red-100 dark:bg-red-900';
+                              }
+                            }
+                            // Tooltip content (HTML)
+                            let tooltip = '';
+                            if (v) {
+                              let baselineTooltip = '-';
+                              let treatmentTooltip = '-';
+                              let ci95Tooltip = ['-', '-'];
+                              let ci99Tooltip = ['-', '-'];
+                              const isPercentMetric = metricName.startsWith('retention') || metricType === 'cvr_event_metric' || metricName === 'app_remove';
+                              if (v.baseline_mean !== undefined) {
+                                if (isPercentMetric) {
+                                  baselineTooltip = (parseFloat(v.baseline_mean) * 100).toFixed(2) + '%';
+                                } else {
+                                  baselineTooltip = parseFloat(v.baseline_mean).toFixed(2);
+                                }
+                              }
+                              if (v.treatment_mean !== undefined) {
+                                if (isPercentMetric) {
+                                  treatmentTooltip = (parseFloat(v.treatment_mean) * 100).toFixed(2) + '%';
+                                } else {
+                                  treatmentTooltip = parseFloat(v.treatment_mean).toFixed(2);
+                                }
+                              }
+                              if (v.ci_95_pct && Array.isArray(v.ci_95_pct)) {
+                                ci95Tooltip = v.ci_95_pct.map(val => (parseFloat(val) * 100).toFixed(2) + '%');
+                              }
+                              if (v.ci_99_pct && Array.isArray(v.ci_99_pct)) {
+                                ci99Tooltip = v.ci_99_pct.map(val => (parseFloat(val) * 100).toFixed(2) + '%');
+                              }
+                              tooltip = `
+                                <div style='text-align:left;'>
+                                  <div style='margin-bottom:2px'><b>Diff:</b> ${(parseFloat(v.diff) * 100).toFixed(2)}%</div>
+                                  <div style='margin-bottom:2px'><b>Treatment mean:</b> ${treatmentTooltip}</div>
+                                  <div style='margin-bottom:2px'><b>Baseline mean:</b> ${baselineTooltip}</div>
+                                  <div style='margin-bottom:2px'><b>T Stat:</b> ${v.t_stat}</div>
+                                  <div style='margin-bottom:2px'><b>P Value:</b> ${v.p_value}</div>
+                                  <div style='margin-bottom:2px'><b>CI 95%:</b> [${ci95Tooltip[0]}, ${ci95Tooltip[1]}]</div>
+                                  <div style='margin-bottom:2px'><b>CI 99%:</b> [${ci99Tooltip[0]}, ${ci99Tooltip[1]}]</div>
+                                  <div><b>Significant:</b> ${v.is_significant ? 'Yes' : 'No'}</div>
+                                </div>
+                              `;
+                            }
+                            return (
+                              <td
+                                key={variant}
+                                className={`px-3 py-2 border-b border-gray-100 dark:border-gray-800 text-center font-semibold tooltip-cell ${bg}`}
+                                style={{ color, position: 'relative', cursor: v ? 'pointer' : 'default' }}
+                              >
+                                {v ? (parseFloat(v.diff) * 100).toFixed(2) + '%' : '-'}
+                                {v && (
+                                  <span
+                                    className="custom-tooltip"
+                                    dangerouslySetInnerHTML={{ __html: tooltip }}
+                                  />
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                {Object.entries(value).length === 0 && (
+                  <div className="text-center text-gray-400 py-4">No data.</div>
+                )}
               </div>
-              {Object.entries(value).map(([metricName, value]) => (
-                <div
-                  key={metricName}
-                  className="bg-white dark:bg-gray-900 shadow-xl rounded-2xl border border-gray-200 
-                  dark:border-gray-700 p-5 transition-transform duration-200 hover:scale-105 
-                  hover:shadow-2xl relative flex flex-col items-center overflow-hidden"
-                >
-                  <InsetSpinner loading={fetchingChartData} />
-                  <div className="w-[250px] flex mb-3 items-center justify-between">
-                    <h3 className="text-sm font-semibold text-gray-800 dark:text-white overflow-hidden">{value.metric_name}</h3>
-                    <button
-                      className="pi pi-search-plus mr-2 rounded-full transition-all duration-200 hover:bg-indigo-100 dark:hover:bg-indigo-900 hover:scale-125 active:scale-95 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                      onClick={() => setSelectedChartZoomIn({
-                        label: metricType + " > " + value.metric_name,
-                        rawData: value.raw_data,
-                        metricType: metricType,
-                        metricId: metricName,
-                      })}
-                      title="Zoom In"
-                      style={{ display: 'flex', alignItems: 'center', border: 'none', background: 'none', cursor: 'pointer' }}
-                    >
-                    </button>
-                  </div>
-                  {value.error ? (
-                    <div className="text-red-500">{value.error}<br />{value.message}</div>
-                  ) : (
-                    <div className="flex justify-center items-center w-full">
-                      <div
-                        style={{
-                          width: '100%',
-                          minWidth: 0,
-                          margin: '0 auto',
-                          display: 'flex',
-                          justifyContent: 'center',
-                        }}
+            );
+          })}
+        </div>
+      ) : (
+        <Accordion multiple activeIndex={[0, 1, 2, 3, 4]}>
+          {Object.entries(calculatedChartData).map(([metricType, value]) => (
+            <AccordionTab
+              key={metricType}
+              header={
+                <span className="flex items-center gap-2 text-lg font-semibold text-indigo-700 dark:text-indigo-300">
+                  <i className="pi pi-chart-bar" /> {metricType}
+                </span>
+              }
+            >
+              <div className="flex flex-wrap justify-between gap-6">
+                <div className='flex justify-center w-full'>
+                  {Object.entries(value).length == 0 ? "No data." : null}
+                </div>
+                {Object.entries(value).map(([metricName, value]) => (
+                  <div
+                    key={metricName}
+                    className="bg-white dark:bg-gray-900 shadow-xl rounded-2xl border border-gray-200 
+                    dark:border-gray-700 p-5 transition-transform duration-200 hover:scale-105 
+                    hover:shadow-2xl relative flex flex-col items-center overflow-hidden"
+                  >
+                    <InsetSpinner loading={fetchingChartData} />
+                    <div className="w-[250px] flex mb-3 items-center justify-between">
+                      <h3 className="text-sm font-semibold text-gray-800 dark:text-white overflow-hidden">{value.metric_name}</h3>
+                      <button
+                        className="pi pi-search-plus mr-2 rounded-full transition-all duration-200 hover:bg-indigo-100 dark:hover:bg-indigo-900 hover:scale-125 active:scale-95 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                        onClick={() => setSelectedChartZoomIn({
+                          label: metricType + " > " + value.metric_name,
+                          rawData: value.raw_data,
+                          metricType: metricType,
+                          metricId: metricName,
+                        })}
+                        title="Zoom In"
+                        style={{ display: 'flex', alignItems: 'center', border: 'none', background: 'none', cursor: 'pointer' }}
                       >
-                        {tableMode ? <>
-                          <DataTable
-                            value={value.raw_data.variants}
-                            {...tableCommonProps}
-                          >
-                            <Column field="variant" header="Variant" sortable />
-                            <Column field="treatment_mean" header="Treatment Mean" sortable />
-                            <Column field="baseline_mean" header="Baseline Mean" sortable />
-                            <Column field="diff" header="Diff" sortable />
-                            <Column field="t_stat" header="T Stat" sortable />
-                            <Column field="p_value" header="P Value" sortable />
-                            <Column field="ci_95_pct" header="CI 95%" />
-                            <Column field="ci_99_pct" header="CI 99%" />
-                            <Column
-                              field="is_significant"
-                              header="Significant"
-                              sortable
-                            />
-                          </DataTable>
-                        </>
-                          :
+                      </button>
+                    </div>
+                    {value.error ? (
+                      <div className="text-red-500">{value.error}<br />{value.message}</div>
+                    ) : (
+                      <div className="flex justify-center items-center w-full">
+                        <div
+                          style={{
+                            width: '100%',
+                            minWidth: 0,
+                            margin: '0 auto',
+                            display: 'flex',
+                            justifyContent: 'center',
+                          }}
+                        >
                           <Plot
                             data={value.data.map((trace, idx) => ({
                               ...trace,
@@ -365,17 +518,17 @@ function AbTestChart({ ticketInfo, refreshCount }) {
                               maxHeight: value.layout.height
                             }}
                           />
-                        }
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </AccordionTab>
-        ))}
-      </Accordion>
-      
+                    )}
+                  </div>
+                ))}
+              </div>
+            </AccordionTab>
+          ))}
+        </Accordion>
+      )}
+
       <Dialog
         header={
           <BreadCrumb
