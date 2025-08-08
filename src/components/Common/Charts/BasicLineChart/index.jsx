@@ -434,6 +434,20 @@ const BasicLineChart = ({
           fontWeight: 500,
           fontSize: 12,
           margin: 10,
+          formatter: (value) => {
+            const numValue = parseFloat(value);
+            if (isNaN(numValue)) return "0";
+            
+            // Dynamic rounding based on value range
+            const absValue = Math.abs(numValue);
+            if (absValue <= 1) {
+              return numValue.toFixed(2); // 2 decimals for values <= 1
+            } else if (absValue <= 100) {
+              return numValue.toFixed(1); // 1 decimal for values <= 100
+            } else {
+              return Math.round(numValue).toString(); // Integer for values > 100
+            }
+          },
         },
         axisTick: {
           show: true,
@@ -562,8 +576,8 @@ const BasicLineChart = ({
         },
         yAxis: {
           ...baseConfig.yAxis,
-          min: 0,
-          max: 100,
+          // Enable auto Y-axis range even for empty data
+          scale: true,
         },
       };
     }

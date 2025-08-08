@@ -44,13 +44,9 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     }
     
     // Base step size on the scale of the metric data
-    if (maxMean <= 0.01) return 0.001;      // Very small decimals (e.g., 0.005)
-    if (maxMean <= 0.1) return 0.01;        // Small decimals (e.g., 0.05)
-    if (maxMean <= 1) return 0.1;           // Decimals (e.g., 0.5)
-    if (maxMean <= 10) return 1;            // Single digits (e.g., 5)
-    if (maxMean <= 100) return 10;          // Double digits (e.g., 50)
-    if (maxMean <= 1000) return 100;        // Hundreds (e.g., 500)
-    if (maxMean <= 10000) return 1000;      // Thousands (e.g., 5000)
+    if (maxMean <= 1) return 0.1;         
+    if (maxMean <= 100) return 1;     
+    if (maxMean > 100) return 10;
     return Math.pow(10, Math.floor(Math.log10(maxMean)) - 1); // Dynamic for larger values
   };
   // Distribution chart data state
@@ -62,6 +58,40 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   const [insightText, setInsightText] = useState("");
 
   const formattedRawChartData = rawChartData?.variants;
+
+  // Helper function to extract and normalize X values
+  const extractXValues = (items) => {
+    return items.map((item) => {
+      const rawX = item.event_date || item.date_diff || item.floor_value;
+      // Convert floor_value to number for proper sorting
+      return item.floor_value !== undefined ? parseFloat(rawX) : rawX;
+    });
+  };
+
+  // Helper function to determine if data should preserve original order
+  const shouldPreserveOrder = (items, yValues) => {
+    // Check for cumulative data pattern (increasing values over time)
+    return items.some(item => item.date_diff !== undefined) && 
+           yValues.some((val, idx) => idx > 0 && val >= yValues[idx - 1]);
+  };
+
+  // Helper function to sort data points
+  const sortDataPoints = (xValues, yValues, preserveOrder = false) => {
+    if (preserveOrder) {
+      return xValues.map((x, index) => ({ x, y: yValues[index] }));
+    }
+
+    return xValues
+      .map((x, index) => ({ x, y: yValues[index] }))
+      .sort((a, b) => {
+        const aNum = parseFloat(a.x);
+        const bNum = parseFloat(b.x);
+        if (!isNaN(aNum) && !isNaN(bNum)) {
+          return aNum - bNum;
+        }
+        return String(a.x).localeCompare(String(b.x));
+      });
+  };
 
   // Transform data for BasicLineChart format
   const transformChartData = (rawData, compareMode, baseline) => {
@@ -85,54 +115,36 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         let legendName = key;
         const variantNumber = parseInt(key);
         if (!isNaN(variantNumber)) {
-          if (variantNumber === 0) {
-            legendName = "Baseline";
-          } else {
-            legendName = `Variant ${variantNumber}`;
-          }
+          legendName = variantNumber === 0 ? "Baseline" : `Variant ${variantNumber}`;
         }
 
-        // Sort X values for proper display (especially for distribution data)
-        const xValues = items.map((item) => item.event_date || item.date_diff || item.floor_value);
+        // Extract X and Y values
+        const xValues = extractXValues(items);
         const yValues = items.map((item) => item.chart_value || item.distribution);
 
-        // Sort data points by X value if they're numeric
-        const sortedData = xValues
-          .map((x, index) => ({ x, y: yValues[index] }))
-          .sort((a, b) => {
-            const aNum = parseFloat(a.x);
-            const bNum = parseFloat(b.x);
-            if (!isNaN(aNum) && !isNaN(bNum)) {
-              return aNum - bNum;
-            }
-            return 0;
-          });
+        // Determine sorting strategy and sort data
+        const preserveOrder = shouldPreserveOrder(items, yValues);
+        const sortedData = sortDataPoints(xValues, yValues, preserveOrder);
 
         const sortedX = sortedData.map((item) => item.x);
         const sortedY = sortedData.map((item) => item.y);
 
         return {
           x: sortedX,
-          y:
-            compareMode && baseline
-              ? sortedY.map((value, index) => {
-                  let compareValue = null;
-                  try {
-                    const baselineItems = dataByVariant[baseline] || [];
-                    if (baselineItems[index]) {
-                      const baselineValue = baselineItems[index].chart_value || baselineItems[index].distribution;
-                      if (baselineValue !== 0) {
-                        compareValue = value / baselineValue - 1;
-                      } else {
-                        compareValue = 0;
-                      }
-                    }
-                  } catch {
-                    compareValue = 0;
+          y: compareMode && baseline
+            ? sortedY.map((value, index) => {
+                try {
+                  const baselineItems = dataByVariant[baseline] || [];
+                  if (baselineItems[index]) {
+                    const baselineValue = baselineItems[index].chart_value || baselineItems[index].distribution;
+                    return baselineValue !== 0 ? value / baselineValue - 1 : 0;
                   }
-                  return compareValue;
-                })
-              : sortedY,
+                } catch {
+                  return 0;
+                }
+                return 0;
+              })
+            : sortedY,
           name: legendName,
         };
       }),
@@ -249,7 +261,16 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
               formatter: (value) => {
                 const numValue = parseFloat(value);
                 if (isNaN(numValue)) return "0";
-                return numValue.toFixed(1);
+                
+                // Dynamic rounding based on value range
+                const absValue = Math.abs(numValue);
+                if (absValue <= 1) {
+                  return numValue.toFixed(2); // 2 decimals for values <= 1
+                } else if (absValue <= 100) {
+                  return numValue.toFixed(1); // 1 decimal for values <= 100
+                } else {
+                  return Math.round(numValue).toString(); // Integer for values > 100
+                }
               },
               margin: 10,
               color: "#6b7280", // Matches BasicLineChart light theme
