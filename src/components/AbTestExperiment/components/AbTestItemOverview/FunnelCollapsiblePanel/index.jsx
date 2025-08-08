@@ -87,7 +87,7 @@ const FunnelCollapsiblePanel = ({
 }) => {
   return (
     <CollapsiblePanel title={title} initiallyCollapsed={initiallyCollapsed}>
-      <div className="relative space-y-4">
+      <div className="relative space-y-2">
         <InsetSpinner loading={funnelLoading} />
         
         {/* ToolBar with Focus, Export buttons */}

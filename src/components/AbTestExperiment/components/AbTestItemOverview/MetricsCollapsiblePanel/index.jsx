@@ -1,4 +1,3 @@
-import React from "react";
 import CollapsiblePanel from "../CollapsiblePanel";
 import MetricsTabView from "./MetricsTabView";
 import MetricsToolBar from "./MetricsToolBar";
@@ -66,8 +65,6 @@ import InsetSpinner from "@/components/InsetSpinner";
  */
 const MetricsCollapsiblePanel = ({
   experimentId,
-  experimentKey,
-  filterData,
   title = "Experiment Results",
   initiallyCollapsed = false,
   experimentLoaded,
@@ -84,7 +81,7 @@ const MetricsCollapsiblePanel = ({
 }) => {
   return (
     <CollapsiblePanel title={title} initiallyCollapsed={initiallyCollapsed}>
-      <div className="relative space-y-4">
+      <div className="relative space-y-2">
         <InsetSpinner loading={loading} />
         
         {/* ToolBar with Compare, Export buttons */}

@@ -152,15 +152,15 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
   }, [chartData, funnel.id, variantList]);
 
   // Calculate percentage change compared to baseline
-  const calculatePercentageChange = (currentValue, baselineValue) => {
-    if (baselineValue === 0) {
-      return currentValue > 0 ? 100 : 0; // If baseline is 0, any positive value is 100% increase
+  const calculatePercentageChange = (currentRate, baselineRate) => {
+    if (baselineRate === 0) {
+      return currentRate > 0 ? 100 : 0; // If baseline is 0, any positive value is 100% increase
     }
-    return ((currentValue - baselineValue) / baselineValue) * 100;
+    return ((currentRate - baselineRate) / baselineRate) * 100;
   };
 
   // Create comparison element and tooltip for variants
-  const createComparisonElement = (users, baselineUsers, rate, isBaseline) => {
+  const createComparisonElement = (users, baselineUsers, rate, baselineRate, isBaseline) => {
     // Calculate churn rate as 1 - CVR
     const churnRate = (1 - rate) * 100;
     
@@ -171,9 +171,9 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
       };
     }
 
-    const percentageChange = calculatePercentageChange(users, baselineUsers);
+    const percentageChange = calculatePercentageChange(rate, baselineRate);
     
-    if (baselineUsers > 0 || users > 0) {
+    if (baselineRate > 0 || rate > 0) {
       const isIncrease = percentageChange > 0;
       const isDecrease = percentageChange < 0;
       
@@ -274,8 +274,8 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
     const isZero = rate === 0;
 
     // Get comparison data
-    const baselineUsers = rowData[`variant_0_users`] || 0;
-    const { element: comparisonElement, tooltip: tooltipText } = createComparisonElement(users, baselineUsers, rate, isBaseline);
+    const baselineRate = rowData[`variant_0_rate`] || 0;
+    const { element: comparisonElement, tooltip: tooltipText } = createComparisonElement(users, null, rate, baselineRate, isBaseline);
 
     return (
       <div
@@ -288,8 +288,9 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
       >
         <div className="flex items-center justify-center gap-2">
           <div className="font-bold text-sm">
-            {percentage}% ({users?.toLocaleString()} users)
-          </div>
+            {percentage}% 
+          </div> 
+          <div>({users?.toLocaleString()} users)</div>
           {comparisonElement}
         </div>
       </div>

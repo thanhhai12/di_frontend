@@ -3,6 +3,8 @@ import ReactECharts from "echarts-for-react";
 import { Tooltip } from "primereact/tooltip";
 import { Button } from "primereact/button";
 import InsetSpinner from "@/components/InsetSpinner";
+import { createDateFormatter, DATE_FORMATS } from "@/utils/dateUtils";
+import defaultColorPalette from "@/components/Common/Charts/ColorPalette";
 
 /**
  * @typedef {Object} ChartDataItem
@@ -18,7 +20,7 @@ import InsetSpinner from "@/components/InsetSpinner";
  */
 
 /**
- * @typedef {Object} BasicLineChartProps
+ * @typedef {Object} LineChartTemplateProps
  * @property {string} [title="Line Chart"] - Chart title
  * @property {string} [subtitle] - Chart subtitle
  * @property {ChartData} chartData - Chart data
@@ -54,14 +56,18 @@ import InsetSpinner from "@/components/InsetSpinner";
  * @property {boolean} [showLoadingText=true] - Whether to show loading text
  * @property {string} [loadingText="Loading..."] - Custom loading text
  * @property {Object} [accessibility] - Accessibility configuration
+ * @property {boolean} [formatDates=false] - Whether to format X-axis dates in short format (DD-MMM-YYYY)
+ * @property {string} [dateFormat="DD-MMM-YY"] - Date format pattern for X-axis labels (use DATE_FORMATS constants)
+ * @property {boolean} [showToolbox=false] - Whether to show ECharts built-in toolbox
+ * @property {Array} [toolboxFeatures] - Array of toolbox features to show ('saveAsImage', 'dataView', 'dataZoom', 'restore', 'magicType')
  */
 
 /**
- * BasicLineChart component for displaying line charts with consistent styling
- * @param {BasicLineChartProps} props - Component props
- * @returns {JSX.Element} BasicLineChart component
+ * LineChartTemplate component for displaying line charts with consistent styling
+ * @param {LineChartTemplateProps} props - Component props
+ * @returns {JSX.Element} LineChartTemplate component
  */
-const BasicLineChart = ({
+const LineChartTemplate = ({
   title = "Line Chart",
   subtitle,
   chartData,
@@ -93,8 +99,11 @@ const BasicLineChart = ({
   animationDuration = 500,
   onDataProcessed,
   showLoadingText = true,
-  loadingText = "Loading...",
-  accessibility = {},
+  loadingText = "Loading chart...",
+  formatDates = false,
+  dateFormat = DATE_FORMATS.DD_MMM_YY,
+  showToolbox = false,
+  toolboxFeatures = ["saveAsImage", "dataView", "dataZoom", "restore"],
 }) => {
   // Refs for chart instance and container
   const chartRef = useRef(null);
@@ -156,26 +165,12 @@ const BasicLineChart = ({
     [theme, title]
   );
 
-  // Professional analytics color palette
-  const defaultColorPalette = useMemo(
-    () => [
-      "#2563eb", // blue-600
-      "#f59e0b", // amber-500
-      "#10b981", // emerald-500
-      "#ef4444", // red-500
-      "#8b5cf6", // violet-500
-      "#06b6d4", // cyan-500
-      "#f97316", // orange-500
-      "#ec4899", // pink-500
-      "#84cc16", // lime-500
-      "#6366f1", // indigo-500
-      "#14b8a6", // teal-500
-      "#f43f5e", // rose-500
-    ],
-    []
-  );
+  const colorPalette = customColors || useMemo(() => defaultColorPalette, [customColors]);
 
-  const colorPalette = customColors || defaultColorPalette;
+  // Create date formatter using utility
+  const formatDateLabel = useMemo(() => {
+    return formatDates ? createDateFormatter(dateFormat) : null;
+  }, [formatDates, dateFormat]);
 
   // Theme-based styling with enhanced color support
   const themeConfig = useMemo(() => {
@@ -191,8 +186,164 @@ const BasicLineChart = ({
     };
   }, [theme]);
 
-  // Dynamic grid configuration based on legend position
+  // Create toolbox configuration
+  const getToolboxConfig = useCallback(() => {
+    if (!showToolbox) return {};
+
+    const features = {};
+
+    // Available toolbox features
+    if (toolboxFeatures.includes("saveAsImage")) {
+      features.saveAsImage = {
+        title: "Save as Image",
+        type: "png",
+        pixelRatio: 2,
+        backgroundColor: themeConfig.backgroundColor,
+        name: title.replace(/\s+/g, "_").toLowerCase(),
+      };
+    }
+
+    if (toolboxFeatures.includes("dataView")) {
+      features.dataView = {
+        title: "Data View",
+        readOnly: false,
+        lang: ["Data View", "Close", "Refresh"],
+        backgroundColor: themeConfig.isDark ? "#1f2937" : "#ffffff",
+        textareaColor: themeConfig.isDark ? "#374151" : "#f9fafb",
+        textareaBorderColor: themeConfig.isDark ? "#4b5563" : "#d1d5db",
+        textColor: themeConfig.isDark ? "#e5e7eb" : "#1f2937",
+        buttonColor: themeConfig.isDark ? "#4b5563" : "#3b82f6",
+        buttonTextColor: "#ffffff",
+        optionToContent: function (opt) {
+          // Custom formatter for better data presentation
+          let content = '<table style="width:100%; border-collapse: collapse; font-family: Arial, sans-serif;">';
+
+          // Add header
+          content += '<thead><tr style="background-color: #f3f4f6; border-bottom: 2px solid #d1d5db;">';
+          content += '<th style="padding: 12px 8px; text-align: left; font-weight: 600; color: #374151;">Date</th>';
+
+          // Add series headers
+          if (opt.series && opt.series.length > 0) {
+            opt.series.forEach((series) => {
+              content += `<th style="padding: 12px 8px; text-align: right; font-weight: 600; color: #374151;">${series.name}</th>`;
+            });
+          }
+          content += "</tr></thead><tbody>";
+
+          // Extract data points - need to find the maximum number of data points
+          let maxDataLength = 0;
+          const seriesData = [];
+
+          if (opt.series && opt.series.length > 0) {
+            opt.series.forEach((series) => {
+              if (series.data && Array.isArray(series.data)) {
+                seriesData.push(series.data);
+                maxDataLength = Math.max(maxDataLength, series.data.length);
+              }
+            });
+          }
+
+          // Add data rows
+          for (let i = 0; i < maxDataLength; i++) {
+            const isEven = i % 2 === 0;
+            content += `<tr style="border-bottom: 1px solid #e5e7eb; ${
+              isEven ? "background-color: #f9fafb;" : "background-color: #ffffff;"
+            }">`;
+
+            // Get x-axis value (date) from first series data point
+            let xValue = "";
+            if (seriesData.length > 0 && seriesData[0][i]) {
+              const dataPoint = seriesData[0][i];
+              xValue = Array.isArray(dataPoint) ? dataPoint[0] : `Point ${i + 1}`;
+            }
+            content += `<td style="padding: 10px 8px; font-weight: 500; color: #374151;">${xValue}</td>`;
+
+            // Add series data values
+            seriesData.forEach((data) => {
+              let value = "";
+              if (data[i]) {
+                const dataPoint = data[i];
+                // Handle different data formats [x, y] or just y
+                const yValue = Array.isArray(dataPoint) ? dataPoint[1] : dataPoint;
+
+                if (typeof yValue === "number") {
+                  // Format numbers based on their magnitude
+                  if (Math.abs(yValue) < 0.001) {
+                    value = yValue.toExponential(2);
+                  } else if (Math.abs(yValue) < 1) {
+                    value = yValue.toFixed(6);
+                  } else if (Math.abs(yValue) < 100) {
+                    value = yValue.toFixed(3);
+                  } else {
+                    value = yValue.toFixed(1);
+                  }
+                } else {
+                  value = String(yValue);
+                }
+              }
+              content += `<td style="padding: 10px 8px; text-align: right; font-family: monospace; color: #1f2937;">${value}</td>`;
+            });
+
+            content += "</tr>";
+          }
+
+          content += "</tbody></table>";
+
+          return content;
+        },
+      };
+    }
+
+    if (toolboxFeatures.includes("dataZoom")) {
+      features.dataZoom = {
+        title: {
+          zoom: "Area Zoom",
+          back: "Zoom Reset",
+        },
+      };
+    }
+
+    if (toolboxFeatures.includes("restore")) {
+      features.restore = {
+        title: "Restore",
+      };
+    }
+
+    if (toolboxFeatures.includes("magicType")) {
+      features.magicType = {
+        title: {
+          line: "Line Chart",
+          bar: "Bar Chart",
+          stack: "Stacked",
+          tiled: "Tiled",
+        },
+        type: ["line", "bar"],
+      };
+    }
+
+    return {
+      show: true,
+      orient: "horizontal",
+      top: "auto",
+      feature: features,
+      iconStyle: {
+        borderColor: themeConfig.isDark ? "#9ca3af" : "#6b7280",
+      },
+      emphasis: {
+        iconStyle: {
+          borderColor: themeConfig.isDark ? "#e5e7eb" : "#374151",
+        },
+      },
+    };
+  }, [showToolbox, toolboxFeatures, themeConfig, title]);
+
+  // Dynamic grid configuration based on legend position and Y-axis label
   const getGridConfig = useCallback(() => {
+    // Determine left margin based on Y-axis label presence
+    const hasYAxisLabel = yAxisLabel && yAxisLabel.trim() !== "";
+    const dynamicLeftMargin = hasYAxisLabel ? "6%" : "3%";
+    const nonResponsiveLeftMargin = hasYAxisLabel ? "3%" : "5%";
+
     const baseGrid = {
       containLabel: true,
       ...(responsive && {
@@ -208,23 +359,23 @@ const BasicLineChart = ({
         case "top":
           return {
             ...baseGrid,
-            left: "5%",
+            left: nonResponsiveLeftMargin,
             right: "5%",
             bottom: "10%",
-            top: showLegend ? "15%" : "8%",
+            top: showLegend ? "12%" : "8%",
           };
         case "bottom":
           return {
             ...baseGrid,
-            left: "3%",
+            left: nonResponsiveLeftMargin,
             right: "5%",
-            bottom: showLegend ? "15%" : "8%",
+            bottom: showLegend ? "12%" : "8%",
             top: "8%",
           };
         case "left":
           return {
             ...baseGrid,
-            left: showLegend ? "15%" : "3%",
+            left: showLegend ? "12%" : nonResponsiveLeftMargin,
             right: "5%",
             bottom: "8%",
             top: "8%",
@@ -232,31 +383,31 @@ const BasicLineChart = ({
         case "right":
           return {
             ...baseGrid,
-            left: "3%",
-            right: showLegend ? "15%" : "5%",
+            left: nonResponsiveLeftMargin,
+            right: showLegend ? "12%" : "5%",
             bottom: "8%",
             top: "8%",
           };
         default:
           return {
             ...baseGrid,
-            left: "3%",
+            left: nonResponsiveLeftMargin,
             right: "5%",
             bottom: "8%",
-            top: showLegend ? "12%" : "8%",
+            top: showLegend ? "10%" : "8%",
           };
       }
     }
 
-    // Responsive grid configuration
+    // Responsive grid configuration with dynamic left margin
     return {
       ...baseGrid,
-      left: showLegend && legendPosition === "left" ? "18%" : "8%",
+      left: showLegend && legendPosition === "left" ? "15%" : dynamicLeftMargin,
       right: showLegend && legendPosition === "right" ? "15%" : "5%",
       top: showLegend && legendPosition === "top" ? "15%" : "8%",
-      bottom: showLegend && legendPosition === "bottom" ? "15%" : "10%",
+      bottom: showLegend && legendPosition === "bottom" ? "15%" : "12%",
     };
-  }, [legendPosition, showLegend, responsive]);
+  }, [legendPosition, showLegend, responsive, yAxisLabel]);
 
   // Dynamic legend configuration based on position
   // Dynamic legend configuration based on position
@@ -382,6 +533,7 @@ const BasicLineChart = ({
       },
       legend: getLegendConfig(),
       grid: getGridConfig(),
+      toolbox: getToolboxConfig(),
       xAxis: {
         type: "category",
         boundaryGap: false,
@@ -397,6 +549,8 @@ const BasicLineChart = ({
           fontWeight: 500,
           fontSize: 12,
           margin: 10,
+          formatter: formatDateLabel || undefined,
+          rotate: 0,
         },
         axisTick: {
           show: true,
@@ -437,7 +591,7 @@ const BasicLineChart = ({
           formatter: (value) => {
             const numValue = parseFloat(value);
             if (isNaN(numValue)) return "0";
-            
+
             // Dynamic rounding based on value range
             const absValue = Math.abs(numValue);
             if (absValue <= 1) {
@@ -523,41 +677,49 @@ const BasicLineChart = ({
       showGrid,
       enableZoom,
       enableDataZoom,
-      // accessibility, // temporarily disabled
       title,
       subtitle,
+      formatDates,
+      dateFormat,
+      formatDateLabel,
+      getToolboxConfig,
+      showToolbox,
+      toolboxFeatures,
     ]
   );
 
   // Clean line chart series configuration
-  const createSeries = useCallback((data) => {
-    if (!data || !data.length) return [];
+  const createSeries = useCallback(
+    (data) => {
+      if (!data || !data.length) return [];
 
-    return data.map((trace, idx) => ({
-      name: trace.name || `Series ${idx + 1}`,
-      type: "line",
-      data: trace.x.map((x, index) => [x, trace.y[index]]),
-      smooth: smoothLines,
-      lineStyle: {
-        width: 2.5,
-        color: colorPalette[idx % colorPalette.length],
-      },
-      symbol: "circle",
-      symbolSize: 6,
-      itemStyle: {
-        color: colorPalette[idx % colorPalette.length],
-        borderWidth: 2,
-      },
-      emphasis: {
+      return data.map((trace, idx) => ({
+        name: trace.name || `Series ${idx + 1}`,
+        type: "line",
+        data: trace.x.map((x, index) => [x, trace.y[index]]),
+        smooth: smoothLines,
         lineStyle: {
-          width: 3.5,
+          width: 2.5,
+          color: colorPalette[idx % colorPalette.length],
         },
+        symbol: "circle",
+        symbolSize: 6,
         itemStyle: {
-          symbolSize: 8,
+          color: colorPalette[idx % colorPalette.length],
+          borderWidth: 2,
         },
-      },
-    }));
-  }, [smoothLines, colorPalette]);
+        emphasis: {
+          lineStyle: {
+            width: 3.5,
+          },
+          itemStyle: {
+            symbolSize: 8,
+          },
+        },
+      }));
+    },
+    [smoothLines, colorPalette]
+  );
 
   // Create chart option
   const createChartOption = useCallback(() => {
@@ -601,87 +763,92 @@ const BasicLineChart = ({
     ...(onLegendClick && { legendselectchanged: onLegendClick }),
   };
 
-  return (
-    <div className="flex flex-col h-full" ref={containerRef}>
-      {/* Header */}
-      {showHeader && (
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
-            <div className="flex flex-col">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 m-0">{title}</h3>
-              {subtitle && <p className="text-sm text-gray-600 dark:text-gray-400 m-0 mt-1">{subtitle}</p>}
+  // Main chart content
+  const renderChartContent = () => (
+    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200 p-4">
+      <div className="flex flex-col h-full" ref={containerRef}>
+        {/* Header */}
+        {showHeader && (
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-3">
+              <div className="flex flex-col">
+                <h3 className="text-base font-semibold text-gray-800 dark:text-gray-100 m-0">{title}</h3>
+                {subtitle && <p className="text-sm text-gray-600 dark:text-gray-400 m-0 mt-1">{subtitle}</p>}
+              </div>
+              {tooltipText && <Tooltip target=".info-icon" />}
+              {tooltipText && (
+                <i
+                  className="pi pi-info-circle text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors cursor-help info-icon"
+                  data-pr-tooltip={tooltipText}
+                />
+              )}
             </div>
-            {tooltipText && <Tooltip target=".info-icon" />}
-            {tooltipText && (
-              <i
-                className="pi pi-info-circle text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors cursor-help info-icon"
-                data-pr-tooltip={tooltipText}
-              />
-            )}
-          </div>
 
-          {/* Header Actions */}
-          <div className="flex items-center gap-2">
-            {enableExport && (
-              <Button
-                icon="pi pi-download"
-                className="p-button-text p-button-sm"
-                onClick={() => handleExport("png")}
-                tooltip="Export as PNG"
-                tooltipOptions={{ position: "top" }}
-                disabled={loading || !validatedChartData.isValid}
-              />
-            )}
-            {headerActions}
-          </div>
-        </div>
-      )}
-
-      {/* Chart Container */}
-      <div className="flex-1 relative">
-        <InsetSpinner loading={loading} />
-
-        {loading ? (
-          <div
-            className="flex items-center justify-center bg-white dark:bg-gray-800 rounded-lg"
-            style={{ height: `${height}px` }}
-          >
-            {showLoadingText && <div className="text-gray-500 dark:text-gray-400">{loadingText}</div>}
-          </div>
-        ) : !validatedChartData.isValid ? (
-          <div
-            className="flex items-center justify-center bg-white dark:bg-gray-800 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600"
-            style={{ height: `${height}px` }}
-          >
-            <div className="text-center">
-              <i className="pi pi-chart-line text-4xl text-gray-400 dark:text-gray-500 mb-3"></i>
-              <p className="text-gray-500 dark:text-gray-400 font-medium">
-                {validatedChartData.error || emptyStateText}
-              </p>
+            {/* Header Actions */}
+            <div className="flex items-center gap-2">
+              {enableExport && (
+                <Button
+                  icon="pi pi-download"
+                  className="p-button-text p-button-sm"
+                  onClick={() => handleExport("png")}
+                  tooltip="Export as PNG"
+                  tooltipOptions={{ position: "top" }}
+                  disabled={loading || !validatedChartData.isValid}
+                />
+              )}
+              {headerActions}
             </div>
-          </div>
-        ) : (
-          <div className="bg-white dark:bg-gray-800 rounded-lg" style={{ height: `${height}px` }}>
-            <ReactECharts
-              ref={chartRef}
-              key={instanceId}
-              option={createChartOption()}
-              style={{
-                height: `${height}px`,
-                width: "100%",
-                background: "transparent",
-              }}
-              opts={{
-                renderer: "canvas",
-                devicePixelRatio: window.devicePixelRatio || 1,
-              }}
-              onEvents={onEvents}
-            />
           </div>
         )}
+
+        {/* Chart Container */}
+        <div className="flex-1 relative">
+          <InsetSpinner loading={loading} />
+
+          {loading ? (
+            <div
+              className="flex items-center justify-center bg-gray-50 dark:bg-gray-900 rounded-lg"
+              style={{ height: `${height}px` }}
+            >
+              {showLoadingText && <div className="text-gray-500 dark:text-gray-400">{loadingText}</div>}
+            </div>
+          ) : !validatedChartData.isValid ? (
+            <div
+              className="flex items-center justify-center bg-gray-50 dark:bg-gray-900 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600"
+              style={{ height: `${height}px` }}
+            >
+              <div className="text-center">
+                <i className="pi pi-chart-line text-4xl text-gray-400 dark:text-gray-500 mb-3"></i>
+                <p className="text-gray-500 dark:text-gray-400 font-medium">
+                  {validatedChartData.error || emptyStateText}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-transparent rounded-lg" style={{ height: `${height}px` }}>
+              <ReactECharts
+                ref={chartRef}
+                key={instanceId}
+                option={createChartOption()}
+                style={{
+                  height: `${height}px`,
+                  width: "100%",
+                  background: "transparent",
+                }}
+                opts={{
+                  renderer: "svg",
+                  devicePixelRatio: window.devicePixelRatio || 1,
+                }}
+                onEvents={onEvents}
+              />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
+
+  return renderChartContent();
 };
 
-export default React.memo(BasicLineChart);
+export default React.memo(LineChartTemplate);

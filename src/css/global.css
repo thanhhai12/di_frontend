@@ -16,11 +16,11 @@ body.modal-open {
 }
 
 .p-dialog-header {
-  padding: 1rem 1rem 0.25rem 1rem;
+  padding-bottom: 0.25rem;
 }
 
 .p-dialog-content {
-  padding: 0.25rem 1rem 1rem 1rem;
+  padding-top: 0.25rem;
 }
    
 /* --- Multi-select and Filter Board Components --- */

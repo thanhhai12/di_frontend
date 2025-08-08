@@ -1,6 +1,5 @@
-import React from "react";
 import MainCharts from "../MainCharts";
-import PvalueViewer from "../PValueTable";
+import VariantsStatTable from "@/components/AbTestExperiment/components/AbTestItemOverview/MetricsCollapsiblePanel/VariantsStatTable";
 
 /**
  * @typedef {Object} Metric
@@ -53,20 +52,16 @@ const MetricPanel = ({
           chartId={`metric-${metric?.id || "default"}`}
           metricByDateChartData={metricActivityChartData}
           metricByDateDiffChartData={metricCohortChartData}
-          loading={loading}
+          loading={false}
           compareMode={compareMode}
           hideToolbar={true} // Hide toolbar since we have our own
         />
       </div>
 
-      {/* P-Value Table */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-4">
-        <div className="flex items-center gap-2 mb-4">
-          <i className="pi pi-table text-purple-600 dark:text-purple-400" />
-          <h3 className="font-semibold text-gray-700 dark:text-gray-200 text-base">Inference Statistics</h3>
-        </div>
+      {/* Stats Table */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg">
         <div className="relative">
-          <PvalueViewer pValueData={pValueData} loading={loading} />
+          <VariantsStatTable pValueData={pValueData} loading={loading} />
         </div>
       </div>
     </div>

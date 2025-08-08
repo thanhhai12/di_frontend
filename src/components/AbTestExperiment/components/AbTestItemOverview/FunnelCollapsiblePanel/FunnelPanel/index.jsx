@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useEffect } from "react";
 import { TabView, TabPanel } from "primereact/tabview";
 import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
@@ -303,6 +303,16 @@ const FunnelPanel = ({
     });
   }, [funnelData, funnelChartData, getAvailableVariants, getGridCols]);
 
+  // Reset active tab index when funnels change to prevent invalid indices
+  useEffect(() => {
+    const totalTabs = funnelData.length + 1;
+    if (activeTabIndex >= totalTabs && funnelData.length > 0) {
+      // If current active tab index is invalid, go to the first funnel tab (index 0)
+      setActiveTabIndex(0);
+      setLastActiveTabIndex(0);
+    }
+  }, [funnelData.length, activeTabIndex]);
+
   if (funnelError) {
     return (
       <div className="w-full">
@@ -328,6 +338,7 @@ const FunnelPanel = ({
           loading: savingFunnels,
           funnels: funnelFormData.funnels,
           setFunnels: (funnels) => setFunnelFormData((prev) => ({ ...prev, funnels })),
+          isEditing: false,
           isAddMode: true,
         }}
         onSave={handleSaveFunnels}
@@ -568,6 +579,8 @@ const FunnelPanel = ({
               loading: savingFunnels,
               funnels: funnelFormData.funnels,
               setFunnels: (funnels) => setFunnelFormData((prev) => ({ ...prev, funnels })),
+              isEditing: false,
+              isAddMode: true,
             }}
             onSave={handleSaveFunnels}
             onClose={handleFunnelDialogClose}

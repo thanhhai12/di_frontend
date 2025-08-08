@@ -6,7 +6,7 @@ export { default as CollapsiblePanel } from "./AbTestItemOverview/CollapsiblePan
 export { default as MetricBadge } from "./MetricBadge";
 export { default as MetricsTabView } from "./AbTestItemOverview/MetricsCollapsiblePanel/MetricsTabView";
 export { default as MetricPanel } from "./AbTestItemOverview/MetricsCollapsiblePanel/MetricPanel";
-export { default as PValueViewer } from "./AbTestItemOverview/MetricsCollapsiblePanel/PValueTable";
+export { default as VariantsStatTable } from "./AbTestItemOverview/MetricsCollapsiblePanel/VariantsStatTable";
 export { default as MainCharts } from "./AbTestItemOverview/MetricsCollapsiblePanel/MainCharts";
 export { default as FunnelChart } from "./AbTestItemOverview/FunnelCollapsiblePanel/FunnelChart";
 export { default as FunnelPanel } from "./AbTestItemOverview/FunnelCollapsiblePanel/FunnelsTabView";

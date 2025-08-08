@@ -28,7 +28,7 @@
     padding-right: 0 !important;
 }
 
-/* Remove borders from BasicLineChart components */
+/* Remove borders from LineChartTemplate components */
 .zoom-in-chart .no-border-chart .bg-white,
 .zoom-in-chart .no-border-chart .dark\\:bg-gray-800 {
     border: none !important;

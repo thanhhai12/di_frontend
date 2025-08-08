@@ -29,7 +29,7 @@ function getDefaultDateRange() {
 }
 
 /**
- * AbTestOverviewFilterPanel component for filtering A/B test overview data
+ * AbTestOverviewFilterPanel component for filtering A/B Test Experiment data
  * @param {AbTestOverviewFilterPanelProps} props - Component props
  * @returns {JSX.Element} AbTestOverviewFilterPanel component
  */

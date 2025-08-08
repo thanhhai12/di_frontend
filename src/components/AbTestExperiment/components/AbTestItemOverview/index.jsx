@@ -10,7 +10,7 @@ import AbTestSummaryCard from "./AbTestSummaryCard";
 import AbTestOverviewFilterPanel from "./AbTestOverviewFilterPanel";
 import MetricsCollapsiblePanel from "./MetricsCollapsiblePanel";
 import FunnelCollapsiblePanel from "./FunnelCollapsiblePanel";
-import { useFunnelConfig } from "../../hooks/useFunnelConfig";
+import { useFunnelConfig } from "@/components/AbTestExperiment/hooks/useFunnelConfig";
 
 const savedKey = {
   // key is used in another place
@@ -56,10 +56,9 @@ function AbTestItemOverview() {
     try {
       const metricsData = await getExperimentMetrics(experimentId);
 
-      // Compose metrics: primary first, then secondary
+      // Compose metrics: primary first, then secondary(s)
       const metrics = [];
-      // Handle new response format: {metrics: [...], total_count: number}
-      const results = metricsData.metrics || metricsData.results || metricsData;
+      const results = metricsData.metrics;
 
       if (Array.isArray(results)) {
         results.forEach((metric) => {
@@ -68,6 +67,7 @@ function AbTestItemOverview() {
             label: metric.name || metric.id,
             ...metric,
             role: metric.role,
+            created_at: metric.created_at,
           });
         });
       }
@@ -273,9 +273,9 @@ function AbTestItemOverview() {
 
     // Format metrics as list of objects with required properties
     const metricOptions = experimentMetrics.map((metric) => ({
-      name: metric.name || metric.id, // Use name if available, otherwise use id
-      type: metric.type || "custom", // Default to 'custom' if type is not specified
-      role: metric.role || "secondary", // Default to 'secondary' if role is not specified
+      name: metric.name || metric.id,
+      type: metric.type || "default",
+      role: metric.role || "secondary",
     }));
 
     return {
@@ -794,7 +794,11 @@ function AbTestItemOverview() {
     if (!experimentMetrics || experimentMetrics.length === 0) return [];
     // Find primary metric (role === 'primary')
     const primary = experimentMetrics.find((m) => m.role === "primary") || experimentMetrics[0];
-    const secondaries = experimentMetrics.filter((m) => m.id !== primary.id);
+    const secondaries = experimentMetrics
+      .filter((m) => m.id !== primary.id)
+      .sort((a, b) => {
+        return new Date(a.created_at) - new Date(b.created_at);
+      });
     return [primary, ...secondaries];
   }, [experimentMetrics]);
 

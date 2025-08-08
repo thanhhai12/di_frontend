@@ -1,4 +1,4 @@
-import React, { useMemo, useCallback } from "react";
+import { useMemo, useCallback } from "react";
 import ReactECharts from "echarts-for-react";
 
 const conditionOptions = [
@@ -17,29 +17,6 @@ const conditionOptions = [
   { label: "<=", value: "<=" },
   { label: "is one of", value: "ioo" }, // value is multiple selection
 ];
-
-/**
- * @typedef {Object} FunnelStep
- * @property {string} eventName - Event name
- * @property {Array} params - Event parameters
- */
-
-/**
- * @typedef {Object} FunnelChartData
- * @property {number} user_count - User count
- * @property {string} event_name - Event name
- * @property {number} user_rate - User rate
- */
-
-/**
- * @typedef {Object} FunnelChartTemplateProps
- * @property {FunnelChartData[]} chartData - Chart data array
- * @property {Object} ticketFilters - Ticket filters containing event and event_param
- * @property {string} [title] - Chart title
- * @property {string|number} [height="70vh"] - Chart height
- * @property {string|number} [width="100%"] - Chart width
- * @property {Function} [onItemClick] - Item click handler
- */
 
 /**
  * FunnelChartTemplate component for displaying funnel data visualization

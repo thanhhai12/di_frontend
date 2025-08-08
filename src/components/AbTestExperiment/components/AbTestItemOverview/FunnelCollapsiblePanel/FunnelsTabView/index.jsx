@@ -450,8 +450,7 @@ const FunnelsTabView = ({
         // Clear editing state if the deleted funnel was being edited
         if (editingFunnel && editingFunnel.id === funnel.id) {
           setEditingFunnel(null);
-          setActiveTabIndex(0); // Reset to first tab
-          setLastActiveTabIndex(0);
+          // Don't manually set tab indices here - let the useEffect handle it
         }
 
         // Trigger reload of experiment data
@@ -459,21 +458,7 @@ const FunnelsTabView = ({
           await onFunnelsUpdated();
         }
 
-        // After deletion, ensure we stay on a valid funnel tab (not Add Funnels tab)
-        const remainingFunnels = funnelData.length - 1; // -1 because we just deleted one
-        const newTotalTabs = remainingFunnels + 1; // +1 for Add Funnels tab
-        
-        if (activeTabIndex >= newTotalTabs) {
-          // If current tab index is invalid, go to the last remaining funnel tab
-          const lastFunnelTabIndex = Math.max(0, remainingFunnels - 1);
-          setActiveTabIndex(lastFunnelTabIndex);
-          setLastActiveTabIndex(lastFunnelTabIndex);
-        } else if (activeTabIndex === remainingFunnels) {
-          // If we're on the Add Funnels tab, go to the last funnel tab
-          const lastFunnelTabIndex = Math.max(0, remainingFunnels - 1);
-          setActiveTabIndex(lastFunnelTabIndex);
-          setLastActiveTabIndex(lastFunnelTabIndex);
-        }
+        // The useEffect will automatically handle tab index adjustment after funnelData changes
       } catch (error) {
         console.error("Error deleting funnel:", error);
 
@@ -533,11 +518,18 @@ const FunnelsTabView = ({
   // Reset active tab index when funnels change to prevent invalid indices
   useEffect(() => {
     const totalTabs = funnelData.length + 1;
+    console.log('useEffect - funnelData.length:', funnelData.length, 'activeTabIndex:', activeTabIndex, 'totalTabs:', totalTabs);
+    
+    if (funnelData.length === 0) {
+      // If no funnels exist, component will show ConfigureTab directly (not in tabs)
+      return;
+    }
+    
     if (activeTabIndex >= totalTabs) {
-      // If current active tab index is invalid, go to the last funnel tab (not Add Funnels tab)
-      const lastFunnelTabIndex = Math.max(0, funnelData.length - 1);
-      setActiveTabIndex(lastFunnelTabIndex);
-      setLastActiveTabIndex(lastFunnelTabIndex);
+      // If current active tab index is invalid, go to the first funnel tab (index 0)
+      console.log('Resetting to first tab (index 0)');
+      setActiveTabIndex(0);
+      setLastActiveTabIndex(0);
     }
   }, [funnelData.length, activeTabIndex]);
 
@@ -566,6 +558,8 @@ const FunnelsTabView = ({
           loading: savingFunnels,
           funnels: funnelFormData.funnels,
           setFunnels: (funnels) => setFunnelFormData((prev) => ({ ...prev, funnels })),
+          isEditing: false,
+          isAddMode: true,
         }}
         onSave={handleSaveFunnels}
         onClose={handleFunnelDialogClose}
@@ -595,6 +589,14 @@ const FunnelsTabView = ({
           const newIndex = e.index;
           const totalTabs = funnelData.length + 1;
           const isAddFunnelsTab = newIndex === totalTabs - 1;
+          
+          console.log('onTabChange - newIndex:', newIndex, 'funnelData.length:', funnelData.length, 'totalTabs:', totalTabs, 'isAddFunnelsTab:', isAddFunnelsTab);
+
+          // Prevent invalid tab changes
+          if (newIndex >= totalTabs) {
+            console.log('Invalid tab index, ignoring tab change');
+            return;
+          }
 
           if (isAddFunnelsTab) {
             // Store the current active tab before switching to ConfigureTab
@@ -800,9 +802,9 @@ const FunnelsTabView = ({
           <ConfigureTab
             title={editingFunnel ? "Edit Funnel" : "Funnels"}
             icon="pi pi-filter-fill"
-            description="Edit Conversion Funnel"
+            description={editingFunnel ? "Edit Conversion Funnel" : "Configure Conversion Funnels"}
             buttonLabel={editingFunnel ? "Update Funnel" : "Configure Funnels"}
-            dialogTitle="Add Funnel"
+            dialogTitle={editingFunnel ? "Edit Funnel" : "Add Funnel"}
             onConfigure={handleAddFunnelsClick}
             formComponent={AbTestFunnelForm}
             formProps={{

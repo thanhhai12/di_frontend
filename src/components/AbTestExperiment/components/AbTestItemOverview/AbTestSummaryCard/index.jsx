@@ -1,6 +1,5 @@
-import React from "react";
 import { Tooltip } from "primereact/tooltip";
-import InsetSpinner from "../../../../InsetSpinner";
+import InsetSpinner from "@/components/InsetSpinner";
 
 /**
  * @typedef {Object} Summary
@@ -106,7 +105,7 @@ const AbTestSummaryCard = ({
           <h3 className="font-semibold text-gray-900 dark:text-gray-100">{title}</h3>
         </div>
         <div className="col-span-8 text-right">
-          <div className="text-md text-blue-600 dark:text-blue-100 font-semibold">{value}</div>
+          <div className="text-md text-gray-600 dark:text-gray-100 font-semibold">{value}</div>
         </div>
       </div>
       {subtitle && <div className="text-sm text-gray-600 dark:text-gray-400 mt-2">{subtitle}</div>}
@@ -119,7 +118,7 @@ const AbTestSummaryCard = ({
     winnerProb: loading ? null : winnerProb,
     testStatus: loading ? "LOADING" : testStatus,
     significance: loading ? "LOADING" : significance,
-    nVariants: getDisplayValue(nVariants, 1) - 1,
+    nVariants: getDisplayValue(nVariants, 0),
     userCount: getDisplayValue(userCount, 0).toLocaleString(),
     startDate: getDisplayString(experimentStartDate, "N/A"),
     endDate: getDisplayString(experimentEndDate, "N/A"),
@@ -156,33 +155,34 @@ const AbTestSummaryCard = ({
 
   const getWinnerDisplay = () => {
     if (displayValues.winner === "N/A") {
-      return { value: "No winner yet", className: "text-sm text-gray-500 dark:text-gray-400" };
+      return { value: "No winner yet yet", className: "text-sm text-gray-500 dark:text-gray-400" };
     }
 
-    const isNoWinner = displayValues.winner === "No winner yet";
     const isSignificant = primaryMetricSignificance?.isSignificant;
+    const isBaselineWinner = displayValues.winner === "0";
+    
+    // Show "No winner yet" if baseline wins (variant "0") or if result is insignificant
+    const shouldShowNoWinner = !isSignificant || isBaselineWinner;
     
     let tooltip = "";
-    if (isSignificant) {
+    if (shouldShowNoWinner) {
+      if (isBaselineWinner) {
+        tooltip = "Baseline variant performed best - no clear winner";
+      } else {
+        tooltip = "No statistical significance reached yet";
+      }
+    } else {
       tooltip = `Statistical significance reached! Variant ${displayValues.winner} is likely the best variant.${
         displayValues.winnerProb ? ` ${displayValues.winnerProb}% probability to be best.` : ""
       }`;
-    } else if (!isNoWinner) {
-      tooltip = `Variant ${displayValues.winner} is currently performing best, but statistical significance has not been reached yet.${
-        displayValues.winnerProb ? ` ${displayValues.winnerProb}% probability to be best.` : ""
-      }`;
-    } else {
-      tooltip = "No statistical significance reached yet";
     }
 
     return {
-      value: isNoWinner ? "No winner yet" : `Variant ${displayValues.winner}`,
+      value: shouldShowNoWinner ? "No winner yet" : `Variant ${displayValues.winner}`,
       className: `text-md font-bold cursor-help ${
-        isSignificant 
+        isSignificant && !shouldShowNoWinner
           ? "text-green-600 dark:text-green-400" 
-          : isNoWinner 
-            ? "text-gray-500 dark:text-gray-400" 
-            : "text-blue-600 dark:text-blue-400"
+          : "text-gray-500 dark:text-gray-400"
       }`,
       tooltip,
     };
@@ -249,7 +249,7 @@ const AbTestSummaryCard = ({
                   </div>
                 </div>
               </div>
-              {displayValues.winnerProb && displayValues.winner !== "N/A" && displayValues.winner !== "No winner yet" && (
+              {displayValues.winnerProb && displayValues.winner !== "N/A" && displayValues.winner !== "No winner yet yet" && (
                 <div className="text-sm text-gray-600 dark:text-gray-400 mt-2">
                   {displayValues.winnerProb}% probability to be best
                 </div>

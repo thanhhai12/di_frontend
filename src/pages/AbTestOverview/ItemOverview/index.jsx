@@ -9,7 +9,7 @@ function AbTestItemOverviewPage() {
         <div className="p-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-xl font-bold text-gray-900 dark:text-white">A/B Test Overview</h1>
+              <h1 className="text-xl font-bold text-gray-900 dark:text-white">A/B Test Experiment</h1>
               <p className="text-sm text-gray-600 dark:text-gray-400">Detailed analysis of experiment results and variants</p>
             </div>
           </div>

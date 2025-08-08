@@ -60,7 +60,7 @@ function ExperimentTicketPage() {
   const statusOptionsWithAll = [{ label: "All", value: "all" }, ...STATUS_OPTIONS];
 
   useEffect(() => {
-    document.title = "A/B Test Overview";
+    document.title = "A/B Test Experiment";
   }, []);
 
   useEffect(() => {

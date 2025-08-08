@@ -2,12 +2,13 @@ import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
 import ErrorMessage from "../../../../ErrorMessage";
 import { useEffect, useState, useMemo } from "react";
-import "./zoom-in-chart.css";
 import { InputNumber } from "primereact/inputnumber";
 import InsetSpinner from "../../../../InsetSpinner";
 import { Button } from "primereact/button";
 import { InputSwitch } from "primereact/inputswitch";
-import BasicLineChart from "../../../../Common/Charts/BasicLineChart";
+import LineChartTemplate from "../../../../Common/Charts/LineChartTemplate";
+import { DATE_FORMATS } from "@/utils/dateUtils";
+import "./zoom-in-chart.css";
 
 function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   // Early return: If required props are missing, render nothing (prevents blank page on close)
@@ -27,13 +28,11 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   // Dynamic step calculation based on metric value range
   const getDynamicStep = (currentValue) => {
     // Get the metric mean values to determine appropriate scale
-    const metricMeans = formattedRawChartData?.map(variant => 
-      parseFloat(variant.treatment_mean) || 0
-    ) || [];
-    
+    const metricMeans = formattedRawChartData?.map((variant) => parseFloat(variant.treatment_mean) || 0) || [];
+
     // Find the maximum mean to determine the data scale
     const maxMean = Math.max(...metricMeans, 0);
-    
+
     // If we have no data, fall back to current value-based logic
     if (maxMean === 0) {
       if (currentValue > 0 && currentValue <= 1) return 0.1;
@@ -42,10 +41,10 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       if (currentValue <= 1000) return 100;
       return 1000;
     }
-    
+
     // Base step size on the scale of the metric data
-    if (maxMean <= 1) return 0.1;         
-    if (maxMean <= 100) return 1;     
+    if (maxMean <= 1) return 0.1;
+    if (maxMean <= 100) return 1;
     if (maxMean > 100) return 10;
     return Math.pow(10, Math.floor(Math.log10(maxMean)) - 1); // Dynamic for larger values
   };
@@ -71,8 +70,10 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   // Helper function to determine if data should preserve original order
   const shouldPreserveOrder = (items, yValues) => {
     // Check for cumulative data pattern (increasing values over time)
-    return items.some(item => item.date_diff !== undefined) && 
-           yValues.some((val, idx) => idx > 0 && val >= yValues[idx - 1]);
+    return (
+      items.some((item) => item.date_diff !== undefined) &&
+      yValues.some((val, idx) => idx > 0 && val >= yValues[idx - 1])
+    );
   };
 
   // Helper function to sort data points
@@ -93,10 +94,81 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       });
   };
 
-  // Transform data for BasicLineChart format
+  // Helper function to normalize distribution data by filling gaps
+  const normalizeDistributionData = (dataByVariant, interval) => {
+    // Check if this is distribution data
+    const isDistribution = Object.values(dataByVariant).some(items => 
+      items && items.length > 0 && items[0].floor_value !== undefined
+    );
+
+    if (!isDistribution) {
+      return dataByVariant; // Return as-is for non-distribution data
+    }
+
+    // Extract min and max floor_value across all variants
+    let minFloorValue = Infinity;
+    let maxFloorValue = -Infinity;
+
+    Object.values(dataByVariant).forEach(items => {
+      items.forEach(item => {
+        if (item.floor_value !== undefined) {
+          const floorValue = parseFloat(item.floor_value);
+          minFloorValue = Math.min(minFloorValue, floorValue);
+          maxFloorValue = Math.max(maxFloorValue, floorValue);
+        }
+      });
+    });
+
+    // If no valid floor_values found, return original data
+    if (minFloorValue === Infinity || maxFloorValue === -Infinity) {
+      return dataByVariant;
+    }
+
+    // Generate complete X-axis range based on interval
+    const completeXValues = [];
+    for (let x = minFloorValue; x <= maxFloorValue; x += interval) {
+      completeXValues.push(parseFloat(x.toFixed(10))); // Handle floating point precision
+    }
+
+    // Normalize each variant's data
+    const normalizedData = {};
+    Object.keys(dataByVariant).forEach(variant => {
+      const items = dataByVariant[variant];
+      const itemsByFloorValue = {};
+      
+      // Create lookup map for existing data points
+      items.forEach(item => {
+        if (item.floor_value !== undefined) {
+          const floorValue = parseFloat(item.floor_value);
+          itemsByFloorValue[floorValue] = item;
+        }
+      });
+
+      // Create complete dataset with gaps filled
+      normalizedData[variant] = completeXValues.map(x => {
+        const existingItem = itemsByFloorValue[x];
+        if (existingItem) {
+          return existingItem;
+        } else {
+          // Create placeholder item for missing data points
+          return {
+            variant: variant,
+            floor_value: x,
+            distribution: 0,
+            chart_value: 0
+          };
+        }
+      });
+    });
+
+    return normalizedData;
+  };
+
+  // Transform data for LineChartTemplate format
   const transformChartData = (rawData, compareMode, baseline) => {
     if (!rawData || !rawData.length) return { data: [] };
 
+    // Group data by variant
     const dataByVariant = rawData.reduce((o, item) => {
       const variant = item.variant;
       if (!o[variant]) {
@@ -107,9 +179,12 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       return o;
     }, {});
 
+    // Normalize distribution data to fill gaps
+    const normalizedDataByVariant = normalizeDistributionData(dataByVariant, distributionInterval);
+
     return {
-      data: Object.keys(dataByVariant).map((key) => {
-        const items = dataByVariant[key];
+      data: Object.keys(normalizedDataByVariant).map((key) => {
+        const items = normalizedDataByVariant[key];
 
         // Format legend name based on variant number
         let legendName = key;
@@ -131,20 +206,23 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
 
         return {
           x: sortedX,
-          y: compareMode && baseline
-            ? sortedY.map((value, index) => {
-                try {
-                  const baselineItems = dataByVariant[baseline] || [];
-                  if (baselineItems[index]) {
-                    const baselineValue = baselineItems[index].chart_value || baselineItems[index].distribution;
-                    return baselineValue !== 0 ? value / baselineValue - 1 : 0;
+          y:
+            compareMode && baseline
+              ? sortedY.map((value, index) => {
+                  try {
+                    const baselineItems = normalizedDataByVariant[baseline] || [];
+                    
+                    // Since data is now normalized and properly sorted, we can use index-based matching
+                    if (baselineItems[index]) {
+                      const baselineValue = baselineItems[index].chart_value || baselineItems[index].distribution;
+                      return baselineValue !== 0 ? value / baselineValue - 1 : 0;
+                    }
+                    return 0;
+                  } catch {
+                    return 0;
                   }
-                } catch {
-                  return 0;
-                }
-                return 0;
-              })
-            : sortedY,
+                })
+              : sortedY,
           name: legendName,
         };
       }),
@@ -202,37 +280,11 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
           return `${(numValue * 100).toFixed(0)}%`;
         },
         margin: 10,
-        color: "#6b7280", // Matches BasicLineChart light theme
+        color: "#6b7280",
         fontWeight: 500,
         fontSize: 12,
       },
-      axisLine: {
-        show: true,
-        lineStyle: {
-          color: "#adb5bd", // Matches BasicLineChart light theme
-          width: 1,
-        },
-      },
-      axisTick: {
-        show: true,
-        lineStyle: {
-          color: "#adb5bd", // Matches BasicLineChart light theme
-          width: 1,
-        },
-        length: 6,
-      },
-      splitLine: {
-        lineStyle: {
-          color: "#e9ecef", // Matches BasicLineChart light theme
-          type: "dotted",
-          width: 1,
-          opacity: 0.6,
-        },
-      },
     };
-
-    // Let the Y-axis auto-scale based on actual data range
-    // This provides better visualization for different data ranges
 
     return config;
   };
@@ -240,18 +292,18 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   // Chart data transformations - Made reactive to compareMode changes
   const chartDataConfigs = useMemo(() => {
     // Common chart configuration - moved inside useMemo to be reactive
-    const createChartConfig = (title, xAxisLabel, yAxisLabel, isDistribution = false) => ({
+    const createChartConfig = (title, isDistribution = false, xAxisLabel, yAxisLabel = "Value") => ({
       title,
       loading: isDistribution ? fetchingDChartData || fetchingChartData : fetchingChartData,
       height: 250,
       xAxisLabel,
-      yAxisLabel,
-      showHeader: true,
+      yAxisLabel: String(yAxisLabel),
+      showToolbox: true,
       customTooltipFormatter: isDistribution
         ? createPercentageTooltipFormatter(false, false)
         : compareMode
         ? createPercentageTooltipFormatter(true, true)
-        : undefined, // Use default formatter in BasicLineChart
+        : undefined, // Use default formatter in LineChartTemplate
       yAxisConfig: isDistribution
         ? {}
         : compareMode
@@ -261,7 +313,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
               formatter: (value) => {
                 const numValue = parseFloat(value);
                 if (isNaN(numValue)) return "0";
-                
+
                 // Dynamic rounding based on value range
                 const absValue = Math.abs(numValue);
                 if (absValue <= 1) {
@@ -273,28 +325,28 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
                 }
               },
               margin: 10,
-              color: "#6b7280", // Matches BasicLineChart light theme
+              color: "#6b7280",
               fontWeight: 500,
               fontSize: 12,
             },
             axisLine: {
               show: true,
               lineStyle: {
-                color: "#adb5bd", // Matches BasicLineChart light theme
+                color: "#adb5bd", // Matches LineChartTemplate light theme
                 width: 1,
               },
             },
             axisTick: {
               show: true,
               lineStyle: {
-                color: "#adb5bd", // Matches BasicLineChart light theme
+                color: "#adb5bd", // Matches LineChartTemplate light theme
                 width: 1,
               },
               length: 6,
             },
             splitLine: {
               lineStyle: {
-                color: "#e9ecef", // Matches BasicLineChart light theme
+                color: "#e9ecef", // Matches LineChartTemplate light theme
                 type: "dotted",
                 width: 1,
                 opacity: 0.6,
@@ -306,15 +358,19 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     return {
       metricByDate: {
         data: transformChartData(chartData?.metric_by_date || [], compareMode, ticketInfo.baseline || "0"),
-        config: createChartConfig("Metrics by Date", "Date", "Value"),
+        config: {
+          ...createChartConfig("Metrics by Date", false, "Date"),
+          formatDates: true,
+          dateFormat: DATE_FORMATS.DD_MM_YY,
+        },
       },
       metricByDateDiff: {
         data: transformChartData(chartData?.metrics_by_date_diff || [], compareMode, ticketInfo.baseline || "0"),
-        config: createChartConfig("Metrics by Date Diff", "Days Since Entry", "Value"),
+        config: createChartConfig("Metrics by Date Diff", false, "Days Since Entry"),
       },
       metricByDateDiffCumsum: {
         data: transformChartData(chartData?.metrics_by_date_diff_cumsum || [], compareMode, ticketInfo.baseline || "0"),
-        config: createChartConfig("Metric Cumsum", "Days Since Entry", "Cumulative Value"),
+        config: createChartConfig("Metric Cumsum", false, "Days Since Entry"),
       },
       distribution: {
         data: transformChartData(
@@ -322,12 +378,20 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
           compareMode,
           ticketInfo.baseline || "0"
         ),
-        config: createChartConfig(
-          "Metric Distribution",
-          "Value Range",
-          "Distribution",
-          true // This is a distribution chart, so it should respond to fetchingDChartData
-        ),
+        config: {
+          ...createChartConfig(
+            "Metric Distribution",
+            true,
+            "Value Range",
+          ),
+          // Override distribution chart config for compare mode
+          customTooltipFormatter: compareMode 
+            ? createPercentageTooltipFormatter(true, true)
+            : createPercentageTooltipFormatter(false, false),
+          yAxisConfig: compareMode 
+            ? createPercentageYAxisConfig(true, true)
+            : {},
+        },
       },
     };
   }, [
@@ -495,12 +559,60 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
                 let lower = "N/A";
                 let upper = "N/A";
                 if (Array.isArray(ci95) && ci95.length >= 2) {
-                  lower = ci95[0];
-                  upper = ci95[1];
+                  lower = `${(ci95[0] * 100).toFixed(2)}%`;
+                  upper = `${(ci95[1] * 100).toFixed(2)}%`;
                 } else if (typeof ci95 === "string" && ci95.includes(",")) {
                   const parts = ci95.split(",");
-                  lower = parts[0];
-                  upper = parts[1];
+                  const lowerNum = parseFloat(parts[0]);
+                  const upperNum = parseFloat(parts[1]);
+                  if (!isNaN(lowerNum) && !isNaN(upperNum)) {
+                    lower = `${(lowerNum * 100).toFixed(2)}%`;
+                    upper = `${(upperNum * 100).toFixed(2)}%`;
+                  }
+                }
+                return (
+                  <>
+                    <span>{lower}</span>
+                    <span>{upper}</span>
+                  </>
+                );
+              })()}
+            </div>
+          </div>
+        ),
+        createMetricCard(
+          "CI 99%",
+          null,
+          null,
+          null,
+          <div className="mt-2">
+            <div className="relative w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="w-1 h-2 bg-green-500 rounded-full"></div>
+              </div>
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full h-1 bg-green-400/30 rounded-full"></div>
+              </div>
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="w-2 h-2 bg-green-600 rounded-full shadow-sm"></div>
+              </div>
+            </div>
+            <div className="flex justify-between text-xs text-gray-600 dark:text-gray-300 mt-1">
+              {(() => {
+                let ci99 = impactfulVariant.ci_99_pct;
+                let lower = "N/A";
+                let upper = "N/A";
+                if (Array.isArray(ci99) && ci99.length >= 2) {
+                  lower = `${(ci99[0] * 100).toFixed(2)}%`;
+                  upper = `${(ci99[1] * 100).toFixed(2)}%`;
+                } else if (typeof ci99 === "string" && ci99.includes(",")) {
+                  const parts = ci99.split(",");
+                  const lowerNum = parseFloat(parts[0]);
+                  const upperNum = parseFloat(parts[1]);
+                  if (!isNaN(lowerNum) && !isNaN(upperNum)) {
+                    lower = `${(lowerNum * 100).toFixed(2)}%`;
+                    upper = `${(upperNum * 100).toFixed(2)}%`;
+                  }
                 }
                 return (
                   <>
@@ -544,13 +656,13 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       const lower = parseFloat(parts[0]);
       const upper = parseFloat(parts[1]);
       if (!isNaN(lower) && !isNaN(upper)) {
-        return `[${lower.toFixed(4)}, ${upper.toFixed(4)}]`;
+        return `[${(lower * 100).toFixed(2)}%, ${(upper * 100).toFixed(2)}%]`;
       }
     } else if (Array.isArray(ciValue) && ciValue.length >= 2) {
       const lower = parseFloat(ciValue[0]);
       const upper = parseFloat(ciValue[1]);
       if (!isNaN(lower) && !isNaN(upper)) {
-        return `[${lower.toFixed(4)}, ${upper.toFixed(4)}]`;
+        return `[${(lower * 100).toFixed(2)}%, ${(upper * 100).toFixed(2)}%]`;
       }
     }
     return ciValue || "N/A";
@@ -730,47 +842,54 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     </div>
   );
 
-  // Render chart
-  const renderChart = (chartKey) => {
+  // Render chart with built-in card layout
+  const renderChart = (chartKey, title) => {
     const config = chartDataConfigs[chartKey];
-    return (
-      <div className="relative">
-        <BasicLineChart {...config.config} chartData={config.data} />
-        {chartKey === "distribution" && (
-          <div className="absolute top-4 right-4 z-10 flex items-center gap-1 bg-white dark:bg-blue-800 rounded-xl pl-1 pr-1 border border-gray-200/50 dark:border-gray-600/50">
-            <span className="text-xs text-gray-600 dark:text-gray-300 font-sm">Interval:</span>
-            <InputNumber
-              value={distributionInterval}
-              min={0.01}
-              step={getDynamicStep(distributionInterval)}
-              onValueChange={(e) => setDistributionInterval(e.value)}
-              mode="decimal"
-              showButtons
-              buttonLayout="horizontal"
-              decrementButtonClassName="p-button-text p-button-sm hover:bg-gray-100 dark:hover:bg-gray-700"
-              incrementButtonClassName="p-button-text p-button-sm hover:bg-gray-100 dark:hover:bg-gray-700"
-              inputStyle={{
-                width: "80px",
-                padding: "2px 4px",
-                fontSize: "12px",
-                border: "1px solid #e5e7eb",
-                backgroundColor: "transparent",
-              }}
-              disabled={fetchingChartData}
-              placeholder="0.01"
-              aria-label="Distribution Interval"
-            />
-            <Button
-              icon="pi pi-refresh"
-              className="p-button-text p-button-sm hover:bg-gray-100 dark:hover:bg-gray-700"
-              onClick={getDistributionChartDataRaw}
-              disabled={fetchingChartData}
-              tooltip="Reload Distribution"
-              tooltipOptions={{ position: "top" }}
-            />
-          </div>
-        )}
+    
+    // Create card actions for distribution chart
+    const cardActions = chartKey === "distribution" ? (
+      <div className="flex items-center gap-1 bg-white dark:bg-blue-800 rounded-xl pl-1 pr-1 border border-gray-200/50 dark:border-gray-600/50">
+        <span className="text-xs text-gray-600 dark:text-gray-300 font-sm">Interval:</span>
+        <InputNumber
+          value={distributionInterval}
+          min={0.01}
+          step={getDynamicStep(distributionInterval)}
+          onValueChange={(e) => setDistributionInterval(e.value)}
+          mode="decimal"
+          showButtons
+          buttonLayout="horizontal"
+          decrementButtonClassName="p-button-text p-button-sm hover:bg-gray-100 dark:hover:bg-gray-700"
+          incrementButtonClassName="p-button-text p-button-sm hover:bg-gray-100 dark:hover:bg-gray-700"
+          inputStyle={{
+            width: "80px",
+            padding: "2px 4px",
+            fontSize: "12px",
+            border: "1px solid #e5e7eb",
+            backgroundColor: "transparent",
+          }}
+          disabled={fetchingChartData}
+          placeholder="0.01"
+          aria-label="Distribution Interval"
+        />
+        <Button
+          icon="pi pi-refresh"
+          className="p-button-text p-button-sm hover:bg-gray-100 dark:hover:bg-gray-700"
+          onClick={getDistributionChartDataRaw}
+          disabled={fetchingChartData}
+          tooltip="Reload Distribution"
+          tooltipOptions={{ position: "top" }}
+        />
       </div>
+    ) : null;
+
+    return (
+      <LineChartTemplate 
+        {...config.config} 
+        chartData={config.data}
+        title={title}
+        showHeader={true}
+        headerActions={cardActions}
+      />
     );
   };
 
@@ -840,13 +959,13 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       )}
 
       {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-7 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-7 gap-2">
         {/* Left Column: Metric Cards */}
         <div className="lg:col-span-1 p-2">
           {/* Header */}
           <div className="flex items-center gap-3 mb-4">
             <div className="w-1 h-6 bg-gradient-to-b from-blue-500 to-blue-600 rounded-full"></div>
-            <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100">Winner Stats</h3>
+            <h3 className="text-base font-bold text-gray-900 dark:text-gray-100">Winner Stats</h3>
           </div>
           <div className="flex flex-col h-full">
             <div className="flex flex-col gap-3 flex-1">{metricCards.map(renderMetricCard)}</div>
@@ -855,22 +974,22 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
 
         {/* Right Column: Charts and Tables */}
         <div className="lg:col-span-6 p-2">
-          {/* Charts Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-4">
-            {renderChart("metricByDate")}
-            {renderChart("metricByDateDiff")}
-            {renderChart("metricByDateDiffCumsum")}
-            {renderChart("distribution")}
+          {/* Charts Grid with Card Layout */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            {renderChart("metricByDate", "Metric by Date")}
+            {renderChart("metricByDateDiff", "Metric by Date Diff")}
+            {renderChart("metricByDateDiffCumsum", "Cummulative Metric by Date Diff")}
+            {renderChart("distribution", "Metric Distribution")}
           </div>
 
-          {/* Tables Section without Card Layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-4 pt-2 gap-4">
+          {/* Tables Section with Card Layout */}
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
             {/* Raw Chart Data Table */}
             <div className="lg:col-span-3">
-              <div className="mb-4">
+              <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200 p-4">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-1 h-5 bg-purple-500 rounded-full"></div>
-                  <h5 className="text-sm font-bold text-gray-700 dark:text-gray-200">Raw Chart Data</h5>
+                  <h5 className="text-sm font-semibold text-gray-700 dark:text-gray-200">Raw Chart Data</h5>
                 </div>
                 <DataTable
                   value={formattedRawChartData}
@@ -880,9 +999,9 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
                   paginator={false}
                   className="border-0"
                 >
-                  <Column field="variant" header="Variant" sortable style={{ width: "80px" }} />
+                  <Column field="variant" header="Variant" style={{ width: "80px" }} />
                   <Column field="treatment_mean" header="Treatment Mean" sortable />
-                  <Column field="baseline_mean" header="Baseline Mean" sortable />
+                  <Column field="baseline_mean" header="Baseline Mean" />
                   <Column
                     field="diff"
                     header="Diff"
@@ -893,18 +1012,18 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
                   <Column field="p_value" header="P Value" sortable />
                   <Column field="ci_95_pct" header="CI 95%" body={(rowData) => formatCI(rowData.ci_95_pct)} />
                   <Column field="ci_99_pct" header="CI 99%" body={(rowData) => formatCI(rowData.ci_99_pct)} />
-                  <Column field="is_significant" header="Significant" body={significanceBodyTemplate} sortable />
+                  <Column field="is_significant" header="Significant" body={significanceBodyTemplate} />
                 </DataTable>
               </div>
             </div>
 
             {/* Distribution Summary Table */}
             <div className="lg:col-span-1">
-              <div className="mb-4 relative">
+              <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200 p-4 relative">
                 <InsetSpinner loading={fetchingDChartData || fetchingChartData} />
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-1 h-5 bg-blue-500 rounded-full"></div>
-                  <h5 className="text-sm font-bold text-gray-700 dark:text-gray-200">Distribution Summary</h5>
+                  <div className="w-1 h-5 bg-emerald-500 rounded-full"></div>
+                  <h5 className="text-sm font-semibold text-gray-700 dark:text-gray-200">Distribution Summary</h5>
                 </div>
                 <DataTable
                   value={distributionAverage}
@@ -914,7 +1033,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
                   paginator={false}
                   className="border-0"
                 >
-                  <Column field="variant" header="Variant" sortable style={{ width: "80px" }} />
+                  <Column field="variant" header="Variant" style={{ width: "80px" }} />
                   <Column field="mean" header="Mean" sortable />
                   <Column field="median" header="Median" sortable />
                 </DataTable>

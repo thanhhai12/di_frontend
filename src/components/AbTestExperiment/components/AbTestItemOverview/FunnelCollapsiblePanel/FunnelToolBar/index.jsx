@@ -23,7 +23,7 @@ const FunnelsToolBar = ({
 }) => {
   return (
     <div className="flex items-center justify-end gap-2">
-      {/* Focus Mode */}
+      {/* Focus Mode
       <div className="flex items-center gap-1">
         <InputSwitch
           inputId="focus-mode-funnel-toolbar"
@@ -37,7 +37,7 @@ const FunnelsToolBar = ({
         >
           Focus mode
         </label>
-      </div>
+      </div> */}
 
       {/* Export CSV */}
       <Button

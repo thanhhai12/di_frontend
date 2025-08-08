@@ -1,15 +1,13 @@
-import React from "react";
-import PropTypes from "prop-types";
 import { Dropdown } from "primereact/dropdown";
 import "./style.css";
 
 /**
  * ChipDropdown - A reusable dropdown component styled as a chip
- * 
+ *
  * This component creates a dropdown that appears as a clean chip without the typical
  * dropdown input styling. It's designed for use cases where you want to add items
  * from a list in a more compact, chip-like interface.
- * 
+ *
  * @component
  * @param {Object} props - Component props
  * @param {any} props.value - Current selected value
@@ -23,7 +21,7 @@ import "./style.css";
  * @param {Function} [props.itemTemplate] - Custom template function for dropdown items
  * @param {string} [props.className="w-auto"] - Additional CSS classes
  * @param {boolean} [props.disabled=false] - Whether the dropdown is disabled
- * 
+ *
  * @example
  * ```jsx
  * <ChipDropdown
