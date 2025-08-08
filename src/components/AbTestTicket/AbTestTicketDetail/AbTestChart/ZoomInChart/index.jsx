@@ -35,11 +35,10 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
 
     // If we have no data, fall back to current value-based logic
     if (maxMean === 0) {
-      if (currentValue > 0 && currentValue <= 1) return 0.1;
-      if (currentValue <= 10) return 1;
-      if (currentValue <= 100) return 10;
-      if (currentValue <= 1000) return 100;
-      return 1000;
+      if (currentValue > 0 && currentValue <= 10) return 0.1;
+      if (currentValue <= 100) return 1;
+      if (currentValue <= 1000) return 10;
+      return 100;
     }
 
     // Base step size on the scale of the metric data
@@ -292,13 +291,14 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   // Chart data transformations - Made reactive to compareMode changes
   const chartDataConfigs = useMemo(() => {
     // Common chart configuration - moved inside useMemo to be reactive
-    const createChartConfig = (title, isDistribution = false, xAxisLabel, yAxisLabel = "Value") => ({
+    const createChartConfig = (title, isDistribution = false, xAxisLabel, yAxisLabel = "") => ({
       title,
       loading: isDistribution ? fetchingDChartData || fetchingChartData : fetchingChartData,
       height: 250,
       xAxisLabel,
       yAxisLabel: String(yAxisLabel),
       showToolbox: true,
+      toolboxFeatures: ["saveAsImage", "dataView", "dataZoom"],
       customTooltipFormatter: isDistribution
         ? createPercentageTooltipFormatter(false, false)
         : compareMode
@@ -848,12 +848,14 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     
     // Create card actions for distribution chart
     const cardActions = chartKey === "distribution" ? (
-      <div className="flex items-center gap-1 bg-white dark:bg-blue-800 rounded-xl pl-1 pr-1 border border-gray-200/50 dark:border-gray-600/50">
+      <div 
+        className="flex items-center gap-1 bg-white dark:bg-blue-800 rounded-xl pl-1 pr-1 border border-gray-200/50 dark:border-gray-600/50"s
+      >
         <span className="text-xs text-gray-600 dark:text-gray-300 font-sm">Interval:</span>
         <InputNumber
           value={distributionInterval}
-          min={0.01}
-          step={getDynamicStep(distributionInterval)}
+          min={0}
+          step={1}
           onValueChange={(e) => setDistributionInterval(e.value)}
           mode="decimal"
           showButtons
@@ -868,7 +870,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
             backgroundColor: "transparent",
           }}
           disabled={fetchingChartData}
-          placeholder="0.01"
+          placeholder="0"
           aria-label="Distribution Interval"
         />
         <Button
