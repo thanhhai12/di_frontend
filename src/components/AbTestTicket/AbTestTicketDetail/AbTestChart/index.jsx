@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { Accordion, AccordionTab } from 'primereact/accordion';
 import { Dialog } from 'primereact/dialog';
-import { Button } from 'primereact/button';
+import { BreadCrumb } from 'primereact/breadcrumb';
 import Plot from 'react-plotly.js';
 import ErrorMessage from '../../../ErrorMessage';
 import ZoomInChart from './ZoomInChart';
@@ -238,6 +238,22 @@ function AbTestChart({ ticketInfo, refreshCount }) {
     removableSort: true,
   };
 
+  const fmtMetricType = (metricType) => {
+    switch (metricType) {
+      case "activity_metric":
+        return "Activity Metric";
+      case "cohort_metric":
+        return "Cohort Metric";
+      case "avg_event_metric":
+        return "Average Event Metric";
+      case "cvr_event_metric":
+        return "CVR Event Metric";
+      case "custom_metric":
+        return "Custom Metric";
+      default:
+    }
+  }
+
   return (
     <div className="flex flex-col gap-y-4 animate-fade">
       <div className='flex justify-end items-center'>
@@ -359,9 +375,21 @@ function AbTestChart({ ticketInfo, refreshCount }) {
           </AccordionTab>
         ))}
       </Accordion>
-
+      
       <Dialog
-        header={selectedChartZoomIn?.label}
+        header={
+          <BreadCrumb
+            model={[
+              { label: fmtMetricType(selectedChartZoomIn?.metricType) },
+              { label: selectedChartZoomIn?.metricId }
+            ]}
+            pt={{
+              root: {
+                className: "border-none",
+              },
+            }}
+          />
+        }
         visible={!!selectedChartZoomIn}
         onHide={() => setSelectedChartZoomIn(null)}
         style={{ width: '90vw', maxWidth: 1400 }}

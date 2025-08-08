@@ -5,7 +5,7 @@ import { selectExperiment } from "../../../../action/ExperimentSelect";
 import ErrorMessage from "../../../ErrorMessage";
 import { getDefaultDateRange, formatLocalDate } from "../../../../utils/datetime";
 import { getExperimentMetrics, getExperimentByKey } from "../../api/abTestExperimentApi";
-import { getFunnelsByExperiment, getExperimentFunnelChart } from "../../api/abTestFunnelApi";
+import { getFunnelsByExperiment, getExperimentFunnelChart, createFunnel } from "../../api/abTestFunnelApi";
 import AbTestSummaryCard from "./AbTestSummaryCard";
 import AbTestOverviewFilterPanel from "./AbTestOverviewFilterPanel";
 import MetricsCollapsiblePanel from "./MetricsCollapsiblePanel";
@@ -1037,7 +1037,6 @@ function AbTestItemOverview() {
               // Check if this is Add Mode (creating new funnels)
               if (funnelFormData.isAddMode) {
                 // Use CREATE endpoint for new funnels
-                const { createFunnel } = await import("../../api/abTestFunnelApi");
 
                 // Create each new funnel individually
                 for (let i = 0; i < funnelFormData.funnels.length; i++) {

@@ -28,7 +28,7 @@ const AbTestBasicForm = ({ formData, errors, onInputChange, loading }) => {
             value={formData.name}
             onChange={(e) => onInputChange("name", e.target.value)}
             placeholder="Enter a descriptive name for this experiment"
-            className={`p-inputtext-sm w-full ${errors.name ? "p-invalid" : ""}`}
+            className="w-full"
             disabled={loading}
           />
           {errors.name && (

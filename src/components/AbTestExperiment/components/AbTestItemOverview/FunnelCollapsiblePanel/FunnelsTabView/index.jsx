@@ -554,9 +554,9 @@ const FunnelsTabView = ({
       <ConfigureTab
         title="Funnels"
         icon="pi pi-filter-fill"
-        description="Configure experiment funnels"
+        description="Configure experiment Funnels"
         buttonLabel="Add Funnels"
-        dialogTitle="Configure Conversion Funnels"
+        dialogTitle="Add Funnel"
         onConfigure={handleAddFunnelsClick}
         formComponent={AbTestFunnelForm}
         formProps={{
@@ -800,17 +800,9 @@ const FunnelsTabView = ({
           <ConfigureTab
             title={editingFunnel ? "Edit Funnel" : "Funnels"}
             icon="pi pi-filter-fill"
-            description={
-              editingFunnel
-                ? `Edit the configuration for ${editingFunnel.name || `Funnel ${editingFunnel.id}`}`
-                : "Configure experiment funnels"
-            }
+            description="Edit Conversion Funnel"
             buttonLabel={editingFunnel ? "Update Funnel" : "Configure Funnels"}
-            dialogTitle={
-              editingFunnel
-                ? `Edit ${editingFunnel.name || `Funnel ${editingFunnel.id}`}`
-                : "Configure Conversion Funnels"
-            }
+            dialogTitle="Add Funnel"
             onConfigure={handleAddFunnelsClick}
             formComponent={AbTestFunnelForm}
             formProps={{

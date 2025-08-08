@@ -316,9 +316,9 @@ const FunnelPanel = ({
       <ConfigureTab
         title="Funnels"
         icon="pi pi-filter-fill"
-        description="Configure experiment funnels"
-        buttonLabel="Add Funnels"
-        dialogTitle="Configure Conversion Funnels"
+        description="Configure Conversion Funnels"
+        buttonLabel="Configure Experiment Funnels"
+        dialogTitle="Add Funnels"
         onConfigure={handleAddFunnelsClick}
         formComponent={AbTestFunnelForm}
         formProps={{
@@ -328,6 +328,7 @@ const FunnelPanel = ({
           loading: savingFunnels,
           funnels: funnelFormData.funnels,
           setFunnels: (funnels) => setFunnelFormData((prev) => ({ ...prev, funnels })),
+          isAddMode: true,
         }}
         onSave={handleSaveFunnels}
         onClose={handleFunnelDialogClose}
@@ -555,9 +556,9 @@ const FunnelPanel = ({
           <ConfigureTab
             title="Funnels"
             icon="pi pi-filter-fill"
-            description="Configure experiment funnels"
+            description="Configure Experiment Funnels"
             buttonLabel="Configure Funnels"
-            dialogTitle="Configure Conversion Funnels"
+            dialogTitle="Add Funnels"
             onConfigure={handleAddFunnelsClick}
             formComponent={AbTestFunnelForm}
             formProps={{

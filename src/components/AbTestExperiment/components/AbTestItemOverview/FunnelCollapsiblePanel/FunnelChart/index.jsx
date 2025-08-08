@@ -1,5 +1,5 @@
 import React from "react";
-import FunnelChartTemplate from "../../../../../Common/FunnelChartTemplate";
+import FunnelChartTemplate from "@/components/Common/Charts/FunnelChartTemplate";
 
 /**
  * @typedef {Object} EventParam

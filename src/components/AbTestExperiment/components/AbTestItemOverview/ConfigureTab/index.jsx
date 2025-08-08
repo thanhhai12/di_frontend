@@ -198,6 +198,11 @@ const ConfigureTab = ({
         visible={showDialog}
         onHide={handleDialogHide}
         header={dialogTitle}
+        pt={{
+          header: {
+            className: "pb-0 !important",
+          },
+        }}
         className="w-full max-w-4xl"
         modal
         closeOnEscape={!saving}

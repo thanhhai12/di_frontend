@@ -8,7 +8,7 @@ import { InputTextarea } from "primereact/inputtextarea";
 import { ProgressBar } from "primereact/progressbar";
 import { Toast } from "primereact/toast";
 import { Badge } from "primereact/badge";
-import JsonBlock from "../../../Common/JsonBlock";
+import JsonBlock from "@/components/Common/CodeBlocks/JsonBlock";
 
 const PlatformRow = memo(
   ({

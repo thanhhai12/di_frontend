@@ -10,7 +10,18 @@ body.modal-open {
    PRIMEREACT COMPONENT OVERRIDES
    ================================================================= */
 
+.p-inputtext {
+  padding: 0.5rem;
+  font-size: small;
+}
 
+.p-dialog-header {
+  padding: 1rem 1rem 0.25rem 1rem;
+}
+
+.p-dialog-content {
+  padding: 0.25rem 1rem 1rem 1rem;
+}
    
 /* --- Multi-select and Filter Board Components --- */
 .p-multiselect-filter {
@@ -24,13 +35,6 @@ body.modal-open {
 .filter-board .p-inputtext {
   padding: 6px;
 }
-
-/* Reset standalone dropdowns to PrimeReact defaults */
-/* .p-dropdown:not(.filter-board .p-dropdown) .p-dropdown-label {
-  padding: 0.5rem 0.75rem !important;
-  font-size: 1rem !important;
-  line-height: 1.5 !important;
-} */
 
 .p-datepicker-trigger.p-button,
 .p-datepicker-trigger.p-button.p-component.p-button-icon-only {

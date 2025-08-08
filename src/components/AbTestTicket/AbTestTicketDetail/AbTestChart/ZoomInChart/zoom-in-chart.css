@@ -7,6 +7,66 @@
     padding: 4px;
 }
 
-.distribution-chart .p-inputnumber-input {
-    /* padding: 0; */
+/* =================================================================
+   PRIMEREACT CARD OVERRIDES FOR ZOOM IN CHART
+   ================================================================= */
+
+/* Remove top padding from Card header/content */
+.zoom-in-chart .p-card .p-card-header {
+    padding-top: 0 !important;
+}
+
+.zoom-in-chart .p-card .p-card-content {
+    padding-top: 0 !important;
+}
+
+/* Specific override for Key Metrics card */
+.zoom-in-chart .p-card.key-metrics-card .p-card-header,
+.zoom-in-chart .p-card.key-metrics-card .p-card-content {
+    padding-top: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+
+/* Remove borders from BasicLineChart components */
+.zoom-in-chart .no-border-chart .bg-white,
+.zoom-in-chart .no-border-chart .dark\\:bg-gray-800 {
+    border: none !important;
+    background: transparent !important;
+}
+
+.zoom-in-chart .no-border-chart .bg-white.dark\\:bg-gray-800 {
+    border: none !important;
+    background: transparent !important;
+}
+
+/* Remove default Card padding when using custom content */
+.zoom-in-chart .p-card.no-padding .p-card-content {
+    padding: 0 !important;
+}
+
+.zoom-in-chart .p-card.no-padding .p-card-header {
+    padding: 0 !important;
+}
+
+/* =================================================================
+   DIALOG HEADER BORDER REMOVAL
+   ================================================================= */
+
+/* Remove border from Dialog header */
+.p-dialog .p-dialog-header {
+    border-bottom: none !important;
+}
+
+/* Remove border from BreadCrumb in Dialog header */
+.p-dialog .p-dialog-header .p-breadcrumb {
+    border: none !important;
+}
+
+.p-dialog .p-dialog-header .p-breadcrumb .p-breadcrumb-list {
+    border: none !important;
+}
+
+.p-dialog .p-dialog-header .p-breadcrumb .p-breadcrumb-item {
+    border: none !important;
 }

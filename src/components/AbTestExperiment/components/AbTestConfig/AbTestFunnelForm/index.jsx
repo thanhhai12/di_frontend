@@ -383,14 +383,19 @@ const AbTestFunnelForm = ({
               return null;
             }
 
+            // Common styles for tab header and tab content
             const isActive = idx === activeFunnel;
-            const isEditingTab = editingTab === idx;
+            const headerClassName = `relative flex items-center px-3 py-2 rounded-t-lg border-b-2 text-sm select-none ${
+              isActive ? "border-blue-400 bg-blue-400 text-white" : "border-transparent bg-gray-200 text-gray-600"
+            }`;
+            // Use text-sm for all tab states
+            const tabClassName = `w-24 sm:w-28 text-sm bg-transparent h-8 focus:border-none focus:outline-none focus:ring-0 focus:bg-transparent`;
+
+            // Render the tab header
             return (
               <div
                 key={idx}
-                className={`relative flex items-center px-3 py-2 rounded-t-lg border-b-2 font-semibold text-sm select-none ${
-                  isActive ? "border-blue-500 bg-blue-500 text-white" : "border-transparent bg-gray-200 text-gray-600"
-                }`}
+                className={headerClassName}
                 style={{ minWidth: 100 }}
                 onClick={() => !isActive && setActiveFunnel(idx)}
               >
@@ -399,7 +404,7 @@ const AbTestFunnelForm = ({
                     value={funnel.name || `Funnel ${idx + 1}`}
                     onChange={(e) => updateFunnelName(idx, e.target.value)}
                     onKeyDown={handleEditTabKeyDown}
-                    className="w-24 sm:w-28 text-xs font-semibold border-none bg-transparent h-8 cursor-text focus:border-none focus:outline-none focus:ring-0 focus:bg-transparent"
+                    className={`${tabClassName} cursor-text border-b-white`}
                     style={{ 
                       minWidth: 60, 
                       height: 24, 
@@ -415,7 +420,7 @@ const AbTestFunnelForm = ({
                   />
                 ) : (
                   <span
-                    className="w-24 sm:w-28 text-base font-semibold truncate cursor-pointer"
+                    className={`${tabClassName} cursor-pointer`}
                     style={{ 
                       minWidth: 60, 
                       height: 24, 
