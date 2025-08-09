@@ -1,16 +1,8 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=fallback");
-
 @import "tailwindcss";
 @import "./additional-styles/utility-patterns.css" layer(components);
 
-@plugin "@tailwindcss/forms" {
-  strategy: base;
-}
-
-@custom-variant dark (&:is(.dark *));
-@custom-variant sidebar-expanded (&:is(.sidebar-expanded *));
-
-@theme {
+:root {
   --shadow-sm: 0 1px 1px 0 rgb(0 0 0 / 0.05), 0 1px 2px 0 rgb(0 0 0 / 0.02);
 
   --color-gray-50: #f9fafb;
@@ -138,13 +130,13 @@
 }
 
 /* PrimeReact component resets */
-@layer base {
+@layer components {
   .p-dropdown,
   .p-dropdown .p-dropdown-label,
   .p-dropdown .p-dropdown-trigger,
   .p-inputtext {
     border-color: #d1d5db !important;
     padding: 0.2rem !important;
-    font-size: 0.75rem;
+    font-size: small;
   }
 }

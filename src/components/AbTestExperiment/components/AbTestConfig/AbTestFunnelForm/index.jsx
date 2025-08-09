@@ -511,7 +511,7 @@ const AbTestFunnelForm = ({
           {safeFunnels[activeFunnel]?.steps?.map((step, stepIdx) => (
             <div
               key={stepIdx}
-              className={`bg-white border border-gray-200 rounded-xl shadow-sm p-4 md:p-6 relative w-full transition-all duration-200 ${
+              className={`bg-white border border-gray-200 rounded-xl shadow-sm p-4 relative w-full transition-all duration-200 ${
                 draggedStepIndex === stepIdx ? 'opacity-50 scale-95' : ''
               } ${
                 dragOverStepIndex === stepIdx && draggedStepIndex !== stepIdx ? 'border-blue-400 bg-blue-50' : ''
@@ -524,12 +524,12 @@ const AbTestFunnelForm = ({
               onDragEnd={handleDragEnd}
             >
               {/* Step Header */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-3 w-full">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-2 w-full">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="flex items-center justify-center bg-blue-500 text-white rounded-full h-8 w-8 text-base font-bold mr-2 flex-shrink-0">
                     {stepIdx + 1}
                   </span>
-                  <span className="text-lg font-semibold text-gray-700">Step {stepIdx + 1}</span>
+                  <span className="text-base font-semibold text-gray-700">Step {stepIdx + 1}</span>
                   <span 
                     className="ml-2 cursor-move text-gray-400 hover:text-gray-600 transition-colors" 
                     title="Drag to reorder"

@@ -1,5 +1,4 @@
-import React from "react";
-import FunnelChartTemplate from "@/components/Common/Charts/FunnelChartTemplate";
+import FunnelChart from "@/components/Common/Charts/FunnelChart";
 
 /**
  * @typedef {Object} EventParam
@@ -35,29 +34,17 @@ import FunnelChartTemplate from "@/components/Common/Charts/FunnelChartTemplate"
  * @property {string} [emptyMessage="No data available"]
  */
 
-const FunnelChart = ({
+const ConvFunnelChart = ({
   data = [],
   title = "Funnel Chart",
   height = 400,
   width = "100%",
   showTitle = false,
-  colorPalette = [
-    "#0d47a1",
-    "#1565c0",
-    "#1976d2",
-    "#1e88e5",
-    "#2196f3",
-    "#42a5f5",
-    "#64b5f6",
-    "#90caf9",
-    "#bbdefb",
-    "#e3f2fd",
-  ],
   onItemClick = null,
   loading = false,
   emptyMessage = "No data available",
 }) => {
-  // Transform data to match FunnelChartTemplate format
+  // Transform data to match FunnelChart format
   // The data coming from FunnelsTabView already has the correct structure
   const transformedData = data.map((item, index) => ({
     user_count: item.userCount || item.value || 0,
@@ -112,7 +99,7 @@ const FunnelChart = ({
 
   return (
     <div style={{ height, width }}>
-      <FunnelChartTemplate
+      <FunnelChart
         chartData={transformedData}
         ticketFilters={ticketFilters}
         title={showTitle ? title : undefined}
@@ -124,4 +111,4 @@ const FunnelChart = ({
   );
 };
 
-export default FunnelChart;
+export default ConvFunnelChart;

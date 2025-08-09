@@ -20,7 +20,7 @@ import defaultColorPalette from "@/components/Common/Charts/ColorPalette";
  */
 
 /**
- * @typedef {Object} LineChartTemplateProps
+ * @typedef {Object} LineChartProps
  * @property {string} [title="Line Chart"] - Chart title
  * @property {string} [subtitle] - Chart subtitle
  * @property {ChartData} chartData - Chart data
@@ -63,11 +63,11 @@ import defaultColorPalette from "@/components/Common/Charts/ColorPalette";
  */
 
 /**
- * LineChartTemplate component for displaying line charts with consistent styling
- * @param {LineChartTemplateProps} props - Component props
- * @returns {JSX.Element} LineChartTemplate component
+ * LineChart component for displaying line charts with consistent styling
+ * @param {LineChartProps} props - Component props
+ * @returns {JSX.Element} LineChart component
  */
-const LineChartTemplate = ({
+const LineChart = ({
   title = "Line Chart",
   subtitle,
   chartData,
@@ -851,4 +851,4 @@ const LineChartTemplate = ({
   return renderChartContent();
 };
 
-export default React.memo(LineChartTemplate);
+export default React.memo(LineChart);

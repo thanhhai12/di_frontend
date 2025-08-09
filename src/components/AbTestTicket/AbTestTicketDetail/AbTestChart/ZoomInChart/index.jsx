@@ -3,10 +3,12 @@ import { Column } from "primereact/column";
 import ErrorMessage from "../../../../ErrorMessage";
 import { useEffect, useState, useMemo } from "react";
 import { InputNumber } from "primereact/inputnumber";
-import InsetSpinner from "../../../../InsetSpinner";
+import InsetSpinner from "@/components/InsetSpinner";
 import { Button } from "primereact/button";
 import { InputSwitch } from "primereact/inputswitch";
-import LineChartTemplate from "../../../../Common/Charts/LineChartTemplate";
+import LineChart from "@/components/Common/Charts/LineChart";
+import ConfIntervalBar from "@/components/Common/Charts/ConfIntervalBar";
+import VariantsStatTable from "@/components/Common/Charts/VariantsStatTable";
 import { DATE_FORMATS } from "@/utils/dateUtils";
 import "./zoom-in-chart.css";
 
@@ -163,7 +165,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     return normalizedData;
   };
 
-  // Transform data for LineChartTemplate format
+  // Transform data for LineChart format
   const transformChartData = (rawData, compareMode, baseline) => {
     if (!rawData || !rawData.length) return { data: [] };
 
@@ -303,7 +305,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         ? createPercentageTooltipFormatter(false, false)
         : compareMode
         ? createPercentageTooltipFormatter(true, true)
-        : undefined, // Use default formatter in LineChartTemplate
+        : undefined, // Use default formatter in LineChart
       yAxisConfig: isDistribution
         ? {}
         : compareMode
@@ -332,21 +334,21 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
             axisLine: {
               show: true,
               lineStyle: {
-                color: "#adb5bd", // Matches LineChartTemplate light theme
+                color: "#adb5bd", // Matches LineChart light theme
                 width: 1,
               },
             },
             axisTick: {
               show: true,
               lineStyle: {
-                color: "#adb5bd", // Matches LineChartTemplate light theme
+                color: "#adb5bd", // Matches LineChart light theme
                 width: 1,
               },
               length: 6,
             },
             splitLine: {
               lineStyle: {
-                color: "#e9ecef", // Matches LineChartTemplate light theme
+                color: "#e9ecef", // Matches LineChart light theme
                 type: "dotted",
                 width: 1,
                 opacity: 0.6,
@@ -541,93 +543,31 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
           null,
           null,
           null,
-          <div className="mt-2">
-            <div className="relative w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-1 h-2 bg-blue-500 rounded-full"></div>
-              </div>
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full h-1 bg-blue-400/30 rounded-full"></div>
-              </div>
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-2 h-2 bg-blue-600 rounded-full shadow-sm"></div>
-              </div>
-            </div>
-            <div className="flex justify-between text-xs text-gray-600 dark:text-gray-300 mt-1">
-              {(() => {
-                let ci95 = impactfulVariant.ci_95_pct;
-                let lower = "N/A";
-                let upper = "N/A";
-                if (Array.isArray(ci95) && ci95.length >= 2) {
-                  lower = `${(ci95[0] * 100).toFixed(2)}%`;
-                  upper = `${(ci95[1] * 100).toFixed(2)}%`;
-                } else if (typeof ci95 === "string" && ci95.includes(",")) {
-                  const parts = ci95.split(",");
-                  const lowerNum = parseFloat(parts[0]);
-                  const upperNum = parseFloat(parts[1]);
-                  if (!isNaN(lowerNum) && !isNaN(upperNum)) {
-                    lower = `${(lowerNum * 100).toFixed(2)}%`;
-                    upper = `${(upperNum * 100).toFixed(2)}%`;
-                  }
-                }
-                return (
-                  <>
-                    <span>{lower}</span>
-                    <span>{upper}</span>
-                  </>
-                );
-              })()}
-            </div>
-          </div>
+          <ConfIntervalBar 
+            confidenceInterval={impactfulVariant.ci_95_pct}
+            color="blue"
+            size="md"
+            variant="default"
+            className="mt-2"
+          />
         ),
         createMetricCard(
           "CI 99%",
           null,
           null,
           null,
-          <div className="mt-2">
-            <div className="relative w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-1 h-2 bg-green-500 rounded-full"></div>
-              </div>
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full h-1 bg-green-400/30 rounded-full"></div>
-              </div>
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-2 h-2 bg-green-600 rounded-full shadow-sm"></div>
-              </div>
-            </div>
-            <div className="flex justify-between text-xs text-gray-600 dark:text-gray-300 mt-1">
-              {(() => {
-                let ci99 = impactfulVariant.ci_99_pct;
-                let lower = "N/A";
-                let upper = "N/A";
-                if (Array.isArray(ci99) && ci99.length >= 2) {
-                  lower = `${(ci99[0] * 100).toFixed(2)}%`;
-                  upper = `${(ci99[1] * 100).toFixed(2)}%`;
-                } else if (typeof ci99 === "string" && ci99.includes(",")) {
-                  const parts = ci99.split(",");
-                  const lowerNum = parseFloat(parts[0]);
-                  const upperNum = parseFloat(parts[1]);
-                  if (!isNaN(lowerNum) && !isNaN(upperNum)) {
-                    lower = `${(lowerNum * 100).toFixed(2)}%`;
-                    upper = `${(upperNum * 100).toFixed(2)}%`;
-                  }
-                }
-                return (
-                  <>
-                    <span>{lower}</span>
-                    <span>{upper}</span>
-                  </>
-                );
-              })()}
-            </div>
-          </div>
+          <ConfIntervalBar 
+            confidenceInterval={impactfulVariant.ci_99_pct}
+            color="green"
+            size="md"
+            variant="default"
+            className="mt-2"
+          />
         ),
       ]
     : [];
 
-  // Table common props
+  // Table common props for Distribution Summary Table
   const tableCommonProps = {
     style: { fontSize: "12px" },
     className: "p-datatable-sm sticky-header",
@@ -635,37 +575,6 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     scrollHeight: "220px",
     sortMode: "multiple",
     removableSort: true,
-  };
-
-  // Significance badge template
-  const significanceBodyTemplate = (rowData) =>
-    rowData.is_significant ? (
-      <span className="inline-flex items-center px-2 py-0.5 rounded bg-green-100 text-green-700 text-xs">
-        ✔ Significant
-      </span>
-    ) : (
-      <span className="inline-flex items-center px-2 py-0.5 rounded bg-red-100 text-red-700 text-xs">
-        ✖ Not Significant
-      </span>
-    );
-
-  // CI formatter
-  const formatCI = (ciValue) => {
-    if (typeof ciValue === "string" && ciValue.includes(",")) {
-      const parts = ciValue.split(",");
-      const lower = parseFloat(parts[0]);
-      const upper = parseFloat(parts[1]);
-      if (!isNaN(lower) && !isNaN(upper)) {
-        return `[${(lower * 100).toFixed(2)}%, ${(upper * 100).toFixed(2)}%]`;
-      }
-    } else if (Array.isArray(ciValue) && ciValue.length >= 2) {
-      const lower = parseFloat(ciValue[0]);
-      const upper = parseFloat(ciValue[1]);
-      if (!isNaN(lower) && !isNaN(upper)) {
-        return `[${(lower * 100).toFixed(2)}%, ${(upper * 100).toFixed(2)}%]`;
-      }
-    }
-    return ciValue || "N/A";
   };
 
   const [analysisResult, setAnalysisResult] = useState("");
@@ -835,7 +744,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
               : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300"
           }`}
         >
-          {impactfulVariant?.is_significant ? "✔ Significant" : "✖ Not Significant"}
+          {impactfulVariant?.is_significant ? "✔ Significant" : "✖ Insignificant"}
         </span>
       )}
       {card.visualization && card.visualization}
@@ -885,7 +794,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     ) : null;
 
     return (
-      <LineChartTemplate 
+      <LineChart 
         {...config.config} 
         chartData={config.data}
         title={title}
@@ -985,42 +894,20 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
           </div>
 
           {/* Tables Section with Card Layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-8 gap-4">
             {/* Raw Chart Data Table */}
-            <div className="lg:col-span-3">
-              <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200 p-4">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-1 h-5 bg-purple-500 rounded-full"></div>
-                  <h5 className="text-sm font-semibold text-gray-700 dark:text-gray-200">Raw Chart Data</h5>
-                </div>
-                <DataTable
-                  value={formattedRawChartData}
-                  {...tableCommonProps}
-                  scrollHeight="200px"
-                  rows={formattedRawChartData?.length || 0}
-                  paginator={false}
-                  className="border-0"
-                >
-                  <Column field="variant" header="Variant" style={{ width: "80px" }} />
-                  <Column field="treatment_mean" header="Treatment Mean" sortable />
-                  <Column field="baseline_mean" header="Baseline Mean" />
-                  <Column
-                    field="diff"
-                    header="Diff"
-                    sortable
-                    body={(rowData) => `${(rowData.diff * 100).toFixed(2)}%`}
-                  />
-                  <Column field="t_stat" header="T Stat" sortable />
-                  <Column field="p_value" header="P Value" sortable />
-                  <Column field="ci_95_pct" header="CI 95%" body={(rowData) => formatCI(rowData.ci_95_pct)} />
-                  <Column field="ci_99_pct" header="CI 99%" body={(rowData) => formatCI(rowData.ci_99_pct)} />
-                  <Column field="is_significant" header="Significant" body={significanceBodyTemplate} />
-                </DataTable>
-              </div>
+            <div className="lg:col-span-6">
+              <VariantsStatTable
+                data={formattedRawChartData}
+                title="Raw Chart Data"
+                titleColor="bg-purple-500"
+                scrollHeight="200px"
+                loading={fetchingChartData}
+              />
             </div>
 
             {/* Distribution Summary Table */}
-            <div className="lg:col-span-1">
+            <div className="lg:col-span-2">
               <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200 p-4 relative">
                 <InsetSpinner loading={fetchingDChartData || fetchingChartData} />
                 <div className="flex items-center gap-3 mb-4">
@@ -1035,9 +922,9 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
                   paginator={false}
                   className="border-0"
                 >
-                  <Column field="variant" header="Variant" style={{ width: "80px" }} />
-                  <Column field="mean" header="Mean" sortable />
-                  <Column field="median" header="Median" sortable />
+                  <Column field="variant" header="Variant" style={{ padding: "8px" }} />
+                  <Column field="mean" header="Mean" style={{ padding: "8px" }} sortable />
+                  <Column field="median" header="Median" style={{ padding: "8px" }} sortable />
                 </DataTable>
               </div>
             </div>

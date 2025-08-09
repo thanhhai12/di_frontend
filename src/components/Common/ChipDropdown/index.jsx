@@ -65,7 +65,7 @@ const ChipDropdown = ({
       disabled={disabled}
       itemTemplate={itemTemplate}
       valueTemplate={() => (
-        <div className="inline-flex items-center gap-1 px-1 py-1 rounded-full text-xs font-medium text-gray-600 dark:text-gray-300 transition-colors hover:text-gray-800 dark:hover:text-gray-100">
+        <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium text-gray-600 dark:text-gray-300 transition-colors hover:text-gray-800 dark:hover:text-gray-100">
           <i className="pi pi-plus text-sm"></i>
           <span>{placeholder}</span>
         </div>

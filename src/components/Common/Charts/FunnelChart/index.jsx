@@ -19,11 +19,11 @@ const conditionOptions = [
 ];
 
 /**
- * FunnelChartTemplate component for displaying funnel data visualization
- * @param {FunnelChartTemplateProps} props - Component props
- * @returns {JSX.Element} FunnelChartTemplate component
+ * FunnelChart component for displaying funnel data visualization
+ * @param {FunnelChartProps} props - Component props
+ * @returns {JSX.Element} FunnelChart component
  */
-const FunnelChartTemplate = ({
+const FunnelChart = ({
   chartData = [],
   ticketFilters = {},
   title,
@@ -263,4 +263,4 @@ const FunnelChartTemplate = ({
   );
 };
 
-export default FunnelChartTemplate;
+export default FunnelChart;

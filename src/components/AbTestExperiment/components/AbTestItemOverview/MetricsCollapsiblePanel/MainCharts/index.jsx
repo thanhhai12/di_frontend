@@ -1,5 +1,5 @@
 import React from "react";
-import LineChartTemplate from "@/components/Common/Charts/LineChartTemplate";
+import LineChart from "@/components/Common/Charts/LineChart";
 import {
   transformDataForCompareMode,
 } from "@/components/AbTestExperiment/utils/compareMode";
@@ -45,7 +45,7 @@ import {
  */
 
 /**
- * MainCharts component for displaying metric charts using LineChartTemplate
+ * MainCharts component for displaying metric charts using LineChart
  * @param {MainChartsProps} props - Component props
  * @returns {JSX.Element} MainCharts component
  */
@@ -65,8 +65,8 @@ const MainCharts = ({
     return transformDataForCompareMode(metricByDateDiffChartData, compareMode);
   }, [metricByDateDiffChartData, compareMode]);
 
-  // Convert transformed data to LineChartTemplate format
-  const convertToLineChartTemplateData = React.useCallback((transformedData) => {
+  // Convert transformed data to LineChart format
+  const convertToLineChartData = React.useCallback((transformedData) => {
     if (!transformedData || transformedData.length === 0) {
       return { data: [] };
     }
@@ -139,7 +139,7 @@ const MainCharts = ({
       tooltipText: compareMode
         ? "Shows percentage change vs baseline by calendar date."
         : "Shows cumulative metric value per user by calendar date.",
-      data: convertToLineChartTemplateData(transformedActivityData),
+      data: convertToLineChartData(transformedActivityData),
       config: getCommonChartConfig({
         xAxisLabel: "Date",
         formatDates: true,
@@ -154,7 +154,7 @@ const MainCharts = ({
       tooltipText: compareMode
         ? "Shows percentage change vs baseline by days since user entered test."
         : "Shows metric change by days since user entered test.",
-      data: convertToLineChartTemplateData(transformedCohortData),
+      data: convertToLineChartData(transformedCohortData),
       config: getCommonChartConfig({
         xAxisLabel: "Days since entered date",
         emptyStateText: "No cohort data available",
@@ -163,7 +163,7 @@ const MainCharts = ({
     },
   ], [
     compareMode,
-    convertToLineChartTemplateData,
+    convertToLineChartData,
     transformedActivityData,
     transformedCohortData,
     getCommonChartConfig,
@@ -173,7 +173,7 @@ const MainCharts = ({
   // Render individual chart
   const renderChart = React.useCallback((chartConfig) => (
     <div key={chartConfig.key} className="w-full lg:w-1/2 flex flex-col">
-      <LineChartTemplate
+      <LineChart
         title={chartConfig.title}
         tooltipText={chartConfig.tooltipText}
         chartData={chartConfig.data}

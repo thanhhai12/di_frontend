@@ -68,9 +68,9 @@ const AbTestConfigContent = ({
           </div>
 
           <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-            <div className="p-2 md:p-4 lg:p-6 border-b border-gray-200">
+            <div className="p-4 sm:p-4 md:p-6lg:p-8 border-b border-gray-200">
               <div className="flex items-center gap-2 sm:gap-3">
-                <div className="flex items-center justify-center w-8 h-8 bg-blue-600 text-white rounded-full font-semibold">
+                <div className="flex items-center justify-center w-8 h-8 bg-blue-500 text-white rounded-full font-semibold">
                   {currentStep}
                 </div>
                 <h2 className="text-base sm:text-lg font-semibold text-gray-900">{steps[currentStep - 1].title}</h2>
