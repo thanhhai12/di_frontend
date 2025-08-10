@@ -130,7 +130,7 @@ const LineChart = ({
     return {
       data: validatedData,
       isValid: validatedData.length > 0,
-      error: validatedData.length === 0 ? "No valid data series found" : null,
+      error: validatedData.length === 0 ? "No data series found." : null,
     };
   }, [chartData]);
 
@@ -207,7 +207,6 @@ const LineChart = ({
       features.dataView = {
         title: "Data View",
         readOnly: false,
-        lang: ["Data View", "Close", "Refresh"],
         backgroundColor: themeConfig.isDark ? "#1f2937" : "#ffffff",
         textareaColor: themeConfig.isDark ? "#374151" : "#f9fafb",
         textareaBorderColor: themeConfig.isDark ? "#4b5563" : "#d1d5db",
@@ -230,7 +229,7 @@ const LineChart = ({
           }
           content += "</tr></thead><tbody>";
 
-          // Extract data points - need to find the maximum number of data points
+          // Extract data points
           let maxDataLength = 0;
           const seriesData = [];
 

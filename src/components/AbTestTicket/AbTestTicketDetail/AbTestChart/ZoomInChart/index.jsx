@@ -98,8 +98,8 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   // Helper function to normalize distribution data by filling gaps
   const normalizeDistributionData = (dataByVariant, interval) => {
     // Check if this is distribution data
-    const isDistribution = Object.values(dataByVariant).some(items => 
-      items && items.length > 0 && items[0].floor_value !== undefined
+    const isDistribution = Object.values(dataByVariant).some(
+      (items) => items && items.length > 0 && items[0].floor_value !== undefined
     );
 
     if (!isDistribution) {
@@ -110,8 +110,8 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     let minFloorValue = Infinity;
     let maxFloorValue = -Infinity;
 
-    Object.values(dataByVariant).forEach(items => {
-      items.forEach(item => {
+    Object.values(dataByVariant).forEach((items) => {
+      items.forEach((item) => {
         if (item.floor_value !== undefined) {
           const floorValue = parseFloat(item.floor_value);
           minFloorValue = Math.min(minFloorValue, floorValue);
@@ -133,12 +133,12 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
 
     // Normalize each variant's data
     const normalizedData = {};
-    Object.keys(dataByVariant).forEach(variant => {
+    Object.keys(dataByVariant).forEach((variant) => {
       const items = dataByVariant[variant];
       const itemsByFloorValue = {};
-      
+
       // Create lookup map for existing data points
-      items.forEach(item => {
+      items.forEach((item) => {
         if (item.floor_value !== undefined) {
           const floorValue = parseFloat(item.floor_value);
           itemsByFloorValue[floorValue] = item;
@@ -146,7 +146,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       });
 
       // Create complete dataset with gaps filled
-      normalizedData[variant] = completeXValues.map(x => {
+      normalizedData[variant] = completeXValues.map((x) => {
         const existingItem = itemsByFloorValue[x];
         if (existingItem) {
           return existingItem;
@@ -156,7 +156,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
             variant: variant,
             floor_value: x,
             distribution: 0,
-            chart_value: 0
+            chart_value: 0,
           };
         }
       });
@@ -212,7 +212,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
               ? sortedY.map((value, index) => {
                   try {
                     const baselineItems = normalizedDataByVariant[baseline] || [];
-                    
+
                     // Since data is now normalized and properly sorted, we can use index-based matching
                     if (baselineItems[index]) {
                       const baselineValue = baselineItems[index].chart_value || baselineItems[index].distribution;
@@ -381,18 +381,12 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
           ticketInfo.baseline || "0"
         ),
         config: {
-          ...createChartConfig(
-            "Metric Distribution",
-            true,
-            "Value Range",
-          ),
+          ...createChartConfig("Metric Distribution", true, "Value Range"),
           // Override distribution chart config for compare mode
-          customTooltipFormatter: compareMode 
+          customTooltipFormatter: compareMode
             ? createPercentageTooltipFormatter(true, true)
             : createPercentageTooltipFormatter(false, false),
-          yAxisConfig: compareMode 
-            ? createPercentageYAxisConfig(true, true)
-            : {},
+          yAxisConfig: compareMode ? createPercentageYAxisConfig(true, true) : {},
         },
       },
     };
@@ -543,7 +537,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
           null,
           null,
           null,
-          <ConfIntervalBar 
+          <ConfIntervalBar
             confidenceInterval={impactfulVariant.ci_95_pct}
             color="blue"
             size="md"
@@ -556,7 +550,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
           null,
           null,
           null,
-          <ConfIntervalBar 
+          <ConfIntervalBar
             confidenceInterval={impactfulVariant.ci_99_pct}
             color="green"
             size="md"
@@ -754,48 +748,50 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   // Render chart with built-in card layout
   const renderChart = (chartKey, title) => {
     const config = chartDataConfigs[chartKey];
-    
+
     // Create card actions for distribution chart
-    const cardActions = chartKey === "distribution" ? (
-      <div 
-        className="flex items-center gap-1 bg-white dark:bg-blue-800 rounded-xl pl-1 pr-1 border border-gray-200/50 dark:border-gray-600/50"s
-      >
-        <span className="text-xs text-gray-600 dark:text-gray-300 font-sm">Interval:</span>
-        <InputNumber
-          value={distributionInterval}
-          min={0}
-          step={1}
-          onValueChange={(e) => setDistributionInterval(e.value)}
-          mode="decimal"
-          showButtons
-          buttonLayout="horizontal"
-          decrementButtonClassName="p-button-text p-button-sm hover:bg-gray-100 dark:hover:bg-gray-700"
-          incrementButtonClassName="p-button-text p-button-sm hover:bg-gray-100 dark:hover:bg-gray-700"
-          inputStyle={{
-            width: "80px",
-            padding: "2px 4px",
-            fontSize: "12px",
-            border: "1px solid #e5e7eb",
-            backgroundColor: "transparent",
-          }}
-          disabled={fetchingChartData}
-          placeholder="0"
-          aria-label="Distribution Interval"
-        />
-        <Button
-          icon="pi pi-refresh"
-          className="p-button-text p-button-sm hover:bg-gray-100 dark:hover:bg-gray-700"
-          onClick={getDistributionChartDataRaw}
-          disabled={fetchingChartData}
-          tooltip="Reload Distribution"
-          tooltipOptions={{ position: "top" }}
-        />
-      </div>
-    ) : null;
+    const cardActions =
+      chartKey === "distribution" ? (
+        <div
+          className="flex items-center gap-1 bg-white dark:bg-blue-800 rounded-xl pl-1 pr-1 border border-gray-200/50 dark:border-gray-600/50"
+          s
+        >
+          <span className="text-xs text-gray-600 dark:text-gray-300 font-sm">Interval:</span>
+          <InputNumber
+            value={distributionInterval}
+            min={0}
+            step={1}
+            onValueChange={(e) => setDistributionInterval(e.value)}
+            mode="decimal"
+            showButtons
+            buttonLayout="horizontal"
+            decrementButtonClassName="p-button-text p-button-sm hover:bg-gray-100 dark:hover:bg-gray-700"
+            incrementButtonClassName="p-button-text p-button-sm hover:bg-gray-100 dark:hover:bg-gray-700"
+            inputStyle={{
+              width: "80px",
+              padding: "2px 4px",
+              fontSize: "12px",
+              border: "1px solid #e5e7eb",
+              backgroundColor: "transparent",
+            }}
+            disabled={fetchingChartData}
+            placeholder="0"
+            aria-label="Distribution Interval"
+          />
+          <Button
+            icon="pi pi-refresh"
+            className="p-button-text p-button-sm hover:bg-gray-100 dark:hover:bg-gray-700"
+            onClick={getDistributionChartDataRaw}
+            disabled={fetchingChartData}
+            tooltip="Reload Distribution"
+            tooltipOptions={{ position: "top" }}
+          />
+        </div>
+      ) : null;
 
     return (
-      <LineChart 
-        {...config.config} 
+      <LineChart
+        {...config.config}
         chartData={config.data}
         title={title}
         showHeader={true}
@@ -899,10 +895,18 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
             <div className="lg:col-span-6">
               <VariantsStatTable
                 data={formattedRawChartData}
-                title="Raw Chart Data"
                 titleColor="bg-purple-500"
                 scrollHeight="200px"
                 loading={fetchingChartData}
+                displayColumns={[
+                  "variant",
+                  "treatment_mean",
+                  "baseline_mean",
+                  "diff",
+                  "p_value",
+                  "ci_95_pct",
+                  "ci_99_pct",
+                ]}
               />
             </div>
 

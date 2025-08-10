@@ -1,10 +1,26 @@
-import React, { useState, useEffect } from "react";
-import PropTypes from "prop-types";
+import { useState, useEffect } from "react";
 import { getGoalMetrics } from "../../../api/abTestExperimentApi";
 import MetricBadge from "../../MetricBadge";
 import ChipDropdown from "../../../../Common/ChipDropdown";
 import { METRIC_TYPE_STYLES } from "../../../constants";
 
+/**
+ * AbTestGoalsForm component allows users to select primary and secondary goal metrics for an A/B test experiment
+ *
+ * @component
+ * @param {Object} props
+ * @param {Object} props.formData - Current form data, including selected metrics and app info.
+ * @param {string|number} [props.formData.primary_metric] - The selected primary metric ID.
+ * @param {Array} [props.formData.secondary_metrics] - Array of selected secondary metric IDs.
+ * @param {Object} [props.formData.app] - The app object containing the app ID.
+ * @param {string|number} [props.formData.app.id] - The ID of the app for which to fetch metrics.
+ * @param {Object} props.errors - Validation errors for the form fields.
+ * @param {Function} props.onInputChange - Callback to handle changes to metric selections.
+ * @param {boolean} [props.loading=false] - Whether the form is in a loading state.
+ * @param {Function} [props.onMetricsLoaded] - Optional callback invoked when metrics are loaded.
+ *
+ * @returns {JSX.Element} The rendered AbTestGoalsForm component.
+ */
 const AbTestGoalsForm = ({ formData, errors, onInputChange, loading, onMetricsLoaded }) => {
   const [showBestPractices, setShowBestPractices] = useState(true);
   const [metrics, setMetrics] = useState([]);
@@ -225,12 +241,12 @@ const AbTestGoalsForm = ({ formData, errors, onInputChange, loading, onMetricsLo
           >
             <i className="pi pi-times text-sm"></i>
           </button>
-          <h4 className="text-sm font-semibold text-blue-900 dark:text-blue-100 mb-2 flex items-center gap-2 pr-8">
+          <h4 className="text-sm font-semibold text-blue-800 dark:text-blue-100 mb-2 flex items-center gap-2 pr-8">
             <i className="pi pi-lightbulb text-blue-600"></i>
             Goal Setting Best Practices
           </h4>
           <ul className="text-xs text-blue-800 dark:text-blue-200 space-y-1">
-            <li>• Choose a primary metric that directly impacts your business goals</li>
+            <li>• Choose a primary metric that directly impacts your business goals (Maximum 1 per experiment)</li>
             <li>• Select secondary metrics to monitor for side effects</li>
             <li>• Use the search function to quickly find specific metrics</li>
           </ul>
@@ -238,27 +254,6 @@ const AbTestGoalsForm = ({ formData, errors, onInputChange, loading, onMetricsLo
       )}
     </div>
   );
-};
-
-AbTestGoalsForm.propTypes = {
-  formData: PropTypes.shape({
-    primary_metric: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-    secondary_metrics: PropTypes.array,
-    app: PropTypes.shape({
-      id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-    }),
-  }),
-  errors: PropTypes.object,
-  onInputChange: PropTypes.func.isRequired,
-  loading: PropTypes.bool,
-  onMetricsLoaded: PropTypes.func,
-};
-
-AbTestGoalsForm.defaultProps = {
-  formData: {},
-  errors: {},
-  loading: false,
-  onMetricsLoaded: null,
 };
 
 export default AbTestGoalsForm;

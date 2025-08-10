@@ -38,7 +38,7 @@ const panelHeaderTemplate = (title) => (options) =>
           options.collapsed ? "pi-chevron-right" : "pi-chevron-down"
         } text-white transition-transform duration-100`}
       ></i>
-      <span className="text-lg font-semibold text-white">{title}</span>
+      <span className="text-base font-semibold text-white">{title}</span>
     </div>
   );
 

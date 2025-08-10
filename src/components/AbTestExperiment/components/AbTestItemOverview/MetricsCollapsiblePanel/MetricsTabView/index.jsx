@@ -150,18 +150,7 @@ const MetricsTabView = ({
     [metricsFormErrors]
   );
 
-  // Validate form data
-  const validateFormData = useCallback((formData) => {
-    const errors = {};
-    if (!formData.primary_metric) {
-      errors.primary_metric = "Primary metric is required";
-    }
-    return errors;
-  }, []);
-
   // Perform save metrics operation using simplified API approach
-  // This aligns with our backend that uses AbExperimentCreateUpdateSerializer
-  // for both full experiment updates and metric-only updates
   const performSaveMetrics = useCallback(
     async (saveData) => {
       try {
@@ -226,25 +215,18 @@ const MetricsTabView = ({
       setSavingMetrics(true);
       setMetricsFormErrors({});
 
-      // Validate form
-      const errors = validateFormData(metricsFormData);
-      if (Object.keys(errors).length > 0) {
-        setMetricsFormErrors(errors);
-        return;
-      }
-
-      // Always save immediately
+      // Always save immediately - no validation needed since all configurations are valid
       await performSaveMetrics(metricsFormData);
 
       // Navigate back to the last active tab after successful save
       setActiveTabIndex(lastActiveTabIndex);
     } catch (error) {
-      console.error("Error in save metrics validation:", error);
+      console.error("Error saving metrics:", error);
       throw error; // Re-throw to let ConfigureTab handle the error
     } finally {
       setSavingMetrics(false);
     }
-  }, [metricsFormData, validateFormData, performSaveMetrics, lastActiveTabIndex]);
+  }, [metricsFormData, performSaveMetrics, lastActiveTabIndex]);
 
   // Handle metrics dialog close
   const handleMetricsDialogClose = useCallback(() => {
@@ -319,7 +301,7 @@ const MetricsTabView = ({
               <TabView activeIndex={activeTabIndex} onTabChange={handleTabChange} scrollable>
                 {/* Metric Tabs */}
                 {sortedExperimentMetrics.map((metric, idx) => {
-                  const isPrimaryMetric = metric.role === "primary" || idx === 0;
+                  const isPrimaryMetric = metric.role === "primary";
 
                   // Use standardized TabHeaderTemplate for metric tabs
                   const headerTemplate = (

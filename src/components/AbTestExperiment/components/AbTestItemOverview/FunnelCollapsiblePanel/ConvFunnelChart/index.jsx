@@ -32,6 +32,7 @@ import FunnelChart from "@/components/Common/Charts/FunnelChart";
  * @property {Function} [onItemClick]
  * @property {boolean} [loading=false]
  * @property {string} [emptyMessage="No data available"]
+ * @property {string} [variantColor] - Color for this variant from defaultColorPalette
  */
 
 const ConvFunnelChart = ({
@@ -43,6 +44,7 @@ const ConvFunnelChart = ({
   onItemClick = null,
   loading = false,
   emptyMessage = "No data available",
+  blockColor = null,
 }) => {
   // Transform data to match FunnelChart format
   // The data coming from FunnelsTabView already has the correct structure
@@ -106,6 +108,7 @@ const ConvFunnelChart = ({
         height="100%"
         width="100%"
         onItemClick={onItemClick}
+        blockColor={blockColor}
       />
     </div>
   );

@@ -111,8 +111,8 @@ function AbTestOverviewFilterPanel({ onClose, filtersLoaded, localKey, filters, 
   return (
     <div className="col-span-12 xl:col-span-6">
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-indigo-100 dark:border-gray-700 p-4 h-full">
-        {/* SingleFilterSelector - handles all filtering functionality */}
-        <div className="mb-4">
+        {/* SingleFilterSelector */}
+        <div className="mb-2">
           <SingleFilterSelector
             ticketDetail={ticketDetail}
             ticketNewData={ticketNewData}

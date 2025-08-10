@@ -1,0 +1,76 @@
+/* ConfIntervalBar Component Styles */
+
+.conf-interval-bar {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+}
+
+/* Tooltip styling */
+.conf-interval-tooltip {
+  background: rgba(0, 0, 0, 0.9) !important;
+  border: none !important;
+  border-radius: 6px !important;
+  padding: 8px 12px !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+}
+
+.conf-interval-tooltip .p-tooltip-text {
+  background: transparent !important;
+  color: white !important;
+  padding: 0 !important;
+}
+
+/* Hover effects for interactive elements */
+.conf-interval-bar:hover .pi-info-circle {
+  transform: scale(1.1);
+  transition: transform 0.2s ease;
+}
+
+/* Dark mode support */
+.dark .conf-interval-tooltip {
+  background: rgba(17, 24, 39, 0.95) !important;
+  border: 1px solid rgba(75, 85, 99, 0.3) !important;
+}
+
+/* Responsive design */
+@media (max-width: 640px) {
+  .conf-interval-bar svg {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* Animation for smooth appearance */
+.conf-interval-bar svg {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Accessibility improvements */
+.conf-interval-bar:focus-within {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Print styles */
+@media print {
+  .conf-interval-bar {
+    break-inside: avoid;
+  }
+  
+  .conf-interval-tooltip {
+    display: none !important;
+  }
+}

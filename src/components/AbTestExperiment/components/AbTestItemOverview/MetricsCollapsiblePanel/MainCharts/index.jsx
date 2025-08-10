@@ -1,8 +1,6 @@
 import React from "react";
 import LineChart from "@/components/Common/Charts/LineChart";
-import {
-  transformDataForCompareMode,
-} from "@/components/AbTestExperiment/utils/compareMode";
+import { transformDataForCompareMode } from "@/components/AbTestExperiment/utils/compareMode";
 
 /**
  * @typedef {Object} ChartDataItem
@@ -118,75 +116,73 @@ const MainCharts = ({
   }, [compareMode]);
 
   // Common chart configuration
-  const getCommonChartConfig = React.useCallback((overrides = {}) => ({
-    loading,
-    height: 350,
-    customTooltipFormatter,
-    yAxisConfig: createYAxisConfig(),
-    showToolbox: true,
-    toolboxFeatures: ["saveAsImage", "dataView", "dataZoom"],
-    enableAnimation: true,
-    animationDuration: 500,
-    yAxisLabel: compareMode ? "Pct Change (%)" : "Metric Value",
-    ...overrides,
-  }), [loading, customTooltipFormatter, createYAxisConfig, compareMode]);
+  const getCommonChartConfig = React.useCallback(
+    (overrides = {}) => ({
+      loading,
+      height: 320,
+      customTooltipFormatter,
+      yAxisConfig: createYAxisConfig(),
+      showToolbox: true,
+      toolboxFeatures: ["saveAsImage", "dataView", "dataZoom"],
+      enableAnimation: true,
+      animationDuration: 500,
+      yAxisLabel: compareMode ? "Pct Change (%)" : "Metric Value",
+      ...overrides,
+    }),
+    [loading, customTooltipFormatter, createYAxisConfig, compareMode]
+  );
 
   // Chart configurations
-  const chartConfigs = React.useMemo(() => [
-    {
-      key: 'activity',
-      title: compareMode ? "Relative Change (Activity)" : "Metric Activity",
-      tooltipText: compareMode
-        ? "Shows percentage change vs baseline by calendar date."
-        : "Shows cumulative metric value per user by calendar date.",
-      data: convertToLineChartData(transformedActivityData),
-      config: getCommonChartConfig({
-        xAxisLabel: "Date",
-        formatDates: true,
-        dateFormat: "DD-MMM-YY",
-        emptyStateText: "No activity data available",
-        chartId: `${chartId}-activity`,
-      }),
-    },
-    {
-      key: 'cohort',
-      title: compareMode ? "Relative Change (Cohort)" : "Metric Cohort",
-      tooltipText: compareMode
-        ? "Shows percentage change vs baseline by days since user entered test."
-        : "Shows metric change by days since user entered test.",
-      data: convertToLineChartData(transformedCohortData),
-      config: getCommonChartConfig({
-        xAxisLabel: "Days since entered date",
-        emptyStateText: "No cohort data available",
-        chartId: `${chartId}-cohort`,
-      }),
-    },
-  ], [
-    compareMode,
-    convertToLineChartData,
-    transformedActivityData,
-    transformedCohortData,
-    getCommonChartConfig,
-    chartId,
-  ]);
+  const chartConfigs = React.useMemo(
+    () => [
+      {
+        key: "activity",
+        title: compareMode ? "Relative Change (Activity)" : "Metric Activity",
+        tooltipText: compareMode
+          ? "Shows percentage change vs baseline by calendar date."
+          : "Shows cumulative metric value per user by calendar date.",
+        data: convertToLineChartData(transformedActivityData),
+        config: getCommonChartConfig({
+          xAxisLabel: "Date",
+          formatDates: true,
+          dateFormat: "DD-MMM-YY",
+          emptyStateText: "No activity data available",
+          chartId: `${chartId}-activity`,
+        }),
+      },
+      {
+        key: "cohort",
+        title: compareMode ? "Relative Change (Cohort)" : "Metric Cohort",
+        tooltipText: compareMode
+          ? "Shows percentage change vs baseline by days since user entered test."
+          : "Shows metric change by days since user entered test.",
+        data: convertToLineChartData(transformedCohortData),
+        config: getCommonChartConfig({
+          xAxisLabel: "Days since entered date",
+          emptyStateText: "No cohort data available",
+          chartId: `${chartId}-cohort`,
+        }),
+      },
+    ],
+    [compareMode, convertToLineChartData, transformedActivityData, transformedCohortData, getCommonChartConfig, chartId]
+  );
 
   // Render individual chart
-  const renderChart = React.useCallback((chartConfig) => (
-    <div key={chartConfig.key} className="w-full lg:w-1/2 flex flex-col">
-      <LineChart
-        title={chartConfig.title}
-        tooltipText={chartConfig.tooltipText}
-        chartData={chartConfig.data}
-        {...chartConfig.config}
-      />
-    </div>
-  ), []);
-
-  return (
-    <div className="w-full flex flex-col lg:flex-row gap-6 justify-center">
-      {chartConfigs.map(renderChart)}
-    </div>
+  const renderChart = React.useCallback(
+    (chartConfig) => (
+      <div key={chartConfig.key} className="w-full lg:w-1/2 flex flex-col">
+        <LineChart
+          title={chartConfig.title}
+          tooltipText={chartConfig.tooltipText}
+          chartData={chartConfig.data}
+          {...chartConfig.config}
+        />
+      </div>
+    ),
+    []
   );
+
+  return <div className="w-full flex flex-col lg:flex-row gap-6 justify-center">{chartConfigs.map(renderChart)}</div>;
 };
 
 export default MainCharts;

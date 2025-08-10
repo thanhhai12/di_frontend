@@ -952,9 +952,9 @@ function AbTestItemOverview() {
 
   // Main content
   return (
-    <div className="w-full max-w-full overflow-hidden space-y-6">
+    <div className="w-full max-w-full overflow-hidden space-y-4">
       {/* Combined Status Cards and Filter Panel */}
-      <div className="grid grid-cols-12 gap-4 mb-4">
+      <div className="grid grid-cols-12 gap-4">
         {/* A/B Test Summary Card */}
         <AbTestSummaryCard
           summary={summary}
@@ -963,6 +963,7 @@ function AbTestItemOverview() {
               ? {
                   name: experimentDetails.name || undefined,
                   experiment_key: experimentKey,
+                  description: experimentDetails.description || undefined,
                 }
               : null
           }

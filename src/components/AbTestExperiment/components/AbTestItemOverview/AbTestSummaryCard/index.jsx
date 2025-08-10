@@ -14,6 +14,7 @@ import InsetSpinner from "@/components/InsetSpinner";
  * @typedef {Object} Experiment
  * @property {string} name - Experiment name
  * @property {string} experiment_key - Experiment key
+ * @property {string} [description] - Experiment description
  */
 
 /**
@@ -101,14 +102,14 @@ const AbTestSummaryCard = ({
     <div className="p-2 bg-gray-50 dark:bg-gray-800 rounded-lg">
       <div className="grid grid-cols-12 gap-4">
         <div className="col-span-4 flex items-center gap-2">
-          <i className={`pi ${icon} text-lg ${iconColor}`} />
-          <h3 className="font-semibold text-gray-900 dark:text-gray-100">{title}</h3>
+          <i className={`pi ${icon} text-md ${iconColor}`} />
+          <h3 className="text-gray-900 dark:text-gray-100">{title}</h3>
         </div>
         <div className="col-span-8 text-right">
-          <div className="text-md text-gray-600 dark:text-gray-100 font-semibold">{value}</div>
+          <div className="text-md text-blue-500 dark:text-blue-100 font-semibold">{value}</div>
         </div>
       </div>
-      {subtitle && <div className="text-sm text-gray-600 dark:text-gray-400 mt-2">{subtitle}</div>}
+      {subtitle && <div className="text-sm text-gray-500 dark:text-gray-400 mt-2">{subtitle}</div>}
     </div>
   );
 
@@ -155,7 +156,7 @@ const AbTestSummaryCard = ({
 
   const getWinnerDisplay = () => {
     if (displayValues.winner === "N/A") {
-      return { value: "No winner yet yet", className: "text-sm text-gray-500 dark:text-gray-400" };
+      return { value: "No winner yet", className: "text-sm text-gray-500 dark:text-gray-400" };
     }
 
     const isSignificant = primaryMetricSignificance?.isSignificant;
@@ -179,10 +180,10 @@ const AbTestSummaryCard = ({
 
     return {
       value: shouldShowNoWinner ? "No winner yet" : `Variant ${displayValues.winner}`,
-      className: `text-md font-bold cursor-help ${
+      className: `text-md font-semibold cursor-help ${
         isSignificant && !shouldShowNoWinner
-          ? "text-green-600 dark:text-green-400" 
-          : "text-gray-500 dark:text-gray-400"
+          ? "text-blue-600 dark:text-blue-200"
+          : "text-gray-600 dark:text-gray-200"
       }`,
       tooltip,
     };
@@ -202,8 +203,15 @@ const AbTestSummaryCard = ({
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-2 border-b border-gray-200 dark:border-gray-700">
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
-                <i className="pi pi-flask text-lg text-indigo-500" />
-                <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">{experiment?.name || undefined}</h2>
+                <i className="pi pi-flask text-md text-indigo-500" />
+                <h2 className="text-md font-bold text-gray-900 dark:text-gray-100">{experiment?.name || undefined}</h2>
+                {experiment?.description && (
+                  <i 
+                    className="pi pi-info-circle text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 cursor-help ml-1"
+                    data-pr-tooltip={experiment.description}
+                    data-pr-position="top"
+                  />
+                )}
               </div>
               {summary?.experiment_key && (
                 <span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded text-xs font-mono">
@@ -240,8 +248,8 @@ const AbTestSummaryCard = ({
             <div className="p-2 bg-gray-50 dark:bg-gray-800 rounded-lg">
               <div className="grid grid-cols-12 gap-4">
                 <div className="col-span-4 flex items-center gap-2">
-                  <i className="pi pi-trophy text-lg text-yellow-500" />
-                  <h3 className="font-semibold text-gray-900 dark:text-gray-100">Winner</h3>
+                  <i className="pi pi-trophy text-md text-yellow-500" />
+                  <h3 className="text-gray-900 dark:text-gray-100">Winner</h3>
                 </div>
                 <div className="col-span-8 text-right">
                   <div className={winnerDisplay.className} title={winnerDisplay.tooltip}>

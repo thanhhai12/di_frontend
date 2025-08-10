@@ -1,5 +1,3 @@
-import React from "react";
-import PropTypes from "prop-types";
 import { InputText } from "primereact/inputtext";
 import { InputTextarea } from "primereact/inputtextarea";
 import { Dropdown } from "primereact/dropdown";
@@ -13,6 +11,18 @@ import {
   getSourceColor,
 } from "../../../constants";
 
+/**
+ * AbTestBasicForm component renders the basic configuration form for an A/B test experiment.
+ *
+ * @component
+ * @param {Object} props - Component props.
+ * @param {Object} props.formData - The current form data for the experiment.
+ * @param {Object} props.errors - Validation errors for the form fields.
+ * @param {function} props.onInputChange - Callback function to handle input changes. Receives (field: string, value: any).
+ * @param {boolean} props.loading - Whether the form is in a loading/disabled state.
+ *
+ * @returns {JSX.Element} The rendered form for basic A/B test experiment configuration.
+ */
 const AbTestBasicForm = ({ formData, errors, onInputChange, loading }) => {
   return (
     <div className="space-y-4">
@@ -217,27 +227,6 @@ const AbTestBasicForm = ({ formData, errors, onInputChange, loading }) => {
       </div>
     </div>
   );
-};
-
-AbTestBasicForm.propTypes = {
-  formData: PropTypes.shape({
-    name: PropTypes.string,
-    source: PropTypes.string,
-    status: PropTypes.string,
-    type: PropTypes.string,
-    start_date: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
-    end_date: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
-    description: PropTypes.string,
-  }),
-  errors: PropTypes.object,
-  onInputChange: PropTypes.func.isRequired,
-  loading: PropTypes.bool,
-};
-
-AbTestBasicForm.defaultProps = {
-  formData: {},
-  errors: {},
-  loading: false,
 };
 
 export default AbTestBasicForm;

@@ -1,5 +1,3 @@
-import React from 'react';
-import PropTypes from 'prop-types';
 import { Dropdown } from 'primereact/dropdown';
 import { MultiSelect } from 'primereact/multiselect';
 
@@ -245,30 +243,6 @@ const AbTestTargetingForm = ({ formData, errors, onInputChange, loading }) => {
       </div>
     </div>
   );
-};
-
-AbTestTargetingForm.propTypes = {
-  formData: PropTypes.shape({
-    app: PropTypes.shape({
-      name: PropTypes.string,
-    }),
-    targeting: PropTypes.shape({
-      buildNumber: PropTypes.shape({
-        operator: PropTypes.string,
-        values: PropTypes.array,
-      }),
-      activationEvent: PropTypes.string,
-    }),
-  }),
-  errors: PropTypes.object,
-  onInputChange: PropTypes.func.isRequired,
-  loading: PropTypes.bool,
-};
-
-AbTestTargetingForm.defaultProps = {
-  formData: {},
-  errors: {},
-  loading: false,
 };
 
 export default AbTestTargetingForm; 

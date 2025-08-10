@@ -1,5 +1,4 @@
 import React from "react";
-import PropTypes from "prop-types";
 
 /**
  * SqlPreview - A component for displaying SQL code with validation status
@@ -68,18 +67,6 @@ const SqlCodeDisplay = ({ sql }) => {
       )}
     </div>
   );
-};
-
-SqlPreview.propTypes = {
-  sql: PropTypes.string.isRequired,
-  title: PropTypes.string,
-  validated: PropTypes.bool,
-  helpText: PropTypes.string,
-  className: PropTypes.string,
-};
-
-SqlCodeDisplay.propTypes = {
-  sql: PropTypes.string.isRequired,
 };
 
 export default SqlPreview;

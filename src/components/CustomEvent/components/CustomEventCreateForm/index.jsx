@@ -9,20 +9,24 @@ import { Calendar } from "primereact/calendar";
 import { Button } from "primereact/button";
 import { Toast } from "primereact/toast";
 import { ProgressBar } from "primereact/progressbar";
-import SqlPreview from "../../../Common/SqlPreview";
-import { createCustomEvent, validateSqlQuery } from "../../api/customEventApi";
-import { generateCustomEventSQL, buildTableId, validateSQLParams } from "../../templates/sqlTemplates";
+import SqlPreview from "@/components/Common/CodeBlocks/SqlCodeBlock/SqlPreview";
+import { createCustomEvent, validateSqlQuery } from "@/components/CustomEvent/api/customEventApi";
+import {
+  generateCustomEventSQL,
+  buildTableId,
+  validateSQLParams,
+} from "@/components/CustomEvent/templates/sqlTemplates";
 import { classNames } from "primereact/utils";
-import useCustomEventDag from "../../hooks/useCustomEventDag";
+import useCustomEventDag from "@/components/CustomEvent/hooks/useCustomEventDag";
 import {
   formatParamName,
   getAggregationOptions,
   validateCustomEventForm,
   generateParameterOptions,
   getMissingRequiredFields,
-} from "../../utils/customEventUtils";
-import { platformApi } from "../../../ProjectManagement/api/platformApi";
-import { sortEventParamValues } from "../../../../utils/sortEventParamValues";
+} from "@/components/CustomEvent/utils/customEventUtils";
+import { platformApi } from "@/components/ProjectManagement/api/platformApi";
+import { sortEventParamValues } from "@/utils/sortEventParamValues";
 
 const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
   const selectedApp = useSelector((state) => state.game.selectedGame);
@@ -746,7 +750,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
             type: "success",
             text: "Custom event created and data processing started successfully! Your report will be ready within a few minutes.",
           });
-          
+
           // Close the form immediately after successful completion
           setTimeout(() => {
             onClose();
@@ -804,13 +808,9 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
   const renderHeader = () => (
     <div className="flex items-center">
       <i className="pi pi-chart-line text-indigo-600 text-2xl mr-3" />
-      <span className="text-xl font-semibold text-gray-900 dark:text-gray-100">
-        Create Custom Event
-      </span>
+      <span className="text-xl font-semibold text-gray-900 dark:text-gray-100">Create Custom Event</span>
     </div>
   );
-
-
 
   useEffect(() => {
     if (submitMessage.type === "success" && submitMessage.text) {

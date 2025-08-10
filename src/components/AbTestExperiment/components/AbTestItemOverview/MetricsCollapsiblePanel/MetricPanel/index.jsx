@@ -1,5 +1,5 @@
 import MainCharts from "../MainCharts";
-import VariantsStatTable from "@/components/AbTestExperiment/components/AbTestItemOverview/MetricsCollapsiblePanel/VariantsStatTable";
+import StatTable from "@/components/AbTestExperiment/components/AbTestItemOverview/MetricsCollapsiblePanel/StatTable";
 
 /**
  * @typedef {Object} Metric
@@ -61,7 +61,7 @@ const MetricPanel = ({
       {/* Stats Table */}
       <div className="bg-white dark:bg-gray-800 rounded-lg">
         <div className="relative">
-          <VariantsStatTable pValueData={pValueData} loading={loading} />
+          <StatTable data={pValueData} loading={false} />
         </div>
       </div>
     </div>

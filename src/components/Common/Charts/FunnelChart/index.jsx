@@ -30,6 +30,7 @@ const FunnelChart = ({
   height = "70vh",
   width = "100%",
   onItemClick = null,
+  blockColor = null,
 }) => {
   const calculateChartDataFinal = useCallback(
     (chartDataRaw) => {
@@ -55,6 +56,11 @@ const FunnelChart = ({
       } catch {}
 
       const getStepColor = (idx) => {
+        // Use variantColor if provided, otherwise use default blue
+        const baseColor = blockColor || "#2563eb";
+        // Create a lighter shade for the gradient
+        const lightColor = blockColor ? `${blockColor}80` : "#60a5fa";
+        
         return {
           type: "linear",
           x: 0,
@@ -62,8 +68,8 @@ const FunnelChart = ({
           x2: 1,
           y2: 0,
           colorStops: [
-            { offset: 0, color: "#2563eb" },
-            { offset: 1, color: "#60a5fa" },
+            { offset: 0, color: baseColor },
+            { offset: 1, color: lightColor },
           ],
         };
       };

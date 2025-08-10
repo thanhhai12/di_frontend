@@ -2,14 +2,15 @@ import React, { useState, useCallback, useMemo, useRef, useEffect } from "react"
 import { TabView, TabPanel } from "primereact/tabview";
 import { Card } from "primereact/card";
 import { Toast } from "primereact/toast";
-import ConfirmDialog from "../../../../../Common/ConfirmDialog";
-import ErrorMessage from "../../../../../ErrorMessage";
-import FunnelChart from "../FunnelChart";
+import ConfirmDialog from "@/components/Common/ConfirmDialog";
+import ErrorMessage from "@/components/ErrorMessage";
+import ConvFunnelChart from "../ConvFunnelChart";
 import FunnelPivotedTable from "../FunnelPivotedTable";
 import ConfigureTab from "../../ConfigureTab";
 import AbTestFunnelForm from "../../../AbTestConfig/AbTestFunnelForm";
 import TabHeaderTemplate from "../../shared/TabHeaderTemplate";
 import { deleteFunnel } from "../../../../api/abTestFunnelApi";
+import defaultColorPalette from "@/components/Common/Charts/ColorPalette";
 
 /**
  * @typedef {Object} FunnelStep
@@ -52,7 +53,7 @@ import { deleteFunnel } from "../../../../api/abTestFunnelApi";
  * @property {Array<{id: string, param: string, value: string|number|string[], operator: string}>} eventParams - Event parameters
  * @property {number} stepIndex - Step index
  * @property {string} variant - Variant identifier
- * @property {string} [color] - Optional color
+ * @property {string} [color] - Optional color from defaultColorPalette
  */
 
 /**
@@ -77,7 +78,6 @@ import { deleteFunnel } from "../../../../api/abTestFunnelApi";
  * @property {Object} [formData] - Form data for funnel configuration
  * @property {Function} [onFunnelsUpdated] - Callback when funnels are updated
  * @property {Function} [onSaveFunnels] - Function to save funnels
- * @property {boolean} [focusMode=false] - Focus mode state
  */
 
 /**
@@ -105,7 +105,6 @@ const FunnelsTabView = ({
   formData,
   onFunnelsUpdated,
   onSaveFunnels,
-  focusMode = false,
 }) => {
   const [activeTabIndex, setActiveTabIndex] = useState(0);
   const [lastActiveTabIndex, setLastActiveTabIndex] = useState(0);
@@ -146,9 +145,16 @@ const FunnelsTabView = ({
     [funnelChartData]
   );
 
+  // Memoized function to get variant color from defaultColorPalette
+  const getVariantColor = useCallback((variant, variantIndex) => {
+    // Use variant index to map to color palette (cycles through available colors)
+    const colorIndex = variantIndex % defaultColorPalette.length;
+    return defaultColorPalette[colorIndex];
+  }, []);
+
   // Memoized function to transform funnel data
   const getTransformedFunnelData = useCallback(
-    (funnel, chartData, variant) => {
+    (funnel, chartData, variant, variantIndex = 0) => {
       if (!transformFunnelData) return [];
 
       if (!chartData || !chartData.funnel_charts) return [];
@@ -158,6 +164,9 @@ const FunnelsTabView = ({
 
       const variantData = funnelChart.variants[variant];
       if (!variantData.steps) return [];
+
+      // Get color for this variant
+      const variantColor = getVariantColor(variant, variantIndex);
 
       return variantData.steps.map((step, index) => ({
         name: step.event_name,
@@ -173,9 +182,10 @@ const FunnelsTabView = ({
         })),
         stepIndex: index,
         variant: variant,
+        color: variantColor, // Add color to each step
       }));
     },
-    [transformFunnelData]
+    [transformFunnelData, getVariantColor]
   );
 
   // Memoized function to get table data
@@ -207,18 +217,12 @@ const FunnelsTabView = ({
   // Memoized grid column calculation
   const getGridCols = useCallback(
     (variantCount) => {
-      if (focusMode) {
-        // In focus mode, show fewer columns for larger charts
-        if (variantCount <= 2) return variantCount;
-        return 2; // Maximum of 2 columns in focus mode
-      }
-
       if (variantCount <= 1) return 1;
       if (variantCount <= 3) return variantCount;
       if (variantCount <= 4) return 4;
       return 5; // Maximum of 5 columns
     },
-    [focusMode]
+    []
   );
 
   // Handle funnel form change
@@ -317,12 +321,12 @@ const FunnelsTabView = ({
         });
       } else {
         // Create mode: filter only new funnels (those without id) and use CREATE endpoint
-        const newFunnels = funnelFormData.funnels.filter(funnel => !funnel.id);
-        
+        const newFunnels = funnelFormData.funnels.filter((funnel) => !funnel.id);
+
         if (newFunnels.length === 0) {
           throw new Error("No new funnels to create");
         }
-        
+
         // Transform new funnels to API format
         const transformedNewFunnels = newFunnels.map((funnel, index) => ({
           name: funnel.name || `Funnel ${index + 1}`,
@@ -337,7 +341,7 @@ const FunnelsTabView = ({
             })),
           })),
         }));
-        
+
         await onSaveFunnels({
           funnels: transformedNewFunnels,
           app: formData?.app,
@@ -518,16 +522,23 @@ const FunnelsTabView = ({
   // Reset active tab index when funnels change to prevent invalid indices
   useEffect(() => {
     const totalTabs = funnelData.length + 1;
-    console.log('useEffect - funnelData.length:', funnelData.length, 'activeTabIndex:', activeTabIndex, 'totalTabs:', totalTabs);
-    
+    console.log(
+      "useEffect - funnelData.length:",
+      funnelData.length,
+      "activeTabIndex:",
+      activeTabIndex,
+      "totalTabs:",
+      totalTabs
+    );
+
     if (funnelData.length === 0) {
       // If no funnels exist, component will show ConfigureTab directly (not in tabs)
       return;
     }
-    
+
     if (activeTabIndex >= totalTabs) {
       // If current active tab index is invalid, go to the first funnel tab (index 0)
-      console.log('Resetting to first tab (index 0)');
+      console.log("Resetting to first tab (index 0)");
       setActiveTabIndex(0);
       setLastActiveTabIndex(0);
     }
@@ -589,12 +600,21 @@ const FunnelsTabView = ({
           const newIndex = e.index;
           const totalTabs = funnelData.length + 1;
           const isAddFunnelsTab = newIndex === totalTabs - 1;
-          
-          console.log('onTabChange - newIndex:', newIndex, 'funnelData.length:', funnelData.length, 'totalTabs:', totalTabs, 'isAddFunnelsTab:', isAddFunnelsTab);
+
+          console.log(
+            "onTabChange - newIndex:",
+            newIndex,
+            "funnelData.length:",
+            funnelData.length,
+            "totalTabs:",
+            totalTabs,
+            "isAddFunnelsTab:",
+            isAddFunnelsTab
+          );
 
           // Prevent invalid tab changes
           if (newIndex >= totalTabs) {
-            console.log('Invalid tab index, ignoring tab change');
+            console.log("Invalid tab index, ignoring tab change");
             return;
           }
 
@@ -632,11 +652,7 @@ const FunnelsTabView = ({
           );
 
           return (
-            <TabPanel
-              key={`funnel-${String(funnel.id)}-${index}-tab`}
-              header={headerTemplate}
-              headerClassName="p-0 border-none"
-            >
+            <TabPanel key={`funnel-${String(funnel.id)}-${index}-tab`} header={headerTemplate} pt={{ padding: "1rem" }}>
               <div className="space-y-6">
                 {/* Funnel Type */}
                 <div className="p-0 text-left">
@@ -649,39 +665,42 @@ const FunnelsTabView = ({
                 {variantList.length > 0 ? (
                   <>
                     <div
-                      className={`grid grid-cols-1 ${
-                        focusMode
-                          ? `md:grid-cols-${Math.min(gridCols, 2)} lg:grid-cols-${Math.min(
-                              gridCols,
-                              2
-                            )} xl:grid-cols-${Math.min(gridCols, 2)} gap-8`
-                          : `md:grid-cols-${Math.min(gridCols, 3)} lg:grid-cols-${Math.min(
-                              gridCols,
-                              4
-                            )} xl:grid-cols-${Math.min(gridCols, 5)} gap-6`
-                      }`}
+                      className={`grid grid-cols-1 md:grid-cols-${Math.min(gridCols, 3)} lg:grid-cols-${Math.min(
+                        gridCols,
+                        4
+                      )} xl:grid-cols-${Math.min(gridCols, 5)} gap-6`}
                     >
-                      {variantList.map((variant) => {
-                        const transformedFunnelData = getTransformedFunnelData(funnel, chartData, variant);
+                      {variantList.map((variant, variantIndex) => {
+                        const transformedFunnelData = getTransformedFunnelData(
+                          funnel,
+                          chartData,
+                          variant,
+                          variantIndex
+                        );
                         const variantLabel = variant === "0" ? "Baseline" : `Variant ${variant}`;
+                        const variantColor = getVariantColor(variant, variantIndex);
 
                         return (
                           <div key={`funnel-${funnel.id}-variant-${variant}`} className="space-y-4">
                             {/* Variant Header */}
                             <div className="text-center">
-                              <h3 className="text-md font-semibold text-gray-800 dark:text-gray-200">{variantLabel}</h3>
+                              <div className="flex items-center justify-center gap-2 mb-2">
+                                <div
+                                  className="w-3 h-3 rounded-full"
+                                  style={{ backgroundColor: variantColor }}
+                                />
+                                <h3 className="text-md font-semibold text-gray-800 dark:text-gray-200">
+                                  {variantLabel}
+                                </h3>
+                              </div>
                             </div>
 
                             {/* Funnel Chart */}
                             {funnelLoading ? (
-                              <div
-                                className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${
-                                  focusMode ? "p-6" : "p-4"
-                                }`}
-                              >
+                              <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
                                 <div
                                   className="relative dark:bg-gray-700 rounded-lg p-2"
-                                  style={{ height: focusMode ? "585px" : "390px" }}
+                                  style={{ height: "390px" }}
                                 >
                                   <div className="flex items-center justify-center">
                                     <div className="text-center">
@@ -692,28 +711,21 @@ const FunnelsTabView = ({
                                 </div>
                               </div>
                             ) : transformedFunnelData.length > 0 ? (
-                              <div
-                                className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${
-                                  focusMode ? "p-6" : "p-4"
-                                }`}
-                              >
-                                <FunnelChart
+                              <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                                <ConvFunnelChart
                                   data={transformedFunnelData}
                                   showTitle={false}
                                   subtitle=""
-                                  height={focusMode ? 585 : 390}
+                                  height={390}
                                   loading={false}
+                                  blockColor={variantColor}
                                 />
                               </div>
                             ) : (
-                              <div
-                                className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg ${
-                                  focusMode ? "p-6" : "p-4"
-                                }`}
-                              >
+                              <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
                                 <div
                                   className="flex items-center justify-center"
-                                  style={{ height: focusMode ? "585px" : "312px" }}
+                                  style={{ height: "312px" }}
                                 >
                                   <div className="text-center">
                                     <i className="pi pi-chart-line text-2xl text-gray-400 mb-2"></i>
@@ -733,7 +745,6 @@ const FunnelsTabView = ({
                       chartData={chartData}
                       variantList={variantList}
                       loading={funnelLoading}
-                      focusMode={focusMode}
                     />
                   </>
                 ) : (
@@ -741,17 +752,15 @@ const FunnelsTabView = ({
                     {funnelLoading ? (
                       <div
                         className="relative dark:bg-gray-700 rounded-lg p-2"
-                        style={{ height: focusMode ? "585px" : "416px" }}
+                        style={{ height: "416px" }}
                       >
                         <div className="flex items-center justify-center">
                           <div className="text-center">
-                            <i
-                              className={`pi pi-chart-line text-gray-400 mb-3 ${focusMode ? "text-5xl" : "text-4xl"}`}
-                            ></i>
-                            <p className={`text-gray-500 dark:text-gray-400 mb-2 ${focusMode ? "text-lg" : ""}`}>
+                            <i className="pi pi-chart-line text-gray-400 mb-3 text-4xl"></i>
+                            <p className="text-gray-500 dark:text-gray-400 mb-2">
                               No chart data available for this funnel
                             </p>
-                            <p className={`text-gray-400 ${focusMode ? "text-base" : "text-sm"}`}>
+                            <p className="text-gray-400 text-sm">
                               Data will appear once the experiment starts collecting user interactions
                             </p>
                           </div>
@@ -760,16 +769,14 @@ const FunnelsTabView = ({
                     ) : (
                       <div
                         className="flex items-center justify-center"
-                        style={{ height: focusMode ? "585px" : "416px" }}
+                        style={{ height: "416px" }}
                       >
                         <div className="text-center">
-                          <i
-                            className={`pi pi-chart-line text-gray-400 mb-3 ${focusMode ? "text-5xl" : "text-4xl"}`}
-                          ></i>
-                          <p className={`text-gray-500 dark:text-gray-400 mb-2 ${focusMode ? "text-lg" : ""}`}>
+                          <i className="pi pi-chart-line text-gray-400 mb-3 text-4xl"></i>
+                          <p className="text-gray-500 dark:text-gray-400 mb-2">
                             No chart data available for this funnel
                           </p>
-                          <p className={`text-gray-400 ${focusMode ? "text-base" : "text-sm"}`}>
+                          <p className="text-gray-400 text-sm">
                             Data will appear once the experiment starts collecting user interactions
                           </p>
                         </div>
@@ -788,9 +795,7 @@ const FunnelsTabView = ({
           data-tab-type="add-funnels"
           header={
             <TabHeaderTemplate
-              title={
-                editingFunnel ? `Edit ${editingFunnel.name || `Funnel ${editingFunnel.id}`}` : "Add Funnels"
-              }
+              title={editingFunnel ? `Edit ${editingFunnel.name || `Funnel ${editingFunnel.id}`}` : "Add Funnels"}
               icon="pi pi-plus"
               iconPosition="left"
               showActions={false}

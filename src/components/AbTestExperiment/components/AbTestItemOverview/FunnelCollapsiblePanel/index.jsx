@@ -1,4 +1,3 @@
-import React from "react";
 import CollapsiblePanel from "../CollapsiblePanel";
 import FunnelsTabView from "./FunnelsTabView";
 import FunnelToolBar from "./FunnelToolBar";
@@ -67,9 +66,6 @@ import InsetSpinner from "../../../../InsetSpinner";
  * @returns {JSX.Element} FunnelCollapsiblePanel component
  */
 const FunnelCollapsiblePanel = ({
-  experimentId,
-  experimentKey,
-  filterData,
   title = "Conversion Funnels",
   initiallyCollapsed = false,
   funnelData = [],
