@@ -2,7 +2,6 @@
 export { default as AbTestItemOverview } from "./AbTestItemOverview";
 export { default as AbTestOverviewFilterPanel } from "./AbTestItemOverview/AbTestOverviewFilterPanel";
 export { default as AbTestSummaryCard } from "./AbTestItemOverview/AbTestSummaryCard";
-export { default as CollapsiblePanel } from "./AbTestItemOverview/CollapsiblePanel";
 export { default as MetricBadge } from "./MetricBadge";
 export { default as MetricsTabView } from "./AbTestItemOverview/MetricsCollapsiblePanel/MetricsTabView";
 export { default as MetricPanel } from "./AbTestItemOverview/MetricsCollapsiblePanel/MetricPanel";

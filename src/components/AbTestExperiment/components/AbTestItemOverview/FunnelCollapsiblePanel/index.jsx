@@ -1,7 +1,7 @@
-import CollapsiblePanel from "../CollapsiblePanel";
+import CollapsiblePanel from "@/components/Common/CollapsiblePanel";
 import FunnelsTabView from "./FunnelsTabView";
 import FunnelToolBar from "./FunnelToolBar";
-import InsetSpinner from "../../../../InsetSpinner";
+import InsetSpinner from "@/components/InsetSpinner";
 
 /**
  * @typedef {Object} FilterData
@@ -86,7 +86,7 @@ const FunnelCollapsiblePanel = ({
       <div className="relative space-y-2">
         <InsetSpinner loading={funnelLoading} />
         
-        {/* ToolBar with Focus, Export buttons */}
+        {/* ToolBar */}
         <FunnelToolBar
           focusMode={focusMode}
           onFocusModeChange={onFocusModeChange}
@@ -94,7 +94,7 @@ const FunnelCollapsiblePanel = ({
           loading={funnelLoading}
         />
 
-        {/* FunnelsTabView without buttons (moved to ToolBar) */}
+        {/* FunnelsTabView */}
         <FunnelsTabView
           funnelData={funnelData}
           funnelChartData={funnelChartData}

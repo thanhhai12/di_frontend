@@ -1,4 +1,4 @@
-import CollapsiblePanel from "../CollapsiblePanel";
+import CollapsiblePanel from "@/components/Common/CollapsiblePanel";
 import MetricsTabView from "./MetricsTabView";
 import MetricsToolBar from "./MetricsToolBar";
 import InsetSpinner from "@/components/InsetSpinner";
