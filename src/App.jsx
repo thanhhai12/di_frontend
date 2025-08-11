@@ -24,8 +24,6 @@ import AdminPage from "./pages/Admin";
 import UserPathPage from "./pages/UserPath";
 import UserPersona from "./pages/UserPersona";
 import UserPersonaDetailPage from "./pages/UserPersona/UserDetail";
-import UserFlowPage from "./pages/UserFlow";
-import UserFlowDetailPage from "./pages/UserFlow/UserFlowChart";
 import GeneralLayout from "./layout";
 import ContactAdminPage from "./pages/Blank/ContactAdmin";
 import GoogleAuthCallback from "./components/GoogleLogin/GoogleAuthCallback";
@@ -172,10 +170,6 @@ function App() {
           <Route path="user-persona" element={<UserPersona />}>
             <Route index element={<></>} />
             <Route path="detail" element={<UserPersonaDetailPage />} />
-          </Route>
-          <Route path="user-flow" element={<UserFlowPage />}>
-            <Route index element={<></>} />
-            <Route path=":id" element={<UserFlowDetailPage />} />
           </Route>
           <Route path="ab-test-experiments" element={<ExperimentTicketPage />}>
             <Route index element={<></>} />

@@ -48,6 +48,8 @@ const MyMultipleSelector = ({
     if (isOpen && searchBoxRef.current) {
       searchBoxRef.current.focus();
     }
+    // console.log('onClose');
+    // console.log(onClose);
   }, [isOpen]);
 
 
@@ -58,7 +60,6 @@ const MyMultipleSelector = ({
       if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
         setIsOpen(false);
         setSearchTerm("")
-
         if (onClose && !isOpen) {
           onClose();
         }
@@ -68,7 +69,7 @@ const MyMultipleSelector = ({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [wrapperRef]);
+  }, [wrapperRef, onClose]);
 
   // Initialize all groups as expanded by default
   useEffect(() => {
