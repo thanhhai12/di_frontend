@@ -1,5 +1,5 @@
 /**
- * API service utilities for handling base URL and authentication headers
+ * Core API services for handling base URL and authentication headers
  */
 
 /**

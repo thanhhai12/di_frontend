@@ -1,4 +1,4 @@
-import { getBaseUrl, getAuthHeaders } from "../../../services/api";
+import { getBaseUrl, getAuthHeaders } from "@/services/core";
 
 /**
  * Get all Firebase A/B Test experiments for a project

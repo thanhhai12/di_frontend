@@ -1,4 +1,4 @@
-import { getAuthHeaders, getBaseUrl } from "../../../services/api";
+import { getAuthHeaders, getBaseUrl } from "@/services/core";
 
 /**
  * Create a new funnel for an experiment

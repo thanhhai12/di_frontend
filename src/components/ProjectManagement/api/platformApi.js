@@ -1,7 +1,8 @@
 /* Platform API
  * Handles all API calls related to platforms
  */
-import { API_BASE_URL, getAuthHeaders, handleApiResponse } from "./apiUtils";
+import { getAuthHeaders, getBaseUrl } from "@/services/core";
+import { handleApiResponse } from './index';
 
 /**
  * Platform API methods
@@ -12,7 +13,7 @@ export const platformApi = {
    * @returns {Promise<Array>} List of platforms
    */
   getAll: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/game-list/project-platforms/`, {
+    const response = await fetch(`${getBaseUrl()}/api/game-list/project-platforms/`, {
       headers: getAuthHeaders(),
     });
     return handleApiResponse(response, "Failed to fetch platforms");
@@ -24,7 +25,7 @@ export const platformApi = {
    * @returns {Promise<Array>} List of platforms for the specified project
    */
   getByProjectId: async (projectId) => {
-    const response = await fetch(`${API_BASE_URL}/api/game-list/project-platforms/?project=${projectId}`, {
+    const response = await fetch(`${getBaseUrl()}/api/game-list/project-platforms/?project=${projectId}`, {
       headers: getAuthHeaders(),
     });
     return handleApiResponse(response, `Failed to fetch platforms for project ID: ${projectId}`);
@@ -36,7 +37,7 @@ export const platformApi = {
    * @returns {Promise<Object>} Platform data
    */
   getById: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/game-list/project-platforms/${id}/`, {
+    const response = await fetch(`${getBaseUrl()}/api/game-list/project-platforms/${id}/`, {
       headers: getAuthHeaders(),
     });
     return handleApiResponse(response, `Failed to fetch platform with ID: ${id}`);
@@ -48,7 +49,7 @@ export const platformApi = {
    * @returns {Promise<Object>} Created platform data
    */
   create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/game-list/project-platforms/`, {
+    const response = await fetch(`${getBaseUrl()}/api/game-list/project-platforms/`, {
       method: "POST",
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -63,7 +64,7 @@ export const platformApi = {
    * @returns {Promise<Object>} Updated platform data
    */
   update: async (id, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/game-list/project-platforms/${id}/`, {
+    const response = await fetch(`${getBaseUrl()}/api/game-list/project-platforms/${id}/`, {
       method: "PUT",
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -78,7 +79,7 @@ export const platformApi = {
    * @returns {Promise<Object>} Updated platform data
    */
   patch: async (id, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/game-list/project-platforms/${id}/`, {
+    const response = await fetch(`${getBaseUrl()}/api/game-list/project-platforms/${id}/`, {
       method: "PATCH",
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -92,7 +93,7 @@ export const platformApi = {
    * @returns {Promise<boolean>} True if successful
    */
   delete: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/game-list/project-platforms/${id}/`, {
+    const response = await fetch(`${getBaseUrl()}/api/game-list/project-platforms/${id}/`, {
       method: "DELETE",
       headers: getAuthHeaders(),
     });
@@ -111,7 +112,7 @@ export const platformApi = {
    */
   getIntegrationStatus: async (id, window = 1) => {
     const response = await fetch(
-      `${API_BASE_URL}/api/game-list/project-platforms/${id}/integration-status/?window=${window}`,
+      `${getBaseUrl()}/api/game-list/project-platforms/${id}/integration-status/?window=${window}`,
       { headers: getAuthHeaders() }
     );
     return handleApiResponse(response, `Failed to fetch integration status for platform ID: ${id}`);
@@ -125,7 +126,7 @@ export const platformApi = {
    */
   runIntegrationChecks: async (id, window = 1) => {
     const response = await fetch(
-      `${API_BASE_URL}/api/game-list/project-platforms/${id}/run-integration-checks/?window=${window}`,
+      `${getBaseUrl()}/api/game-list/project-platforms/${id}/run-integration-checks/?window=${window}`,
       {
         method: "POST",
         headers: getAuthHeaders(),
@@ -142,7 +143,7 @@ export const platformApi = {
    * @returns {Promise<Object>} Batch check results
    */
   runBatchIntegrationChecks: async (platformIds, window = 1, forceFresh = false) => {
-    const response = await fetch(`${API_BASE_URL}/api/game-list/integration-status/batch-check/`, {
+    const response = await fetch(`${getBaseUrl()}/api/game-list/integration-status/batch-check/`, {
       method: "POST",
       headers: getAuthHeaders(),
       body: JSON.stringify({
@@ -160,7 +161,7 @@ export const platformApi = {
    * @returns {Promise<Array>} Status history data
    */
   getStatusHistory: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/game-list/project-platforms/${id}/status-history/`, {
+    const response = await fetch(`${getBaseUrl()}/api/game-list/project-platforms/${id}/status-history/`, {
       headers: getAuthHeaders(),
     });
     return handleApiResponse(response, `Failed to fetch status history for platform ID: ${id}`);
@@ -172,7 +173,7 @@ export const platformApi = {
    * @returns {Promise<Array<{label: string, value: string}>>} List of event names
    */
   fetchEventNames: async (appId) => {
-    const url = `${API_BASE_URL}/api/game-list/event-names/?app_id=${encodeURIComponent(appId)}`;
+    const url = `${getBaseUrl()}/api/game-list/event-names/?app_id=${encodeURIComponent(appId)}`;
     const response = await fetch(url, {
       method: "GET",
       headers: getAuthHeaders(),
@@ -194,7 +195,7 @@ export const platformApi = {
     if (!appId || !eventName) {
       throw new Error("Both appId and eventName are required");
     }
-    const url = `${API_BASE_URL}/api/game-list/event-params/?app_id=${encodeURIComponent(
+    const url = `${getBaseUrl()}/api/game-list/event-params/?app_id=${encodeURIComponent(
       appId
     )}&event_name=${encodeURIComponent(eventName)}`;
     const response = await fetch(url, {
@@ -221,7 +222,7 @@ export const platformApi = {
     if (!appId || !eventName || !parameterKey) {
       throw new Error("appId, eventName, and parameterKey are all required and cannot be empty");
     }
-    const url = `${API_BASE_URL}/api/game-list/event-params/?app_id=${encodeURIComponent(
+    const url = `${getBaseUrl()}/api/game-list/event-params/?app_id=${encodeURIComponent(
       appId
     )}&event_name=${encodeURIComponent(eventName)}`;
     const response = await fetch(url, {

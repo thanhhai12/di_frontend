@@ -2,8 +2,8 @@
   APIs for Custom Event Report
 */
 
-import { getBaseUrl, getAuthHeaders } from "../../../services/api" ;
-import { triggerDagRun } from "../../../services/airflow";
+import { getBaseUrl, getAuthHeaders } from "@/services/core" ;
+import { triggerDagRun } from "@/services/airflow";
 
 export const triggerCustomEventDag = async (dagId, formData, airflowToken = null) => {
   try {

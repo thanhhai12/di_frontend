@@ -1,10 +1,11 @@
 import React, { useState, useCallback, useMemo, useEffect } from "react";
 import MetricPanel from "../MetricPanel";
-import AbTestGoalsForm from "../../../AbTestConfig/AbTestGoalsForm";
-import { updateExperimentMetrics } from "../../../../api/abTestExperimentApi";
+import AbTestGoalsForm from "@/components/AbTestExperiment/components/AbTestConfig/AbTestGoalsForm";
+import { updateExperimentMetrics } from "@/components/AbTestExperiment/api/abTestExperimentApi";
 import { TabView, TabPanel } from "primereact/tabview";
 import ConfigureTab from "../../ConfigureTab";
 import TabHeaderTemplate from "../../shared/TabHeaderTemplate";
+import InsetSpinner from "@/components/InsetSpinner";
 
 /**
  * @typedef {Object} Metric
@@ -256,7 +257,8 @@ const MetricsTabView = ({
         // Show loading state
         if (!experimentLoaded) {
           return (
-            <div className="w-full p-8">
+            <div className="w-full p-8 relative">
+              <InsetSpinner loading={true} />
               <div className="text-center text-gray-400">
                 <p className="text-lg mt-4">Loading experiment metrics...</p>
               </div>
