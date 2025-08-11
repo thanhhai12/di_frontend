@@ -8,7 +8,21 @@ import InsetSpinner from '../../InsetSpinner';
 import { Card } from 'primereact/card';
 import MetricExplorationTabs from './MetricExplorationTabs';
 import MESunburstChart from './MESunburstChart';
+import MELineChart from './MELineChart';
 
+const calculationList = [
+  "avg_rate",
+  "cvr",
+  "ecn_ecd",
+  "ecn_ucd",
+  "event_count_denominator",
+  "event_count_numerator",
+  "total_users",
+  "ucn_ecd",
+  "ucn_ucd",
+  "user_count_denominator",
+  "user_count_numerator",
+]
 
 function DynamicTable() {
   const { id } = useParams();
@@ -179,13 +193,20 @@ function DynamicTable() {
                   tableData={tableData}
                   cellColumn={ticketDetail?.filters?.calculation}
                   pivotColumn={ticketDetail?.filters?.pivot}
+                  calculationList={calculationList}
                 />
                 : chartType === "sunburst" ?
                   <MESunburstChart
                     tableData={tableData}
                     cellColumn={ticketDetail?.filters?.calculation}
+                    calculationList={calculationList}
                   />
-                  : chartType === "line"
+                  : chartType === "line" ?
+                    <MELineChart
+                      tableData={tableData}
+                      cellColumn={ticketDetail?.filters?.calculation}
+                      calculationList={calculationList}
+                    /> : null
             }
           </div>
         </Card>

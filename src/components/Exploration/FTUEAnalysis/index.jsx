@@ -103,6 +103,9 @@ export default function FTUEAnalysisChart() {
   };
   const updateTicket = async () => {
     try {
+      console.log('ticketNewData');
+      console.log(ticketNewData);
+
       setFetchingTicket(true);
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/exploration/reports/${id}`;
@@ -149,6 +152,9 @@ export default function FTUEAnalysisChart() {
 
 
   const updateTicketData = (data) => {
+    console.log('data');
+    console.log(data);
+
     setTicketNewData({
       ...ticketNewData,
       ...data
