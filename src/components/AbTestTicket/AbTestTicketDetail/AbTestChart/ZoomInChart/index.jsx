@@ -1,6 +1,6 @@
 import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
-import ErrorMessage from "../../../../ErrorMessage";
+import ErrorMessage from "@/components/ErrorMessage";
 import { useEffect, useState, useMemo } from "react";
 import { InputNumber } from "primereact/inputnumber";
 import InsetSpinner from "@/components/InsetSpinner";
@@ -436,6 +436,24 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         } else {
           setChartData(data);
           console.log(data.sql[0]);
+
+          // Initialize distribution interval with dynamic value only on first load
+          // Check if we're still at the default value before updating
+          if (distributionInterval === 1.0) {
+            // Small delay to ensure rawChartData is available for getDynamicStep calculation
+            setTimeout(() => {
+              const dynamicInterval = getDynamicStep();
+              console.log(
+                "Setting dynamic interval:",
+                dynamicInterval,
+                "for baseline_mean:",
+                rawChartData?.variants?.[0]?.baseline_mean
+              );
+              setDistributionInterval(dynamicInterval);
+            }, 100);
+          }
+
+          getDistributionChartDataRaw();
         }
         setFetchingChartData(false);
       } catch (error) {
@@ -446,30 +464,52 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     fetchChartData();
   }, [ticketInfo, metricType, metricId]);
 
-  // Auto-refetch distribution data when interval changes
-  useEffect(() => {
-    if (distributionChartDataRaw && distributionInterval) {
-      getDistributionChartDataRaw();
-    }
-  }, [distributionInterval]);
+  // Auto-refetch distribution data when interval changes is removed to prevent exhaustive API calls
+  // Users should click the reload button to refresh with new interval
+  // useEffect(() => {
+  //   if (distributionChartDataRaw && distributionInterval) {
+  //     getDistributionChartDataRaw();
+  //   }
+  // }, [distributionInterval]);
 
   const getDistributionChartDataRaw = async () => {
     if (fetchingChartData) return;
     setDistributionChartDataRaw([]);
     setFetchingDChartData(true);
+
+    // Use the current distributionInterval value from state (user input), but ensure it's not 0
+    const intervalToUse = distributionInterval > 0 ? distributionInterval : getDynamicStep();
+
+    console.log(
+      "Distribution fetch - distributionInterval:",
+      distributionInterval,
+      "intervalToUse:",
+      intervalToUse,
+      "getDynamicStep():",
+      getDynamicStep()
+    );
+
     const base_url = window.env.API_URL;
     let url_builder = `${base_url}/api/ab-test/custom-report/distribution-chart`;
     url_builder += `?id=${ticketInfo.id}`;
     url_builder += `&metric_type=${metricType}`;
     url_builder += `&metric_id=${metricId}`;
-    url_builder += `&interval=${distributionInterval}`;
+    url_builder += `&interval=${intervalToUse}`;
 
-    const response = await fetch(url_builder);
-    const data = await response.json();
-    if (response.ok) {
-      setDistributionChartDataRaw(data.data);
-    } else {
-      setError(data);
+    console.log("Distribution API URL:", url_builder);
+
+    try {
+      const response = await fetch(url_builder);
+      const data = await response.json();
+      if (response.ok) {
+        setDistributionChartDataRaw(data.data);
+        // Don't update distributionInterval to avoid circular dependency
+        // Let user control the interval value through InputNumber
+      } else {
+        setError(data);
+      }
+    } catch (error) {
+      setError("Error fetching distribution chart data");
     }
     setFetchingDChartData(false);
   };
@@ -505,32 +545,37 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
 
   // Dynamic step calculation based on baseline_mean value
   const getDynamicStep = () => {
-    // Use baseline_mean from baselineVariant as the reference value
-    const baselineMean = baselineVariant?.baseline_mean ? parseFloat(baselineVariant.baseline_mean) : 0;
+    // Primary source: Use baseline_mean from rawChartData (passed from parent)
+    let baselineMean = null;
+
+    if (rawChartData?.variants?.length > 0) {
+      const baselineVariant = rawChartData.variants.find((v) => v.variant === (ticketInfo?.baseline || "0"));
+      if (baselineVariant?.baseline_mean) {
+        baselineMean = parseFloat(baselineVariant.baseline_mean);
+      }
+    }
+
+    // Fallback: Use baseline_mean from local formattedRawChartData if available
+    if (!baselineMean && baselineVariant?.baseline_mean) {
+      baselineMean = parseFloat(baselineVariant.baseline_mean);
+    }
 
     // If we have no valid baseline_mean, use default step
     if (!baselineMean || isNaN(baselineMean)) {
+      console.log("getDynamicStep - using default step 1.0");
       return 1.0;
     }
 
     // Apply step logic based on baseline_mean value
-    if (baselineMean <= 10) return 0.01;
-    if (baselineMean <= 1000) return 10;
-    if (baselineMean > 1000) return 100;
+    let step;
+    if (baselineMean <= 1) step = 0.01;
+    else if (baselineMean <= 100) step = 1;
+    else if (baselineMean <= 1000) step = 10;
+    else step = 100;
 
-    // Fallback (shouldn't reach here based on the logic above)
-    return 1.0;
+    console.log("Calculated step:", step, "(baselineMean: ", baselineMean, ")");
+    return step;
   };
-
-  // Set initial distribution interval based on dynamic step when baseline data is available
-  useEffect(() => {
-    if (baselineVariant?.baseline_mean && distributionInterval === 1.0) {
-      const dynamicStep = getDynamicStep();
-      if (dynamicStep !== 1.0) {
-        setDistributionInterval(dynamicStep);
-      }
-    }
-  }, [baselineVariant]);
 
   // Metric card configuration
   const createMetricCard = (label, value, color, icon = null, visualization = null) => ({
