@@ -32,7 +32,7 @@ function AbTestTicketDetail() {
   const [error, setError] = useState(null);
 
   const filters = useSelector((state) => state.filter.filters) || {}
-  const fetchingFilters = !!filters
+  const fetchingFilters = !filters
 
   const handleDelete = async () => {
     const base_url = window.env.API_URL;
@@ -174,6 +174,7 @@ function AbTestTicketDetail() {
               {[
                 { label: "Date Range", value: `${ticketInfo.start_date} to ${ticketInfo.end_date}`, icon: "pi-calendar-plus" },
                 { label: "Experiment", value: ticketInfo.experiment, icon: "pi-filter" },
+                { label: "Variants", value: ticketInfo.variant, icon: "pi-filter" },
                 { label: "Date diff", value: ticketInfo.date_diff, icon: "pi-filter" },
                 { label: "Session", value: ticketInfo.session, icon: "pi-filter" },
                 { label: "Countries", value: shorten(ticketInfo.country), icon: "pi-globe" },

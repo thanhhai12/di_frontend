@@ -37,7 +37,7 @@ const groupByOptions = [
 const calculationOptions = [
   { label: "Conversion rate", value: "cvr" },
   { label: "Average rate", value: "avg_rate" },
-  { label: "Total Users", value: "total_users" },
+  // { label: "Total Users", value: "total_users" },
   { label: "Ratio", value: "ratio" },
 ]
 
@@ -52,6 +52,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
   const [additionalGroupByOptions, setAdditionalGroupByOptions] = useState([])
   const [selectedGroupBy, setSelectedGroupBy] = useState([])
   const [selectedCalculation, setSelectedCalculation] = useState("")
+  const isRatioCalculation = selectedCalculation === "ratio"
   const [pivotOptions, setPivotOptions] = useState([noPivotOption])
   const [selectedPivot, setSelectedPivot] = useState("NO_PIVOT")
   const [selectedMetric, setSelectedMetric] = useState("")
@@ -73,7 +74,26 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
     const groupBy = (f.group_by || "").split(",").filter(Boolean)
     setSelectedGroupBy(groupBy)
     setPivotOptions(groupBy.length ? groupBy.map(item => ({ label: item, value: item })) : [noPivotOption])
-    setSelectedCalculation(f.calculation || "")
+
+    if (f.calculation == "ecn_ecd") {
+      setSelectedNumerator("event_count")
+      setSelectedDenominator("event_count")
+      setSelectedCalculation("ratio")
+    } else if (f.calculation == "ucn_ecd") {
+      setSelectedNumerator("user_count")
+      setSelectedDenominator("event_count")
+      setSelectedCalculation("ratio")
+    } else if (f.calculation == "ecn_ucd") {
+      setSelectedNumerator("event_count")
+      setSelectedDenominator("user_count")
+      setSelectedCalculation("ratio")
+    } else if (f.calculation == "ucn_ecd") {
+      setSelectedNumerator("user_count")
+      setSelectedDenominator("event_count")
+      setSelectedCalculation("ratio")
+    } else {
+      setSelectedCalculation(f.calculation || "")
+    }
     // setSelectedPivot(f.pivot || "NO_PIVOT")
     setSelectedMetric(f.event || "")
     setSelectedParams(f.param || "")
@@ -127,6 +147,20 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
   }, [openParamSelector])
 
   const refresh = () => {
+    let finalCalculation = ""
+    if (isRatioCalculation) {
+      if (selectedNumerator == "event_count" && selectedDenominator == "event_count") {
+        finalCalculation = "ecn_ecd"
+      } else if (selectedNumerator == "user_count" && selectedDenominator == "user_count") {
+        finalCalculation = "ucn_ecd"
+      } else if (selectedNumerator == "event_count" && selectedDenominator == "user_count") {
+        finalCalculation = "ecn_ucd"
+      } else if (selectedNumerator == "user_count" && selectedDenominator == "event_count") {
+        finalCalculation = "ucn_ecd"
+      }
+    } else {
+      finalCalculation = selectedCalculation
+    }
     onRefresh({
       general_filter: generalFilters,
       event: selectedMetric,
@@ -134,10 +168,10 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
       event2: selectedMetric2,
       param2: selectedParams2,
       group_by: selectedGroupBy.join(","),
-      calculation: selectedCalculation,
+      calculation: finalCalculation,
     })
-  } 
-  
+  }
+
 
   const savedFilterValues = useMemo(() => {
     const current = JSON.parse(generalFilters || "{}")
@@ -221,20 +255,37 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
 
           <div className="flex items-center my-8">
             <div className="space-y-2 w-[45%]">
-              <MyMultipleSelector
-                options={numeratorOptions}
-                value={selectedNumerator}
-                onChange={e => { setSelectedNumerator(e) }}
-                showSearch={false}
-              />
-              <div className="border-t border-gray-800">
-              </div>
-              <MyMultipleSelector
-                options={numeratorOptions}
-                value={selectedDenominator}
-                onChange={e => { setSelectedDenominator(e) }}
-                showSearch={false}
-              />
+              {isRatioCalculation ?
+                <div className="relative">
+                  <div className={`${!isRatioCalculation ? "absolute z-2 rounded inset-0 bg-gray-300/50" : ""}`}>
+                  </div>
+                  <MyMultipleSelector
+                    options={numeratorOptions}
+                    value={selectedNumerator}
+                    onChange={e => { setSelectedNumerator(e) }}
+                    showSearch={false}
+                  />
+                </div>
+                : <div className="flex justify-center">
+                  {calculationOptions == "cvr" ?
+                    "Number of user triggered event" :
+                    "Number of event triggered"}
+                </div>
+              }
+              {isRatioCalculation && <>
+                <div className="border-t border-gray-800">
+                </div>
+                <div className="relative">
+                  <div className={`${!isRatioCalculation ? "absolute z-2 rounded inset-0 bg-gray-300/50" : ""}`}>
+                  </div>
+                  <MyMultipleSelector
+                    options={numeratorOptions}
+                    value={selectedDenominator}
+                    onChange={e => { setSelectedDenominator(e) }}
+                    showSearch={false}
+                  />
+                </div>
+              </>}
             </div>
             <div className="text-xl mr-4 ml-4">
               =
@@ -267,33 +318,39 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
                   : <div>Select...</div>
                 }
               </div>
-              <div className="border-t border-gray-800">
-              </div>
-              <div
-                className="overflow-hidden flex w-full bg-white border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px]"
-                style={{ padding: "8px" }}
-                onClick={() => setOpenParamSelector("denominator")}
-              >
-                {selectedMetric2 ?
-                  <div className="whitespace-nowrap bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                    {(() => {
-                      const metricLabel = eventOptions.find(x => x.value === selectedMetric2)?.label || ""
-                      const paramCount = selectedParams2.split(';').filter(Boolean).length
-                      return `${metricLabel} ${paramCount > 0 ? `+ ${paramCount} params` : ""}`
-
-                    })()}
-                    <button
-                      type="button"
-                      onClick={e => { e.stopPropagation(); setSelectedMetric2(""); setSelectedParams2(""); setOpenParamSelector(null) }}
-                      className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center"
-                      style={{ minWidth: 'unset', minHeight: 'unset' }}
-                    >
-                      ╳
-                    </button>
+              {isRatioCalculation && <>
+                <div className="border-t border-gray-800">
+                </div>
+                <div className="relative">
+                  <div className={`${!isRatioCalculation ? "absolute z-2 rounded inset-0 bg-gray-300/50" : ""}`}>
                   </div>
-                  : <div>Select...</div>
-                }
-              </div>
+                  <div
+                    className="overflow-hidden flex w-full bg-white border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px]"
+                    style={{ padding: "8px" }}
+                    onClick={() => setOpenParamSelector("denominator")}
+                  >
+                    {selectedMetric2 ?
+                      <div className="whitespace-nowrap bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                        {(() => {
+                          const metricLabel = eventOptions.find(x => x.value === selectedMetric2)?.label || ""
+                          const paramCount = selectedParams2.split(';').filter(Boolean).length
+                          return `${metricLabel} ${paramCount > 0 ? `+ ${paramCount} params` : ""}`
+
+                        })()}
+                        <button
+                          type="button"
+                          onClick={e => { e.stopPropagation(); setSelectedMetric2(""); setSelectedParams2(""); setOpenParamSelector(null) }}
+                          className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center"
+                          style={{ minWidth: 'unset', minHeight: 'unset' }}
+                        >
+                          ╳
+                        </button>
+                      </div>
+                      : <div>Select...</div>
+                    }
+                  </div>
+                </div>
+              </>}
             </div>
           </div>
 
