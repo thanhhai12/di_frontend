@@ -22,7 +22,7 @@ const reportTypeLabels = {
   userflow: { label: "User Flow", color: "bg-yellow-100" },
 }
 
-function MetricExplorationTabs({ id }) {
+function MetricExplorationTabs({ id, onClickTab }) {
   // const { id } = useParams();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -49,6 +49,12 @@ function MetricExplorationTabs({ id }) {
 
   const [activeTab, setActiveTab] = useState(0);
   const [reportGroupId, setReportGroupId] = useState(null);
+
+  useEffect(() => {
+    setActiveTab(
+      itemList.findIndex(option => option.id === id)
+    )
+  }, [itemList, id]);
 
   // Memoize report type options
   const reportTypeOptions = useMemo(() => ([
@@ -409,11 +415,11 @@ function MetricExplorationTabs({ id }) {
           (itemList || []).map((item, idx) => (
             <div
               key={item.id || item.name}
-              className={`flex items-center px-4 py-2 -mb-px border-b-2 font-medium transition-colors duration-200 ${activeTab === idx
+              className={`cursor-pointer flex items-center px-4 py-2 -mb-px border-b-2 font-medium transition-colors duration-200 ${activeTab === idx
                 ? "border-blue-500 text-blue-600 bg-blue-50"
                 : "border-transparent text-gray-500 hover:text-blue-500"
                 }`}
-              // onClick={() => setActiveTab(idx)}
+              onClick={() => {onClickTab(item.id); setActiveTab(idx)}}
               type="button"
             >
               {item.name}

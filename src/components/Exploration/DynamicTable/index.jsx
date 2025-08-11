@@ -15,7 +15,6 @@ function DynamicTable() {
   const navigate = useNavigate();
 
   const [fetchingChartData, setFetchingChartData] = useState(false);
-  const [refreshCount, setRefreshCount] = useState(0);
   const [error, setError] = useState(null);
 
   const [ticketDetail, setTicketDetail] = useState({})
@@ -71,6 +70,8 @@ function DynamicTable() {
         setTicketDetail(data);
         if (data?.filters?.event && data?.filters?.group_by) {
           fetchChartData()
+        } else {
+          setTableData([])
         }
       } else {
         throw new Error(data)
@@ -139,6 +140,9 @@ function DynamicTable() {
       <div>
         <MetricExplorationTabs
           id={ticketDetail?.id}
+          onClickTab={(id) => {
+            setCurrentId(id);
+          }}
         />
       </div>
       <div className='flex gap-3'>
