@@ -26,9 +26,6 @@ function UserPathEventSelector({ ticketDetail, ticketNewData, callbackUpdate }) 
   }, [ticketDetail])
 
   const onEventSelectDone = (e) => {
-    console.log('hasUpdatesRef.current');
-    console.log(hasUpdatesRef.current);
-    
     if (hasUpdatesRef.current) {
       hasUpdatesRef.current = false;
       callbackUpdate({

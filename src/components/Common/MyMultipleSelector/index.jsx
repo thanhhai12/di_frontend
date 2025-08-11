@@ -60,7 +60,7 @@ const MyMultipleSelector = ({
       if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
         setIsOpen(false);
         setSearchTerm("")
-        if (onClose && !isOpen) {
+        if (onClose) {
           onClose();
         }
       }
