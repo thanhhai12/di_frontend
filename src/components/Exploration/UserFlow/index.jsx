@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import ErrorMessage from '../../ErrorMessage';
-import SankeyDiagram from '../../UserFlow/UserFlowDetail/Sankey';
+import SankeyDiagram from './Sankey';
 import InsetSpinner from '../../InsetSpinner';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from 'primereact/button';
