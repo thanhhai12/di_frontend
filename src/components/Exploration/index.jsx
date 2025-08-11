@@ -173,7 +173,7 @@ function ExplorationTicketList() {
           start_date: formatLocalDate(defaultRange.start),
           end_date: formatLocalDate(defaultRange.end)
         }),
-        funnel_type: "non_squential",
+        funnel_type: "non_sequential",
       }
     }
     if (reportType == "userflow") {

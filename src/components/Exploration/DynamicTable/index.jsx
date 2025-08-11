@@ -6,6 +6,8 @@ import ErrorMessage from '../../ErrorMessage';
 import MyDynamicTable from './MyDynamicTable';
 import InsetSpinner from '../../InsetSpinner';
 import { Card } from 'primereact/card';
+import MetricExplorationTabs from './MetricExplorationTabs';
+import MESunburstChart from './MESunburstChart';
 
 
 function DynamicTable() {
@@ -21,12 +23,15 @@ function DynamicTable() {
   const [fetchingTicket, setFetchingTicket] = useState(false)
 
   const [tableData, setTableData] = useState([])
+  const [currentId, setCurrentId] = useState(id)
+
+  const [chartType, setChartType] = useState("table");
 
   const fetchChartData = async () => {
     try {
       setFetchingChartData(true);
       const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/exploration/dynamic-table-table/${id}`;
+      let url_builder = `${base_url}/api/exploration/dynamic-table-table/${currentId}`;
       const token = localStorage.getItem("userToken");
       const response = await fetch(url_builder, {
         method: "GET",
@@ -52,7 +57,7 @@ function DynamicTable() {
     try {
       setFetchingTicket(true);
       const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/exploration/reports/${id}`;
+      let url_builder = `${base_url}/api/exploration/reports/${currentId}`;
       const token = localStorage.getItem("userToken");
       const response = await fetch(url_builder, {
         method: "GET",
@@ -81,7 +86,7 @@ function DynamicTable() {
     try {
       setFetchingTicket(true);
       const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/exploration/reports/${id}`;
+      let url_builder = `${base_url}/api/exploration/reports/${currentId}`;
       const token = localStorage.getItem("userToken");
       const response = await fetch(url_builder, {
         method: "PATCH",
@@ -116,7 +121,7 @@ function DynamicTable() {
   };
   useEffect(() => {
     fetchTicketDetail()
-  }, []);
+  }, [currentId]);
 
   return (
     <div>
@@ -131,23 +136,56 @@ function DynamicTable() {
           {ticketDetail.name}
         </div>
       </div>
-      <div className='relative'>
-        {/* <InsetSpinner loading={fetchingTicket} /> */}
-        <DynamicTableFilterPanel
-          ticketDetail={ticketDetail}
-          onRefresh={updateTicket}
+      <div>
+        <MetricExplorationTabs
+          id={ticketDetail?.id}
         />
       </div>
-      <Card className='relative w-full overflow-auto mt-4 '>
-        <InsetSpinner loading={fetchingChartData} />
-        <div className='ring-1 ring-gray-200 rounded shadow'>
-          <MyDynamicTable
-            tableData={tableData}
-            cellColumn={ticketDetail?.filters?.calculation}
-            pivotColumn={ticketDetail?.filters?.pivot}
+      <div className='flex gap-3'>
+        <div className='relative'>
+          {/* <InsetSpinner loading={fetchingTicket} /> */}
+          <DynamicTableFilterPanel
+            ticketDetail={ticketDetail}
+            onRefresh={updateTicket}
           />
         </div>
-      </Card>
+        <Card className='relative w-full overflow-auto '>
+          <InsetSpinner loading={fetchingChartData} />
+          <div className='flex justify-end gap-2'>
+            {
+              [
+                { label: "Table", value: "table" },
+                { label: "Sunburst", value: "sunburst" },
+                { label: "Line", value: "line" },
+              ].map((tab) => (
+                <Button
+                  key={tab.value}
+                  label={tab.label}
+                  outlined={chartType !== tab.value}
+                  className='mr-2 mb-2'
+                  onClick={() => setChartType(tab.value)}
+                />
+              ))
+            }
+          </div>
+          <div className=''>
+            {
+              chartType === "table" ?
+                <MyDynamicTable
+                  tableData={tableData}
+                  cellColumn={ticketDetail?.filters?.calculation}
+                  pivotColumn={ticketDetail?.filters?.pivot}
+                />
+                : chartType === "sunburst" ?
+                  <MESunburstChart
+                    tableData={tableData}
+                    cellColumn={ticketDetail?.filters?.calculation}
+                  />
+                  : chartType === "line"
+            }
+          </div>
+        </Card>
+      </div>
       <ErrorMessage
         message={error}
         onClose={() => setError(null)}

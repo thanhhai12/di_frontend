@@ -1,16 +1,46 @@
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import './my-dynamic-table.css'
+import MyMultipleSelector from '../../../Common/MyMultipleSelector';
 
 const virtualScrollRowHeight = 50
-const calculationList = ["event_count", "user_count", "total_user_count"]
+const calculationList = [
+  "avg_rate",
+  "cvr",
+  "ecn_ecd",
+  "ecn_ucd",
+  "event_count_denominator",
+  "event_count_numerator",
+  "total_users",
+  "ucn_ecd",
+  "ucn_ucd",
+  "user_count_denominator",
+  "user_count_numerator",
+]
 
-function MyDynamicTable({ tableData, cellColumn, pivotColumn }) {
+function MyDynamicTable({ tableData, cellColumn }) {
 
   const groupedColumns = useMemo(() => {
     return Object.keys(tableData[0] || {})
   }, [tableData]);
+
+  const [pivotColumn, setPivotColumn] = useState("NO_PIVOT");
+  useEffect(() => {
+    setPivotColumn("NO_PIVOT");
+  }, [tableData]);
+  useEffect(() => {
+    if (!pivotColumn) {
+      setPivotColumn("NO_PIVOT");
+    }
+  }, [pivotColumn]);
+
+  const pivotOptions = useMemo(() => {
+    return groupedColumns
+      .filter(col => !calculationList.includes(col))
+      .map(col => ({ label: col, value: col }))
+      .concat([{ label: "No Pivot", value: "NO_PIVOT" }]);
+  }, [tableData, groupedColumns]);
 
   const pivotedTableData = useMemo(() => {
     // Guard against empty or invalid data
@@ -135,19 +165,35 @@ function MyDynamicTable({ tableData, cellColumn, pivotColumn }) {
 
 
   return (
-    <DataTable
-      value={pivotedTableData}
-      size="small"
-      className='w-full my-dynamic-table'
-      scrollable
-      scrollHeight="500px"
-      virtualScrollerOptions={{ itemSize: virtualScrollRowHeight }}
-      showGridlines
-      selectionMode="single"
-      stripedRows // Use striped rows instead of gridlines
-    >
-      {columns}
-    </DataTable>
+    <div className='flex flex-col gap-4'>
+      <div className='flex items-center gap-4'>
+        <div>
+          Pivot
+        </div>
+        <div className='w-[200px]'>
+          <MyMultipleSelector
+            options={pivotOptions}
+            value={pivotColumn}
+            onChange={setPivotColumn}
+            showSearch={false}
+          />
+        </div>
+      </div>
+      <DataTable
+        value={pivotedTableData}
+        size="small"
+        className='w-full my-dynamic-table'
+        scrollable
+        scrollHeight="500px"
+        virtualScrollerOptions={{ itemSize: virtualScrollRowHeight }}
+        showGridlines
+        selectionMode="single"
+        stripedRows // Use striped rows instead of gridlines
+      >
+        {columns}
+      </DataTable>
+
+    </div>
   )
 }
 

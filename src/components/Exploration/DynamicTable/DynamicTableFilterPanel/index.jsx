@@ -35,9 +35,15 @@ const groupByOptions = [
 ]
 
 const calculationOptions = [
-  { label: "event_count", value: "event_count" },
-  { label: "user_count", value: "user_count" },
-  { label: "total_user_count", value: "total_user_count" },
+  { label: "Conversion rate", value: "cvr" },
+  { label: "Average rate", value: "avg_rate" },
+  { label: "Total Users", value: "total_users" },
+  { label: "Ratio", value: "ratio" },
+]
+
+const numeratorOptions = [
+  { label: "Event count", value: "event_count" },
+  { label: "User count", value: "user_count" },
 ]
 
 const noPivotOption = { label: "No pivot", value: "NO_PIVOT" }
@@ -54,6 +60,11 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
   const [generalFilters, setGeneralFilters] = useState("")
   const [openGeneralFilters, setOpenGeneralFilters] = useState(false)
 
+  const [selectedNumerator, setSelectedNumerator] = useState("event_count")
+  const [selectedDenominator, setSelectedDenominator] = useState("user_count")
+  const [selectedMetric2, setSelectedMetric2] = useState("")
+  const [selectedParams2, setSelectedParams2] = useState("")
+
   const filters = useSelector((state) => state.filter.filters) || {}
   const fetchingFilters = !filters
 
@@ -63,9 +74,11 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
     setSelectedGroupBy(groupBy)
     setPivotOptions(groupBy.length ? groupBy.map(item => ({ label: item, value: item })) : [noPivotOption])
     setSelectedCalculation(f.calculation || "")
-    setSelectedPivot(f.pivot || "NO_PIVOT")
+    // setSelectedPivot(f.pivot || "NO_PIVOT")
     setSelectedMetric(f.event || "")
     setSelectedParams(f.param || "")
+    setSelectedMetric2(f.event2 || "")
+    setSelectedParams2(f.param2 || "")
     setGeneralFilters(f.general_filter || "")
   }, [ticketDetail])
 
@@ -103,21 +116,28 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
   }, [additionalGroupByOptions, groupByOptions2])
 
   const paramSelectorCallback = useCallback((data) => {
-    setSelectedMetric(data.event)
-    setSelectedParams(data.event_param)
-    setOpenParamSelector(false)
-  }, [])
+    if (openParamSelector === "numerator") {
+      setSelectedMetric(data.event)
+      setSelectedParams(data.event_param)
+    } else if (openParamSelector === "denominator") {
+      setSelectedMetric2(data.event)
+      setSelectedParams2(data.event_param)
+    }
+    setOpenParamSelector(null)
+  }, [openParamSelector])
 
-  const refresh = useCallback(() => {
+  const refresh = () => {
     onRefresh({
       general_filter: generalFilters,
       event: selectedMetric,
       param: selectedParams,
+      event2: selectedMetric2,
+      param2: selectedParams2,
       group_by: selectedGroupBy.join(","),
       calculation: selectedCalculation,
-      pivot: selectedPivot
     })
-  }, [generalFilters, selectedMetric, selectedParams, selectedGroupBy, selectedCalculation, selectedPivot, onRefresh])
+  } 
+  
 
   const savedFilterValues = useMemo(() => {
     const current = JSON.parse(generalFilters || "{}")
@@ -173,65 +193,15 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
             <i className="pi pi-filter-fill text-blue-500"></i>
             Filter Panel
           </h2>
-          <div className="flex gap-6">
-            <Button
-              icon="pi pi-filter"
-              label="More Filters"
-              outlined
-              className="hover:bg-gray-50"
-              onClick={() => setOpenGeneralFilters(true)}
-            />
-            <Button
-              label="Refresh"
-              icon="pi pi-refresh"
-              className="p-button-primary"
-              onClick={refresh}
-            />
-          </div>
         </div>
 
-        <div className="pt-4 border-t border-gray-100">
-        </div>
 
-        <div className="h-[70px] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {/* Metric & Params Section */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700 flex items-center gap-1">
-              <i className="pi pi-chart-line text-blue-500"></i>
-              Metric <span className="text-red-500">*</span>
-            </label>
-            <div
-              className="flex w-full bg-white border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px]"
-              style={{ padding: "8px" }}
-              onClick={() => setOpenParamSelector(true)}
-            >
-              {selectedMetric ?
-                <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                  {(() => {
-                    const metricLabel = eventOptions.find(x => x.value === selectedMetric)?.label || ""
-                    const paramCount = selectedParams.split(';').filter(Boolean).length
-                    return `${metricLabel} ${paramCount > 0 ? `+ ${paramCount} params` : ""}`
-
-                  })()}
-                  <button
-                    type="button"
-                    onClick={e => { e.stopPropagation(); setSelectedMetric(""); setSelectedParams(""); setOpenParamSelector(false) }}
-                    className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center"
-                    style={{ minWidth: 'unset', minHeight: 'unset' }}
-                  >
-                    ╳
-                  </button>
-                </div>
-                : <div>Select...</div>
-              }
-            </div>
-          </div>
-
+        <div className="rounded-lg w-[500px]">
           {/* Calculation Section */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700 flex items-center gap-1">
+          <div className="space-y-2 flex items-center">
+            <label className="flex text-sm font-medium text-gray-700 items-center gap-1">
               <i className="pi pi-calculator text-blue-500"></i>
-              Calculation Type
+              Calculation Method
             </label>
             <Dropdown
               options={calculationOptions}
@@ -248,62 +218,122 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
               ) : <span>{props.placeholder}</span>}
             />
           </div>
-          {/* Group By Section */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700 flex items-center gap-1">
-              <i className="pi pi-table text-blue-500"></i>
-              Group by <span className="text-red-500">*</span> <span className="text-xs text-gray-500">(max 3)</span>
-            </label>
-            <MyMultipleSelector
-              options={groupByOptions2}
-              value={selectedGroupBy}
-              onChange={onGroupByChange}
-              isMultiple={true}
-              groupBy="group"
-              showMaxLabels={1}
-              addEpAndUp={true}
-              className="w-full"
-            />
+
+          <div className="flex items-center my-8">
+            <div className="space-y-2 w-[45%]">
+              <MyMultipleSelector
+                options={numeratorOptions}
+                value={selectedNumerator}
+                onChange={e => { setSelectedNumerator(e) }}
+                showSearch={false}
+              />
+              <div className="border-t border-gray-800">
+              </div>
+              <MyMultipleSelector
+                options={numeratorOptions}
+                value={selectedDenominator}
+                onChange={e => { setSelectedDenominator(e) }}
+                showSearch={false}
+              />
+            </div>
+            <div className="text-xl mr-4 ml-4">
+              =
+            </div>
+
+            {/* Metric & Params Section */}
+            <div className="space-y-2 w-[45%]">
+              <div
+                className="overflow-hidden flex w-full bg-white border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px]"
+                style={{ padding: "8px" }}
+                onClick={() => setOpenParamSelector("numerator")}
+              >
+                {selectedMetric ?
+                  <div className="whitespace-nowrap bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                    {(() => {
+                      const metricLabel = eventOptions.find(x => x.value === selectedMetric)?.label || ""
+                      const paramCount = selectedParams.split(';').filter(Boolean).length
+                      return `${metricLabel} ${paramCount > 0 ? `+ ${paramCount} params` : ""}`
+
+                    })()}
+                    <button
+                      type="button"
+                      onClick={e => { e.stopPropagation(); setSelectedMetric(""); setSelectedParams(""); setOpenParamSelector(null) }}
+                      className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center"
+                      style={{ minWidth: 'unset', minHeight: 'unset' }}
+                    >
+                      ╳
+                    </button>
+                  </div>
+                  : <div>Select...</div>
+                }
+              </div>
+              <div className="border-t border-gray-800">
+              </div>
+              <div
+                className="overflow-hidden flex w-full bg-white border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px]"
+                style={{ padding: "8px" }}
+                onClick={() => setOpenParamSelector("denominator")}
+              >
+                {selectedMetric2 ?
+                  <div className="whitespace-nowrap bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                    {(() => {
+                      const metricLabel = eventOptions.find(x => x.value === selectedMetric2)?.label || ""
+                      const paramCount = selectedParams2.split(';').filter(Boolean).length
+                      return `${metricLabel} ${paramCount > 0 ? `+ ${paramCount} params` : ""}`
+
+                    })()}
+                    <button
+                      type="button"
+                      onClick={e => { e.stopPropagation(); setSelectedMetric2(""); setSelectedParams2(""); setOpenParamSelector(null) }}
+                      className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center"
+                      style={{ minWidth: 'unset', minHeight: 'unset' }}
+                    >
+                      ╳
+                    </button>
+                  </div>
+                  : <div>Select...</div>
+                }
+              </div>
+            </div>
           </div>
 
-          {/* Pivot Section */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700 flex items-center gap-1">
-              <i className="pi pi-sort-alt text-blue-500"></i>
-              Pivot View
-            </label>
-            {
-              selectedPivot === "NO_PIVOT" ?
-                <Button
-                  label="Add pivot"
-                  icon="pi pi-plus"
-                  outlined
-                  onClick={() => setSelectedPivot(pivotOptions[0].value)}
-                /> :
-                <div className="flex">
-                  <Dropdown
-                    options={pivotOptions}
-                    onChange={e => setSelectedPivot(e.value)}
-                    value={selectedPivot}
-                    placeholder="Select pivot..."
-                    className="w-full"
-                    valueTemplate={(option, props) => option ? (
-                      <div className="flex align-items-center">
-                        <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                          {option.label}
-                        </div>
-                      </div>
-                    ) : <span>{props.placeholder}</span>}
-                  />
-                  <Button
-                    label=""
-                    icon="pi pi-trash"
-                    className="p-button-text p-button-danger p-button-sm"
-                    onClick={() => setSelectedPivot("NO_PIVOT")}
-                  />
-                </div>
-            }
-          </div>
+        </div>
+
+        {/* Group By Section */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-gray-700 flex items-center gap-1">
+            <i className="pi pi-table text-blue-500"></i>
+            Group by <span className="text-red-500">*</span> <span className="text-xs text-gray-500">(max 3)</span>
+          </label>
+          <MyMultipleSelector
+            options={groupByOptions2}
+            value={selectedGroupBy}
+            onChange={onGroupByChange}
+            isMultiple={true}
+            groupBy="group"
+            showMaxLabels={1}
+            addEpAndUp={true}
+            className="w-full"
+          />
+        </div>
+
+        <div className="pt-4 border-t border-gray-100 mt-4">
+        </div>
+
+        <div className="flex gap-6 justify-end">
+          <Button
+            icon="pi pi-filter"
+            label="More Filters"
+            outlined
+            className="hover:bg-gray-50"
+            onClick={() => setOpenGeneralFilters(true)}
+          />
+          <Button
+            label="Refresh"
+            icon="pi pi-refresh"
+            className="p-button-primary"
+            onClick={refresh}
+          />
         </div>
 
       </Card>
@@ -311,7 +341,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
       {/* Dialogs */}
       <Dialog
         visible={openParamSelector}
-        onHide={() => setOpenParamSelector(false)}
+        onHide={() => setOpenParamSelector(null)}
         dismissableMask
         header={
           <div className="flex items-center gap-2">
@@ -321,8 +351,8 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
         }
       >
         <DTParamSelector
-          selectedMetric={selectedMetric}
-          selectedParams={selectedParams}
+          selectedMetric={openParamSelector === "numerator" ? selectedMetric : selectedMetric2}
+          selectedParams={openParamSelector === "numerator" ? selectedParams : selectedParams2}
           projectId={ticketDetail?.project?.id}
           callbackUpdate={paramSelectorCallback}
         />

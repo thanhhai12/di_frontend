@@ -114,7 +114,7 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
     const data = {
       event: steps.map(item => (item.eventName)).join(","),
       event_param: eventParams.join(";"),
-      funnel_type: funnelType || "sequential"
+      funnel_type: newFunnelType || funnelType || "sequential"
     }
     callbackUpdate(data)
     setFunnelType(newFunnelType || funnelType)
