@@ -1,10 +1,10 @@
 import React, { useMemo, useCallback, useRef } from "react";
 import ReactECharts from "echarts-for-react";
 import { Tooltip } from "primereact/tooltip";
-import { Button } from "primereact/button";
 import InsetSpinner from "@/components/InsetSpinner";
 import { createDateFormatter, DATE_FORMATS } from "@/utils/dateUtils";
 import defaultColorPalette from "@/components/Common/Charts/ColorPalette";
+import hexToRgba from "@/utils/colorUtils";
 
 /**
  * @typedef {Object} ChartDataItem
@@ -48,7 +48,6 @@ import defaultColorPalette from "@/components/Common/Charts/ColorPalette";
  * @property {React.ReactNode} [headerActions] - Custom header actions/buttons
  * @property {Function} [onChartClick] - Chart click handler
  * @property {Function} [onLegendClick] - Legend click handler
- * @property {boolean} [enableExport=false] - Whether to show export button
  * @property {boolean} [responsive=true] - Whether chart should be responsive
  * @property {boolean} [enableAnimation=true] - Whether to enable chart animations
  * @property {number} [animationDuration=500] - Animation duration in milliseconds
@@ -60,6 +59,38 @@ import defaultColorPalette from "@/components/Common/Charts/ColorPalette";
  * @property {string} [dateFormat="DD-MMM-YY"] - Date format pattern for X-axis labels (use DATE_FORMATS constants)
  * @property {boolean} [showToolbox=false] - Whether to show ECharts built-in toolbox
  * @property {Array} [toolboxFeatures] - Array of toolbox features to show ('saveAsImage', 'dataView', 'dataZoom', 'restore', 'magicType')
+ * @property {number} [xAxisMargin] - Custom X-axis label margin (overrides default 10)
+ * @property {number} [yAxisMargin] - Custom Y-axis label margin (overrides default 10)
+ * @property {number} [xAxisNameGap] - Custom X-axis name gap (overrides default 35)
+ * @property {number} [yAxisNameGap] - Custom Y-axis name gap (overrides default 50)
+ * @property {Object} [gridMargins] - Custom grid margins object
+ * @property {string|number} [gridMargins.left] - Custom left grid margin
+ * @property {string|number} [gridMargins.right] - Custom right grid margin
+ * @property {string|number} [gridMargins.top] - Custom top grid margin
+ * @property {string|number} [gridMargins.bottom] - Custom bottom grid margin
+ * @property {Object} [legend] - Complete ECharts legend configuration object (overrides showLegend and legendPosition)
+ * @property {boolean} [legend.show] - Whether to show legend
+ * @property {string} [legend.type] - Legend type: 'plain' or 'scroll'
+ * @property {string} [legend.orient] - Legend orientation: 'horizontal' or 'vertical'
+ * @property {string|number} [legend.left] - Legend left position
+ * @property {string|number} [legend.top] - Legend top position
+ * @property {string|number} [legend.right] - Legend right position
+ * @property {string|number} [legend.bottom] - Legend bottom position
+ * @property {number} [legend.width] - Legend width
+ * @property {number} [legend.height] - Legend height
+ * @property {string} [legend.align] - Legend alignment: 'auto', 'left', 'right'
+ * @property {number} [legend.padding] - Legend padding
+ * @property {number} [legend.itemGap] - Gap between legend items
+ * @property {number} [legend.itemWidth] - Legend item width
+ * @property {number} [legend.itemHeight] - Legend item height
+ * @property {string} [legend.icon] - Legend icon type
+ * @property {Object} [legend.textStyle] - Legend text style configuration
+ * @property {Function} [legend.formatter] - Legend formatter function
+ * @property {string} [legend.selectedMode] - Selection mode: true, false, 'single', 'multiple'
+ * @property {Object} [legend.inactiveColor] - Inactive legend item color
+ * @property {Object} [legend.selected] - Initial selected state of legend items
+ * @property {Object} [legend.tooltip] - Legend tooltip configuration
+ * @property {Array} [legend.data] - Legend data array (auto-generated if not provided)
  */
 
 /**
@@ -93,7 +124,6 @@ const LineChart = ({
   headerActions,
   onChartClick,
   onLegendClick,
-  enableExport = false,
   responsive = true,
   enableAnimation = true,
   animationDuration = 500,
@@ -103,7 +133,13 @@ const LineChart = ({
   formatDates = false,
   dateFormat = DATE_FORMATS.DD_MMM_YY,
   showToolbox = false,
-  toolboxFeatures = ["saveAsImage", "dataView", "dataZoom", "restore"],
+  toolboxFeatures = ["saveAsImage", "dataView", "dataZoom"],
+  xAxisMargin,
+  yAxisMargin,
+  xAxisNameGap,
+  yAxisNameGap,
+  gridMargins,
+  legend,
 }) => {
   // Refs for chart instance and container
   const chartRef = useRef(null);
@@ -178,11 +214,11 @@ const LineChart = ({
     return {
       isDark,
       textColor: isDark ? "#e5e7eb" : "#374151",
-      axisLineColor: isDark ? "#9ca3af" : "#adb5bd",
-      gridColor: isDark ? "#4b5563" : "#e9ecef",
+      axisLineColor: isDark ? "#e9ecef" : "#6c757d",
+      gridColor: isDark ? "#6c757d" : "#e9ecef",
       backgroundColor: isDark ? "#374151" : "#ffffff",
       tooltipBg: isDark ? "rgba(31, 41, 55, 0.95)" : "rgba(17, 24, 39, 0.95)",
-      borderColor: isDark ? "#4b5563" : "#374151",
+      borderColor: isDark ? "#6c757d" : "#374151",
     };
   }, [theme]);
 
@@ -209,9 +245,9 @@ const LineChart = ({
         readOnly: false,
         backgroundColor: themeConfig.isDark ? "#1f2937" : "#ffffff",
         textareaColor: themeConfig.isDark ? "#374151" : "#f9fafb",
-        textareaBorderColor: themeConfig.isDark ? "#4b5563" : "#d1d5db",
+        textareaBorderColor: themeConfig.isDark ? "#6c757d" : "#d1d5db",
         textColor: themeConfig.isDark ? "#e5e7eb" : "#1f2937",
-        buttonColor: themeConfig.isDark ? "#4b5563" : "#3b82f6",
+        buttonColor: themeConfig.isDark ? "#6c757d" : "#3b82f6",
         buttonTextColor: "#ffffff",
         optionToContent: function (opt) {
           // Custom formatter for better data presentation
@@ -338,9 +374,28 @@ const LineChart = ({
 
   // Dynamic grid configuration based on legend position and Y-axis label
   const getGridConfig = useCallback(() => {
+    // If custom grid margins are provided, use them directly
+    if (gridMargins) {
+      return {
+        containLabel: true,
+        left: gridMargins.left || "auto",
+        right: gridMargins.right || "auto", 
+        top: gridMargins.top || "auto",
+        bottom: gridMargins.bottom || "auto",
+      };
+    }
+
+    // Determine if legend is shown and its position for grid calculations
+    const isLegendShown = legend ? (legend.show !== false) : showLegend;
+    const effectiveLegendPosition = legend ? 
+      (legend.orient === "vertical" ? 
+        (legend.left !== undefined ? "left" : "right") : 
+        (legend.top !== undefined ? "top" : "bottom")
+      ) : legendPosition;
+
     // Determine left margin based on Y-axis label presence
     const hasYAxisLabel = yAxisLabel && yAxisLabel.trim() !== "";
-    const dynamicLeftMargin = hasYAxisLabel ? "6%" : "3%";
+    const dynamicLeftMargin = hasYAxisLabel ? "5%" : "2%";
     const nonResponsiveLeftMargin = hasYAxisLabel ? "3%" : "5%";
 
     const baseGrid = {
@@ -354,27 +409,27 @@ const LineChart = ({
     };
 
     if (!responsive) {
-      switch (legendPosition) {
+      switch (effectiveLegendPosition) {
         case "top":
           return {
             ...baseGrid,
             left: nonResponsiveLeftMargin,
             right: "5%",
             bottom: "10%",
-            top: showLegend ? "12%" : "8%",
+            top: isLegendShown ? "12%" : "8%",
           };
         case "bottom":
           return {
             ...baseGrid,
             left: nonResponsiveLeftMargin,
             right: "5%",
-            bottom: showLegend ? "12%" : "8%",
+            bottom: isLegendShown ? "12%" : "8%",
             top: "8%",
           };
         case "left":
           return {
             ...baseGrid,
-            left: showLegend ? "12%" : nonResponsiveLeftMargin,
+            left: isLegendShown ? "12%" : nonResponsiveLeftMargin,
             right: "5%",
             bottom: "8%",
             top: "8%",
@@ -383,7 +438,7 @@ const LineChart = ({
           return {
             ...baseGrid,
             left: nonResponsiveLeftMargin,
-            right: showLegend ? "12%" : "5%",
+            right: isLegendShown ? "12%" : "5%",
             bottom: "8%",
             top: "8%",
           };
@@ -393,7 +448,7 @@ const LineChart = ({
             left: nonResponsiveLeftMargin,
             right: "5%",
             bottom: "8%",
-            top: showLegend ? "10%" : "8%",
+            top: isLegendShown ? "10%" : "8%",
           };
       }
     }
@@ -401,19 +456,59 @@ const LineChart = ({
     // Responsive grid configuration with dynamic left margin
     return {
       ...baseGrid,
-      left: showLegend && legendPosition === "left" ? "15%" : dynamicLeftMargin,
-      right: showLegend && legendPosition === "right" ? "15%" : "5%",
-      top: showLegend && legendPosition === "top" ? "15%" : "8%",
-      bottom: showLegend && legendPosition === "bottom" ? "15%" : "12%",
+      left: isLegendShown && effectiveLegendPosition === "left" ? "15%" : dynamicLeftMargin,
+      right: isLegendShown && effectiveLegendPosition === "right" ? "15%" : "5%",
+      top: isLegendShown && effectiveLegendPosition === "top" ? "15%" : "8%",
+      bottom: isLegendShown && effectiveLegendPosition === "bottom" ? "15%" : "12%",
     };
-  }, [legendPosition, showLegend, responsive, yAxisLabel]);
+  }, [legendPosition, showLegend, responsive, yAxisLabel, gridMargins, legend]);
 
-  // Dynamic legend configuration based on position
-  // Dynamic legend configuration based on position
+  // Comprehensive legend configuration supporting full ECharts legend API
   const getLegendConfig = useCallback(() => {
+    // If custom legend object is provided, use it with theme-aware defaults
+    if (legend) {
+      // Apply theme-aware defaults for text styles if not provided
+      const themeAwareTextStyle = {
+        color: themeConfig.isDark ? "#9ca3af" : "#6b7280",
+        fontWeight: 500,
+        fontSize: 12,
+        ...legend.textStyle,
+      };
+
+      // Apply theme-aware defaults for scroll legend styles
+      const scrollDefaults = legend.type === "scroll" ? {
+        pageIconColor: themeConfig.isDark ? "#9ca3af" : "#6b7280",
+        pageIconInactiveColor: themeConfig.isDark ? "#6c757d" : "#d1d5db",
+        pageTextStyle: {
+          color: themeConfig.isDark ? "#9ca3af" : "#6b7280",
+          fontSize: 12,
+          ...legend.pageTextStyle,
+        },
+      } : {};
+
+      return {
+        // Default values
+        show: true,
+        type: "plain",
+        orient: "horizontal",
+        icon: "circle",
+        itemWidth: 12,
+        itemHeight: 12,
+        itemGap: 16,
+        // Apply custom legend config, overriding defaults
+        ...legend,
+        // Always apply theme-aware text styles
+        textStyle: themeAwareTextStyle,
+        ...scrollDefaults,
+      };
+    }
+
+    // Fallback to legacy showLegend/legendPosition props if no custom legend
     if (!showLegend) return { show: false };
 
     const baseLegend = {
+      show: true,
+      type: "plain",
       icon: "circle",
       itemWidth: 12,
       itemHeight: 12,
@@ -424,48 +519,52 @@ const LineChart = ({
         fontSize: 12,
       },
       pageIconColor: themeConfig.isDark ? "#9ca3af" : "#6b7280",
-      pageIconInactiveColor: themeConfig.isDark ? "#4b5563" : "#d1d5db",
+      pageIconInactiveColor: themeConfig.isDark ? "#6c757d" : "#d1d5db",
       pageTextStyle: {
         color: themeConfig.isDark ? "#9ca3af" : "#6b7280",
         fontSize: 12,
       },
     };
 
+    // Legacy position-based configuration
     switch (legendPosition) {
       case "top":
         return {
           ...baseLegend,
+          orient: "horizontal",
           top: 8,
           left: "center",
         };
       case "bottom":
         return {
           ...baseLegend,
+          orient: "horizontal",
           bottom: 8,
           left: "center",
         };
       case "left":
         return {
           ...baseLegend,
+          orient: "vertical",
           left: 8,
           top: "center",
-          orient: "vertical",
         };
       case "right":
         return {
           ...baseLegend,
+          orient: "vertical",
           right: 8,
           top: "center",
-          orient: "vertical",
         };
       default:
         return {
           ...baseLegend,
+          orient: "horizontal",
           top: 8,
           left: "center",
         };
     }
-  }, [showLegend, legendPosition, themeConfig]);
+  }, [legend, showLegend, legendPosition, themeConfig]);
 
   // Modern chart configuration with enhanced UX
   const getBaseChartConfig = useCallback(
@@ -476,25 +575,6 @@ const LineChart = ({
       animation: enableAnimation,
       animationDuration: animationDuration,
       animationEasing: "cubicOut",
-      // media: responsive
-      //   ? [
-      //       {
-      //         query: { maxWidth: 768 },
-      //         option: {
-      //           legend: {
-      //             ...getLegendConfig(),
-      //             orient: "horizontal",
-      //             top: "auto",
-      //             bottom: 0,
-      //           },
-      //           grid: {
-      //             ...getGridConfig(),
-      //             bottom: "20%",
-      //           },
-      //         },
-      //       },
-      //     ]
-      //   : undefined,
       tooltip: {
         trigger: "axis",
         backgroundColor: themeConfig.tooltipBg,
@@ -544,10 +624,9 @@ const LineChart = ({
           },
         },
         axisLabel: {
-          color: themeConfig.isDark ? "#9ca3af" : "#6b7280",
           fontWeight: 500,
           fontSize: 12,
-          margin: 10,
+          margin: xAxisMargin !== undefined ? xAxisMargin : 10,
           formatter: formatDateLabel || undefined,
           rotate: 0,
         },
@@ -565,7 +644,7 @@ const LineChart = ({
         },
         name: xAxisLabel || "",
         nameLocation: "middle",
-        nameGap: 35,
+        nameGap: xAxisNameGap !== undefined ? xAxisNameGap : 35,
         nameTextStyle: {
           color: themeConfig.isDark ? "#9ca3af" : "#6b7280",
           fontWeight: 400,
@@ -583,10 +662,9 @@ const LineChart = ({
           },
         },
         axisLabel: {
-          color: themeConfig.isDark ? "#9ca3af" : "#6b7280",
           fontWeight: 500,
           fontSize: 12,
-          margin: 10,
+          margin: yAxisMargin !== undefined ? yAxisMargin : 10,
           formatter: (value) => {
             const numValue = parseFloat(value);
             if (isNaN(numValue)) return "0";
@@ -621,7 +699,7 @@ const LineChart = ({
         },
         name: yAxisLabel || "",
         nameLocation: "middle",
-        nameGap: 50,
+        nameGap: yAxisNameGap !== undefined ? yAxisNameGap : 50,
         nameTextStyle: {
           color: themeConfig.isDark ? "#9ca3af" : "#6b7280",
           fontWeight: 400,
@@ -650,14 +728,6 @@ const LineChart = ({
           },
         ],
       }),
-      // Accessibility configuration - temporarily disabled due to ECharts compatibility issues
-      // ...(accessibility && Object.keys(accessibility).length > 0 && {
-      //   aria: {
-      //     enabled: true,
-      //     label: (accessibility.label && typeof accessibility.label === 'string') ? accessibility.label : (typeof title === 'string' ? title : 'Chart'),
-      //     description: (accessibility.description && typeof accessibility.description === 'string') ? accessibility.description : (typeof subtitle === 'string' ? subtitle : undefined),
-      //   },
-      // }),
     }),
     [
       instanceId,
@@ -665,7 +735,6 @@ const LineChart = ({
       themeConfig,
       enableAnimation,
       animationDuration,
-      // responsive, // temporarily disabled
       getLegendConfig,
       getGridConfig,
       customTooltipFormatter,
@@ -684,6 +753,11 @@ const LineChart = ({
       getToolboxConfig,
       showToolbox,
       toolboxFeatures,
+      xAxisMargin,
+      yAxisMargin,
+      xAxisNameGap,
+      yAxisNameGap,
+      legend,
     ]
   );
 
@@ -692,32 +766,67 @@ const LineChart = ({
     (data) => {
       if (!data || !data.length) return [];
 
-      return data.map((trace, idx) => ({
-        name: trace.name || `Series ${idx + 1}`,
-        type: "line",
-        data: trace.x.map((x, index) => [x, trace.y[index]]),
-        smooth: smoothLines,
-        lineStyle: {
-          width: 2.5,
-          color: colorPalette[idx % colorPalette.length],
-        },
-        symbol: "circle",
-        symbolSize: 6,
-        itemStyle: {
-          color: colorPalette[idx % colorPalette.length],
-          borderWidth: 2,
-        },
-        emphasis: {
+      return data.map((trace, idx) => {
+        const lineColor = colorPalette[idx % colorPalette.length];
+
+        const baseConfig = {
+          name: trace.name || `Series ${idx + 1}`,
+          type: "line",
+          data: trace.x.map((x, index) => [x, trace.y[index]]),
+          smooth: smoothLines,
           lineStyle: {
-            width: 3.5,
+            width: 2.5,
+            color: lineColor,
           },
+          symbol: "circle",
+          symbolSize: 6,
           itemStyle: {
-            symbolSize: 8,
+            color: lineColor,
+            borderWidth: 2,
           },
-        },
-      }));
+          emphasis: {
+            lineStyle: {
+              width: 3.5,
+            },
+            itemStyle: {
+              symbolSize: 8,
+            },
+          },
+        };
+
+        // Apply custom series configuration if provided
+        if (trace.customSeriesConfig) {
+          const customConfig = { ...trace.customSeriesConfig };
+
+          // Auto-generate lighter area color if areaStyle is present but doesn't have a color
+          if (customConfig.areaStyle && !customConfig.areaStyle.color) {
+            const finalLineColor = customConfig.lineStyle?.color || baseConfig.lineStyle.color;
+            customConfig.areaStyle.color = hexToRgba(finalLineColor, 0.15);
+          }
+
+          return {
+            ...baseConfig,
+            ...customConfig,
+            // Merge lineStyle, itemStyle, and other nested objects
+            lineStyle: {
+              ...baseConfig.lineStyle,
+              ...customConfig.lineStyle,
+            },
+            itemStyle: {
+              ...baseConfig.itemStyle,
+              ...customConfig.itemStyle,
+            },
+            emphasis: {
+              ...baseConfig.emphasis,
+              ...customConfig.emphasis,
+            },
+          };
+        }
+
+        return baseConfig;
+      });
     },
-    [smoothLines, colorPalette]
+    [smoothLines, colorPalette, hexToRgba]
   );
 
   // Create chart option
@@ -782,21 +891,12 @@ const LineChart = ({
                 />
               )}
             </div>
-
             {/* Header Actions */}
-            <div className="flex items-center gap-2">
-              {enableExport && (
-                <Button
-                  icon="pi pi-download"
-                  className="p-button-text p-button-sm"
-                  onClick={() => handleExport("png")}
-                  tooltip="Export as PNG"
-                  tooltipOptions={{ position: "top" }}
-                  disabled={loading || !validatedChartData.isValid}
-                />
-              )}
-              {headerActions}
-            </div>
+            {headerActions && (
+              <div className="flex items-center gap-2">
+                {headerActions}
+              </div>
+            )}
           </div>
         )}
 
