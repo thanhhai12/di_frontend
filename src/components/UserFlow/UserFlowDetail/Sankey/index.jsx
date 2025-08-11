@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { sankey as d3Sankey, sankeyLinkHorizontal } from 'd3-sankey';
 
-const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
+const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = false }) => {
   const svgRef = useRef(null);
   const stepWidth = 180;
   const width = stepWidth * steps;
@@ -116,70 +116,69 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
     let max_y1 = 0
     let heightRatio = 1
 
+    // Store original heights before any modifications
+    const originalHeights = new Map();
     graph.nodes.forEach(d => {
-      d.x0 = d.step * stepWidth;
-      d.x1 = d.x0 + sankey.nodeWidth();
+      originalHeights.set(d.id, d.y1 - d.y0);
+    });
+
+    // First pass: calculate initial positions and find max height
+    graph.nodes.forEach(d => {
+      // Calculate x position based on direction
+      if (isLastStep) {
+        // Right to left: reverse the step positioning
+        d.x0 = (steps - 1 - d.step) * stepWidth;
+        d.x1 = d.x0 + sankey.nodeWidth();
+      } else {
+        // Left to right: normal positioning
+        d.x0 = d.step * stepWidth;
+        d.x1 = d.x0 + sankey.nodeWidth();
+      }
 
       // Vertical position
       const stepNodes = nodesByStep.get(d.step);
       const nodeIndex = stepNodes.indexOf(d);
 
       // Calculate y0 with 20px gaps
-      const dd = d.y1 - d.y0
+      const originalHeight = originalHeights.get(d.id);
       d.y0 = nodeIndex === 0
         ? 20 // First node starts at 20px
         : stepNodes[nodeIndex - 1].y1 + 20; // Others start 20px below previous node
 
-      // Calculate y1 based on value
-      d.y1 = d.y0 + dd;
+      // Calculate y1 based on original height
+      d.y1 = d.y0 + originalHeight;
 
       max_y1 = Math.max(max_y1, d.y1)
     });
 
+    // Calculate height ratio and adjust positions
     heightRatio = max_y1 / height
+    
+    // Recalculate all positions with height ratio applied
     graph.nodes.forEach(d => {
-      d.x0 = d.step * stepWidth;
-      d.x1 = d.x0 + sankey.nodeWidth();
-
-      // Vertical position
-      const stepNodes = nodesByStep.get(d.step);
-      const nodeIndex = stepNodes.indexOf(d);
-
-      // Calculate y0 with 25px gaps
-      const dd = d.y1 - d.y0
-      d.y0 = nodeIndex === 0
-        ? 25 // First node starts
-        : stepNodes[nodeIndex - 1].y1 + 25; // Others start below previous node
-
-      // Calculate y1 based
-      d.y0 = nodeIndex === 0
-        ? 20 // First node starts at 20px
-        : stepNodes[nodeIndex - 1].y1 + 20; // Others start 20px below previous node
-
-      // Calculate y1 based on value
-      d.y1 = d.y0 + dd;
-
-      max_y1 = Math.max(max_y1, d.y1)
+      // Calculate x position based on direction
+      if (isLastStep) {
+        // Right to left: reverse the step positioning
+        d.x0 = (steps - 1 - d.step) * stepWidth;
+        d.x1 = d.x0 + sankey.nodeWidth();
+      } else {
+        // Left to right: normal positioning
+        d.x0 = d.step * stepWidth;
+        d.x1 = d.x0 + sankey.nodeWidth();
+      }
     });
 
-    heightRatio = max_y1 / height
-    graph.nodes.forEach(d => {
-      d.x0 = d.step * stepWidth;
-      d.x1 = d.x0 + sankey.nodeWidth();
-
-      // Vertical position
-      const stepNodes = nodesByStep.get(d.step);
-      const nodeIndex = stepNodes.indexOf(d);
-
-      // Calculate y0 with 25px gaps
-      const dd = d.y1 - d.y0
-      d.y0 = nodeIndex === 0
-        ? 25 // First node starts
-        : stepNodes[nodeIndex - 1].y1 + 25; // Others start below previous node
-
-      // Calculate y1 based on value
-      d.y1 = d.y0 + dd / heightRatio;
-    });
+    // Recalculate vertical positions with proper spacing and height ratio
+    for (const [step, stepNodes] of nodesByStep) {
+      let currentY = 20; // Start at 20px for first node
+      
+      stepNodes.forEach((d, nodeIndex) => {
+        d.y0 = currentY;
+        const originalHeight = originalHeights.get(d.id);
+        d.y1 = d.y0 + (originalHeight / heightRatio);
+        currentY = d.y1 + 20; // 20px gap between nodes
+      });
+    }
 
     graph.links.forEach(link => {
       link.width = link.width / heightRatio;
@@ -428,7 +427,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
       d3.select(svgRef.current).selectAll('rect').remove();
       d3.select(svgRef.current).selectAll('text').remove();
     };
-  }, [data]);
+  }, [data, isLastStep]);
 
   return (
     <div
@@ -455,33 +454,43 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath }) => {
           boxShadow: '0 1px 0 0 #e5e7eb',
         }}
       >
-        {[...Array(steps)].map((_, index) => (
-          <div
-            key={index}
-            style={{
-              minWidth: stepWidth,
-              padding: '8px 0',
-              borderRight: index !== steps - 1 ? '1px solid #e5e7eb' : 'none',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: 'rgba(90,155,212,0.07)',
-              borderRadius: 6,
-              marginRight: 4,
-            }}
-          >
-            <span
-              style={{
-                fontSize: 13,
-                color: '#4682b4',
-                fontWeight: 600,
-                letterSpacing: 0.2,
-              }}
-            >
-              Step {index + 1}
-            </span>
-          </div>
-        ))}
+        {(() => {
+          const headers = [...Array(steps)].map((_, index) => {
+            // For isLastStep, we want Step 1 to appear where step 0 nodes are positioned
+            // and Step N to appear where step N-1 nodes are positioned
+            const displayStep = index + 1;
+            return (
+              <div
+                key={index}
+                style={{
+                  minWidth: stepWidth,
+                  padding: '8px 0',
+                  borderRight: index !== steps - 1 ? '1px solid #e5e7eb' : 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'rgba(90,155,212,0.07)',
+                  borderRadius: 6,
+                  marginRight: 4,
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 13,
+                    color: '#4682b4',
+                    fontWeight: 600,
+                    letterSpacing: 0.2,
+                  }}
+                >
+                  Step {displayStep}
+                </span>
+              </div>
+            );
+          });
+          
+          // If isLastStep, reverse the array to match the reversed node positions
+          return isLastStep ? headers.reverse() : headers;
+        })()}
       </div>
       <div style={{ width: width + 200, height: height + 600, position: 'relative' }}>
         <svg

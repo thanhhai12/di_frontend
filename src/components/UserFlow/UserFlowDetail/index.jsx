@@ -16,7 +16,7 @@ function UserFlowDetail() {
   const [loading, setLoading] = useState(null)
   const [error, setError] = useState(null)
   const [sankeySteps, setSankeySteps] = useState(0)
-  const [, setCurrentTicket] = useState(null)
+  const [currentTicket, setCurrentTicket] = useState(null)
 
   const [expandedNodes, setExpandedNodes] = useState(["0"])
   const [chartData2, setChartData2] = useState([])
@@ -24,6 +24,9 @@ function UserFlowDetail() {
   const [selectedChartOption, setSelectedChartOption] = useState(chartOptions[0])
   const isChartType2 = selectedChartOption == chartOptions[1]
   const [type2MaxSteps, setType2MaxSteps] = useState(1)
+
+  // Determine if we should render from right to left based on selected chart option
+  const isLastStep = selectedChartOption === "Journey Exploration"
 
   const sankeyNodesData = useMemo(() => {
     const step_ls = [...Array(10)]
@@ -280,6 +283,7 @@ function UserFlowDetail() {
             data={isChartType2 ? sankeyData2 : sankeyData}
             steps={isChartType2 ? type2MaxSteps : sankeySteps}
             onNodeClick={handleOnNodeClick}
+            isLastStep={isLastStep}
           />
         </div>
       </div>

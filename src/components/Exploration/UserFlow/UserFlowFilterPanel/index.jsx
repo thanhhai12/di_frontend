@@ -159,50 +159,42 @@ function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading }) 
       <div className="flex justify-center items-center gap-4">
         {Object.keys(ticketDetail).length > 0 && (!selectFirstOrLast && !loading) &&
           (
-            <div className="flex justify-center items-center gap-4 mb-70">
-              <div className=""
-              // onClick={() => setSelectFirstOrLast("first")}
-              >
-
-                <div className="w-full justify-center text-center font-bold">
+            <div className="flex justify-center items-center gap-10 mb-24">
+              {/* First step dropdown */}
+              <div className="flex flex-col items-center bg-white rounded-xl shadow-lg p-6 w-[420px] transition-all border border-gray-200 hover:shadow-xl">
+                <div className="w-full text-center font-bold text-lg mb-3 tracking-wide text-gray-800">
                   First step
                 </div>
-                <div className="w-[400px]">
+                <div className="w-full">
                   <MyMultipleSelector
                     options={eventOptions}
                     value={firstOrLastEvent}
                     onChange={e => { setFirstOrLastEvent(e); setSelectFirstOrLast("first"); refresh("first", e) }}
-                    style={{ height: '150px' }}
+                    style={{ height: '150px', border: '1px dashed #ccc' }}
                     placeholder="Select step"
                     centerText={true}
                   />
                 </div>
               </div>
-              <div className="font-bold">
+              <div className="font-bold text-gray-400 text-xl select-none">
                 or
               </div>
-              <div className=""
-              // onClick={() => setSelectFirstOrLast("last")}
-              >
-                <div>
-                  <div className="w-full justify-center text-center font-bold">
-                    Last step
-                  </div>
-                  <div className="w-[400px]">
-                    <MyMultipleSelector
-                      options={eventOptions}
-                      value={firstOrLastEvent}
-                      onChange={e => { setFirstOrLastEvent(e); setSelectFirstOrLast("last"); refresh("last", e) }}
-                      style={{ height: '150px' }}
-                      placeholder="Select step"
-                      centerText={true}
-                    />
-                  </div>
+              {/* Last step dropdown */}
+              <div className="flex flex-col items-center bg-white rounded-xl shadow-lg p-6 w-[420px] transition-all border border-gray-200 hover:shadow-xl">
+                <div className="w-full text-center font-bold text-lg mb-3 tracking-wide text-gray-800">
+                  Last step
+                </div>
+                <div className="w-full">
+                  <MyMultipleSelector
+                    options={eventOptions}
+                    value={firstOrLastEvent}
+                    onChange={e => { setFirstOrLastEvent(e); setSelectFirstOrLast("last"); refresh("last", e) }}
+                    style={{ height: '150px', border: '1px dashed #ccc' }}
+                    placeholder="Select step"
+                    centerText={true}
+                  />
                 </div>
               </div>
-              {/* <div className="h-[420px] ">
-
-              </div> */}
             </div>
           )
         }

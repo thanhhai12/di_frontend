@@ -30,6 +30,9 @@ function UserFlowDetail2() {
   const ticketFilters = ticketDetail.filters || {}
   const isChartType2 = ticketFilters.chart_type == "2"
 
+  // Determine if we should render from right to left based on select_first_or_last field
+  const isLastStep = ticketFilters.select_first_or_last === "last"
+
   const sankeyNodesData = useMemo(() => {
     const step_ls = [...Array(10)]
     const nodesData = {}
@@ -329,6 +332,7 @@ function UserFlowDetail2() {
             data={isChartType2 ? sankeyData2 : sankeyData}
             steps={isChartType2 ? type2MaxSteps : sankeySteps}
             onNodeClick={handleOnNodeClick}
+            isLastStep={isLastStep}
           />
         </div>
       </div>
