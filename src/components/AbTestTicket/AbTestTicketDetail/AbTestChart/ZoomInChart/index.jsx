@@ -27,28 +27,6 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   const [compareMode, setCompareMode] = useState(false);
   const [distributionInterval, setDistributionInterval] = useState(1.0);
 
-  // Dynamic step calculation based on metric value range
-  const getDynamicStep = (currentValue) => {
-    // Get the metric mean values to determine appropriate scale
-    const metricMeans = formattedRawChartData?.map((variant) => parseFloat(variant.treatment_mean) || 0) || [];
-
-    // Find the maximum mean to determine the data scale
-    const maxMean = Math.max(...metricMeans, 0);
-
-    // If we have no data, fall back to current value-based logic
-    if (maxMean === 0) {
-      if (currentValue > 0 && currentValue <= 10) return 0.1;
-      if (currentValue <= 100) return 1;
-      if (currentValue <= 1000) return 10;
-      return 100;
-    }
-
-    // Base step size on the scale of the metric data
-    if (maxMean <= 1) return 0.1;
-    if (maxMean <= 100) return 1;
-    if (maxMean > 100) return 10;
-    return Math.pow(10, Math.floor(Math.log10(maxMean)) - 1); // Dynamic for larger values
-  };
   // Distribution chart data state
   const [distributionChartDataRaw, setDistributionChartDataRaw] = useState(null);
 
@@ -468,6 +446,13 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     fetchChartData();
   }, [ticketInfo, metricType, metricId]);
 
+  // Auto-refetch distribution data when interval changes
+  useEffect(() => {
+    if (distributionChartDataRaw && distributionInterval) {
+      getDistributionChartDataRaw();
+    }
+  }, [distributionInterval]);
+
   const getDistributionChartDataRaw = async () => {
     if (fetchingChartData) return;
     setDistributionChartDataRaw([]);
@@ -498,16 +483,54 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
   };
   const getVariantColor = (variant) => variantColors[variant] || variantColors.default;
 
-  // --- Helper: Find most impactful variant (highest |diff|, not baseline) ---
-  const impactfulVariant =
-    formattedRawChartData &&
-    formattedRawChartData
+  // --- Helper: Find winner variant (highest positive diff and significant) ---
+  const winnerVariant = useMemo(() => {
+    if (!formattedRawChartData) return null;
+
+    // Filter variants that are not baseline, have positive diff, and are significant
+    const potentialWinners = formattedRawChartData
       .filter((v) => v.variant !== (ticketInfo?.baseline || "0"))
-      .sort((a, b) => Math.abs(Number(b.diff)) - Math.abs(Number(a.diff)))[0];
+      .filter((v) => Number(v.diff) > 0 && v.is_significant);
+
+    // If no potential winners, return null
+    if (potentialWinners.length === 0) return null;
+
+    // Sort by diff (highest first) and return the winner
+    return potentialWinners.sort((a, b) => Number(b.diff) - Number(a.diff))[0];
+  }, [formattedRawChartData, ticketInfo?.baseline]);
 
   // --- Metric Cards Data ---
   const baselineVariant =
     formattedRawChartData && formattedRawChartData.find((v) => v.variant === (ticketInfo?.baseline || "0"));
+
+  // Dynamic step calculation based on baseline_mean value
+  const getDynamicStep = () => {
+    // Use baseline_mean from baselineVariant as the reference value
+    const baselineMean = baselineVariant?.baseline_mean ? parseFloat(baselineVariant.baseline_mean) : 0;
+
+    // If we have no valid baseline_mean, use default step
+    if (!baselineMean || isNaN(baselineMean)) {
+      return 1.0;
+    }
+
+    // Apply step logic based on baseline_mean value
+    if (baselineMean <= 10) return 0.01;
+    if (baselineMean <= 1000) return 10;
+    if (baselineMean > 1000) return 100;
+
+    // Fallback (shouldn't reach here based on the logic above)
+    return 1.0;
+  };
+
+  // Set initial distribution interval based on dynamic step when baseline data is available
+  useEffect(() => {
+    if (baselineVariant?.baseline_mean && distributionInterval === 1.0) {
+      const dynamicStep = getDynamicStep();
+      if (dynamicStep !== 1.0) {
+        setDistributionInterval(dynamicStep);
+      }
+    }
+  }, [baselineVariant]);
 
   // Metric card configuration
   const createMetricCard = (label, value, color, icon = null, visualization = null) => ({
@@ -518,27 +541,33 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     visualization,
   });
 
-  const metricCards = impactfulVariant
+  // Create N/A card for when there's no winner
+  const createNACard = (label) => ({
+    label,
+    value: "N/A",
+    color: "text-gray-500",
+  });
+
+  const metricCards = winnerVariant
     ? [
-        createMetricCard("Mean", impactfulVariant.treatment_mean, getVariantColor(impactfulVariant.variant)),
+        createMetricCard("Mean", winnerVariant.treatment_mean, getVariantColor(winnerVariant.variant)),
         createMetricCard(
           "Diff vs Baseline",
-          `${(impactfulVariant.diff * 100).toFixed(2)}%`,
-          impactfulVariant.diff > 0 ? "text-green-600" : impactfulVariant.diff < 0 ? "text-red-600" : "text-gray-600"
+          `${(winnerVariant.diff * 100).toFixed(2)}%`,
+          winnerVariant.diff > 0 ? "text-green-600" : winnerVariant.diff < 0 ? "text-red-600" : "text-gray-600"
         ),
         createMetricCard(
           "p-value",
-          impactfulVariant.p_value,
-          impactfulVariant.is_significant ? "text-green-600" : "text-gray-600"
+          winnerVariant.p_value,
+          winnerVariant.is_significant ? "text-green-600" : "text-gray-600"
         ),
-        createMetricCard("T-stat", impactfulVariant.t_stat),
         createMetricCard(
           "CI 95%",
           null,
           null,
           null,
           <ConfIntervalBar
-            confidenceInterval={impactfulVariant.ci_95_pct}
+            confidenceInterval={winnerVariant.ci_95_pct}
             color="blue"
             size="md"
             variant="default"
@@ -551,7 +580,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
           null,
           null,
           <ConfIntervalBar
-            confidenceInterval={impactfulVariant.ci_99_pct}
+            confidenceInterval={winnerVariant.ci_99_pct}
             color="green"
             size="md"
             variant="default"
@@ -559,7 +588,13 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
           />
         ),
       ]
-    : [];
+    : [
+        createNACard("Mean"),
+        createNACard("Diff vs Baseline"),
+        createNACard("p-value"),
+        createNACard("CI 95%"),
+        createNACard("CI 99%"),
+      ];
 
   // Table common props for Distribution Summary Table
   const tableCommonProps = {
@@ -716,29 +751,29 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
       <div className="flex items-center gap-4">
         <span className={`text-xl font-bold ${card.color?.startsWith("text-") ? card.color : ""}`}>{card.value}</span>
         {card.icon}
-        {card.label === "Diff vs Baseline" && (
+        {card.label === "Diff vs Baseline" && winnerVariant && (
           <span
             className={`text-lg ${
-              impactfulVariant.diff > 0
+              winnerVariant.diff > 0
                 ? "text-green-600 dark:text-green-400"
-                : impactfulVariant.diff < 0
+                : winnerVariant.diff < 0
                 ? "text-red-600 dark:text-red-400"
                 : "text-gray-500 dark:text-gray-400"
             }`}
           >
-            {impactfulVariant.diff > 0 ? "↗" : impactfulVariant.diff < 0 ? "↘" : "→"}
+            {winnerVariant.diff > 0 ? "↗" : winnerVariant.diff < 0 ? "↘" : "→"}
           </span>
         )}
       </div>
-      {card.label === "p-value" && (
+      {card.label === "p-value" && winnerVariant && (
         <span
           className={`mt-2 text-xs rounded-full px-3 py-1 font-medium ${
-            impactfulVariant?.is_significant
+            winnerVariant?.is_significant
               ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300"
               : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300"
           }`}
         >
-          {impactfulVariant?.is_significant ? "✔ Significant" : "✖ Insignificant"}
+          {winnerVariant?.is_significant ? "✔ Significant" : "✖ Insignificant"}
         </span>
       )}
       {card.visualization && card.visualization}
@@ -752,15 +787,12 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     // Create card actions for distribution chart
     const cardActions =
       chartKey === "distribution" ? (
-        <div
-          className="flex items-center gap-1 bg-white dark:bg-blue-800 rounded-xl pl-1 pr-1 border border-gray-200/50 dark:border-gray-600/50"
-          s
-        >
+        <div className="flex items-center gap-1 bg-white dark:bg-blue-800 rounded-xl pl-1 pr-1 border border-gray-200/50 dark:border-gray-600/50">
           <span className="text-xs text-gray-600 dark:text-gray-300 font-sm">Interval:</span>
           <InputNumber
             value={distributionInterval}
             min={0}
-            step={1}
+            step={getDynamicStep()}
             onValueChange={(e) => setDistributionInterval(e.value)}
             mode="decimal"
             showButtons
@@ -872,7 +904,16 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
           {/* Header */}
           <div className="flex items-center gap-3 mb-4">
             <div className="w-1 h-6 bg-gradient-to-b from-blue-500 to-blue-600 rounded-full"></div>
-            <h3 className="text-base font-bold text-gray-900 dark:text-gray-100">Winner Stats</h3>
+            <div className="flex flex-col">
+              <h3 className="text-base font-bold text-gray-900 dark:text-gray-100">Winner Stats</h3>
+              {winnerVariant ? (
+                <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">
+                  Variant {winnerVariant.variant}
+                </span>
+              ) : (
+                <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">No Winner</span>
+              )}
+            </div>
           </div>
           <div className="flex flex-col h-full">
             <div className="flex flex-col gap-3 flex-1">{metricCards.map(renderMetricCard)}</div>
@@ -901,9 +942,9 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
                 displayColumns={[
                   "variant",
                   "treatment_mean",
-                  "baseline_mean",
                   "diff",
                   "p_value",
+                  "is_significant",
                   "ci_95_pct",
                   "ci_99_pct",
                 ]}

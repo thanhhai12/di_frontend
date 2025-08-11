@@ -1,0 +1,185 @@
+import { DataTable } from "primereact/datatable";
+import { Column } from "primereact/column";
+import { Badge } from "primereact/badge";
+import { Card } from "primereact/card";
+import InsetSpinner from "@/components/InsetSpinner";
+import "./style.css";
+
+/**
+ * @typedef {Object} FTUEMetricItem
+ * @property {string} event_name - The event name
+ * @property {number} user_rate - User rate as decimal (0.999969893120578)
+ * @property {number} user_triggered - Number of users who triggered the event
+ * @property {number} total_users - Total number of users in the cohort
+ */
+
+/**
+ * @typedef {Object} FTUEMetricsTableProps
+ * @property {FTUEMetricItem[]} primaryData - Primary cohort data
+ * @property {FTUEMetricItem[]} comparativeData - Comparative cohort data
+ * @property {boolean} [loading=false] - Loading state
+ * @property {string} [className] - Additional CSS classes
+ */
+
+/**
+ * FTUEMetricsTable component for displaying FTUE metrics in a collapsible table
+ * @param {FTUEMetricsTableProps} props - Component props
+ * @returns {JSX.Element} FTUEMetricsTable component
+ */
+const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = false, className = "" }) => {
+  // Transform data for table display
+  const transformDataForTable = () => {
+    // Create a map of comparative data for easy lookup
+    const comparativeMap = new Map();
+    comparativeData.forEach((item) => {
+      comparativeMap.set(item.event_name, item);
+    });
+
+    // Transform primary data and merge with comparative
+    return primaryData.map((primaryItem, index) => {
+      const comparativeItem = comparativeMap.get(primaryItem.event_name) || {};
+
+      return {
+        id: index + 1,
+        event_name: primaryItem.event_name,
+        primary_rate: primaryItem.user_rate,
+        primary_count: primaryItem.user_triggered || 0,
+        primary_total: primaryItem.total_users || 0,
+        primary_time_intervals: primaryItem.time_intervals || null,
+        comparative_rate: comparativeItem.user_rate || 0,
+        comparative_count: comparativeItem.user_triggered || 0,
+        comparative_total: comparativeItem.total_users || 0,
+        comparative_time_intervals: comparativeItem.time_intervals || null,
+        rate_difference:
+          primaryItem.user_rate !== 0 ? (comparativeItem.user_rate - primaryItem.user_rate) / primaryItem.user_rate : 0,
+      };
+    });
+  };
+
+  const tableData = transformDataForTable();
+
+  // Event name column with text overflow handling
+  const eventNameBodyTemplate = (rowData) => {
+    return (
+      <div className="event-name-cell" title={rowData.event_name}>
+        <span className="font-medium text-sm truncate">{rowData.event_name}</span>
+      </div>
+    );
+  };
+
+  // Primary data column template - percentage, count, and time intervals
+  const primaryBodyTemplate = (rowData) => {
+    const percentage = (rowData.primary_rate * 100).toFixed(1);
+    const userCount = rowData.primary_count.toLocaleString();
+    const totalUsers = rowData.primary_total.toLocaleString();
+    const timeInterval = rowData.primary_time_intervals ? `${rowData.primary_time_intervals.toFixed(1)}s` : null;
+
+    return (
+      <div className="text-center">
+        <div className="font-semibold text-blue-600">
+          {percentage}% (
+          <span className="text-gray-400" title={`${userCount} out of ${totalUsers} total users`}>
+            {userCount} <i className="pi pi-users text-xs"></i>
+          </span>
+          )
+        </div>
+        {timeInterval && <div className="text-xs text-gray-400">{timeInterval}</div>}
+      </div>
+    );
+  };
+
+  // Comparative data column template with difference indicator, count, and time intervals
+  const comparativeBodyTemplate = (rowData) => {
+    const percentage = (rowData.comparative_rate * 100).toFixed(1);
+    const userCount = rowData.comparative_count.toLocaleString();
+    const totalUsers = rowData.comparative_total.toLocaleString();
+    const diff = rowData.rate_difference;
+    const diffPercentage = Math.abs(diff * 100).toFixed(1);
+    const isPositive = diff > 0;
+    const showDiff = Math.abs(diff) >= 0.001;
+    const timeInterval = rowData.comparative_time_intervals
+      ? `${rowData.comparative_time_intervals.toFixed(1)}s`
+      : null;
+
+    return (
+      <div className="text-center">
+        <div className="flex items-center justify-center gap-2 mb-1">
+          <div className="font-semibold text-red-600">
+            {percentage}% (
+            <span className="text-gray-400" title={`${userCount} out of ${totalUsers} total users`}>
+              {userCount} <i className="pi pi-users text-xs"></i>
+            </span>
+            )
+          </div>
+          {showDiff && (
+            <Badge
+              value={`${isPositive ? "+" : "-"}${diffPercentage}%`}
+              severity={isPositive ? "success" : "danger"}
+              className="text-xs"
+            />
+          )}
+        </div>
+        {timeInterval && <div className="text-xs text-gray-400">{timeInterval}</div>}
+      </div>
+    );
+  };
+
+  const panelContent = (
+    <div className="p-0">
+      <DataTable
+        value={tableData}
+        loading={loading}
+        size="small"
+        className="p-datatable-sm ftue-metrics-table"
+        scrollable
+        scrollHeight="400px"
+        emptyMessage="No FTUE metrics data available"
+        loadingIcon="pi pi-spinner"
+      >
+        <Column
+          field="event_name"
+          header="Event Name"
+          body={eventNameBodyTemplate}
+          style={{ minWidth: "120px", maxWidth: "150px" }}
+          className="border-r"
+        />
+        <Column
+          field="primary_rate"
+          header="Primary"
+          body={primaryBodyTemplate}
+          style={{ minWidth: "80px" }}
+          className="text-center border-r"
+        />
+        <Column
+          field="comparative_rate"
+          header="Comparative"
+          body={comparativeBodyTemplate}
+          style={{ minWidth: "140px" }}
+          className="text-center"
+        />
+      </DataTable>
+    </div>
+  );
+
+  return (
+    <div className={className}>
+      <Card
+        className="shadow-sm text-sm relative"
+        pt={{
+          header: { style: { padding: "1rem" } },
+          body: { style: { padding: "0.75rem" } },
+          content: { style: { padding: "0.25rem" } },
+        }}
+      >
+        <div className="flex items-center gap-2 mb-4">
+          <i className="pi pi-list text-blue-500"></i>
+          <h3 className="text-base text-gray-800 font-bold">FTUE Metrics</h3>
+        </div>
+        {panelContent}
+        <InsetSpinner loading={loading} />
+      </Card>
+    </div>
+  );
+};
+
+export default FTUEMetricsTable;

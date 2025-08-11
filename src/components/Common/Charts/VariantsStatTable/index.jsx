@@ -1,6 +1,7 @@
 import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
 import { useState, useEffect } from "react";
+import { Tooltip } from "primereact/tooltip";
 import InsetSpinner from "@/components/InsetSpinner";
 import "./variants-stat-table.css";
 
@@ -177,9 +178,8 @@ const VariantsStatTable = ({
   const getColumnWidths = () => {
     if (isMobile) {
       return {
-        variant: "80px",
-        treatment_mean: "80px",
-        baseline_mean: "80px",
+        variant: "120px",
+        treatment_mean: "100px",
         diff: "60px",
         p_value: "70px",
         ci_95: "80px",
@@ -190,26 +190,24 @@ const VariantsStatTable = ({
       };
     } else if (isTablet) {
       return {
-        variant: "120px",
-        treatment_mean: "90px",
-        baseline_mean: "90px",
+        variant: "160px",
+        treatment_mean: "110px",
         diff: "70px",
         p_value: "80px",
-        ci_95: "90px",
-        ci_99: "90px",
+        ci_95: "100px",
+        ci_99: "100px",
         metric_value: "100px",
         total_installs: "100px",
         winner: "70px",
       };
     } else {
       return {
-        variant: "180px",
-        treatment_mean: "80px",
-        baseline_mean: "80px",
+        variant: "200px",
+        treatment_mean: "100px",
         diff: "80px",
-        p_value: "90px",
-        ci_95: "100px",
-        ci_99: "100px",
+        p_value: "80px",
+        ci_95: "120px",
+        ci_99: "120px",
         metric_value: "120px",
         total_installs: "120px",
         winner: "80px",
@@ -241,27 +239,35 @@ const VariantsStatTable = ({
     },
     {
       field: "winner",
-      header: "Is Winner?",
+      header: (
+        <span 
+          data-pr-tooltip="A variant is considered a winner if it has a GREATEST positive difference vs baseline AND is statistically significant"
+          data-pr-position="top"
+          data-pr-at="center top-2"
+          className="cursor-help"
+        >
+          Is Winner?
+        </span>
+      ),
       style: { width: columnWidths.winner },
       body: winnerBodyTemplate,
     },
     {
       field: "treatment_mean",
-      header: isMobile ? "T.Mean" : "Treatment Mean",
+      header: (
+        <span 
+          data-pr-tooltip="Average metric value for this variant"
+          data-pr-position="top"
+          data-pr-at="center top-2"
+          className="cursor-help"
+        >
+          Mean
+        </span>
+      ),
       style: { width: columnWidths.treatment_mean },
       sortable: true,
       body: (rowData) => {
         const value = rowData.treatment_mean ? Number(rowData.treatment_mean).toFixed(3) : "N/A";
-        return value === "N/A" ? value : `${value}${value_suffix}`;
-      },
-    },
-    {
-      field: "baseline_mean",
-      header: isMobile ? "B.Mean" : "Baseline Mean",
-      style: { width: columnWidths.baseline_mean },
-      sortable: true,
-      body: (rowData) => {
-        const value = rowData.baseline_mean ? Number(rowData.baseline_mean).toFixed(3) : "N/A";
         return value === "N/A" ? value : `${value}${value_suffix}`;
       },
     },
@@ -277,27 +283,63 @@ const VariantsStatTable = ({
     },
     {
       field: "diff",
-      header: "Diff",
+      header: (
+        <span 
+          data-pr-tooltip="Percentage difference compared to baseline variant"
+          data-pr-position="top"
+          data-pr-at="center top-2"
+          className="cursor-help"
+        >
+          Diff
+        </span>
+      ),
       sortable: true,
       style: { width: columnWidths.diff },
       body: diffBodyTemplate,
     },
     {
       field: "p_value",
-      header: isMobile ? "P-Val" : "P-Value",
+      header: (
+        <span 
+          data-pr-tooltip="P-value indicates statistical significance. Values < 0.05 are considered significant"
+          data-pr-position="top"
+          data-pr-at="center top-2"
+          className="cursor-help"
+        >
+          {isMobile ? "P-Val" : "P-Value"}
+        </span>
+      ),
       style: { width: columnWidths.p_value },
       sortable: true,
       body: pValueBodyTemplate,
     },
     {
       field: "ci_95_pct",
-      header: "CI 95%",
+      header: (
+        <span 
+          data-pr-tooltip="Range where the true difference likely falls with 95% confidence"
+          data-pr-position="top"
+          data-pr-at="center top-2"
+          className="cursor-help"
+        >
+          CI 95%
+        </span>
+      ),
       style: { width: columnWidths.ci_95 },
       body: (rowData) => formatCI(rowData.ci_95_pct, rowData),
     },
     {
       field: "ci_99_pct",
-      header: "CI 99%",
+      header: (
+        <span 
+          data-pr-tooltip="Range where the true difference likely falls with 99% confidence"
+          data-pr-position="top"
+          data-pr-at="center top-2"
+          className="cursor-help"
+        >
+          CI 99%
+        </span>
+      ),
       style: { width: columnWidths.ci_99 },
       body: (rowData) => formatCI(rowData.ci_99_pct, rowData),
     },
@@ -312,19 +354,22 @@ const VariantsStatTable = ({
   const columnsToRender = columns || filteredColumns;
 
   const tableContent = (
-    <DataTable value={data} {...defaultTableProps} className={`${defaultTableProps.className} ${className}`}>
-      {columnsToRender.map((col, index) => (
-        <Column
-          key={col.field || index}
-          field={col.field}
-          header={col.header}
-          sortable={col.sortable}
-          style={col.style}
-          body={col.body}
-          {...col.columnProps}
-        />
-      ))}
-    </DataTable>
+    <>
+      <Tooltip target="[data-pr-tooltip]" />
+      <DataTable value={data} {...defaultTableProps} className={`${defaultTableProps.className} ${className}`}>
+        {columnsToRender.map((col, index) => (
+          <Column
+            key={col.field || index}
+            field={col.field}
+            header={col.header}
+            sortable={col.sortable}
+            style={col.style}
+            body={col.body}
+            {...col.columnProps}
+          />
+        ))}
+      </DataTable>
+    </>
   );
 
   if (!showCard) {
