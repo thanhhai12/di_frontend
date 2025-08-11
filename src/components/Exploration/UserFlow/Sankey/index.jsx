@@ -393,15 +393,15 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
       .attr("fill", "steelblue");
 
     node.append("text")
-      .attr("x", 6 + sankey.nodeWidth())
-      .attr("text-anchor", "start")
+      .attr("x", d => isLastStep ? -6 : 6 + sankey.nodeWidth())
+      .attr("text-anchor", isLastStep ? "end" : "start")
       .attr("y", () => 5)
       .attr("dy", "0.35em")
       .attr("font-size", "11px")
       .text(d => d.name)
     node.append("text")
-      .attr("x", 6 + sankey.nodeWidth())
-      .attr("text-anchor", "start")
+      .attr("x", d => isLastStep ? -6 : 6 + sankey.nodeWidth())
+      .attr("text-anchor", isLastStep ? "end" : "start")
       .attr("y", () => 18)
       .attr("dy", "0.35em")
       .attr("font-size", "11px")
@@ -411,12 +411,21 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
     if (containerRef.current) {
       setTimeout(() => {
         const container = containerRef.current;
-        const isAtRight = container.scrollLeft + container.clientWidth >= container.scrollWidth - 200;
-        if (isAtRight) {
+        if (isLastStep) {
+          // For last step, scroll to the right to show the "End" node
           container.scrollTo({
             left: container.scrollWidth,
             behavior: 'smooth'
           });
+        } else {
+          // For first step, scroll to the left to show the "Begin" node
+          const isAtRight = container.scrollLeft + container.clientWidth >= container.scrollWidth - 200;
+          if (isAtRight) {
+            container.scrollTo({
+              left: 0,
+              behavior: 'smooth'
+            });
+          }
         }
       }, 100); // Small delay to ensure render is complete
     }

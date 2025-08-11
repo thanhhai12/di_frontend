@@ -5,7 +5,6 @@ import InsetSpinner from '../../InsetSpinner';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from 'primereact/button';
 import { useSelector } from 'react-redux';
-import { Dropdown } from "primereact/dropdown";
 import UserFlowFilterPanel from './UserFlowFilterPanel';
 
 function UserFlowDetail2() {
@@ -21,8 +20,6 @@ function UserFlowDetail2() {
 
   const [expandedNodes, setExpandedNodes] = useState(["0"])
   const [chartData2, setChartData2] = useState([])
-  const chartOptions = ["Path Exploration", "Journey Exploration"]
-  const [selectedChartOption, setSelectedChartOption] = useState(chartOptions[0])
   const [type2MaxSteps, setType2MaxSteps] = useState(1)
 
   const [ticketDetail, setTicketDetail] = useState({})
@@ -36,16 +33,29 @@ function UserFlowDetail2() {
   const sankeyNodesData = useMemo(() => {
     const step_ls = [...Array(10)]
     const nodesData = {}
+    
+    // Find max step for reversing when isLastStep is true
+    let maxStepFound = 0;
+    for (let idx = 0; idx < chartData.length; idx++) {
+      const row = chartData[idx];
+      for (let step = 1; step < step_ls.length + 1; step++) {
+        if (row[`step_${step}`]) {
+          maxStepFound = Math.max(maxStepFound, step);
+        }
+      }
+    }
+    
     for (let idx = 0; idx < chartData.length; idx++) {
       const row = chartData[idx];
       for (let step = 1; step < step_ls.length + 1; step++) {
         const nodeId = String(row[`step_${step}_path_encoder`])
         const nodeName = row[`step_${step}`]
         if (step == 1) {
+          const beginNodeName = isLastStep ? "End" : "Begin";
           nodesData["0"] = {
             step: 0,
             initialValue: 0,
-            fromNode: { id: "0", name: "Begin" },
+            fromNode: { id: "0", name: beginNodeName },
             toNode: {
               [nodeId]: { node: { id: nodeId, name: nodeName }, value: row[`step_${step}_user_count`] }
             }
@@ -76,7 +86,7 @@ function UserFlowDetail2() {
     }
 
     return nodesData
-  }, [chartData]);
+  }, [chartData, isLastStep]);
   const sankeyData = useMemo(() => {
     const nodes = {};
     const sankeyLinks = [];

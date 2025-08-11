@@ -4,13 +4,52 @@ import { useSelector } from "react-redux"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import MyFilterBoard from "../../../MyFilterBoard"
 import { MdOutlineSegment } from "react-icons/md"
-import { FaCalendarAlt, FaFilter } from "react-icons/fa"
+import { FaCalendarAlt, FaFilter, FaRoute, FaProjectDiagram } from "react-icons/fa"
 import { formatLocalDate } from "../../../../utils/datetime"
 
 const chartTypeOptions = [
-  { value: "1", label: "Path Exploration" },
-  { value: "2", label: "Journey Exploration" }
+  { value: "1", label: "Path Exploration", icon: FaRoute },
+  { value: "2", label: "Journey Exploration", icon: FaProjectDiagram }
 ]
+
+// Custom Sliding Toggle Component
+const ChartTypeToggle = ({ value, onChange }) => {
+  const currentIndex = chartTypeOptions.findIndex(option => option.value === value) || 0;
+  
+  return (
+    <div className="relative bg-gray-100 rounded-lg p-1 flex">
+      {/* Sliding background */}
+      <div 
+        className="absolute top-1 bottom-1 bg-white rounded-md shadow-md transition-all duration-300 ease-in-out"
+        style={{
+          left: `${currentIndex * 50}%`,
+          width: '50%'
+        }}
+      />
+      
+      {/* Options */}
+      {chartTypeOptions.map((option, index) => {
+        const Icon = option.icon;
+        const isActive = option.value === value;
+        
+        return (
+          <button
+            key={option.value}
+            onClick={() => onChange(option.value)}
+            className={`relative z-10 flex-1 px-4 py-2 rounded-md text-sm font-medium transition-all duration-300 flex items-center justify-center gap-2 ${
+              isActive 
+                ? 'text-blue-600' 
+                : 'text-gray-600 hover:text-gray-800'
+            }`}
+          >
+            <Icon className={`text-base ${isActive ? 'text-blue-600' : 'text-gray-400'}`} />
+            <span className="hidden sm:inline">{option.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
 
 function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading }) {
   const ticketFilters = ticketDetail.filters || {}
@@ -132,13 +171,10 @@ function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading }) 
           className="hover:bg-gray-50"
           onClick={startOver}
         />
-        <div
-          className="w-[200px]">
-          <MyMultipleSelector
-            options={chartTypeOptions}
-            value={chartType}
-            onChange={e => { setChartType(e); setHasUpdates(true) }}
-            showSearch={false}
+        <div className="w-[280px]">
+          <ChartTypeToggle
+            value={chartType || "1"}
+            onChange={(value) => { setChartType(value); setHasUpdates(true) }}
           />
         </div>
         <Button
