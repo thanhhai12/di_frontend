@@ -2,13 +2,17 @@
  * Core API services for handling base URL and authentication headers
  */
 
+import { initializeEnv } from '../../utils/environment';
+
+initializeEnv();
+
 /**
  * Get the base URL for the API
  * @returns {string} The base URL
  * @throws {Error} If API URL is not configured
  */
 export const getBaseUrl = () => {
-  const url = window.env?.API_URL || "http://127.0.0.1:8000";
+  const url = window.env?.API_URL;
   
   if (!url) {
     console.error("API base URL is not configured. Please set in environment variables.");

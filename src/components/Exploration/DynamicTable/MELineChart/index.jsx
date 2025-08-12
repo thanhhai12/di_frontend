@@ -22,6 +22,29 @@ function MELineChart({ tableData, cellColumn, calculationList }) {
     setPivotColumn("NO_PIVOT");
   }, [tableData]);
   useEffect(() => {
+    const col_list = xAxisOptions.map(option => option.value);
+    if (col_list.includes("event_date")) {
+      setXAxis("event_date");
+    } else if (col_list.includes("date_diff")) {
+      setXAxis("date_diff");
+    } else if (col_list.includes("session")) {
+      setXAxis("session");
+    } else {
+      const rowSample = tableData[0] || {};
+      let found = false;
+      for (const key of col_list) {
+        if (typeof rowSample[key] === "number") {
+          setXAxis(key);
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        setXAxis(col_list[0]);
+      }
+    }
+  }, [xAxisOptions, tableData]);
+  useEffect(() => {
     if (!pivotColumn) {
       setPivotColumn("NO_PIVOT");
     }
