@@ -113,9 +113,39 @@ function MyDynamicTable({ tableData, cellColumn }) {
     if (pivotColumn == "NO_PIVOT") {
       cols.push(cellColumn)
     }
-
     const dynamicColumns = cols.map(col => {
+      const cvrCol = <Column key={col} field={col} header={col} sortable
+        style={{ width: '200px' }}
+        body={(rowData) => {
+          return (
+            <div className={`flex  items-center h-[${virtualScrollRowHeight}px]`}>
+              <div className='px-4 py-2 rounded-xl flex text-center'>
+                {(rowData[col] * 100).toFixed(2)}%
+              </div>
+            </div>
+          )
+        }}
+      />
+      const avgCol = <Column key={col} field={col} header={col} sortable
+        style={{ width: '200px' }}
+        body={(rowData) => {
+          const val = rowData[col] || 0
+          return (
+            <div className={`flex  items-center h-[${virtualScrollRowHeight}px]`}>
+              <div className='px-4 py-2 rounded-xl flex text-center'>
+                {val < 1 ? val.toFixed(4) : val.toFixed(2)}
+              </div>
+            </div>
+          )
+        }}
+      />
       if (calculationList.includes(col)) {
+        if (cellColumn == "cvr") {
+          return cvrCol
+        }
+        if (cellColumn == "avg_rate") {
+          return avgCol
+        }
         return <Column key={col} field={col} header={col} sortable
           // style={{ width: '100px' }}
           body={(rowData) => {
@@ -142,6 +172,13 @@ function MyDynamicTable({ tableData, cellColumn }) {
             )
           }}
         />
+      }
+
+      if (cellColumn == "cvr") {
+        return cvrCol
+      }
+      if (cellColumn == "avg_rate") {
+        return avgCol
       }
 
       return <Column key={col} field={col} header={col} sortable

@@ -42,8 +42,8 @@ const calculationOptions = [
 ]
 
 const numeratorOptions = [
-  { label: "Event count", value: "event_count" },
-  { label: "User count", value: "user_count" },
+  { label: "Number of event triggered", value: "event_count" },
+  { label: "Number of user triggered event", value: "user_count" },
 ]
 
 const noPivotOption = { label: "No pivot", value: "NO_PIVOT" }
@@ -218,7 +218,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
       setGeneralFilters(JSON.stringify(dataFormatted))
     }
   }, [])
-
+  
   return (
     <div className="w-full mx-auto">
       <Card className="shadow-sm border border-gray-100">
@@ -267,7 +267,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
                   />
                 </div>
                 : <div className="flex justify-center h-[45px] items-center">
-                  {calculationOptions == "cvr" ?
+                  {selectedCalculation == "cvr" ?
                     "Number of user triggered event" :
                     "Number of event triggered"}
                 </div>
