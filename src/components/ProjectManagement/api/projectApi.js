@@ -2,7 +2,8 @@
  * Project API
  * Handles all API calls related to projects
  */
-import { API_BASE_URL, getAuthHeaders, handleApiResponse } from './apiUtils';
+import { getAuthHeaders, getBaseUrl } from "@/services/core";
+import { handleApiResponse } from './index';
 
 /**
  * Project API methods
@@ -13,7 +14,7 @@ export const projectApi = {
    * @returns {Promise<Array>} List of projects
    */
   getAll: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/game-list/projects/`, {
+    const response = await fetch(`${getBaseUrl()}/api/game-list/projects/`, {
       headers: getAuthHeaders(),
     });
     return handleApiResponse(response, "Failed to fetch projects");
@@ -25,7 +26,7 @@ export const projectApi = {
    * @returns {Promise<Object>} Project data
    */
   getById: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/game-list/projects/${id}/`, {
+    const response = await fetch(`${getBaseUrl()}/api/game-list/projects/${id}/`, {
       headers: getAuthHeaders(),
     });
     return handleApiResponse(response, `Failed to fetch project with ID: ${id}`);
@@ -37,7 +38,7 @@ export const projectApi = {
    * @returns {Promise<Object>} Created project data
    */
   create: async (data) => {
-    const response = await fetch(`${API_BASE_URL}/api/game-list/projects/`, {
+    const response = await fetch(`${getBaseUrl()}/api/game-list/projects/`, {
       method: "POST",
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -52,7 +53,7 @@ export const projectApi = {
    * @returns {Promise<Object>} Updated project data
    */
   update: async (id, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/game-list/projects/${id}/`, {
+    const response = await fetch(`${getBaseUrl()}/api/game-list/projects/${id}/`, {
       method: "PUT",
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -67,7 +68,7 @@ export const projectApi = {
    * @returns {Promise<Object>} Updated project data
    */
   patch: async (id, data) => {
-    const response = await fetch(`${API_BASE_URL}/api/game-list/projects/${id}/`, {
+    const response = await fetch(`${getBaseUrl()}/api/game-list/projects/${id}/`, {
       method: "PATCH",
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -81,7 +82,7 @@ export const projectApi = {
    * @returns {Promise<boolean>} True if successful
    */
   delete: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/game-list/projects/${id}/`, {
+    const response = await fetch(`${getBaseUrl()}/api/game-list/projects/${id}/`, {
       method: "DELETE",
       headers: getAuthHeaders(),
     });
@@ -93,7 +94,7 @@ export const projectApi = {
    * @returns {Promise<Object>} Result of the sync trigger
    */
   syncAirflowConfig: async () => {
-    const response = await fetch(`${API_BASE_URL}/api/game-list/projects/sync-airflow-config`, {
+    const response = await fetch(`${getBaseUrl()}/api/game-list/projects/sync-airflow-config`, {
       method: "POST",
       headers: getAuthHeaders(),
     });

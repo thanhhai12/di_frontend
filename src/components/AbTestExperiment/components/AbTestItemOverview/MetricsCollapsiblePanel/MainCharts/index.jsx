@@ -107,12 +107,15 @@ const MainCharts = ({
   const createYAxisConfig = React.useCallback(() => {
     if (compareMode) {
       return {
+        name: "Pct Change (%)",
         axisLabel: {
           formatter: (value) => `${parseFloat(value).toFixed(0)}%`,
         },
       };
     }
-    return undefined;
+    return {
+      name: "Metric Value",
+    };
   }, [compareMode]);
 
   // Common chart configuration
@@ -120,16 +123,15 @@ const MainCharts = ({
     (overrides = {}) => ({
       loading,
       height: 320,
-      customTooltipFormatter,
-      yAxisConfig: createYAxisConfig(),
+      tooltip: { trigger: "axis", formatter: customTooltipFormatter },
+      yAxis: createYAxisConfig(),
       showToolbox: true,
       toolboxFeatures: ["saveAsImage", "dataView", "dataZoom"],
       enableAnimation: true,
       animationDuration: 500,
-      yAxisLabel: compareMode ? "Pct Change (%)" : "Metric Value",
       ...overrides,
     }),
-    [loading, customTooltipFormatter, createYAxisConfig, compareMode]
+    [loading, customTooltipFormatter, createYAxisConfig]
   );
 
   // Chart configurations
@@ -143,7 +145,7 @@ const MainCharts = ({
           : "Shows cumulative metric value per user by calendar date.",
         data: convertToLineChartData(transformedActivityData),
         config: getCommonChartConfig({
-          xAxisLabel: "Date",
+          xAxis: { name: "Date" },
           formatDates: true,
           dateFormat: "DD-MMM-YY",
           emptyStateText: "No activity data available",
@@ -158,7 +160,7 @@ const MainCharts = ({
           : "Shows metric change by days since user entered test.",
         data: convertToLineChartData(transformedCohortData),
         config: getCommonChartConfig({
-          xAxisLabel: "Days since entered date",
+          xAxis: { name: "Days since entered date" },
           emptyStateText: "No cohort data available",
           chartId: `${chartId}-cohort`,
         }),

@@ -3,7 +3,7 @@
  * Centralized service for all Airflow-related API calls
  */
 
-import { getBaseUrl } from "../api";
+import { getBaseUrl } from "@/services/core";
 
 class AirflowService {
   constructor(baseUrl = null) {

@@ -51,12 +51,19 @@ const ConvFunnelChart = ({
   const transformedData = data.map((item, index) => ({
     user_count: item.userCount || item.value || 0,
     event_name: item.name || `Step ${index + 1}`,
-    user_rate: item.rate || 0,
+    user_rate: item.user_rate ?? item.userRate ?? item.rate ?? 0,
+    p_value: item.p_value ?? item.pValue ?? null,
+    is_significant: item.is_significant ?? item.isSignificant ?? null,
+    // fallback for step data from API (if this is a step object)
+    ...(item.step_index !== undefined ? {
+      p_value: item.p_value ?? item.pValue ?? null,
+      is_significant: item.is_significant ?? item.isSignificant ?? null,
+    } : {})
   }));
+
   console.log(transformedData);
 
   // Create ticketFilters object for the template
-  // Extract event parameters from the data
   const ticketFilters = {
     event: data.map(item => item.name).filter(Boolean).join(","),
     event_param: data

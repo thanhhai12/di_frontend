@@ -522,14 +522,6 @@ const FunnelsTabView = ({
   // Reset active tab index when funnels change to prevent invalid indices
   useEffect(() => {
     const totalTabs = funnelData.length + 1;
-    console.log(
-      "useEffect - funnelData.length:",
-      funnelData.length,
-      "activeTabIndex:",
-      activeTabIndex,
-      "totalTabs:",
-      totalTabs
-    );
 
     if (funnelData.length === 0) {
       // If no funnels exist, component will show ConfigureTab directly (not in tabs)
@@ -538,7 +530,6 @@ const FunnelsTabView = ({
 
     if (activeTabIndex >= totalTabs) {
       // If current active tab index is invalid, go to the first funnel tab (index 0)
-      console.log("Resetting to first tab (index 0)");
       setActiveTabIndex(0);
       setLastActiveTabIndex(0);
     }
@@ -601,20 +592,8 @@ const FunnelsTabView = ({
           const totalTabs = funnelData.length + 1;
           const isAddFunnelsTab = newIndex === totalTabs - 1;
 
-          console.log(
-            "onTabChange - newIndex:",
-            newIndex,
-            "funnelData.length:",
-            funnelData.length,
-            "totalTabs:",
-            totalTabs,
-            "isAddFunnelsTab:",
-            isAddFunnelsTab
-          );
-
           // Prevent invalid tab changes
           if (newIndex >= totalTabs) {
-            console.log("Invalid tab index, ignoring tab change");
             return;
           }
 

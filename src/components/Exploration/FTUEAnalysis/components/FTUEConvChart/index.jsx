@@ -18,7 +18,8 @@ const MAX_EVENT_NAME_LENGTH = 60;
  * @property {FTUEConvChartItem[]} comparativeData - Comparative cohort data
  * @property {boolean} [loading=false] - Loading state
  * @property {string} [className] - Additional CSS classes
- * @property {boolean} [compareMode=false] - Time Interval mode: shows time_intervals values instead of user rates
+ * @property {"user_rate"|"time_intervals"} [compareMode="user_rate"] - Comparison mode
+ * @property {boolean} [disableTooltip=false] - Disable hover tooltips for better performance
  */
 
 /**
@@ -26,7 +27,7 @@ const MAX_EVENT_NAME_LENGTH = 60;
  * @param {FTUEChartProps} props - Component props
  * @returns {JSX.Element} FTUEConvChart component
  */
-const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false, className = "", compareMode = false }) => {
+const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false, className = "", compareMode = "user_rate", disableTooltip = false }) => {
   // Truncate event names to prevent them from being too long
   const truncateEventName = (eventName) => {
     if (!eventName || eventName.length <= MAX_EVENT_NAME_LENGTH) {
@@ -34,6 +35,28 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
     }
     return eventName.substring(0, MAX_EVENT_NAME_LENGTH - 3) + '...';
   };
+
+  // Memoize data lookup maps for better tooltip performance
+  const dataLookupMaps = useMemo(() => {
+    const primaryMap = new Map();
+    const comparativeMap = new Map();
+    
+    primaryData.forEach(item => {
+      if (item.event_name) {
+        const truncatedName = truncateEventName(item.event_name);
+        primaryMap.set(truncatedName, item);
+      }
+    });
+    
+    comparativeData.forEach(item => {
+      if (item.event_name) {
+        const truncatedName = truncateEventName(item.event_name);
+        comparativeMap.set(truncatedName, item);
+      }
+    });
+    
+    return { primaryMap, comparativeMap };
+  }, [primaryData, comparativeData]);
 
   const sortEventsByPrimaryData = (data, primaryData) => {
     if (!primaryData || !data) return data;
@@ -62,8 +85,8 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
     }
     
     let processedData;
-    
-    if (compareMode) {
+
+    if (compareMode === "time_intervals") {
       // Time Interval mode - show time_intervals values
       processedData = {
         x: data.map((item) => truncateEventName(item.event_name)),
@@ -90,19 +113,19 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
     // Add primary data series if available
     if (processedPrimaryData.x.length > 0) {
       data.push({
-        name: compareMode ? "Primary Time Intervals" : "Primary Cohort",
+        name: compareMode === "time_intervals" ? "Primary Time Intervals" : "Primary Cohort",
         x: processedPrimaryData.x,
         y: processedPrimaryData.y,
         // Custom properties for area fill - color will be auto-generated from line color
         customSeriesConfig: {
-          areaStyle: compareMode ? {} : {}, // Empty object - color will be auto-generated
+          areaStyle: compareMode === "time_intervals" ? {} : {}, // Empty object - color will be auto-generated
           lineStyle: {
-            width: compareMode ? 3 : 3,
+            width: compareMode === "time_intervals" ? 3 : 3,
             color: '#3B82F6',
             type: 'solid',
           },
           symbol: 'circle',
-          symbolSize: compareMode ? 8 : 8,
+          symbolSize: compareMode === "time_intervals" ? 8 : 8,
           itemStyle: {
             color: '#3B82F6',
             borderColor: '#FFFFFF',
@@ -115,10 +138,9 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
     // Add comparative data series if available
     if (processedComparativeData.x.length > 0) {
       data.push({
-        name: compareMode ? "Comparative Time Intervals" : "Comparative Cohort",
+        name: compareMode === "time_intervals" ? "Comparative Time Intervals" : "Comparative Cohort",
         x: processedComparativeData.x,
         y: processedComparativeData.y,
-        // Custom properties for area fill - color will be auto-generated from line color
         customSeriesConfig: {
           areaStyle: {}, // Empty object - color will be auto-generated
           lineStyle: {
@@ -142,25 +164,31 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
   // Custom colors to match the original design
   const customColors = ["#3B82F6", "#EF4444"];
 
-  // Custom tooltip formatter for percentage values
+  // Custom tooltip formatter for percentage values - optimized version
   const customTooltipFormatter = (params) => {
     if (!params || params.length === 0) return "";
 
     let result = `<div style="font-weight: 600; margin-bottom: 8px;">${params[0].axisValue}</div>`;
 
     params.forEach((param) => {
-      // Find the corresponding data item for additional info
+      // Find the corresponding data item using optimized lookup
       const eventName = param.axisValue;
       let dataItem = null;
       
-      if (param.seriesName.includes("Primary") || param.seriesName.includes("Baseline")) {
-        dataItem = primaryData.find(item => truncateEventName(item.event_name) === eventName);
-      } else if (param.seriesName.includes("Comparative") || param.seriesName.includes("Difference")) {
-        dataItem = comparativeData.find(item => truncateEventName(item.event_name) === eventName);
+      // Use memoized maps for faster lookup
+      try {
+        if (param.seriesName.includes("Primary") || param.seriesName.includes("Baseline")) {
+          dataItem = dataLookupMaps.primaryMap.get(eventName);
+        } else if (param.seriesName.includes("Comparative") || param.seriesName.includes("Difference")) {
+          dataItem = dataLookupMaps.comparativeMap.get(eventName);
+        }
+      } catch (error) {
+        console.warn("Error finding data item for tooltip:", error);
+        dataItem = null;
       }
 
       let value;
-      if (compareMode) {
+      if (compareMode === "time_intervals") {
         // Time Interval mode - show time intervals
         const rawValue = typeof param.value[1] === "number" ? param.value[1] : 0;
         value = `${rawValue.toFixed(1)}s`;
@@ -179,31 +207,43 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
           </div>
       `;
 
-      // Add detailed information if available
+      // Add detailed information if available - with performance optimizations
       if (dataItem) {
-        // User Count
-        if (dataItem.user_triggered !== undefined) {
+        // User Count - optimize number formatting
+        if (typeof dataItem.user_triggered === "number") {
+          const userCount = dataItem.user_triggered > 999 ? 
+            Math.round(dataItem.user_triggered / 1000) + "K" : 
+            dataItem.user_triggered.toString();
           result += `
             <div style="margin-left: 20px; font-size: 12px; color: #9ca3af;">
-              User Count: ${dataItem.user_triggered.toLocaleString()}
+              User Count: ${userCount}
             </div>
           `;
         }
 
-        // Total Users
-        if (dataItem.total_users !== undefined) {
+        // Total Users - optimize number formatting
+        if (typeof dataItem.total_users === "number") {
+          const totalUsers = dataItem.total_users > 999 ? 
+            Math.round(dataItem.total_users / 1000) + "K" : 
+            dataItem.total_users.toString();
           result += `
             <div style="margin-left: 20px; font-size: 12px; color: #9ca3af;">
-              Total Users: ${dataItem.total_users.toLocaleString()}
+              Total Users: ${totalUsers}
             </div>
           `;
         }
 
-        // Time Intervals
-        if (dataItem.time_intervals !== undefined) {
+        // Time Intervals - handle null/undefined safely
+        if (typeof dataItem.time_intervals === "number" && !isNaN(dataItem.time_intervals)) {
           result += `
             <div style="margin-left: 20px; font-size: 12px; color: #9ca3af;">
               Time Intervals: ${dataItem.time_intervals.toFixed(1)}s
+            </div>
+          `;
+        } else if (dataItem.time_intervals === null || dataItem.time_intervals === undefined) {
+          result += `
+            <div style="margin-left: 20px; font-size: 12px; color: #9ca3af;">
+              Time Intervals: N/A
             </div>
           `;
         }
@@ -220,9 +260,9 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
     axisLabel: {
       formatter: (value) => {
         const numValue = parseFloat(value);
-        if (isNaN(numValue)) return compareMode ? "0s" : "0%";
+        if (isNaN(numValue)) return compareMode === "time_intervals" ? "0s" : "0%";
         
-        if (compareMode) {
+        if (compareMode === "time_intervals") {
           // Time Interval mode - show time values
           return `${numValue.toFixed(1)}s`;
         } else {
@@ -254,16 +294,15 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
   return (
     <div className={className}>
       <LineChart
-        title={compareMode ? "FTUE Time Intervals Chart" : "FTUE Chart"}
-        subtitle={compareMode ? "Time intervals for each event in the funnel" : "First Time User Experience Analysis"}
+        title={compareMode === "time_intervals" ? "FTUE Time Intervals Chart" : "FTUE Chart"}
+        subtitle={compareMode === "time_intervals" ? "Time intervals for each event in the funnel" : "First Time User Experience Analysis"}
         chartData={chartData}
         loading={loading}
-        yAxisLabel={compareMode ? "Time (seconds)" : "User Rate"}
-        tooltipText={compareMode ? "Shows time intervals for each event" : "Hover over points to see detailed information about user rates for each event"}
+        yAxis={{ name: compareMode === "time_intervals" ? "Time (seconds)" : "User Rate", ...yAxisConfig }}
+        xAxis={{ ...xAxisConfig }}
+        tooltipText={compareMode === "time_intervals" ? "Shows time intervals for each event" : "Hover over points to see detailed information about user rates for each event"}
         customColors={customColors}
-        customTooltipFormatter={customTooltipFormatter}
-        yAxisConfig={yAxisConfig}
-        xAxisConfig={xAxisConfig}
+        tooltip={disableTooltip ? { show: false } : { trigger: "axis", formatter: customTooltipFormatter }}
         smoothLines={true}
         showGrid={true}
         enableExport={true}

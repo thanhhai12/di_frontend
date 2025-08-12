@@ -21,7 +21,6 @@ const MAX_EVENT_NAME_LENGTH = 60;
  * @property {string} [className] - Additional CSS classes
  * @property {string} [chartType="activity"] - Chart type: "activity" (by date) or "cohort" (by date diff)
  * @property {string} [title] - Custom chart title
- * @property {string} [subtitle] - Custom chart subtitle
  * @property {number} [maxEvents=10] - Maximum number of events to display
  */
 
@@ -60,13 +59,12 @@ const FTUELineChart = ({
       eventGroups[item.event_name].push(item);
     });
 
-    // Get top events by total user count or data points
+    // Get top events by total user count
     const eventStats = Object.entries(eventGroups).map(([eventName, items]) => {
       const totalUsers = items.reduce((sum, item) => sum + (item.user_triggered || 0), 0);
       return {
         eventName,
         totalUsers,
-        dataPoints: items.length,
         items: items.sort((a, b) => {
           if (type === "activity") {
             return new Date(a.event_date) - new Date(b.event_date);
@@ -82,7 +80,7 @@ const FTUELineChart = ({
       .sort((a, b) => b.totalUsers - a.totalUsers)
       .slice(0, maxEvents);
 
-    return topEvents.map((eventStat, index) => {
+    return topEvents.map((eventStat) => {
       const { eventName, items } = eventStat;
       
       return {
@@ -123,66 +121,74 @@ const FTUELineChart = ({
 
   // Custom tooltip formatter
   const customTooltipFormatter = (params) => {
-    if (!params || params.length === 0) return "";
+    if (!params) return "";
 
-    let result = `<div style="font-weight: 600; margin-bottom: 8px;">${params[0].axisValue}</div>`;
+    // Handle both single item (trigger: "item") and array (trigger: "axis")
+    const paramArray = Array.isArray(params) ? params : [params];
+    if (paramArray.length === 0) return "";
 
-    params.forEach((param) => {
-      const seriesData = chartData.data.find(d => d.name === param.seriesName);
-      const dataIndex = param.dataIndex;
-      const dataItem = seriesData?.raw?.[dataIndex];
+    const param = paramArray[0];
+    const seriesData = chartData.data.find(d => d.name === param.seriesName);
+    const dataIndex = param.dataIndex;
+    const dataItem = seriesData?.raw?.[dataIndex];
 
-      const value = typeof param.value[1] === "number" ? (param.value[1] * 100).toFixed(2) + "%" : param.value[1];
+    if (!dataItem) return "";
 
-      // Build the tooltip content with additional info
+    let result = "";
+
+    // X-axis value header
+    if (param.axisValue !== undefined) {
+      result += `<div style="font-weight: 600; margin-bottom: 8px; color: #ffffff;">${param.axisValue}</div>`;
+    }
+
+    // Total users below X-axis value
+    const totalUsers = chartType === "activity" ? dataItem.DAU : dataItem.total_users;
+    if (totalUsers !== undefined && totalUsers !== null) {
+      result += `<div style="font-weight: 500; margin-bottom: 5px; color: #d1d5db; font-size: 13px;">Total Users: ${totalUsers.toLocaleString()}</div>`;
+    }
+
+    // Event information
+    const value = typeof param.value[1] === "number" ? (param.value[1] * 100).toFixed(2) + "%" : param.value[1];
+    
+    result += `
+      <div style="margin: 5px 0; padding: 5px 0;">
+        <div style="display: flex; align-items: center; margin-bottom: 6px;">
+          <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background-color: ${param.color || '#ccc'}; margin-right: 8px;"></span>
+          <span style="font-weight: 500; color: #e5e7eb;">${param.seriesName || 'Unknown Event'}</span>
+        </div>
+        <div style="margin-left: 20px;">
+          <div style="color: #ffffff; font-weight: 600; margin-bottom: 4px;">Rate: ${value}</div>
+    `;
+
+    // User triggered count
+    if (dataItem.user_triggered !== undefined && dataItem.user_triggered !== null) {
       result += `
-        <div style="margin: 8px 0; padding: 4px 0; border-bottom: 1px solid #374151;">
-          <div style="display: flex; align-items: center; margin-bottom: 4px;">
-            <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background-color: ${param.color}; margin-right: 8px;"></span>
-            <span style="font-weight: 500; color: #e5e7eb;">${param.seriesName}:</span>
-            <span style="margin-left: 8px; font-weight: 600;">${value}</span>
+          <div style="color: #9ca3af; font-size: 12px;">
+            Users Triggered: ${dataItem.user_triggered.toLocaleString()}
           </div>
       `;
+    }
 
-      // Add detailed information if available
-      if (dataItem) {
-        // User Count
-        if (dataItem.user_triggered !== undefined) {
-          result += `
-            <div style="margin-left: 20px; font-size: 12px; color: #9ca3af;">
-              User Count: ${dataItem.user_triggered.toLocaleString()}
-            </div>
-          `;
-        }
+    // Time Intervals (if available)
+    if (dataItem.time_intervals !== undefined && dataItem.time_intervals !== null) {
+      result += `
+          <div style="color: #9ca3af; font-size: 12px;">
+            Time Intervals: ${dataItem.time_intervals.toFixed(1)}s
+          </div>
+      `;
+    }
 
-        // Total Users (DAU for activity, total_users for cohort)
-        const totalUsers = chartType === "activity" ? dataItem.DAU : dataItem.total_users;
-        if (totalUsers !== undefined) {
-          result += `
-            <div style="margin-left: 20px; font-size: 12px; color: #9ca3af;">
-              Total Users: ${totalUsers.toLocaleString()}
-            </div>
-          `;
-        }
-
-        // Time Intervals (if available)
-        if (dataItem.time_intervals !== undefined) {
-          result += `
-            <div style="margin-left: 20px; font-size: 12px; color: #9ca3af;">
-              Time Intervals: ${dataItem.time_intervals.toFixed(1)}s
-            </div>
-          `;
-        }
-      }
-
-      result += `</div>`;
-    });
+    result += `
+        </div>
+      </div>
+    `;
 
     return result;
   };
 
   // Custom Y-axis configuration for percentage formatting
   const yAxisConfig = {
+    name: chartType === "activity" ? "User Rate" : "Cumulative User Rate",
     axisLabel: {
       formatter: (value) => {
         const numValue = parseFloat(value);
@@ -194,6 +200,7 @@ const FTUELineChart = ({
 
   // Custom X-axis configuration based on chart type
   const xAxisConfig = {
+    name: chartType === "activity" ? "Date" : "Days Since Install Date",
     axisLabel: {
       interval: 0,
       formatter: (value) => {
@@ -223,7 +230,6 @@ const FTUELineChart = ({
     ? "Metrics by Date - All Events"
     : "Cumulative Metrics by Date Diff - All Events");
     
-  const yAxisLabel = chartType === "activity" ? "User Rate" : "Cumulative User Rate";
   const tooltipText = chartType === "activity"
     ? "Hover over points to see daily metrics for each event"
     : "Hover over points to see cumulative metrics by days since first event";
@@ -240,15 +246,25 @@ const FTUELineChart = ({
     <div className={className}>
       <LineChart
         title={defaultTitle}
-        // subtitle={defaultSubtitle}
         chartData={chartData}
         loading={loading}
-        height={400}
-        yAxisLabel={yAxisLabel}
+        height={380}
+        yAxis={yAxisConfig}
+        xAxis={xAxisConfig}
         tooltipText={tooltipText}
-        customTooltipFormatter={customTooltipFormatter}
-        yAxisConfig={yAxisConfig}
-        xAxisConfig={xAxisConfig}
+        tooltip={{
+          trigger: "item",
+          formatter: customTooltipFormatter,
+          backgroundColor: "rgba(17, 24, 39, 0.95)",
+          borderColor: "#374151",
+          borderWidth: 1,
+          textStyle: {
+            color: "#ffffff",
+            fontSize: 14,
+            fontWeight: 500,
+          },
+          extraCssText: "box-shadow: 0 4px 20px rgba(0,0,0,0.15); border-radius: 8px; padding: 12px; backdrop-filter: blur(10px);",
+        }}
         smoothLines={true}
         showGrid={true}
         showToolbox={true}
@@ -257,12 +273,35 @@ const FTUELineChart = ({
         enableAnimation={true}
         animationDuration={500}
         showLegend={true}
-        legendPosition="bottom"
+        legend={{
+          show: true,
+          type: "scroll",
+          orient: "horizontal",
+          bottom: 0,
+          left: "center",
+          itemWidth: 12,
+          itemHeight: 12,
+          itemGap: 16,
+          pageIconColor: "#6b7280",
+          pageIconInactiveColor: "#d1d5db",
+          pageTextStyle: {
+            color: "#6b7280",
+            fontSize: 12,
+          },
+          textStyle: {
+            color: "#6b7280",
+            fontWeight: 500,
+            fontSize: 12,
+          },
+          pageButtonItemGap: 8,
+          pageButtonGap: 12,
+          pageButtonPosition: "end",
+        }}
         responsive={true}
         gridMargins={{
-            left: "10%",
+            left: "5%",
             right: "5%", 
-            top: "8%",
+            top: "10%",
             bottom: "20%"
         }}
       />

@@ -4,6 +4,7 @@ export const treeData = [
   {
     key: 'parent_retention',
     label: 'retention',
+    selectable: false,
     children: dateDiffArray.split(',').map((value) => {
       return {
         key: "retention." + value,
@@ -14,10 +15,12 @@ export const treeData = [
   {
     key: 'parent_ltv',
     label: 'ltv',
+    selectable: false,
     children: [
       {
         key: 'parent_ltv.total',
         label: 'total',
+        selectable: false,
         children: dateDiffArray.split(',').map((value) => {
           return {
             key: "ltv.total." + value,
@@ -28,10 +31,12 @@ export const treeData = [
       {
         key: 'parent_ltv.in_app_ads',
         label: 'in_app_ads',
+        selectable: false,
         children: [
           {
             key: 'parent_ltv.in_app_ads.total',
             label: 'total',
+            selectable: false,
             children: dateDiffArray.split(',').map((value) => {
               return {
                 key: "ltv.in_app_ads.total." + value,
@@ -42,6 +47,7 @@ export const treeData = [
           {
             key: 'parent_ltv.in_app_ads.reward',
             label: 'reward',
+            selectable: false,
             children: dateDiffArray.split(',').map((value) => {
               return {
                 key: "ltv.in_app_ads.reward." + value,
@@ -52,6 +58,7 @@ export const treeData = [
           {
             key: 'parent_ltv.in_app_ads.inter',
             label: 'inter',
+            selectable: false,
             children: dateDiffArray.split(',').map((value) => {
               return {
                 key: "ltv.in_app_ads.inter." + value,
@@ -62,6 +69,7 @@ export const treeData = [
           {
             key: 'parent_ltv.in_app_ads.banner',
             label: 'banner',
+            selectable: false,
             children: dateDiffArray.split(',').map((value) => {
               return {
                 key: "ltv.in_app_ads.banner." + value,
@@ -72,6 +80,7 @@ export const treeData = [
           {
             key: 'parent_ltv.in_app_ads.appopen',
             label: 'appopen',
+            selectable: false,
             children: dateDiffArray.split(',').map((value) => {
               return {
                 key: "ltv.in_app_ads.appopen." + value,
@@ -84,6 +93,7 @@ export const treeData = [
       {
         key: 'parent_ltv.in_app_purchase',
         label: 'in_app_purchase',
+        selectable: false,
         children: dateDiffArray.split(',').map((value) => {
           return {
             key: "ltv.in_app_purchase." + value,
@@ -96,10 +106,12 @@ export const treeData = [
   {
     key: 'parent_impression',
     label: 'impression',
+    selectable: false,
     children: [
       {
         key: 'parent_impression.total',
         label: 'total',
+        selectable: false,
         children: dateDiffArray.split(',').map((value) => {
           return {
             key: "impression.total." + value,
@@ -110,6 +122,7 @@ export const treeData = [
       {
         key: 'parent_impression.reward',
         label: 'reward',
+        selectable: false,
         children: dateDiffArray.split(',').map((value) => {
           return {
             key: "impression.reward." + value,
@@ -120,6 +133,7 @@ export const treeData = [
       {
         key: 'parent_impression.inter',
         label: 'inter',
+        selectable: false,
         children: dateDiffArray.split(',').map((value) => {
           return {
             key: "impression.inter." + value,
@@ -130,6 +144,7 @@ export const treeData = [
       {
         key: 'parent_impression.banner',
         label: 'banner',
+        selectable: false,
         children: dateDiffArray.split(',').map((value) => {
           return {
             key: "impression.banner." + value,
@@ -140,6 +155,7 @@ export const treeData = [
       {
         key: 'parent_impression.appopen',
         label: 'appopen',
+        selectable: false,
         children: dateDiffArray.split(',').map((value) => {
           return {
             key: "impression.appopen." + value,

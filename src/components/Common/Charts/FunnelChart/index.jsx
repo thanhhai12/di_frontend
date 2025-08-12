@@ -78,6 +78,8 @@ const FunnelChart = ({
         value: item.user_count,
         name: item.event_name,
         rate: item.user_rate,
+        p_value: item.p_value,
+        is_significant: item.is_significant,
         eventParams: steps[itemIndex]?.params || [],
         itemStyle: {
           color: getStepColor(itemIndex),
@@ -115,36 +117,46 @@ const FunnelChart = ({
               .filter((ep) => ep.paramName && ep.value)
               .map(
                 (ep) =>
-                  `<span style="color:#2563eb;font-weight:bold;">${ep.paramName}</span> 
-              <span style="color:#64748b;">${
+                  `<span style=\"color:#2563eb;font-weight:bold;\">${ep.paramName}</span> 
+              <span style=\"color:#64748b;\">${
                 conditionOptions.find((opt) => opt.value === ep.condition)?.label || ""
               }</span> 
-              <span style="color:#059669;">${ep.value}</span>`
+              <span style=\"color:#059669;\">${ep.value}</span>`
               )
               .join("<br/>");
+            let pValueHtml = "";
+            if (params.data.p_value !== undefined && params.data.p_value !== null) {
+              pValueHtml = `<div style=\"margin:4px 0;\"><span style=\"color:#64748b;\">🧪 P-value:</span> <span style=\"font-weight:bold;\">${params.data.p_value.toFixed(4)}</span></div>`;
+            }
+            let sigHtml = "";
+            if (params.data.is_significant !== undefined && params.data.is_significant !== null) {
+              sigHtml = `<div style=\"margin:4px 0;\"><span style=\"color:#64748b;\">$${params.data.is_significant ? '⭐ Significant' : '⚪ Not Significant'}</span></div>`;
+            }
             return `
-            <div style="padding:8px 0;">
-              <div style="font-size:16px;font-weight:bold;color:#2563eb;">${params.name}</div>
-              <div style="margin:4px 0;">
-                <span style="color:#64748b;">👤 Users:</span> <span style="font-weight:bold;">${params.value}</span>
+            <div style=\"padding:8px 0;\">
+              <div style=\"font-size:16px;font-weight:bold;color:#2563eb;\">${params.name}</div>
+              <div style=\"margin:4px 0;\">
+                <span style=\"color:#64748b;\">👤 Users:</span> <span style=\"font-weight:bold;\">${params.value}</span>
               </div>
-              <div style="margin:4px 0;">
-                <span style="color:#64748b;">📊 Rate:</span> <span style="font-weight:bold;">${(
+              <div style=\"margin:4px 0;\">
+                <span style=\"color:#64748b;\">📊 Rate:</span> <span style=\"font-weight:bold;\">${(
                   params.data.rate * 100
                 ).toFixed(2)}%</span>
               </div>
               ${
                 churnRate !== null
                   ? `
-              <div style="margin:4px 0;">
-                <span style="color:#64748b;">💔 Churn Rate:</span> <span style="font-weight:bold;color:#ef4444;">${(
+              <div style=\"margin:4px 0;\">
+                <span style=\"color:#64748b;\">💔 Churn Rate:</span> <span style=\"font-weight:bold;color:#ef4444;\">${(
                   churnRate * 100
                 ).toFixed(2)}%</span>
               </div>
               `
                   : ""
               }
-              ${ep ? `<div style="margin-top:8px;"><span style="color:#64748b;">🔎 Params:</span><br/>${ep}</div>` : ""}
+              ${pValueHtml}
+              ${sigHtml}
+              ${ep ? `<div style=\"margin-top:8px;\"><span style=\"color:#64748b;\">🔎 Params:</span><br/>${ep}</div>` : ""}
             </div>
           `;
           },

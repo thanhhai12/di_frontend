@@ -7,8 +7,8 @@ import ConfirmDeletion from '../../ConfirmDeletion';
 import ErrorMessage from '../../ErrorMessage';
 import AbTestChart from './AbTestChart';
 import { Dropdown } from 'primereact/dropdown';
-import { selectTicket, clearTicket } from '../../../action/TicketSelect';
-import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
+// import { selectTicket, clearTicket } from '../../../action/TicketSelect';
+// import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
 import InsetSpinner from '../../InsetSpinner';
 
 const formatLocalDate = (date) => {
@@ -70,9 +70,9 @@ function AbTestTicketDetail() {
       }
       const data = await response.json();
       setTicketInfo(data);
-      dispatch(selectTicket(data))
+      // dispatch(selectTicket(data))
 
-      dispatch(selectExperiment(data.experiment))
+      // dispatch(selectExperiment(data.experiment))
       // dispatch(selectApp(data.project))
       const gameId = data.project?.id
       if (gameId != prevGameIdRef.current) {
@@ -87,7 +87,7 @@ function AbTestTicketDetail() {
   useEffect(() => {
     fetchTicketInfo();
     return () => {
-      dispatch(selectTicket(null))
+      // dispatch(selectTicket(null))
     };
   }, [id]);
 
