@@ -88,7 +88,7 @@ function MyFilterBoard({
     [
       { key: "includeSegment", label: "Include event", icon: <MdOutlineSegment className="text-blue-400" /> },
       { key: "excludeSegment", label: "Exclude event", icon: <MdOutlineSegment className="text-red-400" /> },
-      { key: "segmentDateDiff", label: "Segment date diff", icon: <FaCalendarAlt className="text-gray-400" /> }
+      { key: "segmentDateDiff", label: "Date diff", icon: <FaCalendarAlt className="text-gray-400" /> }
     ]
   ];
 
@@ -131,10 +131,10 @@ function MyFilterBoard({
     } else if (key == "customEvent") {
       options = (filters.custom_metric || [])
         .map(item => ({ value: item.metric_id, label: item.metric_name }));
-    } else if (["dateDiff", "session"].includes(key)) {
+    } else if (["dateDiff", "session", "segmentDateDiff"].includes(key)) {
       options = [...Array(30)]
         .map((item, idx) => ({ value: String(idx), label: String(idx) }))
-    } else if (key == "segmentDateDiff" || key == "significantInterval") {
+    } else if (key == "significantInterval") {
       options = [];
     } else if (key == "metricClass") {
       options = [

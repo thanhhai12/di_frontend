@@ -1,36 +1,3 @@
-/**
- * PERFORMANCE OPTIMIZATIONS IMPLEMENTED:
- * 
- * 1. React.memo & useMemo:
- *    - Memoized components để tránh re-render không cần thiết
- *    - Memoized expensive computations (options, current data, filter displays)
- * 
- * 2. useCallback:
- *    - Stabilized functions để tránh dependency recreation
- *    - Applied cho event handlers và utility functions
- * 
- * 3. Virtual Scrolling & Pagination:
- *    - Implemented pagination với initial load của 50 items
- *    - Load more functionality để giảm DOM nodes
- * 
- * 4. Debouncing & Throttling:
- *    - Debounced search input (300ms) để giảm filtering calculations
- *    - Throttled scroll events và interactions
- * 
- * 5. Performance CSS:
- *    - GPU acceleration với transform: translateZ(0)
- *    - will-change properties cho smooth animations
- *    - Optimized animations với capped delays
- * 
- * 6. Smooth State Updates:
- *    - requestAnimationFrame cho state updates
- *    - Minimized re-renders với strategic memoization
- * 
- * 7. Search Optimization:
- *    - Highlighted search terms with memoization
- *    - Efficient filtering algorithms
- */
-
 import { useState, useEffect, useRef, useMemo, useCallback, memo } from "react";
 import { Button } from "primereact/button";
 import { useSelector, useDispatch } from "react-redux";
@@ -1200,9 +1167,7 @@ const formatLocalDate = (date) => {
 function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
   const navigate = useNavigate();
   const selectedGame = useSelector((state) => state.game.selectedGame);
-  
-  // Memoize gameId function để tránh recreate
-  const gameId = useCallback(() => {
+  const gameId = () => {
     if (currentTicket) {
       return currentTicket.project.id;
     }
@@ -1211,13 +1176,10 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
     } else {
       return null;
     }
-  }, [currentTicket, selectedGame]);
-  
+  };
   const [creatingTicket, setCreatingTicket] = useState(false);
   const [showFilterBoard, setShowFilterBoard] = useState(false);
   const [error, setError] = useState(null);
-  
-  // Memoize current ticket data processing
   const current = useMemo(() => {
     return {
       dataSource: currentTicket?.data_source || "ingame",
@@ -1249,7 +1211,9 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
     }
   }, [currentTicket])
 
-  // Memoize options processing
+  const itemOptionMapper = (item) => {
+    return { value: item, label: item };
+  };
   const options = useMemo(() => {
     return {
       dataSource: ["ingame", "mmp"],
@@ -1679,50 +1643,46 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
             </div>
 
             {showFilterBoard && (
-              <div className="fixed inset-0 z-50 animate-fadeIn">
-                <MyFilterBoard
-                  savedFilterValues_={filterValues}
-                  onClose={(result) => {
-                    console.log("MyFilterBoard onClose result:", result);
-                    console.log("MyFilterBoard result.data keys:", result.data ? Object.keys(result.data) : "No data");
-                    setShowFilterBoard(false);
-                    if ((result.status === "SAVED" || result.status === "OK") && result.data) {
-                      console.log("Setting filterValues to:", result.data);
-                      console.log("Current filterValues before merge:", filterValues);
+              <MyFilterBoard
+                savedFilterValues_={filterValues}
+                onClose={(result) => {
+                  console.log("MyFilterBoard onClose result:", result);
+                  console.log("MyFilterBoard result.data keys:", result.data ? Object.keys(result.data) : "No data");
+                  setShowFilterBoard(false);
+                  if ((result.status === "SAVED" || result.status === "OK") && result.data) {
+                    console.log("Setting filterValues to:", result.data);
+                    console.log("Current filterValues before merge:", filterValues);
+                    
+                    // Merge with existing filterValues to preserve all fields
+                    setFilterValues(prev => {
+                      const merged = {
+                        ...prev,
+                        ...result.data
+                      };
                       
-                      // Use requestAnimationFrame for smooth state update
-                      requestAnimationFrame(() => {
-                        setFilterValues(prev => {
-                          const merged = {
-                            ...prev,
-                            ...result.data
-                          };
-                          
-                          // Ensure critical fields are not lost
-                          if (!merged.reportName && prev.reportName) {
-                            merged.reportName = prev.reportName;
-                            console.log("Preserved reportName:", prev.reportName);
-                          }
-                          if (!merged.experiment && prev.experiment) {
-                            merged.experiment = prev.experiment;
-                            console.log("Preserved experiment:", prev.experiment);
-                          }
-                          
-                          console.log("Final merged filterValues:", merged);
-                          return merged;
-                        });
-                      });
-                    }
-                  }}
-                  filters={filters}
-                  fetchingFilters={fetchingFilters}
-                  fullscreen={true}
-                  showDatePicker={true}
-                  tabs_={tabs}
-                  tabFilterGroups_={tabFilterGroups}
-                  localKey={null}
-                />
-              </div>
+                      // Ensure critical fields are not lost
+                      if (!merged.reportName && prev.reportName) {
+                        merged.reportName = prev.reportName;
+                        console.log("Preserved reportName:", prev.reportName);
+                      }
+                      if (!merged.experiment && prev.experiment) {
+                        merged.experiment = prev.experiment;
+                        console.log("Preserved experiment:", prev.experiment);
+                      }
+                      
+                      console.log("Final merged filterValues:", merged);
+                      return merged;
+                    });
+                  }
+                }}
+                filters={filters}
+                fetchingFilters={fetchingFilters}
+                fullscreen={true}
+                showDatePicker={true}
+                tabs_={tabs}
+                tabFilterGroups_={tabFilterGroups}
+                localKey={null}
+              />
             )}
 
           </div>

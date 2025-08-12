@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useLocation, Link } from "react-router-dom";
 import { NavLink } from "react-router-dom";
-import ExperimentSelector from "./ExperimentSelector";
-import TicketSelector from "./TicketSelector";
+// import ExperimentSelector from "./ExperimentSelector";
+// import TicketSelector from "./TicketSelector";
 import { useSelector } from "react-redux";
 import './tabs.css'
 
@@ -171,7 +171,7 @@ const Tabs = () => {
                         </div>
                       )}
                     </div>
-                    {/* Insert selectors immediately after A/B Testing tab */}
+                    {/* Insert selectors immediately after A/B Testing tab
                     {isAbTestTab && (
                       <>
                         {pathname.includes("/ab-test") && (
@@ -185,7 +185,7 @@ const Tabs = () => {
                           </div>
                         )}
                       </>
-                    )}
+                    )} */}
                   </React.Fragment>
                 );
               })}
