@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Checkbox } from 'primereact/checkbox';
 import { Slider } from 'primereact/slider';
 import { MultiSelect } from 'primereact/multiselect';
@@ -14,6 +14,23 @@ import { InputText } from "primereact/inputtext";
 import { VirtualScroller } from 'primereact/virtualscroller';
 import InsetSpinner from '../InsetSpinner';
 import { motion, AnimatePresence } from "framer-motion";
+
+// Utility function for debouncing
+const useDebounce = (value, delay) => {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedValue(value);
+    }, delay);
+
+    return () => {
+      clearTimeout(handler);
+    };
+  }, [value, delay]);
+
+  return debouncedValue;
+};
 
 // Helper to get yesterday and 7 days before
 const getDefaultDates = () => {
@@ -36,8 +53,10 @@ function MyFilterBoard({
   tabs_,
   tabFilterGroups_
 }) {
-  // Store search value per filter key
+  // Store search value per filter key with debouncing
   const [searchMap, setSearchMap] = useState({});
+  const debouncedSearchMap = useDebounce(searchMap, 300);
+  
   // Track custom values per filter key
   const [customValues, setCustomValues] = useState({});
   const [error, setError] = useState(null);
@@ -100,8 +119,8 @@ function MyFilterBoard({
   const [selectedGroupIdx, setSelectedGroupIdx] = useState(Array(tabs.length).fill(0));
   const currentKey = tabFilterGroups[activeTab][selectedGroupIdx[activeTab]].key
 
-  // Map filter key to options
-  const getOptionsLabelValue = (key) => {
+  // Map filter key to options with memoization
+  const getOptionsLabelValue = useCallback((key) => {
     let options = []
     if (["includeSegment", "excludeSegment", "event"].includes(key)) {
       const events = (filters.event_metric || [])
@@ -115,61 +134,170 @@ function MyFilterBoard({
     } else if (["dateDiff", "session"].includes(key)) {
       options = [...Array(30)]
         .map((item, idx) => ({ value: String(idx), label: String(idx) }))
-    } else if (key == "segmentDateDiff") options = [];
-    else {
+    } else if (key == "segmentDateDiff" || key == "significantInterval") {
+      options = [];
+    } else if (key == "metricClass") {
+      options = [
+        { value: "mean", label: "Mean" },
+        { value: "median", label: "Median" },
+      ]
+    } else if (key == "baseline") {
+      // Get baseline options from variant filter values
+      const variantValues = filterValues.variant || [];
+      options = variantValues.map(item => ({ value: item, label: item }));
+    } else {
       options = (filters[key] || [])
         .map((item) => ({ value: item, label: item }));
     }
     return options
-  }
+  }, [filters, filterValues.variant]);
+
+  // Optimized options calculation with better memoization
   const getOptions = useMemo(() => {
     const key = currentKey;
-    const search = searchMap[key] || "";
-    let options = getOptionsLabelValue(key)
-      .filter(x => x.label.toLowerCase().includes(search.toLowerCase()))
-      .sort((a, b) => {
-        const selected = filterValues[key] || [];
-        const aSelected = selected.includes(a.value);
-        const bSelected = selected.includes(b.value);
-        return bSelected - aSelected;
-      });
-    // Always show selected custom values in the list
-    let selected = filterValues[key];
-    if (!Array.isArray(selected)) selected = selected ? [selected] : [];
+    const search = debouncedSearchMap[key] || "";
+    let options = getOptionsLabelValue(key);
+    
+    // Filter options only if there's a search term
+    if (search) {
+      const searchLower = search.toLowerCase();
+      options = options.filter(x => x.label.toLowerCase().includes(searchLower));
+    }
+    
+    // Sort with selected items first
+    const selected = filterValues[key] || [];
+    options.sort((a, b) => {
+      const aSelected = selected.includes(a.value);
+      const bSelected = selected.includes(b.value);
+      return bSelected - aSelected;
+    });
+    
+    // Handle custom values
+    let selectedArray = Array.isArray(selected) ? selected : (selected ? [selected] : []);
     const customForKey = customValues[key] || [];
-    const customToShow = [...new Set([...customForKey, ...selected.filter(v => !options.some(x => x.value === v))])];
-    for (const val of customToShow) {
+    const customToShow = [...new Set([...customForKey, ...selectedArray.filter(v => !options.some(x => x.value === v))])];
+    
+    // Add custom values to options
+    customToShow.forEach(val => {
       if (!options.some(x => x.value === val)) {
         options.unshift({ value: val, label: val, isCustom: true });
       }
-    }
-    // If search is not empty and not in options, allow custom value
+    });
+    
+    // Add search value as custom option if it doesn't exist
     if (search && !options.some(x => x.label.toLowerCase() === search.toLowerCase())) {
       options.unshift({ value: search, label: search, isCustom: true });
     }
+    
     return options;
-  }, [currentKey, filters, searchMap, filterValues, customValues]);
+  }, [currentKey, debouncedSearchMap, filterValues, customValues, getOptionsLabelValue]);
 
 
-  // Handle filter value change
-  const handleValueChange = (key, value) => {
+  // Handle filter value change with useCallback for better performance
+  const handleValueChange = useCallback((key, value) => {
     setFilterValues(prev => ({
       ...prev,
       [key]: value
     }));
-  };
+  }, []);
 
+  // Optimized search handler
+  const handleSearchChange = useCallback((key, value) => {
+    setSearchMap(prev => ({ ...prev, [key]: value }));
+  }, []);
+
+  // Optimized checkbox change handler
+  const handleCheckboxChange = useCallback((key, optValue, checked) => {
+    setFilterValues(prev => {
+      const currentValue = prev[key] || [];
+      if (checked) {
+        return { ...prev, [key]: [...currentValue, optValue] };
+      } else {
+        return { ...prev, [key]: currentValue.filter(v => v !== optValue) };
+      }
+    });
+  }, []);
+
+  // Optimized select all handler
+  const handleSelectAll = useCallback((key, options, checked) => {
+    if (checked) {
+      handleValueChange(key, options.map(opt => opt.value));
+    } else {
+      handleValueChange(key, []);
+    }
+  }, [handleValueChange]);
+
+  // Memoized components for better performance
+  const CheckboxItem = useCallback(({ opt, value, filterKey, disabled }) => (
+    <label key={opt.value} className="flex items-center gap-2 cursor-pointer rounded hover:bg-blue-50 px-2 py-1 transition w-full">
+      <Checkbox
+        checked={Array.isArray(value) && value.includes(opt.value)}
+        onChange={e => handleCheckboxChange(filterKey, opt.value, e.target.checked)}
+        disabled={disabled}
+        className="accent-blue-500"
+      />
+      <span className="truncate max-w-[180px]" title={opt.label}>{opt.label}</span>
+      {opt.isCustom && <span className="ml-2 text-xs text-blue-200">New</span>}
+    </label>
+  ), [handleCheckboxChange]);
+
+  const RadioItem = useCallback(({ opt, value, filterKey, disabled }) => (
+    <label key={opt.value} className="flex items-center gap-2 cursor-pointer rounded hover:bg-blue-50 px-2 py-1 transition">
+      <input
+        type="radio"
+        name={`radio-${filterKey}`}
+        checked={value === opt.value}
+        onClick={() => {
+          if (value === opt.value) {
+            handleValueChange(filterKey, null);
+          }
+        }}
+        onChange={() => handleValueChange(filterKey, opt.value)}
+        disabled={disabled}
+        className="accent-blue-500"
+      />
+      <span className="truncate max-w-[180px]" title={opt.label}>{opt.label}</span>
+      {value === opt.value && <FaCheckCircle className="text-blue-400 ml-2" />}
+      {opt.isCustom && <span className="ml-2 text-xs text-gray-500">New</span>}
+    </label>
+  ), [handleValueChange]);
+
+  const GroupHeader = useCallback(({ item, onToggle }) => {
+    const expanded = expandedEventGroups[item.groupType];
+    return (
+      <button
+        type="button"
+        className={`flex items-center gap-2 px-2 py-1 rounded font-semibold text-gray-700 bg-gray-50 hover:bg-blue-50 transition w-full`}
+        style={{ cursor: "pointer" }}
+        onClick={() => onToggle(item.groupType)}
+      >
+        <span className={item.groupType === "custom" ? "text-pink-500" : "text-blue-500"}>
+          {expanded ? "▼" : "▶"}
+        </span>
+        <span>{item.label}</span>
+      </button>
+    );
+  }, [expandedEventGroups]);
+
+  const handleGroupToggle = useCallback((groupType) => {
+    setExpandedEventGroups(prev => ({
+      ...prev,
+      [groupType]: !prev[groupType],
+    }));
+  }, []);
   // Clear all filters handler
-  const handleClearAll = () => {
+  const handleClearAll = useCallback(() => {
     const { startDate, endDate } = getDefaultDates();
     setFilterValues({
       startDate,
       endDate,
     });
+    setSearchMap({});
+    setCustomValues({});
     // Optionally clear localStorage
     // localStorage.removeItem(localKey.filterValue);
     // localStorage.removeItem(localKey.filterId);
-  };
+  }, []);
 
   // Render left column: filter group selector
   const renderGroupSelector = (tabIdx) => (
@@ -222,8 +350,8 @@ function MyFilterBoard({
     const options = getOptions;
     const value = filterValues[key];
 
-    // Single select (experiment)
-    if (key === "experiment") {
+    // Single select based on group type
+    if (group.type === "single") {
       const search = searchMap[key] || "";
       return (
         <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[340px] overflow-y-auto px-2">
@@ -233,7 +361,7 @@ function MyFilterBoard({
               style={{ 'padding': "2px" }}
               placeholder='Search...'
               value={search}
-              onChange={e => setSearchMap(prev => ({ ...prev, [key]: e.target.value }))}
+              onChange={e => handleSearchChange(key, e.target.value)}
               onKeyDown={e => {
                 if (e.key === 'Enter' && search) {
                   if (value !== search) handleValueChange(key, search);
@@ -248,32 +376,21 @@ function MyFilterBoard({
               <span className="text-xs text-gray-400">No options</span>
             )}
             {options.map(opt => (
-              <label key={opt.value} className="flex items-center gap-2 cursor-pointer rounded hover:bg-blue-50 px-2 py-1 transition">
-                <input
-                  type="radio"
-                  name={`radio-${key}`}
-                  checked={value === opt.value}
-                  onClick={() => {
-                    if (value === opt.value) {
-                      handleValueChange(key, null);
-                    }
-                  }}
-                  onChange={() => handleValueChange(key, opt.value)}
-                  disabled={fetchingFilters}
-                  className="accent-blue-500"
-                />
-                <span className="truncate max-w-[180px]" title={opt.label}>{opt.label}</span>
-                {value === opt.value && <FaCheckCircle className="text-blue-400 ml-2" />}
-                {opt.isCustom && <span className="ml-2 text-xs text-gray-500">New</span>}
-              </label>
+              <RadioItem 
+                key={opt.value}
+                opt={opt}
+                value={value}
+                filterKey={key}
+                disabled={fetchingFilters}
+              />
             ))}
           </div>
         </div>
       );
     }
 
-    // Input number for segmentDateDiff
-    if (key === "segmentDateDiff") {
+    // Input number based on group type
+    if (group.type === "number") {
       return (
         <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[340px] overflow-y-auto px-2">
           <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
@@ -302,7 +419,7 @@ function MyFilterBoard({
           style={{ 'padding': "2px" }}
           placeholder='Search...'
           value={search}
-          onChange={e => setSearchMap(prev => ({ ...prev, [key]: e.target.value }))}
+          onChange={e => handleSearchChange(key, e.target.value)}
           onKeyDown={e => {
             if (e.key === 'Enter' && search) {
               // Only add if not already selected
@@ -321,13 +438,7 @@ function MyFilterBoard({
             <label className="flex items-center gap-2 cursor-pointer font-medium text-blue-600 hover:bg-blue-50 px-2 py-1 rounded">
               <Checkbox
                 checked={Array.isArray(value) && value.length === options.length && options.length > 0}
-                onChange={e => {
-                  if (e.target.checked) {
-                    handleValueChange(key, options.map(opt => opt.value));
-                  } else {
-                    handleValueChange(key, []);
-                  }
-                }}
+                onChange={e => handleSelectAll(key, options, e.target.checked)}
                 disabled={fetchingFilters || options.length === 0}
                 className="accent-blue-500"
               />
@@ -345,22 +456,13 @@ function MyFilterBoard({
                 itemSize={38}
                 style={{ height: '240px' }}
                 itemTemplate={(opt) => (
-                  <label key={opt.value} className="flex items-center gap-2 cursor-pointer rounded hover:bg-blue-50 px-2 py-1 transition w-full">
-                    <Checkbox
-                      checked={Array.isArray(value) && value.includes(opt.value)}
-                      onChange={e => {
-                        if (e.target.checked) {
-                          handleValueChange(key, [...(value || []), opt.value]);
-                        } else {
-                          handleValueChange(key, (value || []).filter(v => v !== opt.value));
-                        }
-                      }}
-                      disabled={fetchingFilters}
-                      className="accent-blue-500"
-                    />
-                    <span className="truncate max-w-[180px]" title={opt.label}>{opt.label}</span>
-                    {opt.isCustom && <span className="ml-2 text-xs text-blue-200">New</span>}
-                  </label>
+                  <CheckboxItem 
+                    key={opt.value}
+                    opt={opt}
+                    value={value}
+                    filterKey={key}
+                    disabled={fetchingFilters}
+                  />
                 )}
               />
             } else {
@@ -387,24 +489,12 @@ function MyFilterBoard({
                   style={{ height: '240px' }}
                   itemTemplate={(item) => {
                     if (item.type === "group") {
-                      const expanded = expandedEventGroups[item.groupType];
                       return (
-                        <button
-                          type="button"
-                          className={`flex items-center gap-2 px-2 py-1 rounded font-semibold text-gray-700 bg-gray-50 hover:bg-blue-50 transition w-full`}
-                          style={{ cursor: "pointer" }}
-                          onClick={() =>
-                            setExpandedEventGroups(prev => ({
-                              ...prev,
-                              [item.groupType]: !prev[item.groupType],
-                            }))
-                          }
-                        >
-                          <span className={item.groupType === "custom" ? "text-pink-500" : "text-blue-500"}>
-                            {expanded ? "▼" : "▶"}
-                          </span>
-                          <span>{item.label}</span>
-                        </button>
+                        <GroupHeader 
+                          key={item.groupType}
+                          item={item}
+                          onToggle={handleGroupToggle}
+                        />
                       );
                     }
                     // Render event item
@@ -412,13 +502,7 @@ function MyFilterBoard({
                       <label key={item.value} className={`flex items-center gap-2 cursor-pointer rounded hover:bg-${item.groupType === "custom" ? "pink" : "blue"}-50 px-2 py-1 transition w-full`}>
                         <Checkbox
                           checked={Array.isArray(value) && value.includes(item.value)}
-                          onChange={e => {
-                            if (e.target.checked) {
-                              handleValueChange(key, [...(value || []), item.value]);
-                            } else {
-                              handleValueChange(key, (value || []).filter(v => v !== item.value));
-                            }
-                          }}
+                          onChange={e => handleCheckboxChange(key, item.value, e.target.checked)}
                           disabled={fetchingFilters}
                           className={item.groupType === "custom" ? "accent-pink-500" : "accent-blue-500"}
                         />
@@ -450,9 +534,9 @@ function MyFilterBoard({
           value = getOptionsLabelValue(key).filter(x => filterValues[key].includes(x.value));
         }
         let display = null;
-        if (key === "segmentDateDiff") {
+        if (group.type === "number") {
           display = value !== null && value !== undefined ? value : <span className="text-xs text-gray-400">None</span>;
-        } else if (key === "experiment") {
+        } else if (group.type === "single") {
           display = value ? (
             <span
               className="bg-blue-100 text-blue-700 rounded px-2 py-0.5 text-xs truncate max-w-[120px] inline-block"
@@ -553,7 +637,7 @@ function MyFilterBoard({
     };
   };
 
-  const onSave = () => {
+  const onSave = useCallback(() => {
     // Remove custom values that are not selected anymore before closing
     setCustomValues(prev => {
       const newCustom = { ...prev };
@@ -588,7 +672,7 @@ function MyFilterBoard({
         status: "OK"
       });
     }
-  };
+  }, [filterValues, customValues, filterData, onClose, localKey]);
 
   const filterBoard = (
     <div className='relative text-sm flex flex-col gap-y-5 max-h-[99vh] overflow-y-auto rounded-xl'>
