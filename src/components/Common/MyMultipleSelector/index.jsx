@@ -240,7 +240,7 @@ const MyMultipleSelector = ({
       {/* --- Input Display Area --- */}
       <div
         style={style}
-        className="w-full bg-white border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px]"
+        className="w-full bg- white border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px]"
         onClick={() => setIsOpen(true)}
       >
         <div className={`overflow-hidden flex-grow flex flex-wrap items-center gap-2 ${centerText ? 'justify-center' : 'justify-start'}`}>

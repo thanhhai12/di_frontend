@@ -1,3 +1,35 @@
+.my-dynamic-table {
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
 .my-dynamic-table td {
   padding: 0;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.my-dynamic-table th {
+  padding: 0.75rem 1rem;
+  background-color: #f9fafb;
+  font-weight: 600;
+  color: #374151;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.my-dynamic-table .p-datatable-tbody > tr:hover {
+  background-color: #f8fafc;
+}
+
+.my-dynamic-table .p-datatable-striped .p-datatable-tbody > tr:nth-child(even) {
+  background-color: #fafbfc;
+}
+
+.my-dynamic-table .p-datatable-striped .p-datatable-tbody > tr:nth-child(even):hover {
+  background-color: #f1f5f9;
+}
+
+.my-dynamic-table .p-datatable-scrollable .p-datatable-thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }

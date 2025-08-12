@@ -139,78 +139,124 @@ function DynamicTable() {
   }, [currentId]);
 
   return (
-    <div>
-      <div className='flex items-center gap-4 mb-4'>
-        <Button
-          icon="pi pi-arrow-left"
-          label='Back'
-          outlined
-          onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)}
-        />
-        <div className='font-bold text-sm'>
-          {ticketDetail.name}
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <div className="bg-white border-b border-gray-200 px-6 py-4">
+        <div className='flex items-center gap-4'>
+          <Button
+            icon="pi pi-arrow-left"
+            label='Back to Exploration'
+            outlined
+            size="small"
+            className="text-gray-600 border-gray-300 hover:bg-gray-50 transition-all duration-200"
+            onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)}
+          />
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-blue-50 rounded-lg">
+              <i className="pi pi-chart-line text-blue-600"></i>
+            </div>
+            <div>
+              <h1 className='text-xl font-semibold text-gray-900'>{ticketDetail.name}</h1>
+              {/* <p className="text-sm text-gray-500">Dynamic Table Analysis</p> */}
+            </div>
+          </div>
         </div>
       </div>
-      <div>
-        <MetricExplorationTabs
-          id={ticketDetail?.id}
-          onClickTab={(id) => {
-            setCurrentId(id);
-          }}
-        />
-      </div>
-      <div className='flex gap-3'>
-        <div className='relative'>
-          {/* <InsetSpinner loading={fetchingTicket} /> */}
-          <DynamicTableFilterPanel
-            ticketDetail={ticketDetail}
-            onRefresh={updateTicket}
+
+      <div className="p-6">
+        {/* Tabs */}
+        <div className="mb-6">
+          <MetricExplorationTabs
+            id={ticketDetail?.id}
+            onClickTab={(id) => {
+              setCurrentId(id);
+            }}
           />
         </div>
-        <Card className='relative w-full overflow-auto '>
-          <InsetSpinner loading={fetchingChartData} />
-          <div className='flex justify-end gap-2'>
-            {
-              [
-                { label: "Table", value: "table" },
-                { label: "Sunburst", value: "sunburst" },
-                { label: "Line", value: "line" },
-              ].map((tab) => (
-                <Button
-                  key={tab.value}
-                  label={tab.label}
-                  outlined={chartType !== tab.value}
-                  className='mr-2 mb-2'
-                  onClick={() => setChartType(tab.value)}
-                />
-              ))
-            }
+
+        {/* Main Content */}
+        <div className='grid grid-cols-12 gap-4'>
+          {/* Filter Panel */}
+          <div className='col-span-12 lg:col-span-4'>
+            <Card className="sticky top-1">
+              <DynamicTableFilterPanel
+                ticketDetail={ticketDetail}
+                onRefresh={updateTicket}
+              />
+            </Card>
           </div>
-          <div className=''>
-            {
-              chartType === "table" ?
-                <MyDynamicTable
-                  tableData={tableData}
-                  cellColumn={ticketDetail?.filters?.calculation}
-                  pivotColumn={ticketDetail?.filters?.pivot}
-                  calculationList={calculationList}
-                />
-                : chartType === "sunburst" ?
+
+          {/* Results Panel */}
+          <div className='col-span-12 lg:col-span-8'>
+            <Card className='bg-white shadow-lg border-0 h-full'>
+              <InsetSpinner loading={fetchingChartData} />
+              
+              {/* Chart Type Selector */}
+              <div className='flex items-center justify-between mb-2'>
+                <h2 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
+                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                  Analysis Results
+                </h2>
+                <div className="relative bg-gray-100 rounded-lg p-1 flex">
+                  {[
+                    { label: "Table", value: "table", icon: "pi pi-table" },
+                    { label: "Sunburst", value: "sunburst", icon: "pi pi-chart-pie" },
+                    { label: "Line Chart", value: "line", icon: "pi pi-chart-line" },
+                  ].map((tab, index) => (
+                    <button
+                      key={tab.value}
+                      className={`relative z-10 flex items-center justify-center w-10 h-10 rounded-md transition-all duration-300 ${
+                        chartType === tab.value 
+                          ? 'text-blue-600' 
+                          : 'text-gray-500 hover:text-gray-700'
+                      }`}
+                      onClick={() => setChartType(tab.value)}
+                      title={tab.label}
+                    >
+                      <i className={`${tab.icon} text-lg`}></i>
+                    </button>
+                  ))}
+                  {/* Sliding background indicator */}
+                  <div 
+                    className="absolute top-1 left-1 w-10 h-10 bg-white rounded-md shadow-sm transition-transform duration-300 ease-in-out"
+                    style={{
+                      transform: `translateX(${
+                        chartType === "table" ? "0px" : 
+                        chartType === "sunburst" ? "40px" : "80px"
+                      })`
+                    }}
+                  ></div>
+                </div>
+              </div>
+
+              {/* Chart Content */}
+              <div className='bg-gray-50 rounded-xl p-4 min-h-[400px]'>
+                {chartType === "table" ? (
+                  <MyDynamicTable
+                    tableData={tableData}
+                    cellColumn={ticketDetail?.filters?.calculation}
+                    pivotColumn={ticketDetail?.filters?.pivot}
+                    calculationList={calculationList}
+                  />
+                ) : chartType === "sunburst" ? (
                   <MESunburstChart
                     tableData={tableData}
                     cellColumn={ticketDetail?.filters?.calculation}
                     calculationList={calculationList}
                   />
-                  : chartType === "line" ?
-                    <MELineChart
-                      tableData={tableData}
-                      cellColumn={ticketDetail?.filters?.calculation}
-                      calculationList={calculationList}
-                    /> : null
-            }
+                ) : chartType === "line" ? (
+                  <MELineChart
+                    tableData={tableData}
+                    cellColumn={ticketDetail?.filters?.calculation}
+                    calculationList={calculationList}
+                  />
+                ) : null}
+              </div>
+            </Card>
           </div>
-        </Card>
+        </div>
       </div>
+
       <ErrorMessage
         message={error}
         onClose={() => setError(null)}
