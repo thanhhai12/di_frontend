@@ -251,7 +251,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     // Only apply percentage formatting when explicitly requested
     if (!compareMode && !showPercentage) return {};
 
-    const config = {
+    return {
       axisLabel: {
         formatter: (value) => {
           const numValue = parseFloat(value);
@@ -264,31 +264,22 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         fontSize: 12,
       },
     };
-
-    return config;
   };
 
   // Chart data transformations - Made reactive to compareMode changes
   const chartDataConfigs = useMemo(() => {
     // Common chart configuration - moved inside useMemo to be reactive
-    const createChartConfig = (title, isDistribution = false, xAxisLabel, yAxisLabel = "") => ({
+    const createChartConfig = (title, isDistribution = false, xAxisName, yAxisName = "") => ({
       title,
       loading: isDistribution ? fetchingDChartData || fetchingChartData : fetchingChartData,
       height: 250,
-      xAxisLabel,
-      yAxisLabel: String(yAxisLabel),
-      showToolbox: true,
-      toolboxFeatures: ["saveAsImage", "dataView", "dataZoom"],
-      customTooltipFormatter: isDistribution
-        ? createPercentageTooltipFormatter(false, false)
+      xAxis: { name: xAxisName },
+      yAxis: isDistribution
+        ? { name: yAxisName }
         : compareMode
-        ? createPercentageTooltipFormatter(true, true)
-        : undefined, // Use default formatter in LineChart
-      yAxisConfig: isDistribution
-        ? {}
-        : compareMode
-        ? createPercentageYAxisConfig(true, true)
+        ? { name: yAxisName, ...createPercentageYAxisConfig(true, true) }
         : {
+            name: yAxisName,
             axisLabel: {
               formatter: (value) => {
                 const numValue = parseFloat(value);
@@ -333,6 +324,13 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
               },
             },
           },
+      showToolbox: true,
+      toolboxFeatures: ["saveAsImage", "dataView", "dataZoom"],
+      tooltip: isDistribution
+        ? { trigger: "axis", formatter: createPercentageTooltipFormatter(false, false) }
+        : compareMode
+        ? { trigger: "axis", formatter: createPercentageTooltipFormatter(true, true) }
+        : undefined, // Use default formatter in LineChart
     });
 
     return {
@@ -361,10 +359,12 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         config: {
           ...createChartConfig("Metric Distribution", true, "Value Range"),
           // Override distribution chart config for compare mode
-          customTooltipFormatter: compareMode
-            ? createPercentageTooltipFormatter(true, true)
-            : createPercentageTooltipFormatter(false, false),
-          yAxisConfig: compareMode ? createPercentageYAxisConfig(true, true) : {},
+          tooltip: compareMode
+            ? { trigger: "axis", formatter: createPercentageTooltipFormatter(true, true) }
+            : { trigger: "axis", formatter: createPercentageTooltipFormatter(false, false) },
+          yAxis: compareMode 
+            ? { name: "Value Range", ...createPercentageYAxisConfig(true, true) }
+            : { name: "Value Range" },
         },
       },
     };
@@ -562,18 +562,14 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
 
     // If we have no valid baseline_mean, use default step
     if (!baselineMean || isNaN(baselineMean)) {
-      console.log("getDynamicStep - using default step 1.0");
       return 1.0;
     }
 
     // Apply step logic based on baseline_mean value
     let step;
-    if (baselineMean <= 1) step = 0.01;
+    if (baselineMean <= 1) step = 0.1;
     else if (baselineMean <= 100) step = 1;
-    else if (baselineMean <= 1000) step = 10;
-    else step = 100;
-
-    console.log("Calculated step:", step, "(baselineMean: ", baselineMean, ")");
+    else step = 10;
     return step;
   };
 

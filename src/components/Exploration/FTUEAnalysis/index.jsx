@@ -1,9 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
-import { useSelector } from "react-redux";
 import InsetSpinner from "@/components/InsetSpinner";
 import ErrorMessage from "@/components/ErrorMessage";
 import { Button } from "primereact/button";
-import { InputSwitch } from "primereact/inputswitch";
+import { SelectButton } from "primereact/selectbutton";
 import { useNavigate, useParams } from "react-router-dom";
 import ComparativeFilterSelector from "@/components/Common/ComparativeFilterSelector";
 import UserPathEventSelector from "@/components/Common/UserPathEventSelector";
@@ -16,26 +15,19 @@ export default function FTUEAnalysisChart() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const [chartData, setChartData] = useState(null);
-  const [comparativeChartData, setComparativeChartData] = useState(null);
-
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const [error, setError] = useState(null);
 
-  const filters = useSelector((state) => state.filter.filters) || {};
-  const fetchingFilters = !filters;
-
   const [ticketDetail, setTicketDetail] = useState({});
-  const ticketFilters = ticketDetail.filters || {};
   const [ticketNewData, setTicketNewData] = useState({});
   const hasUpdates = Object.keys(ticketNewData).length > 0;
   const [fetchingTicket, setFetchingTicket] = useState(false);
 
   const [chartDataPrimary, setChartDataPrimary] = useState([]);
   const [chartDataComparative, setChartDataComparative] = useState([]);
-  const [compareMode, setCompareMode] = useState(false);
-  const [showComparative, setShowComparative] = useState(false);
+  const [compareMode, setCompareMode] = useState("user_rate");
+  const [comparativePeriod, setComparativePeriod] = useState("primary");
 
   // Extract activity and cohort data from API response
   const [primaryActivityData, setPrimaryActivityData] = useState([]);
@@ -43,14 +35,18 @@ export default function FTUEAnalysisChart() {
   const [primaryCohortData, setPrimaryCohortData] = useState([]);
   const [comparativeCohortData, setComparativeCohortData] = useState([]);
 
-  // Get data for charts based on toggle
-  const getChartData = (chartType) => {
-    if (chartType === "activity") {
-      return showComparative ? comparativeActivityData : primaryActivityData;
-    } else {
-      return showComparative ? comparativeCohortData : primaryCohortData;
-    }
-  };
+  // Memoized data for charts to ensure proper re-rendering
+  const activityChartData = useMemo(() => {
+    const data = comparativePeriod === "secondary" ? comparativeActivityData : primaryActivityData;
+    console.log(`activityChartData - period: ${comparativePeriod}, data length: ${data.length}`);
+    return data;
+  }, [comparativePeriod, primaryActivityData, comparativeActivityData]);
+
+  const cohortChartData = useMemo(() => {
+    const data = comparativePeriod === "secondary" ? comparativeCohortData : primaryCohortData;
+    console.log(`cohortChartData - period: ${comparativePeriod}, data length: ${data.length}`);
+    return data;
+  }, [comparativePeriod, primaryCohortData, comparativeCohortData]);
 
   const fetchChartData = async () => {
     try {
@@ -118,7 +114,7 @@ export default function FTUEAnalysisChart() {
   };
   const updateTicket = async () => {
     try {
-      console.log('ticketNewData');
+      console.log("ticketNewData");
       console.log(ticketNewData);
 
       setFetchingTicket(true);
@@ -175,7 +171,7 @@ export default function FTUEAnalysisChart() {
   }, [refreshCount]);
 
   const updateTicketData = (data) => {
-    console.log('data');
+    console.log("data");
     console.log(data);
 
     setTicketNewData({
@@ -223,38 +219,39 @@ export default function FTUEAnalysisChart() {
         <div className="space-y-0">
           <InsetSpinner loading={fetchingChartData} />
 
-          {/* Time Interval Mode Toggle - Separate container to prevent table overflow */}
-          <div className="flex items-center justify-end gap-3 mb-4 pb-4 border-b border-gray-200">
-            <label htmlFor="time-interval-mode" className="text-sm font-medium text-gray-700">
-              Time Interval
-            </label>
-            <InputSwitch
-              inputId="time-interval-mode"
-              checked={compareMode}
+          {/* Time Interval Mode */}
+          <div className="flex items-center justify-end mb-6 p-4 bg-gray-50 rounded-lg">
+            <SelectButton
+              value={compareMode}
+              options={[
+                { label: "User Rates", value: "user_rate" },
+                { label: "Time Intervals", value: "time_intervals" },
+              ]}
               onChange={(e) => setCompareMode(e.value)}
               className="scale-90"
             />
-            <span className="text-xs text-gray-500 ml-2">{compareMode ? "Show time intervals" : "Show user rates"}</span>
           </div>
 
           {/* Main Content Grid */}
-          <div className="grid grid-cols-1 xl:grid-cols-6 gap-4">
+          <div className="grid grid-cols-1 xl:grid-cols-6 gap-4 items-stretch">
             {/* FTUE Metrics Table */}
-            <div className="xl:col-span-2">
+            <div className="xl:col-span-2 flex flex-col">
               <FTUEMetricsTable
                 primaryData={chartDataPrimary}
                 comparativeData={chartDataComparative}
                 loading={fetchingChartData}
+                className="flex-1 h-full"
               />
             </div>
 
             {/* Main Chart Area */}
-            <div className="xl:col-span-4">
+            <div className="xl:col-span-4 flex flex-col">
               <FTUEConvChart
                 primaryData={chartDataPrimary}
                 comparativeData={chartDataComparative}
                 loading={fetchingChartData}
                 compareMode={compareMode}
+                className="flex-1 h-full"
               />
             </div>
           </div>
@@ -269,27 +266,23 @@ export default function FTUEAnalysisChart() {
           {/* Data Toggle Controls */}
           <div className="flex items-center justify-end mb-6 p-4 bg-gray-50 rounded-lg">
             <div className="flex items-center gap-4">
-              <div className="flex items-center gap-3">
-                <span className={`text-sm ${!showComparative ? "font-semibold text-blue-600" : "text-gray-600"}`}>
-                  Primary Period
-                </span>
-                <InputSwitch
-                  checked={showComparative}
-                  onChange={(e) => setShowComparative(e.value)}
-                  className="scale-90"
-                />
-                <span className={`text-sm ${showComparative ? "font-semibold text-red-600" : "text-gray-600"}`}>
-                  Comparative Period
-                </span>
-              </div>
+              <SelectButton
+                value={comparativePeriod}
+                options={[
+                  { label: "Primary Period", value: "primary" },
+                  { label: "Secondary Period", value: "secondary" },
+                ]}
+                onChange={(e) => setComparativePeriod(e.value)}
+                className="scale-90"
+              />
             </div>
           </div>
-          
+
           {/* Charts Grid */}
           <div className="grid grid-cols-1 2xl:grid-cols-2 gap-6">
             {/* Metrics by Date Chart */}
             <FTUELineChart
-              data={getChartData("activity")}
+              data={activityChartData}
               loading={fetchingChartData}
               chartType="activity"
               title="Metrics by Date"
@@ -297,7 +290,7 @@ export default function FTUEAnalysisChart() {
 
             {/* Metrics by Date Diff Chart */}
             <FTUELineChart
-              data={getChartData("cohort")}
+              data={cohortChartData}
               loading={fetchingChartData}
               chartType="cohort"
               title="Cumulative Metrics by Date Diff"

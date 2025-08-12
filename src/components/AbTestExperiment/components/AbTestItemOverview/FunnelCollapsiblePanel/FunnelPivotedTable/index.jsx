@@ -122,6 +122,8 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
             row.variant_data[variant] = {
               user_count: step.user_count || 0,
               user_rate: step.user_rate || 0,
+              p_value: step.p_value ?? step.pValue ?? null,
+              is_significant: step.is_significant ?? step.isSignificant ?? null,
             };
 
             // Flatten variant data into row for direct field binding
@@ -131,6 +133,8 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
             row.variant_data[variant] = {
               user_count: 0,
               user_rate: 0,
+              p_value: null,
+              is_significant: null,
             };
             row[`variant_${variant}_rate`] = 0;
             row[`variant_${variant}_users`] = 0;
@@ -160,23 +164,31 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
   };
 
   // Create comparison element and tooltip for variants
-  const createComparisonElement = (users, baselineUsers, rate, baselineRate, isBaseline) => {
+  const createComparisonElement = (users, baselineUsers, rate, baselineRate, isBaseline, pValue, isSignificant) => {
     // Calculate churn rate as 1 - CVR
     const churnRate = (1 - rate) * 100;
-    
+    let pValueText = '';
+    let sigText = '';
+    if (pValue !== undefined && pValue !== null) {
+      pValueText = `\nP-value: ${Number(pValue).toFixed(4)}`;
+    }
+    if (isSignificant !== undefined && isSignificant !== null) {
+      sigText = `\nSignificant: ${isSignificant ? 'True' : 'False'}`;
+    }
+
     if (isBaseline) {
       return {
         element: null,
-        tooltip: `${users?.toLocaleString()} users completed this step\nChurn rate: ${churnRate.toFixed(1)}%`
+        tooltip: `Churn rate: ${churnRate.toFixed(1)}%${pValueText}${sigText}`
       };
     }
 
     const percentageChange = calculatePercentageChange(rate, baselineRate);
-    
+
     if (baselineRate > 0 || rate > 0) {
       const isIncrease = percentageChange > 0;
       const isDecrease = percentageChange < 0;
-      
+
       const arrowIcon = isIncrease ? "pi pi-arrow-up" : isDecrease ? "pi pi-arrow-down" : "pi pi-minus";
       const arrowColor = isIncrease
         ? "text-green-600 dark:text-green-400"
@@ -193,74 +205,33 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
         </div>
       );
 
-      const changeText = isIncrease ? "increase" : isDecrease ? "decrease" : "no change";
-      const tooltip = `${users?.toLocaleString()} users completed this step\nChurn rate: ${churnRate.toFixed(1)}%\n${Math.abs(
-        percentageChange
-      ).toFixed(1)}% ${changeText} compared to baseline`;
+      const tooltip = `Churn rate: ${churnRate.toFixed(1)}%${pValueText}${sigText}`;
 
       return { element, tooltip };
     }
 
     return {
       element: null,
-      tooltip: `${users?.toLocaleString()} users completed this step\nChurn rate: ${churnRate.toFixed(1)}%`
+      tooltip: `Churn rate: ${churnRate.toFixed(1)}%${pValueText}${sigText}`
     };
-  };
-
-  // Format event parameters for display
-  const formatEventParams = (params) => {
-    if (!params || params.length === 0) {
-      return (
-        <div className="flex items-center gap-2 text-gray-400 bg-gray-50 dark:bg-gray-700/50 rounded-lg px-3 py-2 border border-gray-200 dark:border-gray-600">
-          <i className="pi pi-info-circle text-xs"></i>
-          <span className="text-xs italic">No filters applied</span>
-        </div>
-      );
-    }
-
-    return (
-      <div className="space-y-2">
-        {params.map((param, index) => {
-          const paramName = param.param || param.key || "Unknown";
-          const operator = param.operator || "=";
-          const value = Array.isArray(param.value) ? param.value.join(", ") : param.value;
-
-          // Map operator to its description using conditionOptions
-          const operatorDescription = conditionOptions.find((opt) => opt.value === operator)?.label || operator;
-
-          return (
-            <div
-              key={index}
-              className="flex items-center gap-2 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 border border-blue-200 dark:border-blue-700 rounded-lg px-3 py-2 text-xs shadow-sm hover:shadow-md transition-all duration-200"
-            >
-              {/* Parameter name with icon */}
-              <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                <i className="pi pi-filter text-blue-500 dark:text-blue-400 text-xs"></i>
-                <span className="font-semibold text-blue-700 dark:text-blue-300 truncate">{paramName}</span>
-              </div>
-
-              {/* Operator badge */}
-              <div className="flex-shrink-0">
-                <span className="text-blue-600 dark:text-blue-400 text-xs font-medium px-2 py-0.5 bg-blue-100 dark:bg-blue-800 rounded-md border border-blue-200 dark:border-blue-600">
-                  {operatorDescription}
-                </span>
-              </div>
-
-              {/* Value with better styling */}
-              <div className="flex-shrink-0 min-w-0 flex-1">
-                <span className="text-green-700 dark:text-green-400 font-semibold truncate">{value}</span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    );
   };
 
   // Render variant cell content
   const renderVariantCell = (rowData, variant, isBaseline) => {
     const rate = rowData[`variant_${variant}_rate`];
     const users = rowData[`variant_${variant}_users`];
+
+    // Try to get p_value and is_significant from rowData if present (flattened or nested)
+    let pValue = null;
+    let isSignificant = null;
+    if (rowData.variant_data && rowData.variant_data[variant]) {
+      if (rowData.variant_data[variant].p_value !== undefined) {
+        pValue = rowData.variant_data[variant].p_value;
+      }
+      if (rowData.variant_data[variant].is_significant !== undefined) {
+        isSignificant = rowData.variant_data[variant].is_significant;
+      }
+    }
 
     if (rate === undefined || users === undefined) {
       return (
@@ -275,7 +246,15 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
 
     // Get comparison data
     const baselineRate = rowData[`variant_0_rate`] || 0;
-    const { element: comparisonElement, tooltip: tooltipText } = createComparisonElement(users, null, rate, baselineRate, isBaseline);
+    const { element: comparisonElement, tooltip: tooltipText } = createComparisonElement(
+      users,
+      null,
+      rate,
+      baselineRate,
+      isBaseline,
+      pValue,
+      isSignificant
+    );
 
     return (
       <div

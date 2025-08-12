@@ -27,6 +27,17 @@ import "./style.css";
  * @returns {JSX.Element} FTUEMetricsTable component
  */
 const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = false, className = "" }) => {
+  // Helper function to extract numeric value from time_intervals
+  const getTimeIntervalValue = (timeInterval) => {
+    if (timeInterval === null || timeInterval === undefined) {
+      return 0.0;
+    }
+    if (typeof timeInterval === 'object' && timeInterval.parsedValue !== undefined) {
+      return timeInterval.parsedValue;
+    }
+    return timeInterval;
+  };
+
   // Transform data for table display
   const transformDataForTable = () => {
     // Create a map of comparative data for easy lookup
@@ -45,11 +56,11 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
         primary_rate: primaryItem.user_rate,
         primary_count: primaryItem.user_triggered || 0,
         primary_total: primaryItem.total_users || 0,
-        primary_time_intervals: primaryItem.time_intervals || null,
+        primary_time_intervals: getTimeIntervalValue(primaryItem.time_intervals),
         comparative_rate: comparativeItem.user_rate || 0,
         comparative_count: comparativeItem.user_triggered || 0,
         comparative_total: comparativeItem.total_users || 0,
-        comparative_time_intervals: comparativeItem.time_intervals || null,
+        comparative_time_intervals: getTimeIntervalValue(comparativeItem.time_intervals),
         rate_difference:
           primaryItem.user_rate !== 0 ? (comparativeItem.user_rate - primaryItem.user_rate) / primaryItem.user_rate : 0,
       };
@@ -72,11 +83,11 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
     const percentage = (rowData.primary_rate * 100).toFixed(1);
     const userCount = rowData.primary_count.toLocaleString();
     const totalUsers = rowData.primary_total.toLocaleString();
-    const timeInterval = rowData.primary_time_intervals ? `${rowData.primary_time_intervals.toFixed(1)}s` : null;
+    const timeInterval = rowData.primary_time_intervals !== null ? `${rowData.primary_time_intervals.toFixed(1)}s` : null;
 
     return (
       <div className="text-center">
-        <div className="font-semibold text-blue-600">
+        <div className="font-semibold text-gray-800">
           {percentage}% (
           <span className="text-gray-400" title={`${userCount} out of ${totalUsers} total users`}>
             {userCount} <i className="pi pi-users text-xs"></i>
@@ -97,14 +108,14 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
     const diffPercentage = Math.abs(diff * 100).toFixed(1);
     const isPositive = diff > 0;
     const showDiff = Math.abs(diff) >= 0.001;
-    const timeInterval = rowData.comparative_time_intervals
+    const timeInterval = rowData.comparative_time_intervals !== null
       ? `${rowData.comparative_time_intervals.toFixed(1)}s`
       : null;
 
     return (
       <div className="text-center">
         <div className="flex items-center justify-center gap-2 mb-1">
-          <div className="font-semibold text-red-600">
+          <div className="font-semibold text-gray-800">
             {percentage}% (
             <span className="text-gray-400" title={`${userCount} out of ${totalUsers} total users`}>
               {userCount} <i className="pi pi-users text-xs"></i>
@@ -125,7 +136,7 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
   };
 
   const panelContent = (
-    <div className="p-0">
+    <div className="p-0" style={{ minHeight: "400px" }}>
       <DataTable
         value={tableData}
         loading={loading}
@@ -135,6 +146,7 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
         scrollHeight="400px"
         emptyMessage="No FTUE metrics data available"
         loadingIcon="pi pi-spinner"
+        style={{ minHeight: "400px" }}
       >
         <Column
           field="event_name"

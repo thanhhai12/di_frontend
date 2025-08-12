@@ -27,8 +27,6 @@ import hexToRgba from "@/utils/colorUtils";
  * @property {boolean} [loading=false] - Loading state
  * @property {string} [chartId] - Chart ID for unique identification
  * @property {Object} [layout] - Custom layout overrides
- * @property {string} [xAxisLabel] - X-axis label
- * @property {string} [yAxisLabel] - Y-axis label
  * @property {string} [tooltipText] - Tooltip text for info icon
  * @property {string} [className] - Additional CSS classes
  * @property {number} [height=300] - Chart height
@@ -39,9 +37,6 @@ import hexToRgba from "@/utils/colorUtils";
  * @property {boolean} [showGrid=true] - Whether to show grid lines
  * @property {string} [theme='light'] - Chart theme ('light' or 'dark')
  * @property {Array} [customColors] - Custom color palette array
- * @property {Function} [customTooltipFormatter] - Custom tooltip formatter function
- * @property {Object} [yAxisConfig] - Custom Y-axis configuration
- * @property {Object} [xAxisConfig] - Custom X-axis configuration
  * @property {boolean} [enableZoom=false] - Whether to enable zoom functionality
  * @property {boolean} [enableDataZoom=false] - Whether to enable data zoom slider
  * @property {string} [emptyStateText="No Data Available"] - Text to show when no data
@@ -59,10 +54,6 @@ import hexToRgba from "@/utils/colorUtils";
  * @property {string} [dateFormat="DD-MMM-YY"] - Date format pattern for X-axis labels (use DATE_FORMATS constants)
  * @property {boolean} [showToolbox=false] - Whether to show ECharts built-in toolbox
  * @property {Array} [toolboxFeatures] - Array of toolbox features to show ('saveAsImage', 'dataView', 'dataZoom', 'restore', 'magicType')
- * @property {number} [xAxisMargin] - Custom X-axis label margin (overrides default 10)
- * @property {number} [yAxisMargin] - Custom Y-axis label margin (overrides default 10)
- * @property {number} [xAxisNameGap] - Custom X-axis name gap (overrides default 35)
- * @property {number} [yAxisNameGap] - Custom Y-axis name gap (overrides default 50)
  * @property {Object} [gridMargins] - Custom grid margins object
  * @property {string|number} [gridMargins.left] - Custom left grid margin
  * @property {string|number} [gridMargins.right] - Custom right grid margin
@@ -91,6 +82,53 @@ import hexToRgba from "@/utils/colorUtils";
  * @property {Object} [legend.selected] - Initial selected state of legend items
  * @property {Object} [legend.tooltip] - Legend tooltip configuration
  * @property {Array} [legend.data] - Legend data array (auto-generated if not provided)
+ * @property {Object} [tooltip] - Complete ECharts tooltip configuration object
+ * @property {string} [tooltip.trigger="axis"] - Tooltip trigger mode: 'axis', 'item', 'none'
+ * @property {string} [tooltip.backgroundColor] - Tooltip background color
+ * @property {string} [tooltip.borderColor] - Tooltip border color
+ * @property {number} [tooltip.borderWidth] - Tooltip border width
+ * @property {Object} [tooltip.textStyle] - Tooltip text style configuration
+ * @property {string} [tooltip.extraCssText] - Additional CSS text for tooltip styling
+ * @property {boolean} [tooltip.confine] - Whether to confine tooltip within chart area
+ * @property {Function} [tooltip.formatter] - Custom tooltip formatter function
+ * @property {string|number} [tooltip.position] - Tooltip position
+ * @property {boolean} [tooltip.show] - Whether to show tooltip
+ * @property {Object} [tooltip.axisPointer] - Axis pointer configuration for axis trigger
+ * @property {number} [tooltip.hideDelay] - Delay time before hiding tooltip
+ * @property {number} [tooltip.showDelay] - Delay time before showing tooltip
+ * @property {string} [tooltip.transitionDuration] - Transition animation duration
+ * @property {Object} [xAxis] - Complete ECharts X-axis configuration object
+ * @property {string} [xAxis.type="category"] - X-axis type: 'value', 'category', 'time', 'log'
+ * @property {boolean} [xAxis.boundaryGap] - Boundary gap on both sides of the axis
+ * @property {Object} [xAxis.axisLine] - X-axis line configuration
+ * @property {Object} [xAxis.axisLabel] - X-axis label configuration
+ * @property {Object} [xAxis.axisTick] - X-axis tick configuration
+ * @property {Object} [xAxis.splitLine] - X-axis split line configuration
+ * @property {string} [xAxis.name] - X-axis name/label
+ * @property {string} [xAxis.nameLocation] - X-axis name location: 'start', 'middle', 'end'
+ * @property {number} [xAxis.nameGap] - Gap between axis name and axis line
+ * @property {Object} [xAxis.nameTextStyle] - X-axis name text style configuration
+ * @property {Array} [xAxis.data] - Category data for category axis
+ * @property {number|string} [xAxis.min] - Minimum value of axis
+ * @property {number|string} [xAxis.max] - Maximum value of axis
+ * @property {boolean} [xAxis.scale] - Whether to enable auto-scaling
+ * @property {number} [xAxis.splitNumber] - Number of segments that the axis is split into
+ * @property {Object} [yAxis] - Complete ECharts Y-axis configuration object
+ * @property {string} [yAxis.type="value"] - Y-axis type: 'value', 'category', 'time', 'log'
+ * @property {boolean} [yAxis.boundaryGap] - Boundary gap on both sides of the axis
+ * @property {Object} [yAxis.axisLine] - Y-axis line configuration
+ * @property {Object} [yAxis.axisLabel] - Y-axis label configuration
+ * @property {Object} [yAxis.axisTick] - Y-axis tick configuration
+ * @property {Object} [yAxis.splitLine] - Y-axis split line configuration
+ * @property {string} [yAxis.name] - Y-axis name/label
+ * @property {string} [yAxis.nameLocation] - Y-axis name location: 'start', 'middle', 'end'
+ * @property {number} [yAxis.nameGap] - Gap between axis name and axis line
+ * @property {Object} [yAxis.nameTextStyle] - Y-axis name text style configuration
+ * @property {Array} [yAxis.data] - Category data for category axis
+ * @property {number|string} [yAxis.min] - Minimum value of axis
+ * @property {number|string} [yAxis.max] - Maximum value of axis
+ * @property {boolean} [yAxis.scale] - Whether to enable auto-scaling
+ * @property {number} [yAxis.splitNumber] - Number of segments that the axis is split into
  */
 
 /**
@@ -104,8 +142,6 @@ const LineChart = ({
   chartData,
   loading = false,
   chartId = "line-chart",
-  xAxisLabel,
-  yAxisLabel,
   tooltipText,
   height = 400,
   showHeader = true,
@@ -115,9 +151,6 @@ const LineChart = ({
   showGrid = true,
   theme = "light",
   customColors,
-  customTooltipFormatter,
-  yAxisConfig = {},
-  xAxisConfig = {},
   enableZoom = false,
   enableDataZoom = false,
   emptyStateText = "No Data Available",
@@ -134,12 +167,11 @@ const LineChart = ({
   dateFormat = DATE_FORMATS.DD_MMM_YY,
   showToolbox = false,
   toolboxFeatures = ["saveAsImage", "dataView", "dataZoom"],
-  xAxisMargin,
-  yAxisMargin,
-  xAxisNameGap,
-  yAxisNameGap,
   gridMargins,
   legend,
+  tooltip,
+  xAxis,
+  yAxis,
 }) => {
   // Refs for chart instance and container
   const chartRef = useRef(null);
@@ -394,7 +426,7 @@ const LineChart = ({
       ) : legendPosition;
 
     // Determine left margin based on Y-axis label presence
-    const hasYAxisLabel = yAxisLabel && yAxisLabel.trim() !== "";
+    const hasYAxisLabel = yAxis?.name && yAxis.name.trim() !== "";
     const dynamicLeftMargin = hasYAxisLabel ? "5%" : "2%";
     const nonResponsiveLeftMargin = hasYAxisLabel ? "3%" : "5%";
 
@@ -461,7 +493,62 @@ const LineChart = ({
       top: isLegendShown && effectiveLegendPosition === "top" ? "15%" : "8%",
       bottom: isLegendShown && effectiveLegendPosition === "bottom" ? "15%" : "12%",
     };
-  }, [legendPosition, showLegend, responsive, yAxisLabel, gridMargins, legend]);
+  }, [legendPosition, showLegend, responsive, yAxis, gridMargins, legend]);
+
+  // Comprehensive tooltip configuration supporting full ECharts tooltip API
+  const getTooltipConfig = useCallback(() => {
+    // Default tooltip configuration with theme-aware styling
+    const defaultTooltip = {
+      trigger: "axis",
+      backgroundColor: themeConfig.tooltipBg,
+      borderColor: themeConfig.borderColor,
+      borderWidth: 1,
+      textStyle: {
+        color: "#ffffff",
+        fontSize: 14,
+        fontWeight: 500,
+      },
+      extraCssText:
+        "box-shadow: 0 4px 20px rgba(0,0,0,0.15); border-radius: 8px; padding: 8px 12px; backdrop-filter: blur(10px);",
+      confine: true,
+      formatter: (params) => {
+        // Handle both single item and array formats
+        const paramArray = Array.isArray(params) ? params : [params];
+        if (paramArray.length === 0) return "";
+
+        let result = `<div style="font-weight: 600; margin-bottom: 8px;">${paramArray[0].axisValue}</div>`;
+
+        paramArray.forEach((param) => {
+          const value = typeof param.value[1] === "number" ? param.value[1].toFixed(4) : param.value[1];
+
+          result += `
+            <div style="display: flex; align-items: center; margin: 4px 0;">
+              <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background-color: ${param.color}; margin-right: 8px;"></span>
+              <span style="font-weight: 500; color: #e5e7eb;">${param.seriesName}:</span>
+              <span style="margin-left: 8px; font-weight: 600;">${value}</span>
+            </div>
+          `;
+        });
+
+        return result;
+      },
+    };
+
+    // If custom tooltip object is provided, merge with defaults
+    if (tooltip) {
+      return {
+        ...defaultTooltip,
+        ...tooltip,
+        // Always apply theme-aware defaults for text styles if not overridden
+        textStyle: {
+          ...defaultTooltip.textStyle,
+          ...tooltip.textStyle,
+        },
+      };
+    }
+
+    return defaultTooltip;
+  }, [tooltip, themeConfig]);
 
   // Comprehensive legend configuration supporting full ECharts legend API
   const getLegendConfig = useCallback(() => {
@@ -566,6 +653,170 @@ const LineChart = ({
     }
   }, [legend, showLegend, legendPosition, themeConfig]);
 
+  // Get X-axis configuration
+  const getXAxisConfig = useCallback(() => {
+    // Default X-axis configuration with theme-aware styling
+    const defaultXAxis = {
+      type: "category",
+      boundaryGap: false,
+      axisLine: {
+        show: true,
+        lineStyle: {
+          color: themeConfig.axisLineColor,
+          width: 1,
+        },
+      },
+      axisLabel: {
+        fontWeight: 500,
+        fontSize: 12,
+        margin: 10,
+        formatter: formatDateLabel || undefined,
+        rotate: 0,
+      },
+      axisTick: {
+        show: true,
+        alignWithLabel: true,
+        length: 6,
+        lineStyle: {
+          color: themeConfig.axisLineColor,
+          width: 1,
+        },
+      },
+      splitLine: {
+        show: false,
+      },
+      name: "",
+      nameLocation: "middle",
+      nameGap: 35,
+      nameTextStyle: {
+        color: themeConfig.isDark ? "#9ca3af" : "#6b7280",
+        fontWeight: 400,
+        fontSize: 12,
+      },
+    };
+
+    // If custom xAxis object is provided, merge with defaults
+    if (xAxis) {
+      return {
+        ...defaultXAxis,
+        ...xAxis,
+        // Merge nested objects carefully
+        axisLine: {
+          ...defaultXAxis.axisLine,
+          ...xAxis.axisLine,
+        },
+        axisLabel: {
+          ...defaultXAxis.axisLabel,
+          ...xAxis.axisLabel,
+        },
+        axisTick: {
+          ...defaultXAxis.axisTick,
+          ...xAxis.axisTick,
+        },
+        splitLine: {
+          ...defaultXAxis.splitLine,
+          ...xAxis.splitLine,
+        },
+        nameTextStyle: {
+          ...defaultXAxis.nameTextStyle,
+          ...xAxis.nameTextStyle,
+        },
+      };
+    }
+
+    return defaultXAxis;
+  }, [xAxis, themeConfig, formatDateLabel]);
+
+  // Get Y-axis configuration
+  const getYAxisConfig = useCallback(() => {
+    // Default Y-axis configuration with theme-aware styling
+    const defaultYAxis = {
+      type: "value",
+      axisLine: {
+        show: true,
+        lineStyle: {
+          color: themeConfig.axisLineColor,
+          width: 1,
+        },
+      },
+      axisLabel: {
+        fontWeight: 500,
+        fontSize: 12,
+        margin: 10,
+        formatter: (value) => {
+          const numValue = parseFloat(value);
+          if (isNaN(numValue)) return "0";
+
+          // Dynamic rounding based on value range
+          const absValue = Math.abs(numValue);
+          if (absValue <= 1) {
+            return numValue.toFixed(2); // 2 decimals for values <= 1
+          } else if (absValue <= 100) {
+            return numValue.toFixed(1); // 1 decimal for values <= 100
+          } else {
+            return Math.round(numValue).toString(); // Integer for values > 100
+          }
+        },
+      },
+      axisTick: {
+        show: true,
+        length: 6,
+        lineStyle: {
+          color: themeConfig.axisLineColor,
+          width: 1,
+        },
+      },
+      splitLine: {
+        show: showGrid,
+        lineStyle: {
+          color: themeConfig.gridColor,
+          type: "dotted",
+          width: 1,
+          opacity: 0.6,
+        },
+      },
+      name: "",
+      nameLocation: "middle",
+      nameGap: 50,
+      nameTextStyle: {
+        color: themeConfig.isDark ? "#9ca3af" : "#6b7280",
+        fontWeight: 400,
+        fontSize: 12,
+      },
+    };
+
+    // If custom yAxis object is provided, merge with defaults
+    if (yAxis) {
+      return {
+        ...defaultYAxis,
+        ...yAxis,
+        // Merge nested objects carefully
+        axisLine: {
+          ...defaultYAxis.axisLine,
+          ...yAxis.axisLine,
+        },
+        axisLabel: {
+          ...defaultYAxis.axisLabel,
+          ...yAxis.axisLabel,
+        },
+        axisTick: {
+          ...defaultYAxis.axisTick,
+          ...yAxis.axisTick,
+        },
+        splitLine: {
+          ...defaultYAxis.splitLine,
+          ...yAxis.splitLine,
+        },
+        nameTextStyle: {
+          ...defaultYAxis.nameTextStyle,
+          ...yAxis.nameTextStyle,
+        },
+      };
+    }
+
+    return defaultYAxis;
+  }, [yAxis, themeConfig, showGrid]);
+
   // Modern chart configuration with enhanced UX
   const getBaseChartConfig = useCallback(
     () => ({
@@ -575,138 +826,12 @@ const LineChart = ({
       animation: enableAnimation,
       animationDuration: animationDuration,
       animationEasing: "cubicOut",
-      tooltip: {
-        trigger: "axis",
-        backgroundColor: themeConfig.tooltipBg,
-        borderColor: themeConfig.borderColor,
-        borderWidth: 1,
-        textStyle: {
-          color: "#ffffff",
-          fontSize: 14,
-          fontWeight: 500,
-        },
-        extraCssText:
-          "box-shadow: 0 4px 20px rgba(0,0,0,0.15); border-radius: 8px; padding: 8px 12px; backdrop-filter: blur(10px);",
-        confine: true,
-        formatter:
-          customTooltipFormatter ||
-          ((params) => {
-            if (!params || params.length === 0) return "";
-
-            let result = `<div style="font-weight: 600; margin-bottom: 8px;">${params[0].axisValue}</div>`;
-
-            params.forEach((param) => {
-              const value = typeof param.value[1] === "number" ? param.value[1].toFixed(4) : param.value[1];
-
-              result += `
-            <div style="display: flex; align-items: center; margin: 4px 0;">
-              <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background-color: ${param.color}; margin-right: 8px;"></span>
-              <span style="font-weight: 500; color: #e5e7eb;">${param.seriesName}:</span>
-              <span style="margin-left: 8px; font-weight: 600;">${value}</span>
-            </div>
-          `;
-            });
-
-            return result;
-          }),
-      },
+      tooltip: getTooltipConfig(),
       legend: getLegendConfig(),
       grid: getGridConfig(),
       toolbox: getToolboxConfig(),
-      xAxis: {
-        type: "category",
-        boundaryGap: false,
-        axisLine: {
-          show: true,
-          lineStyle: {
-            color: themeConfig.axisLineColor,
-            width: 1,
-          },
-        },
-        axisLabel: {
-          fontWeight: 500,
-          fontSize: 12,
-          margin: xAxisMargin !== undefined ? xAxisMargin : 10,
-          formatter: formatDateLabel || undefined,
-          rotate: 0,
-        },
-        axisTick: {
-          show: true,
-          alignWithLabel: true,
-          length: 6,
-          lineStyle: {
-            color: themeConfig.axisLineColor,
-            width: 1,
-          },
-        },
-        splitLine: {
-          show: false,
-        },
-        name: xAxisLabel || "",
-        nameLocation: "middle",
-        nameGap: xAxisNameGap !== undefined ? xAxisNameGap : 35,
-        nameTextStyle: {
-          color: themeConfig.isDark ? "#9ca3af" : "#6b7280",
-          fontWeight: 400,
-          fontSize: 12,
-        },
-        ...xAxisConfig,
-      },
-      yAxis: {
-        type: "value",
-        axisLine: {
-          show: true,
-          lineStyle: {
-            color: themeConfig.axisLineColor,
-            width: 1,
-          },
-        },
-        axisLabel: {
-          fontWeight: 500,
-          fontSize: 12,
-          margin: yAxisMargin !== undefined ? yAxisMargin : 10,
-          formatter: (value) => {
-            const numValue = parseFloat(value);
-            if (isNaN(numValue)) return "0";
-
-            // Dynamic rounding based on value range
-            const absValue = Math.abs(numValue);
-            if (absValue <= 1) {
-              return numValue.toFixed(2); // 2 decimals for values <= 1
-            } else if (absValue <= 100) {
-              return numValue.toFixed(1); // 1 decimal for values <= 100
-            } else {
-              return Math.round(numValue).toString(); // Integer for values > 100
-            }
-          },
-        },
-        axisTick: {
-          show: true,
-          length: 6,
-          lineStyle: {
-            color: themeConfig.axisLineColor,
-            width: 1,
-          },
-        },
-        splitLine: {
-          show: showGrid,
-          lineStyle: {
-            color: themeConfig.gridColor,
-            type: "dotted",
-            width: 1,
-            opacity: 0.6,
-          },
-        },
-        name: yAxisLabel || "",
-        nameLocation: "middle",
-        nameGap: yAxisNameGap !== undefined ? yAxisNameGap : 50,
-        nameTextStyle: {
-          color: themeConfig.isDark ? "#9ca3af" : "#6b7280",
-          fontWeight: 400,
-          fontSize: 12,
-        },
-        ...yAxisConfig,
-      },
+      xAxis: getXAxisConfig(),
+      yAxis: getYAxisConfig(),
       // Zoom functionality
       ...(enableZoom && {
         dataZoom: [
@@ -737,27 +862,12 @@ const LineChart = ({
       animationDuration,
       getLegendConfig,
       getGridConfig,
-      customTooltipFormatter,
-      xAxisLabel,
-      xAxisConfig,
-      yAxisLabel,
-      yAxisConfig,
-      showGrid,
+      getTooltipConfig,
+      getXAxisConfig,
+      getYAxisConfig,
       enableZoom,
       enableDataZoom,
-      title,
-      subtitle,
-      formatDates,
-      dateFormat,
-      formatDateLabel,
       getToolboxConfig,
-      showToolbox,
-      toolboxFeatures,
-      xAxisMargin,
-      yAxisMargin,
-      xAxisNameGap,
-      yAxisNameGap,
-      legend,
     ]
   );
 
