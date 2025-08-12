@@ -765,7 +765,7 @@ const MetricsSelectionTabs = memo(({
                       onClick={() => {
                         // Select all LTV metrics
                         const newCohortMetrics = { ...cohortMetrics };
-                        const ltvDays = ['D1', 'D3', 'D7', 'D14', 'D30'];
+                        const ltvDays = ['total.D1', 'total.D3', 'total.D7', 'total.D14', 'total.D30'];
                         ltvDays.forEach(day => {
                           newCohortMetrics[`ltv.${day}`] = { checked: true };
                         });
