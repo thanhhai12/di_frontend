@@ -392,7 +392,6 @@ function AbTestItemOverview() {
         throw new Error("Invalid response format from server");
       }
 
-      console.log("Processed funnels:", funnelsData);
       setFunnelData(funnelsData);
 
       // Fetch chart data for each funnel with refresh parameter
@@ -760,6 +759,8 @@ function AbTestItemOverview() {
       value: step.user_count,
       rate: step.user_rate,
       userCount: step.user_count,
+      p_value: step.p_value ?? null,
+      is_significant: step.is_significant ?? null,
       eventParams: (step.params || []).map((param, paramIndex) => ({
         ...param,
         id: `${funnel.id}-${index}-${paramIndex}`, // Add unique identifier

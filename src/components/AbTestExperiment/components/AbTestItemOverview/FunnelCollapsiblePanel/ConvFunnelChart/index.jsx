@@ -61,8 +61,6 @@ const ConvFunnelChart = ({
     } : {})
   }));
 
-  console.log(transformedData);
-
   // Create ticketFilters object for the template
   const ticketFilters = {
     event: data.map(item => item.name).filter(Boolean).join(","),

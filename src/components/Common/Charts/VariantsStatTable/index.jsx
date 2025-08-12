@@ -3,6 +3,7 @@ import { Column } from "primereact/column";
 import { useState, useEffect } from "react";
 import { Tooltip } from "primereact/tooltip";
 import InsetSpinner from "@/components/InsetSpinner";
+import SignificantBadge from "@/components/Common/SignificantBadge";
 import "./variants-stat-table.css";
 
 /**
@@ -101,24 +102,12 @@ const VariantsStatTable = ({
         <span className={`font-medium text-gray-900 dark:text-gray-100 ${isMobile ? "text-xs" : "text-sm"}`}>
           {isMobile ? (isBaseline ? "Base" : `V${variantNumber}`) : variantName}
         </span>
-        {rowData.is_significant !== undefined && (
-          <span
-            className={`${
-              isMobile ? "text-xs px-1 py-0.5" : "text-xs px-2 py-0.5"
-            } rounded-full font-medium inline-block w-fit ${
-              rowData.is_significant
-                ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300"
-                : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300"
-            }`}
-          >
-            {isMobile
-              ? rowData.is_significant
-                ? "✔"
-                : "✖"
-              : rowData.is_significant
-              ? "✔ Significant"
-              : "✖ Insignificant"}
-          </span>
+        {!isBaseline && (
+          <SignificantBadge 
+            isSignificant={rowData.is_significant}
+            iconOnly={isMobile}
+            size="small"
+          />
         )}
       </div>
     );
@@ -182,6 +171,7 @@ const VariantsStatTable = ({
         treatment_mean: "100px",
         diff: "60px",
         p_value: "70px",
+        significance: "70px",
         ci_95: "80px",
         ci_99: "80px",
         metric_value: "80px",
@@ -194,6 +184,7 @@ const VariantsStatTable = ({
         treatment_mean: "110px",
         diff: "70px",
         p_value: "80px",
+        significance: "100px",
         ci_95: "100px",
         ci_99: "100px",
         metric_value: "100px",
@@ -206,6 +197,7 @@ const VariantsStatTable = ({
         treatment_mean: "100px",
         diff: "80px",
         p_value: "80px",
+        significance: "120px",
         ci_95: "120px",
         ci_99: "120px",
         metric_value: "120px",

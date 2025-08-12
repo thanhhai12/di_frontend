@@ -32,7 +32,7 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
     if (timeInterval === null || timeInterval === undefined) {
       return 0.0;
     }
-    if (typeof timeInterval === 'object' && timeInterval.parsedValue !== undefined) {
+    if (typeof timeInterval === "object" && timeInterval.parsedValue !== undefined) {
       return timeInterval.parsedValue;
     }
     return timeInterval;
@@ -83,7 +83,8 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
     const percentage = (rowData.primary_rate * 100).toFixed(1);
     const userCount = rowData.primary_count.toLocaleString();
     const totalUsers = rowData.primary_total.toLocaleString();
-    const timeInterval = rowData.primary_time_intervals !== null ? `${rowData.primary_time_intervals.toFixed(1)}s` : null;
+    const timeInterval =
+      rowData.primary_time_intervals !== null ? `${rowData.primary_time_intervals.toFixed(1)}s` : null;
 
     return (
       <div className="text-center">
@@ -108,9 +109,8 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
     const diffPercentage = Math.abs(diff * 100).toFixed(1);
     const isPositive = diff > 0;
     const showDiff = Math.abs(diff) >= 0.001;
-    const timeInterval = rowData.comparative_time_intervals !== null
-      ? `${rowData.comparative_time_intervals.toFixed(1)}s`
-      : null;
+    const timeInterval =
+      rowData.comparative_time_intervals !== null ? `${rowData.comparative_time_intervals.toFixed(1)}s` : null;
 
     return (
       <div className="text-center">
@@ -135,7 +135,13 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
     );
   };
 
-  const panelContent = (
+  const panelContent = loading ? (
+    <div className="relative bg-gray-50 dark:bg-gray-700 rounded-lg p-4" style={{ minHeight: "400px" }}>
+      <div className="flex items-center justify-center h-full">
+        <div className="text-gray-500 dark:text-gray-400">Loading FTUE chart data...</div>
+      </div>
+    </div>
+  ) : (
     <div className="p-0" style={{ minHeight: "400px" }}>
       <DataTable
         value={tableData}

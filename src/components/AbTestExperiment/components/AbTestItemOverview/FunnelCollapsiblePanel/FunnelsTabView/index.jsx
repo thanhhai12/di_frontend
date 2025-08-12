@@ -173,6 +173,8 @@ const FunnelsTabView = ({
         value: step.user_count,
         rate: step.user_rate,
         userCount: step.user_count,
+        p_value: step.p_value ?? null,
+        is_significant: step.is_significant ?? null,
         eventParams: (step.params || []).map((param, paramIndex) => ({
           ...param,
           id: `${funnel.id}-${variant}-${index}-${paramIndex}`,

@@ -248,7 +248,7 @@ const FTUELineChart = ({
         title={defaultTitle}
         chartData={chartData}
         loading={loading}
-        height={380}
+        height={350}
         yAxis={yAxisConfig}
         xAxis={xAxisConfig}
         tooltipText={tooltipText}
@@ -302,7 +302,7 @@ const FTUELineChart = ({
             left: "5%",
             right: "5%", 
             top: "10%",
-            bottom: "20%"
+            bottom: "15%"
         }}
       />
     </div>

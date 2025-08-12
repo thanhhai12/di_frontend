@@ -1,8 +1,8 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
 import { Tooltip } from "primereact/tooltip";
-import { conditionOptions } from "../../../../../Common/SteppedEventParamSelector";
+import SignificantBadge from "@/components/Common/SignificantBadge";
 
 /**
  * @typedef {Object} FunnelStep
@@ -73,9 +73,7 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
 
     // Generate parameter key for step matching
     const generateStepKey = (step) => {
-      const paramsKey = (step.params || [])
-        .map((p) => `${p.param || p.key}:${p.operator || "="}:${p.value}`)
-        .join("|");
+      const paramsKey = (step.params || []).map((p) => `${p.param || p.key}:${p.operator || "="}:${p.value}`).join("|");
       return `${step.event_name}:${paramsKey}`;
     };
 
@@ -167,19 +165,19 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
   const createComparisonElement = (users, baselineUsers, rate, baselineRate, isBaseline, pValue, isSignificant) => {
     // Calculate churn rate as 1 - CVR
     const churnRate = (1 - rate) * 100;
-    let pValueText = '';
-    let sigText = '';
+    let pValueText = "";
+    let sigText = "";
     if (pValue !== undefined && pValue !== null) {
       pValueText = `\nP-value: ${Number(pValue).toFixed(4)}`;
     }
     if (isSignificant !== undefined && isSignificant !== null) {
-      sigText = `\nSignificant: ${isSignificant ? 'True' : 'False'}`;
+      sigText = `\nSignificant: ${isSignificant ? "True" : "False"}`;
     }
 
     if (isBaseline) {
       return {
         element: null,
-        tooltip: `Churn rate: ${churnRate.toFixed(1)}%${pValueText}${sigText}`
+        tooltip: `Churn rate: ${churnRate.toFixed(1)}%${pValueText}${sigText}`,
       };
     }
 
@@ -199,9 +197,7 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
       const element = (
         <div className="flex items-center gap-1">
           <i className={`${arrowIcon} ${arrowColor} text-xs`}></i>
-          <span className={`text-xs font-medium ${arrowColor}`}>
-            {Math.abs(percentageChange).toFixed(1)}%
-          </span>
+          <span className={`text-xs font-medium ${arrowColor}`}>{Math.abs(percentageChange).toFixed(1)}%</span>
         </div>
       );
 
@@ -212,7 +208,7 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
 
     return {
       element: null,
-      tooltip: `Churn rate: ${churnRate.toFixed(1)}%${pValueText}${sigText}`
+      tooltip: `Churn rate: ${churnRate.toFixed(1)}%${pValueText}${sigText}`,
     };
   };
 
@@ -258,19 +254,20 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
 
     return (
       <div
-        className={`text-center py-2 px-2 rounded-lg transition-all duration-200 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-help ${
-          isZero ? "bg-gray-50 dark:bg-gray-800/50" : ""
-        }`}
+        className="text-center"
         data-pr-tooltip={tooltipText}
         data-pr-position="top"
         data-pr-show-delay="300"
       >
         <div className="flex items-center justify-center gap-2">
-          <div className="font-bold text-sm">
-            {percentage}% 
-          </div> 
-          <div>({users?.toLocaleString()} users)</div>
+          <div className="font-bold text-sm">{percentage}%</div>
+          <div>
+            ({users?.toLocaleString()} <i className="pi pi-users"></i>)
+          </div>
           {comparisonElement}
+          {isSignificant && (
+            <SignificantBadge isSignificant={isSignificant} pValue={pValue} iconOnly={true} size="normal" />
+          )}
         </div>
       </div>
     );
@@ -281,6 +278,17 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
     return variantList.map((variant) => {
       const variantLabel = variant === "0" ? "Baseline" : `Variant ${variant}`;
       const isBaseline = variant === "0";
+
+      // Function to determine cell background
+      const bodyClassName = (rowData) => {
+        let isSignificant = null;
+        if (rowData.variant_data && rowData.variant_data[variant]) {
+          if (rowData.variant_data[variant].is_significant !== undefined) {
+            isSignificant = rowData.variant_data[variant].is_significant;
+          }
+        }
+        return isSignificant ? "bg-green-50" : "";
+      };
 
       return (
         <Column
@@ -300,6 +308,7 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
           alignHeader="center"
           headerClassName="text-center"
           body={(rowData) => renderVariantCell(rowData, variant, isBaseline)}
+          bodyClassName={bodyClassName}
         />
       );
     });
@@ -316,7 +325,7 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
   const TableHeader = () => (
     <div className={headerClasses}>
       <i className={headerIconClasses}></i>
-      <h4 className={headerTitleClasses}>Funnel Comparison Table</h4>
+      <h3 className={headerTitleClasses}>Funnel Comparison Table</h3>
     </div>
   );
 
@@ -382,7 +391,7 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
           rowHover
           paginator={false}
           dataKey="step_number"
-          stripedRows
+          emptyMessage="No data available"
         >
           {/* Step Number Column */}
           <Column
@@ -391,9 +400,7 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
             className="text-center"
             body={(rowData) => (
               <div className="py-2">
-                <span className="font-bold text-sm text-gray-600 dark:text-gray-400">
-                  {rowData.step_number}
-                </span>
+                <span className="font-bold text-sm text-gray-600 dark:text-gray-400">{rowData.step_number}</span>
               </div>
             )}
           />
@@ -409,7 +416,7 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
                   <span className="font-semibold text-gray-600 dark:text-gray-400 text-sm">{rowData.event_name}</span>
                   {rowData.event_params && rowData.event_params.length > 0 && (
                     <span className="text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-2 py-1 rounded-full">
-                      +{rowData.event_params.length} param{rowData.event_params.length !== 1 ? 's' : ''}
+                      +{rowData.event_params.length} param{rowData.event_params.length !== 1 ? "s" : ""}
                     </span>
                   )}
                 </div>
