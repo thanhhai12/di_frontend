@@ -248,7 +248,7 @@ function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading }) 
               [
                 { key: "dateDiff", label: "Date diff", icon: <FaCalendarAlt className="text-blue-400" /> },
                 { key: "session", label: "Session", icon: <FaCalendarAlt className="text-blue-400" /> },
-                { key: "experiment", label: "Exp.", icon: <FaFilter className="text-blue-400" /> },
+                { key: "experiment", type: "single", label: "Exp.", icon: <FaFilter className="text-blue-400" /> },
                 { key: "variant", label: "Variant", icon: <FaFilter className="text-green-400" /> },
                 { key: "version", label: "Version", icon: <FaFilter className="text-purple-400" /> },
                 { key: "country", label: "Country", icon: <FaFilter className="text-yellow-400" /> }

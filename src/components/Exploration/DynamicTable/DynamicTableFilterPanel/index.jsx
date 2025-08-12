@@ -21,9 +21,9 @@ const groupByOptions = [
   { label: "session", value: "session", group: "User info" },
   { label: "ab_test", value: "ab_test", group: "User info" },
   { label: "variant", value: "variant", group: "User info" },
-  { label: "traffic_source_medium", value: "traffic_source_medium", group: "Traffic" },
-  { label: "traffic_source_name", value: "traffic_source_name", group: "Traffic" },
-  { label: "traffic_source_source", value: "traffic_source_source", group: "Traffic" },
+  // { label: "traffic_source_medium", value: "traffic_source_medium", group: "Traffic" },
+  // { label: "traffic_source_name", value: "traffic_source_name", group: "Traffic" },
+  // { label: "traffic_source_source", value: "traffic_source_source", group: "Traffic" },
   { label: "device_name", value: "device_name", group: "Device" },
   { label: "device_category", value: "device_category", group: "Device" },
   { label: "device_os_version", value: "device_os_version", group: "Device" },
@@ -266,13 +266,13 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
                     showSearch={false}
                   />
                 </div>
-                : <div className="flex justify-center">
+                : <div className="flex justify-center h-[45px] items-center">
                   {calculationOptions == "cvr" ?
                     "Number of user triggered event" :
                     "Number of event triggered"}
                 </div>
               }
-              {isRatioCalculation && <>
+              {isRatioCalculation ? <>
                 <div className="border-t border-gray-800">
                 </div>
                 <div className="relative">
@@ -284,6 +284,12 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
                     onChange={e => { setSelectedDenominator(e) }}
                     showSearch={false}
                   />
+                </div>
+              </> : <>
+                <div className="border-t border-gray-800">
+                </div>
+                <div className="flex justify-center p-2">
+                  Total users
                 </div>
               </>}
             </div>
@@ -318,7 +324,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
                   : <div>Select...</div>
                 }
               </div>
-              {isRatioCalculation && <>
+              {isRatioCalculation ? <>
                 <div className="border-t border-gray-800">
                 </div>
                 <div className="relative">
@@ -350,7 +356,13 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
                     }
                   </div>
                 </div>
-              </>}
+              </> : <>
+                <div className="border-t border-gray-800">
+                </div><div className="flex justify-center p-2">
+                  Total users
+                </div>
+              </>
+              }
             </div>
           </div>
 
@@ -360,7 +372,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700 flex items-center gap-1">
             <i className="pi pi-table text-blue-500"></i>
-            Group by <span className="text-red-500">*</span> <span className="text-xs text-gray-500">(max 3)</span>
+            Breakdown by<span className="text-red-500"></span> <span className="text-xs text-gray-500">(max 3)</span>
           </label>
           <MyMultipleSelector
             options={groupByOptions2}
