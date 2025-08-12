@@ -25,7 +25,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
 
   useEffect(() => {
     if (!data || data.nodes.length === 0) return;
-    console.log("rendering sankey");
+    console.log("rendering sankey", { isLastStep, data: data.nodes });
     const svg = d3.select(svgRef.current);
     svg.selectAll('*').remove();
 
@@ -127,12 +127,15 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
       // Calculate x position based on direction
       if (isLastStep) {
         // Right to left: reverse the step positioning
+        // For isLastStep, we want step 0 (Begin/End) to be on the rightmost position
         d.x0 = (steps - 1 - d.step) * stepWidth;
         d.x1 = d.x0 + sankey.nodeWidth();
+        console.log(`isLastStep: ${d.name} (step ${d.step}) -> x0: ${d.x0}, x1: ${d.x1}`);
       } else {
         // Left to right: normal positioning
         d.x0 = d.step * stepWidth;
         d.x1 = d.x0 + sankey.nodeWidth();
+        console.log(`normal: ${d.name} (step ${d.step}) -> x0: ${d.x0}, x1: ${d.x1}`);
       }
 
       // Vertical position
@@ -159,12 +162,15 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
       // Calculate x position based on direction
       if (isLastStep) {
         // Right to left: reverse the step positioning
+        // For isLastStep, we want step 0 (Begin/End) to be on the rightmost position
         d.x0 = (steps - 1 - d.step) * stepWidth;
         d.x1 = d.x0 + sankey.nodeWidth();
+        console.log(`recalc isLastStep: ${d.name} (step ${d.step}) -> x0: ${d.x0}, x1: ${d.x1}`);
       } else {
         // Left to right: normal positioning
         d.x0 = d.step * stepWidth;
         d.x1 = d.x0 + sankey.nodeWidth();
+        console.log(`recalc normal: ${d.name} (step ${d.step}) -> x0: ${d.x0}, x1: ${d.x1}`);
       }
     });
 
@@ -411,21 +417,28 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
     if (containerRef.current) {
       setTimeout(() => {
         const container = containerRef.current;
+        console.log('Scroll container info:', {
+          isLastStep,
+          scrollWidth: container.scrollWidth,
+          clientWidth: container.clientWidth,
+          currentScrollLeft: container.scrollLeft
+        });
+        
         if (isLastStep) {
-          // For last step, scroll to the right to show the "End" node
+          // For last step, scroll to the right to show the "End" node (step 0, positioned on the right)
+          const scrollLeft = Math.max(0, container.scrollWidth - container.clientWidth);
+          console.log('Scrolling to right, scrollLeft:', scrollLeft);
           container.scrollTo({
-            left: container.scrollWidth,
+            left: scrollLeft,
             behavior: 'smooth'
           });
         } else {
-          // For first step, scroll to the left to show the "Begin" node
-          const isAtRight = container.scrollLeft + container.clientWidth >= container.scrollWidth - 200;
-          if (isAtRight) {
-            container.scrollTo({
-              left: 0,
-              behavior: 'smooth'
-            });
-          }
+          // For first step, scroll to the left to show the "Begin" node (step 0, positioned on the left)
+          console.log('Scrolling to left, scrollLeft: 0');
+          container.scrollTo({
+            left: 0,
+            behavior: 'smooth'
+          });
         }
       }, 100); // Small delay to ensure render is complete
     }
@@ -465,8 +478,6 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
       >
         {(() => {
           const headers = [...Array(steps)].map((_, index) => {
-            // For isLastStep, we want Step 1 to appear where step 0 nodes are positioned
-            // and Step N to appear where step N-1 nodes are positioned
             const displayStep = index + 1;
             return (
               <div
@@ -497,7 +508,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
             );
           });
           
-          // If isLastStep, reverse the array to match the reversed node positions
+          // If isLastStep, reverse the headers to match the reversed visual layout
           return isLastStep ? headers.reverse() : headers;
         })()}
       </div>

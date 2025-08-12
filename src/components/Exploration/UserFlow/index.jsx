@@ -24,6 +24,11 @@ function UserFlowDetail2() {
 
   const [ticketDetail, setTicketDetail] = useState({})
   const [fetchingTicket, setFetchingTicket] = useState(false)
+  const [hasUpdates, setHasUpdates] = useState(false)
+  
+  // Refs to store the latest callback functions
+  const moreFiltersActionRef = useRef(null)
+  const applyActionRef = useRef(null)
   const ticketFilters = ticketDetail.filters || {}
   const isChartType2 = ticketFilters.chart_type == "2"
 
@@ -306,17 +311,36 @@ function UserFlowDetail2() {
 
   return (
     <div className="px-3">
-      <div className='flex items-center gap-4 mb-4'>
-        <Button
-          icon="pi pi-arrow-left"
-          label='Back'
-          outlined
-          onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)}
-        />
-        <div className='font-bold text-sm'>
-          {ticketDetail.name}
+      <div className='flex items-center gap-4 mb-4 justify-between'>
+        <div className='flex items-center gap-4'>
+          <Button
+            icon="pi pi-arrow-left"
+            label='Back'
+            outlined
+            onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)}
+          />
+          <div className='font-bold text-sm'>
+            {ticketDetail.name}
+          </div>
+        </div>
+        <div className="flex items-center gap-4">
+          <Button
+            icon="pi pi-filter"
+            label="More Filters"
+            outlined
+            className="hover:bg-gray-50"
+            onClick={() => moreFiltersActionRef.current && moreFiltersActionRef.current()}
+          />
+          <Button
+            label="Apply"
+            severity={hasUpdates ? 'danger' : ''}
+            icon="pi pi-refresh"
+            className="p-button-primary"
+            onClick={() => applyActionRef.current && applyActionRef.current()}
+          />
         </div>
       </div>
+      
       <div className="relative w-full max-w-full overflow-x-auto bg-white rounded-xl p-3">
         <InsetSpinner loading={fetchingChartData} />
 
@@ -327,6 +351,9 @@ function UserFlowDetail2() {
             onRefresh={updateTicket}
             onStartOver={onStartOver}
             loading={fetchingTicket}
+            onHasUpdatesChange={setHasUpdates}
+            onMoreFiltersClick={(action) => { moreFiltersActionRef.current = action }}
+            onApplyClick={(action) => { applyActionRef.current = action }}
           />
         </div>
 

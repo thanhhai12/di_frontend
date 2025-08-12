@@ -8,8 +8,8 @@ import { FaCalendarAlt, FaFilter, FaRoute, FaProjectDiagram } from "react-icons/
 import { formatLocalDate } from "../../../../utils/datetime"
 
 const chartTypeOptions = [
-  { value: "1", label: "Path Exploration", icon: FaRoute },
-  { value: "2", label: "Journey Exploration", icon: FaProjectDiagram }
+  { value: "1", label: "User's path", icon: FaRoute },
+  { value: "2", label: "Sankey", icon: FaProjectDiagram }
 ]
 
 // Custom Sliding Toggle Component
@@ -20,10 +20,10 @@ const ChartTypeToggle = ({ value, onChange }) => {
     <div className="relative bg-gray-100 rounded-lg p-1 flex">
       {/* Sliding background */}
       <div 
-        className="absolute top-1 bottom-1 bg-white rounded-md shadow-md transition-all duration-300 ease-in-out"
+        className="absolute top-1 bottom-1 bg-white rounded-md shadow-md transition-all duration-300 ease-in-out mx-2"
         style={{
           left: `${currentIndex * 50}%`,
-          width: '50%'
+          width: '45%'
         }}
       />
       
@@ -51,7 +51,7 @@ const ChartTypeToggle = ({ value, onChange }) => {
   );
 };
 
-function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading }) {
+function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading, onMoreFiltersClick, onApplyClick, onHasUpdatesChange }) {
   const ticketFilters = ticketDetail.filters || {}
   const filters = useSelector((state) => state.filter.filters) || {}
   const fetchingFilters = !filters
@@ -83,6 +83,13 @@ function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading }) 
   // useEffect(() => {
   //   setHasUpdates(true)
   // }, [chartType, generalFilters])
+
+  // Notify parent about hasUpdates changes
+  useEffect(() => {
+    if (onHasUpdatesChange) {
+      onHasUpdatesChange(hasUpdates)
+    }
+  }, [hasUpdates, onHasUpdatesChange])
 
 
   const startOver = () => {
@@ -153,8 +160,22 @@ function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading }) 
       setHasUpdates(true)
     }
   }, [setGeneralFilters, setEvents])
+
+  // Expose functions to parent component
+  useEffect(() => {
+    if (onMoreFiltersClick) {
+      onMoreFiltersClick(() => setOpenGeneralFilters(true))
+    }
+  }, [onMoreFiltersClick, setOpenGeneralFilters])
+
+  useEffect(() => {
+    if (onApplyClick) {
+      onApplyClick(() => refresh())
+    }
+  }, [onApplyClick, refresh])
   return (
     <div>
+      {/* Existing filter panel controls */}
       <div className="flex justify-end gap-6 mb-4">
         {/* <div className="flex items-center gap-2">
           <div>
@@ -177,20 +198,6 @@ function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading }) 
             onChange={(value) => { setChartType(value); setHasUpdates(true) }}
           />
         </div>
-        <Button
-          icon="pi pi-filter"
-          label="More Filters"
-          outlined
-          className="hover:bg-gray-50"
-          onClick={() => setOpenGeneralFilters(true)}
-        />
-        <Button
-          label="Apply"
-          severity={hasUpdates ? 'danger' : ''}
-          icon="pi pi-refresh"
-          className="p-button-primary"
-          onClick={() => refresh()}
-        />
       </div>
       <div className="flex justify-center items-center gap-4">
         {Object.keys(ticketDetail).length > 0 && (!selectFirstOrLast && !loading) &&
