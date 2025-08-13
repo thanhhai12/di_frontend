@@ -233,7 +233,29 @@ function DynamicTable() {
 
               {/* Chart Content */}
               <div className='bg-gray-50 rounded-xl p-4 min-h-[400px]'>
-                {chartType === "table" ? (
+                <div className={`${chartType === "table" ? "block" : "hidden"}`}>
+                  <MyDynamicTable
+                    tableData={tableData}
+                    cellColumn={ticketDetail?.filters?.calculation}
+                    pivotColumn={ticketDetail?.filters?.pivot}
+                    calculationList={calculationList}
+                  />
+                </div>
+                <div className={`${chartType === "sunburst" ? "block" : "hidden"}`}>
+                  <MESunburstChart
+                    tableData={tableData}
+                    cellColumn={ticketDetail?.filters?.calculation}
+                    calculationList={calculationList}
+                  />
+                </div>
+                <div className={`${chartType === "line" ? "block" : "hidden"}`}>
+                  <MELineChart
+                    tableData={tableData}
+                    cellColumn={ticketDetail?.filters?.calculation}
+                    calculationList={calculationList}
+                  />
+                </div>
+                {/* {chartType === "table" ? (
                   <MyDynamicTable
                     tableData={tableData}
                     cellColumn={ticketDetail?.filters?.calculation}
@@ -252,7 +274,7 @@ function DynamicTable() {
                     cellColumn={ticketDetail?.filters?.calculation}
                     calculationList={calculationList}
                   />
-                ) : null}
+                ) : null} */}
               </div>
             </Card>
           </div>
