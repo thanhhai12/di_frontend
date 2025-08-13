@@ -95,23 +95,13 @@ function MyFilterBoard({
   // State for each filter value
   const [filterValues, setFilterValues] = useState(() => {
     const { startDate, endDate } = getDefaultDates();
-    return {
-      dateDiff: savedFilterValues?.dateDiff,
-      session: savedFilterValues?.session,
-      experiment: savedFilterValues?.experiment,
-      variant: savedFilterValues?.variant,
-      version: savedFilterValues?.version,
-      country: savedFilterValues?.country,
-      channel: savedFilterValues?.channel,
-      campaign: savedFilterValues?.campaign,
-      adgroup: savedFilterValues?.adgroup,
-      creative: savedFilterValues?.creative,
-      includeSegment: savedFilterValues?.includeSegment,
-      excludeSegment: savedFilterValues?.excludeSegment,
-      segmentDateDiff: savedFilterValues?.segmentDateDiff,
-      startDate: savedFilterValues?.startDate ? new Date(savedFilterValues.startDate) : startDate,
-      endDate: savedFilterValues?.endDate ? new Date(savedFilterValues.endDate) : endDate,
-    };
+    const initialValues = {}
+    for (const key of Object.keys(savedFilterValues || {})) {
+      initialValues[key] = savedFilterValues[key];
+    }
+    initialValues.startDate = savedFilterValues?.startDate ? new Date(savedFilterValues.startDate) : startDate;
+    initialValues.endDate = savedFilterValues?.endDate ? new Date(savedFilterValues.endDate) : endDate;
+    return initialValues;
   });
 
   // State for selected filter group in each tab

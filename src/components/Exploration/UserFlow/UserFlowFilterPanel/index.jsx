@@ -132,7 +132,7 @@ function UserFlowFilterPanel({ ticketDetail, onRefresh, onStartOver, loading, on
       segmentDateDiff: current?.segment_date_diff,
       event: (events || "").split(",").filter(Boolean)
     }
-  }, [generalFilters])
+  }, [generalFilters, events])
 
   const onFilterBoardClose = useCallback((data) => {
     setOpenGeneralFilters(false)
