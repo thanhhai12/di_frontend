@@ -1,4 +1,4 @@
-import logo from "../../../images/Logo.png";
+import logo from "../../../images/logo.png";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { useEffect } from 'react';
