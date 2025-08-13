@@ -2,40 +2,42 @@ import { useMemo, useCallback } from "react";
 import ReactECharts from "echarts-for-react";
 
 // Helper function to generate SignificantBadge HTML for tooltips
-const generateSignificantBadgeHTML = (isSignificant, pValue = null, size = "small") => {
-  if (isSignificant === null || isSignificant === undefined) {
+const generateSignificantBadgeHTML = (isSignificant, pValue = null, size = "small", isBaseline = false) => {
+  // Don't show significance badge for baseline
+  if (isBaseline || isSignificant === null || isSignificant === undefined) {
     return "";
   }
 
   const isSignif = Boolean(isSignificant);
-  const bgColor = isSignif ? '#b7e4c7' : '#ffccd5';
-  const textColor = isSignif ? '#52b788' : '#d80032';
-  const icon = isSignif ? 'pi pi-check-circle' : 'pi pi-times-circle';
-  const statusText = isSignif ? 'SIGNIFICANT' : 'INSIGNIFICANT';
-  
+  const bgColor = isSignif ? "#d8f3dc" : "#fff0f3";
+  const textColor = isSignif ? "#40916c" : "#c9184a";
+  const icon = isSignif ? "pi pi-check-circle" : "pi pi-times-circle";
+  const statusText = isSignif ? "Significant" : "Insignificant";
+
   // Size-specific styles matching SignificantBadge component
   const sizeStyles = {
     small: {
-      fontSize: "0.625rem",
+      fontSize: "0.75rem",
       padding: "0rem 0.5rem",
     },
     normal: {
-      fontSize: "0.75rem", 
+      fontSize: "1rem",
       padding: "0.25rem 0.75rem",
     },
     large: {
-      fontSize: "0.875rem",
+      fontSize: "1.25rem",
       padding: "0.375rem 1rem",
     },
   };
 
   const style = sizeStyles[size] || sizeStyles.small;
-  
-  let tooltipContent = pValue !== null && pValue !== undefined 
-    ? `P-value: ${Number(pValue).toFixed(4)}\nSignificant: ${isSignif ? 'True' : 'False'}`
-    : `Significant: ${isSignif ? 'True' : 'False'}`;
 
-  return `<span style="display:inline-flex;align-items:center;gap:0.25rem;background-color:${bgColor};color:${textColor};padding:${style.padding};border-radius:0.75rem;font-size:${style.fontSize};font-weight:600;transition:all 0.2s ease;" title="${tooltipContent}">
+  let tooltipContent =
+    pValue !== null && pValue !== undefined
+      ? `P-value: ${Number(pValue).toFixed(4)}\nSignificant: ${isSignif ? "True" : "False"}`
+      : `Significant: ${isSignif ? "True" : "False"}`;
+
+  return `<span style="display:inline-flex;align-items:center;gap:0.25rem;background-color:${bgColor};color:${textColor};padding:${style.padding};border-radius:0.75rem;font-size:${style.fontSize};font-weight:light;" title="${tooltipContent}">
     <i class="${icon}" style="font-size:${style.fontSize};"></i>
     <span>${statusText}</span>
   </span>`;
@@ -100,7 +102,7 @@ const FunnelChart = ({
         const baseColor = blockColor || "#2563eb";
         // Create a lighter shade for the gradient
         const lightColor = blockColor ? `${blockColor}80` : "#60a5fa";
-        
+
         return {
           type: "linear",
           x: 0,
@@ -157,21 +159,27 @@ const FunnelChart = ({
               .filter((ep) => ep.paramName && ep.value)
               .map(
                 (ep) =>
-                  `<span style=\"color:#2563eb;font-weight:bold;\">${ep.paramName}</span> 
+                  `<span style=\"color:#2563eb;font-weight:semibold;\">${ep.paramName}</span> 
               <span style=\"color:#64748b;\">${
                 conditionOptions.find((opt) => opt.value === ep.condition)?.label || ""
               }</span> 
               <span style=\"color:#059669;\">${ep.value}</span>`
               )
               .join("<br/>");
+            
+            // Check if this is baseline data (first step or no statistical data)
+            const isBaseline = stepIndex === 0 || params.data.p_value === null || params.data.p_value === undefined;
+            
             let pValueHtml = "";
-            if (params.data.p_value !== undefined && params.data.p_value !== null) {
-              pValueHtml = `<div style=\"margin:4px 0;\"><span style=\"color:#64748b;\">🧪 P-value:</span> <span style=\"font-weight:bold;\">${params.data.p_value.toFixed(4)}</span></div>`;
+            if (!isBaseline && params.data.p_value !== undefined && params.data.p_value !== null) {
+              pValueHtml = `<div style=\"margin:4px 0;\"><span style=\"color:#64748b;\">🧪 P-value:</span> <span style=\"font-weight:bold;\">${params.data.p_value.toFixed(
+                4
+              )}</span></div>`;
             }
             let sigHtml = "";
-            if (params.data.is_significant !== undefined && params.data.is_significant !== null) {
+            if (!isBaseline && params.data.is_significant !== undefined && params.data.is_significant !== null) {
               sigHtml = `<div style="margin:4px 0;">
-                ${generateSignificantBadgeHTML(params.data.is_significant, params.data.p_value, "small")}
+                ${generateSignificantBadgeHTML(params.data.is_significant, params.data.p_value, "small", isBaseline)}
               </div>`;
             }
             return `
@@ -197,21 +205,27 @@ const FunnelChart = ({
                   : ""
               }
               ${pValueHtml}
-              ${ep ? `<div style=\"margin-top:8px;\"><span style=\"color:#64748b;\">🔎 Params:</span><br/>${ep}</div>` : ""}
-              ${(params.data.is_significant !== undefined && params.data.is_significant !== null) ? sigHtml : ''}
+              ${
+                ep
+                  ? `<div style=\"margin-top:8px;\"><span style=\"color:#64748b;\">🔎 Params:</span><br/>${ep}</div>`
+                  : ""
+              }
+              ${!isBaseline && params.data.is_significant !== undefined && params.data.is_significant !== null ? sigHtml : ""}
             </div>
           `;
           },
         },
-        title: title ? {
-          text: title,
-          left: "center",
-          textStyle: {
-            color: "#333",
-            fontSize: 15,
-            fontWeight: "bold",
-          },
-        } : undefined,
+        title: title
+          ? {
+              text: title,
+              left: "center",
+              textStyle: {
+                color: "#333",
+                fontSize: 15,
+                fontWeight: "bold",
+              },
+            }
+          : undefined,
         series: [
           {
             type: "funnel",
@@ -231,18 +245,23 @@ const FunnelChart = ({
                 const totalEp = params.data.eventParams.filter((ep) => ep.paramName && ep.value).length;
                 const isSignificant = params.data.is_significant;
                 
-                // Use different rich text keys for significant vs normal
-                const nameKey = isSignificant ? "name_sig" : "name";
-                const usersKey = isSignificant ? "users_sig" : "users";
-                const usersVKey = isSignificant ? "users_v_sig" : "users_v";
-                const rateKey = isSignificant ? "rate_sig" : "rate";
-                const rateVKey = isSignificant ? "rate_v_sig" : "rate_v";
-                const epKey = isSignificant ? "ep_sig" : "ep";
+                // Check if this is baseline data (first step or no statistical data)
+                const isBaseline = params.dataIndex === 0 || params.data.p_value === null || params.data.p_value === undefined;
+
+                // Use different rich text keys for significant vs normal, but not for baseline
+                const nameKey = (!isBaseline && isSignificant) ? "name_sig" : "name";
+                const usersKey = (!isBaseline && isSignificant) ? "users_sig" : "users";
+                const usersVKey = (!isBaseline && isSignificant) ? "users_v_sig" : "users_v";
+                const rateKey = (!isBaseline && isSignificant) ? "rate_sig" : "rate";
+                const rateVKey = (!isBaseline && isSignificant) ? "rate_v_sig" : "rate_v";
+                const epKey = (!isBaseline && isSignificant) ? "ep_sig" : "ep";
 
                 return `{${nameKey}|${
                   params.name.length > 18 ? params.name.slice(0, 18) + "..." : params.name
                 }} {${epKey}|+${totalEp} param${totalEp > 1 ? "s" : ""}}
-{${usersKey}|Users: }{${usersVKey}|${params.value}} {${rateKey}| Rate: }{${rateVKey}|${(params.data.rate * 100).toFixed(2)}%}`;
+{${usersKey}|Users: }{${usersVKey}|${params.value}} {${rateKey}| Rate: }{${rateVKey}|${(params.data.rate * 100).toFixed(
+                  2
+                )}%}`;
               },
               rich: {
                 // Normal colors
@@ -360,7 +379,7 @@ const FunnelChart = ({
       <ReactECharts
         option={chartDataFinal}
         style={{ height: "100%", width: "100%" }}
-        opts={{ renderer: "canvas" }}
+        opts={{ renderer: "svg", devicePixelRatio: window.devicePixelRatio || 1 }}
         onEvents={{ click: handleChartClick }}
       />
     </div>

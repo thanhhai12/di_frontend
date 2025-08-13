@@ -167,17 +167,21 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
     const churnRate = (1 - rate) * 100;
     let pValueText = "";
     let sigText = "";
-    if (pValue !== undefined && pValue !== null) {
-      pValueText = `\nP-value: ${Number(pValue).toFixed(4)}`;
-    }
-    if (isSignificant !== undefined && isSignificant !== null) {
-      sigText = `\nSignificant: ${isSignificant ? "True" : "False"}`;
+    
+    // Only add p-value and significance info if not baseline
+    if (!isBaseline) {
+      if (pValue !== undefined && pValue !== null) {
+        pValueText = `\nP-value: ${Number(pValue).toFixed(4)}`;
+      }
+      if (isSignificant !== undefined && isSignificant !== null) {
+        sigText = `\nSignificant: ${isSignificant ? "True" : "False"}`;
+      }
     }
 
     if (isBaseline) {
       return {
         element: null,
-        tooltip: `Churn rate: ${churnRate.toFixed(1)}%${pValueText}${sigText}`,
+        tooltip: `Churn rate: ${churnRate.toFixed(1)}%`,
       };
     }
 
@@ -265,7 +269,7 @@ const FunnelPivotedTable = ({ funnel, chartData, variantList = [], loading = fal
             ({users?.toLocaleString()} <i className="pi pi-users"></i>)
           </div>
           {comparisonElement}
-          {isSignificant && (
+          {!isBaseline && isSignificant && (
             <SignificantBadge isSignificant={isSignificant} pValue={pValue} iconOnly={true} size="normal" />
           )}
         </div>

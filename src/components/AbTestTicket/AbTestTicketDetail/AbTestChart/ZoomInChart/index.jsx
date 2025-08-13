@@ -37,6 +37,21 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
 
   const formattedRawChartData = rawChartData?.variants;
 
+  // Helper function to extract numeric value from chart_value
+  const extractChartValue = (chartValue) => {
+    // Handle cases where chart_value is an object with parsedValue
+    if (typeof chartValue === 'object' && chartValue !== null && 'parsedValue' in chartValue) {
+      return chartValue.parsedValue;
+    }
+    // Handle cases where chart_value is a string representation of a number
+    if (typeof chartValue === 'string') {
+      const parsed = parseFloat(chartValue);
+      return isNaN(parsed) ? 0 : parsed;
+    }
+    // Handle normal numeric values and null/undefined
+    return chartValue || 0;
+  };
+
   // Helper function to extract and normalize X values
   const extractXValues = (items) => {
     return items.map((item) => {
@@ -174,7 +189,10 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
 
         // Extract X and Y values
         const xValues = extractXValues(items);
-        const yValues = items.map((item) => item.chart_value || item.distribution);
+        const yValues = items.map((item) => {
+          const chartValue = item.chart_value || item.distribution;
+          return extractChartValue(chartValue);
+        });
 
         // Determine sorting strategy and sort data
         const preserveOrder = shouldPreserveOrder(items, yValues);
@@ -193,7 +211,8 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
 
                     // Since data is now normalized and properly sorted, we can use index-based matching
                     if (baselineItems[index]) {
-                      const baselineValue = baselineItems[index].chart_value || baselineItems[index].distribution;
+                      const baselineChartValue = baselineItems[index].chart_value || baselineItems[index].distribution;
+                      const baselineValue = extractChartValue(baselineChartValue);
                       return baselineValue !== 0 ? value / baselineValue - 1 : 0;
                     }
                     return 0;
@@ -413,6 +432,19 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     [distributionChartDataRaw, chartData?.distribution]
   );
 
+  // Combine formattedRawChartData with distributionAverage data
+  const combinedTableData = useMemo(() => {
+    if (!formattedRawChartData || !distributionAverage) return formattedRawChartData || [];
+    
+    return formattedRawChartData.map(row => {
+      const distributionData = distributionAverage.find(dist => dist.variant === row.variant);
+      return {
+        ...row,
+        median: distributionData?.median || null
+      };
+    });
+  }, [formattedRawChartData, distributionAverage]);
+
   useEffect(() => {
     const fetchChartData = async () => {
       setChartData([]);
@@ -479,15 +511,6 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
 
     // Use the current distributionInterval value from state (user input), but ensure it's not 0
     const intervalToUse = distributionInterval > 0 ? distributionInterval : getDynamicStep();
-
-    console.log(
-      "Distribution fetch - distributionInterval:",
-      distributionInterval,
-      "intervalToUse:",
-      intervalToUse,
-      "getDynamicStep():",
-      getDynamicStep()
-    );
 
     const base_url = window.env.API_URL;
     let url_builder = `${base_url}/api/ab-test/custom-report/distribution-chart`;
@@ -974,25 +997,51 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
           {/* Tables Section with Card Layout */}
           <div className="grid grid-cols-1 lg:grid-cols-8 gap-4">
             {/* Raw Chart Data Table */}
-            <div className="lg:col-span-6">
+            <div className="lg:col-span-8">
               <VariantsStatTable
-                data={formattedRawChartData}
+                data={combinedTableData}
                 titleColor="bg-purple-500"
                 scrollHeight="200px"
                 loading={fetchingChartData}
                 displayColumns={[
                   "variant",
+                  "total_installs",
+                  "metric_value",
                   "treatment_mean",
+                  "median",
                   "diff",
                   "p_value",
-                  "is_significant",
                   "ci_95_pct",
                   "ci_99_pct",
+                ]}
+                customColumns={[
+                  <Column 
+                    key="metric_value" 
+                    field="metric_value" 
+                    header="Metric Value" 
+                    style={{ width: "120px" }}
+                    sortable
+                    body={(rowData) => {
+                      const value = rowData.metric_value;
+                      if (value === null || value === undefined) return "N/A";
+                      return typeof value === 'number' ? value.toLocaleString() : value;
+                    }}
+                  />,
+                  <Column 
+                    key="median" 
+                    field="median" 
+                    header="Median" 
+                    style={{ width: "100px" }}
+                    sortable
+                    body={(rowData) => {
+                      return rowData.median ? Number(rowData.median).toFixed(3) : "-";
+                    }}
+                  />
                 ]}
               />
             </div>
 
-            {/* Distribution Summary Table */}
+            {/* Distribution Summary Table
             <div className="lg:col-span-2">
               <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200 p-4 relative">
                 <InsetSpinner loading={fetchingDChartData || fetchingChartData} />
@@ -1013,7 +1062,7 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
                   <Column field="median" header="Median" style={{ padding: "8px" }} sortable />
                 </DataTable>
               </div>
-            </div>
+            </div> */}
           </div>
         </div>
       </div>

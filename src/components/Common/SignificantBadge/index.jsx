@@ -8,7 +8,7 @@ import "./style.css";
  * @param {boolean} props.isSignificant - Whether the result is statistically significant
  * @param {number} [props.pValue] - P-value to show in tooltip when showPValue is true
  * @param {boolean} [props.showPValue=false] - Whether to show P-value in tooltip on hover
- * @param {Array<string>} [props.colors=['#52b788', '#e63946']] - Colors for [significant, insignificant] states
+ * @param {Array<string>} [props.colors=['#40916c', '#c9184a']] - Colors for [significant, insignificant] states
  * @param {boolean} [props.iconOnly=false] - Whether to show only the icon without text
  * @param {string} [props.significantText='SIGNIFICANT'] - Text to show for significant results
  * @param {string} [props.insignificantText='INSIGNIFICANT'] - Text to show for insignificant results
@@ -21,10 +21,10 @@ const SignificantBadge = ({
   isSignificant,
   pValue,
   showPValue = false,
-  colors = ["#52b788", "#e63946"], // [significant, insignificant]
+  colors = ["#40916c", "#c9184a"], // [significant, insignificant]
   iconOnly = false,
-  significantText = "SIGNIFICANT",
-  insignificantText = "INSIGNIFICANT",
+  significantText = "Significant",
+  insignificantText = "Insignificant",
   className = "",
   style = {},
   size = "normal",
@@ -47,7 +47,7 @@ const SignificantBadge = ({
   // Size-specific styles
   const sizeStyles = {
     small: {
-      fontSize: "0.625rem",
+      fontSize: "0.75rem",
       padding: "0rem 0.5rem",
     },
     normal: {
@@ -56,12 +56,12 @@ const SignificantBadge = ({
     },
     large: {
       fontSize: "1.375rem",
-      padding: "0.375rem 1rem",
+      padding: "0.5rem 1rem",
     },
   };
 
   const chipStyle = {
-    fontWeight: "semibold",
+    fontWeight: "light",
     border: "none",
     ...sizeStyles[size],
     ...style,
