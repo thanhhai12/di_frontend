@@ -328,10 +328,10 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({ refreshCount, fi
     <div className="p-6">
       <div className="relative">
         <InsetSpinner loading={fetchingChartData} />
-        
+
         {/* Modern Header with Stats */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center space-x-4">
+        <div className="flex flex-col gap-2 mb-2">
+          <div className="flex items-center space-x-4 mb-2">
             <div className="bg-gradient-to-r from-green-500 to-emerald-500 p-3 rounded-xl">
               <FaChartLine className="text-2xl text-white" />
             </div>
@@ -340,77 +340,84 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({ refreshCount, fi
               <p className="text-sm text-gray-500">Revenue vs Cost trends over time</p>
             </div>
           </div>
-          
-          {/* Period Selector */}
-          <div className="flex items-center space-x-2">
-            <span className="text-sm font-medium text-gray-600">Period:</span>
-            <div className="flex bg-gray-100 rounded-xl p-1">
-              {groupByDateOptions.map(opt => (
-                <button
-                  key={opt}
-                  onClick={() => setSelectedGroupBy(opt)}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                    selectedGroupBy === opt 
-                      ? 'bg-white text-indigo-600 shadow-sm' 
-                      : 'text-gray-600 hover:text-gray-800'
-                  }`}
-                >
-                  {opt}
-                </button>
-              ))}
+          {/* KPI Cards + Period Selector in one row */}
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            {/* KPI Cards */}
+            {chartData?.pnl_chart_data && (
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 flex-1">
+                <div className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-xl p-2">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-green-600">Total Revenue</p>
+                      <p className="text-2xl font-bold text-green-700">{formatUSD(totalRevenue)}</p>
+                    </div>
+                    <div className="bg-green-100 p-3 rounded-full">
+                      <FaDollarSign className="text-xl text-green-600" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-gradient-to-br from-red-50 to-pink-50 border border-red-200 rounded-xl p-2">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-red-600">Total Cost</p>
+                      <p className="text-2xl font-bold text-red-700">{formatUSD(totalCost)}</p>
+                    </div>
+                    <div className="bg-red-100 p-3 rounded-full">
+                      <FaArrowDown className="text-xl text-red-600" />
+                    </div>
+                  </div>
+                </div>
+                
+                <div className={`bg-gradient-to-br ${totalProfit >= 0 ? 'from-blue-50 to-indigo-50 border-blue-200' : 'from-red-50 to-pink-50 border-red-200'} border rounded-xl p-2`}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className={`text-sm font-medium ${totalProfit >= 0 ? 'text-blue-600' : 'text-red-600'}`}>Net Profit</p>
+                      <p className={`text-2xl font-bold ${totalProfit >= 0 ? 'text-blue-700' : 'text-red-700'}`}>{formatUSD(totalProfit)}</p>
+                    </div>
+                    <div className={`${totalProfit >= 0 ? 'bg-blue-100' : 'bg-red-100'} p-3 rounded-full`}>
+                      {totalProfit >= 0 ? 
+                        <IoTrendingUp className={`text-xl ${totalProfit >= 0 ? 'text-blue-600' : 'text-red-600'}`} /> :
+                        <IoTrendingDown className={`text-xl ${totalProfit >= 0 ? 'text-blue-600' : 'text-red-600'}`} />
+                      }
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+            {/* Period Selector */}
+            <div className="flex items-center space-x-2 justify-end md:justify-end md:ml-4 mt-8">
+              <span className="text-sm font-medium text-gray-600">Period:</span>
+              <div className="flex bg-gray-100 rounded-xl px-1">
+                {groupByDateOptions.map(opt => (
+                  <button
+                    key={opt}
+                    onClick={() => setSelectedGroupBy(opt)}
+                    className={`px-4 py-2 my-1 rounded-lg text-sm font-medium transition-all duration-200 ${
+                      selectedGroupBy === opt 
+                        ? 'bg-white text-indigo-600 shadow-sm' 
+                        : 'text-gray-600 hover:text-gray-800'
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* KPI Cards */}
-        {chartData?.pnl_chart_data && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-            <div className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-xl p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-green-600">Total Revenue</p>
-                  <p className="text-2xl font-bold text-green-700">{formatUSD(totalRevenue)}</p>
-                </div>
-                <div className="bg-green-100 p-3 rounded-full">
-                  <FaDollarSign className="text-xl text-green-600" />
-                </div>
-              </div>
-            </div>
-            
-            <div className="bg-gradient-to-br from-red-50 to-pink-50 border border-red-200 rounded-xl p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-red-600">Total Cost</p>
-                  <p className="text-2xl font-bold text-red-700">{formatUSD(totalCost)}</p>
-                </div>
-                <div className="bg-red-100 p-3 rounded-full">
-                  <FaArrowDown className="text-xl text-red-600" />
-                </div>
-              </div>
-            </div>
-            
-            <div className={`bg-gradient-to-br ${totalProfit >= 0 ? 'from-blue-50 to-indigo-50 border-blue-200' : 'from-red-50 to-pink-50 border-red-200'} border rounded-xl p-4`}>
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className={`text-sm font-medium ${totalProfit >= 0 ? 'text-blue-600' : 'text-red-600'}`}>Net Profit</p>
-                  <p className={`text-2xl font-bold ${totalProfit >= 0 ? 'text-blue-700' : 'text-red-700'}`}>{formatUSD(totalProfit)}</p>
-                </div>
-                <div className={`${totalProfit >= 0 ? 'bg-blue-100' : 'bg-red-100'} p-3 rounded-full`}>
-                  {totalProfit >= 0 ? 
-                    <IoTrendingUp className={`text-xl ${totalProfit >= 0 ? 'text-blue-600' : 'text-red-600'}`} /> :
-                    <IoTrendingDown className={`text-xl ${totalProfit >= 0 ? 'text-blue-600' : 'text-red-600'}`} />
-                  }
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Chart */}
         <div className="bg-white rounded-xl border border-gray-200 p-4">
           <ReactECharts
-            option={chartOptions}
-            style={{ width: '100%', height: 420 }}
+            option={{
+              ...chartOptions,
+              grid: {
+                ...chartOptions.grid,
+                bottom: 0 // giảm bottom để trục x sát mép dưới hơn
+              }
+            }}
+            style={{ width: '100%', height: 380 }}
             notMerge={true}
             lazyUpdate={true}
           />

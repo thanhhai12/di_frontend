@@ -1,33 +1,40 @@
-import React from 'react';
+import React from "react";
 import { useState, useEffect, useMemo, useRef } from "react";
-import ReactECharts from 'echarts-for-react';
+import ReactECharts from "echarts-for-react";
 import InsetSpinner from "../InsetSpinner";
 import OverviewFilterPanel from "./OverviewFilterPanel";
-import ErrorMessage from '../ErrorMessage';
+import ErrorMessage from "../ErrorMessage";
 import MyFilterBoard from "../MyFilterBoard";
-import { FaFilter, FaChartLine, FaEye, FaUsers, FaDollarSign } from "react-icons/fa";
+import {
+  FaFilter,
+  FaChartLine,
+  FaEye,
+  FaUsers,
+  FaDollarSign,
+} from "react-icons/fa";
 import { IoAnalytics, IoStatsChart } from "react-icons/io5";
 import { HiOutlineRefresh } from "react-icons/hi";
 import { BiFullscreen } from "react-icons/bi";
 import OverviewPnLChartRaw from "./PnLChart";
-import OverviewActivityChartRaw from "./ActivityMetricChart";
-import CohortMetricChartRaw from "./CohortMetricChart";
+import CombinedMetricChartRaw from "./CombinedMetricChart";
 import "./overview-dashboard.css";
 
 // Memoize chart components to avoid unnecessary re-renders
 const OverviewPnLChart = React.memo(OverviewPnLChartRaw);
-const OverviewActivityChart = React.memo(OverviewActivityChartRaw);
-const CohortMetricChart = React.memo(CohortMetricChartRaw);
+const CombinedMetricChart = React.memo(CombinedMetricChartRaw);
 
 const savedKey = {
   filterValue: "overview__FilterValues",
   filterId: "overview__FilterId",
   chartData: "overview__ChartData",
-}
+};
 
 const formatLocalDate = (date) => {
   const d = new Date(date);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
+    2,
+    "0"
+  )}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
 function getDefaultDateRange() {
@@ -40,7 +47,6 @@ function getDefaultDateRange() {
 }
 
 function Overview() {
-
   const [chartData, setChartData] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem(savedKey.chartData));
@@ -60,17 +66,21 @@ function Overview() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const settingLs = [savedKey.filterValue, savedKey.filterId];
-    let settingsFromUrl = settingLs.some(key => params.get(key));
+    let settingsFromUrl = settingLs.some((key) => params.get(key));
     if (settingsFromUrl) {
-      settingLs.forEach(key => {
+      settingLs.forEach((key) => {
         const val = params.get(key);
         if (val) localStorage.setItem(key, val);
       });
     } else {
-      settingLs.forEach(key => {
+      settingLs.forEach((key) => {
         params.set(key, localStorage.getItem(key));
       });
-      window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
+      window.history.replaceState(
+        {},
+        "",
+        `${window.location.pathname}?${params.toString()}`
+      );
     }
     setFiltersLoaded(true);
   }, []);
@@ -104,7 +114,7 @@ function Overview() {
     }
     setOpenFilterBoard(false);
     if (e.status === "CANCEL") return;
-    setRefreshCount(c => c + 1);
+    setRefreshCount((c) => c + 1);
   };
 
   useEffect(() => {
@@ -141,7 +151,9 @@ function Overview() {
       }
     };
     fetchChartData();
-    return () => { ignore = true; };
+    return () => {
+      ignore = true;
+    };
   }, [refreshCount, filtersLoaded, getFilterValues]);
 
   useEffect(() => {
@@ -166,9 +178,10 @@ function Overview() {
       }
     };
     fetchFilterValues();
-    return () => { ignore = true; };
+    return () => {
+      ignore = true;
+    };
   }, []);
-
 
   const layout = {
     yaxis: {
@@ -187,8 +200,7 @@ function Overview() {
     plot_bgcolor: "#f9fafb",
     paper_bgcolor: "#f9fafb",
     hovermode: "x unified",
-  }
-
+  };
 
   // ECharts sunburst data transform
   const sunburstOption = useMemo(() => {
@@ -196,10 +208,13 @@ function Overview() {
     // Group by app_full_name > channel_id > country
     const appMap = new Map();
     for (const item of chartData2) {
-      if (!appMap.has(item.app_full_name)) appMap.set(item.app_full_name, new Map());
+      if (!appMap.has(item.app_full_name))
+        appMap.set(item.app_full_name, new Map());
       const channelMap = appMap.get(item.app_full_name);
       if (!channelMap.has(item.channel_id)) channelMap.set(item.channel_id, []);
-      channelMap.get(item.channel_id).push({ country: item.country, installs: item.installs });
+      channelMap
+        .get(item.channel_id)
+        .push({ country: item.country, installs: item.installs });
     }
 
     // Build ECharts sunburst data
@@ -210,7 +225,8 @@ function Overview() {
         // Sort countries by installs desc, top 10 + 'Others'
         countriesArr.sort((a, b) => b.installs - a.installs);
         const topCountries = countriesArr.slice(0, 10);
-        const otherCountries = countriesArr.length > 10 ? countriesArr.slice(10) : [];
+        const otherCountries =
+          countriesArr.length > 10 ? countriesArr.slice(10) : [];
         const channelNode = { name: channelId, children: [], value: 0 };
         let channelTotal = 0;
         topCountries.forEach(({ country, installs }) => {
@@ -218,8 +234,11 @@ function Overview() {
           channelTotal += installs;
         });
         if (otherCountries.length > 0) {
-          const othersInstalls = otherCountries.reduce((sum, c) => sum + c.installs, 0);
-          channelNode.children.push({ name: 'Others', value: othersInstalls });
+          const othersInstalls = otherCountries.reduce(
+            (sum, c) => sum + c.installs,
+            0
+          );
+          channelNode.children.push({ name: "Others", value: othersInstalls });
           channelTotal += othersInstalls;
         }
         channelNode.value = channelTotal;
@@ -232,11 +251,11 @@ function Overview() {
     return {
       series: [
         {
-          type: 'sunburst',
+          type: "sunburst",
           data: sunburstData,
-          radius: [0, '95%'],
+          radius: [0, "95%"],
           sort: null,
-          highlightPolicy: 'ancestor',
+          highlightPolicy: "ancestor",
           levels: [
             {},
             {
@@ -245,122 +264,151 @@ function Overview() {
               label: {
                 rotate: 0,
                 fontSize: 12,
-                color: '#1f2937',
+                color: "#1f2937",
                 fontWeight: 600,
-                overflow: 'truncate',
+                overflow: "truncate",
                 minAngle: 10,
-                align: 'center',
-                fontFamily: 'Inter, Arial'
+                align: "center",
+                fontFamily: "Inter, Arial",
               },
             },
             {
               r0: 65,
               r: 130,
               label: {
-                rotate: 'tangential',
+                rotate: "tangential",
                 fontSize: 11,
                 fontWeight: 500,
-                overflow: 'truncate',
+                overflow: "truncate",
                 minAngle: 8,
-                align: 'center',
-                color: '#374151',
-                fontFamily: 'Inter, Arial'
+                align: "center",
+                color: "#374151",
+                fontFamily: "Inter, Arial",
               },
             },
             {
               r0: 130,
               r: 190,
               label: {
-                rotate: 'tangential',
+                rotate: "tangential",
                 fontSize: 10,
                 fontWeight: 400,
-                overflow: 'truncate',
+                overflow: "truncate",
                 minAngle: 6,
-                align: 'center',
+                align: "center",
                 show: true,
-                color: '#6b7280',
-                fontFamily: 'Inter, Arial'
+                color: "#6b7280",
+                fontFamily: "Inter, Arial",
               },
             },
           ],
           label: {
             show: true,
-            formatter: '{b}',
-            fontFamily: 'Inter, Arial',
+            formatter: "{b}",
+            fontFamily: "Inter, Arial",
             fontWeight: 500,
             fontSize: 10,
-            overflow: 'truncate',
+            overflow: "truncate",
             minAngle: 6,
-            align: 'center',
+            align: "center",
           },
           itemStyle: {
             borderWidth: 2,
-            borderColor: '#ffffff',
+            borderColor: "#ffffff",
             shadowBlur: 6,
-            shadowColor: 'rgba(0, 0, 0, 0.1)',
+            shadowColor: "rgba(0, 0, 0, 0.1)",
           },
           emphasis: {
-            focus: 'ancestor',
+            focus: "ancestor",
             itemStyle: {
               shadowBlur: 15,
-              shadowColor: 'rgba(0, 0, 0, 0.3)',
+              shadowColor: "rgba(0, 0, 0, 0.3)",
               borderWidth: 3,
-              borderColor: '#ffffff',
+              borderColor: "#ffffff",
             },
             label: {
               fontSize: 13,
               fontWeight: 700,
-            }
+            },
           },
         },
       ],
       tooltip: {
-        trigger: 'item',
-        backgroundColor: 'rgba(255, 255, 255, 0.95)',
-        borderColor: '#e5e7eb',
+        trigger: "item",
+        backgroundColor: "rgba(255, 255, 255, 0.95)",
+        borderColor: "#e5e7eb",
         borderWidth: 1,
-        textStyle: { 
-          color: '#1f2937', 
-          fontFamily: 'Inter, Arial', 
+        textStyle: {
+          color: "#1f2937",
+          fontFamily: "Inter, Arial",
           fontSize: 13,
-          fontWeight: 500 
+          fontWeight: 500,
         },
         padding: 16,
-        extraCssText: 'box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); border-radius: 12px; backdrop-filter: blur(10px);',
-        formatter: function(params) {
+        extraCssText:
+          "box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); border-radius: 12px; backdrop-filter: blur(10px);",
+        formatter: function (params) {
           const { data, treePathInfo } = params;
-          const path = treePathInfo.map(x => x.name).filter(Boolean).join(' → ');
-          let percent = '';
+          const path = treePathInfo
+            .map((x) => x.name)
+            .filter(Boolean)
+            .join(" → ");
+          let percent = "";
           if (treePathInfo.length > 1) {
             const parent = treePathInfo[treePathInfo.length - 2].value;
             if (parent && parent > 0) {
-              percent = ` (${((data.value / parent) * 100).toFixed(1)}% of parent)`;
+              percent = ` (${((data.value / parent) * 100).toFixed(
+                1
+              )}% of parent)`;
             }
           }
-          let percentRoot = '';
+          let percentRoot = "";
           const root = treePathInfo[0]?.value;
           if (root && root > 0) {
-            percentRoot = ` (${((data.value / root) * 100).toFixed(1)}% of total)`;
+            percentRoot = ` (${((data.value / root) * 100).toFixed(
+              1
+            )}% of total)`;
           }
           // Format numbers beautifully
-          const valStr = data.value != null ? Number(data.value).toLocaleString() : '0';
+          const valStr =
+            data.value != null ? Number(data.value).toLocaleString() : "0";
           return `<div style="min-width:200px;max-width:340px;line-height:1.5;font-size:13px;">
             <div style="color:#6b7280;margin-bottom:8px;font-weight:500;border-bottom:1px solid #e5e7eb;padding-bottom:4px;">${path}</div>
             <div style="color:#1f2937;font-size:15px;margin-bottom:4px;">📊 Installs: <span style='font-weight:700;color:#059669;'>${valStr}</span></div>
-            <div style="color:#6b7280;font-size:12px;">${percent ? '• ' + percent : ''}${percentRoot ? ' • ' + percentRoot : ''}</div>
+            <div style="color:#6b7280;font-size:12px;">${
+              percent ? "• " + percent : ""
+            }${percentRoot ? " • " + percentRoot : ""}</div>
           </div>`;
         },
       },
       color: [
-        '#6366f1', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#3b82f6', '#ef4444',
-        '#06b6d4', '#84cc16', '#f97316', '#8b5a2b', '#64748b', '#dc2626', '#7c3aed',
-        '#059669', '#0ea5e9', '#ca8a04', '#dc2626', '#7c2d12', '#166534', '#1e40af',
-        '#be185d'
+        "#6366f1",
+        "#8b5cf6",
+        "#ec4899",
+        "#f59e0b",
+        "#10b981",
+        "#3b82f6",
+        "#ef4444",
+        "#06b6d4",
+        "#84cc16",
+        "#f97316",
+        "#8b5a2b",
+        "#64748b",
+        "#dc2626",
+        "#7c3aed",
+        "#059669",
+        "#0ea5e9",
+        "#ca8a04",
+        "#dc2626",
+        "#7c2d12",
+        "#166534",
+        "#1e40af",
+        "#be185d",
       ],
-      backgroundColor: 'transparent',
+      backgroundColor: "transparent",
       animation: true,
       animationDuration: 800,
-      animationEasing: 'cubicOut',
+      animationEasing: "cubicOut",
     };
   }, [chartData, selectedGroupBy]);
 
@@ -374,14 +422,22 @@ function Overview() {
     </span>
   );
 
-
   // Đếm số filter nâng cao được áp dụng
   const appliedAdvancedFilterCount = useMemo(() => {
     const saved = savedValues || {};
     const advancedKeys = [
-      'dateDiff', 'session', 'variant', 'version', 'country',
-      'channel', 'campaign', 'adgroup', 'creative',
-      'includeSegment', 'excludeSegment', 'segmentDateDiff'
+      "dateDiff",
+      "session",
+      "variant",
+      "version",
+      "country",
+      "channel",
+      "campaign",
+      "adgroup",
+      "creative",
+      "includeSegment",
+      "excludeSegment",
+      "segmentDateDiff",
     ];
     return advancedKeys.reduce((count, key) => {
       const val = saved[key];
@@ -390,7 +446,6 @@ function Overview() {
       return count;
     }, 0);
   }, [savedValues]);
-
 
   const annotations = chartData?.annotations || [];
 
@@ -405,14 +460,13 @@ function Overview() {
                 <IoAnalytics className="text-2xl sm:text-3xl text-white" />
               </div>
               <div className="min-w-0 flex-1">
-                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight truncate">Project Overview</h1>
-                <p className="text-blue-100 text-xs sm:text-sm">Performance tracking metrics</p>
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight truncate">
+                  Project Overview
+                </h1>
+                <p className="text-blue-100 text-xs sm:text-sm">
+                  Performance tracking metrics
+                </p>
               </div>
-            </div>
-            <div className="flex items-center space-x-2 sm:space-x-3 flex-shrink-0">
-              <button className="bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-all duration-200 p-2 rounded-lg">
-                <HiOutlineRefresh className="text-lg sm:text-xl" />
-              </button>
             </div>
           </div>
         </div>
@@ -444,14 +498,34 @@ function Overview() {
             tabs_={["General filters", "MKT filters"]}
             tabFilterGroups_={[
               [
-                { key: "country", label: "Country", icon: <FaFilter className="text-yellow-400" /> }
+                {
+                  key: "country",
+                  label: "Country",
+                  icon: <FaFilter className="text-yellow-400" />,
+                },
               ],
               [
-                { key: "channel", label: "Channel", icon: <FaFilter className="text-pink-400" /> },
-                { key: "campaign", label: "Campaign", icon: <FaFilter className="text-indigo-400" /> },
-                { key: "adgroup", label: "Adgroup", icon: <FaFilter className="text-teal-400" /> },
-                { key: "creative", label: "Creative", icon: <FaFilter className="text-orange-400" /> }
-              ]
+                {
+                  key: "channel",
+                  label: "Channel",
+                  icon: <FaFilter className="text-pink-400" />,
+                },
+                {
+                  key: "campaign",
+                  label: "Campaign",
+                  icon: <FaFilter className="text-indigo-400" />,
+                },
+                {
+                  key: "adgroup",
+                  label: "Adgroup",
+                  icon: <FaFilter className="text-teal-400" />,
+                },
+                {
+                  key: "creative",
+                  label: "Creative",
+                  icon: <FaFilter className="text-orange-400" />,
+                },
+              ],
             ]}
           />
         )}
@@ -479,25 +553,31 @@ function Overview() {
                     <div className="bg-gradient-to-r from-indigo-500 to-purple-500 p-2 rounded-xl flex-shrink-0">
                       <IoStatsChart className="text-lg sm:text-xl text-white" />
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="text-base sm:text-lg font-semibold text-gray-800 truncate">Install Distribution</h3>
-                      <p className="text-xs sm:text-sm text-gray-500">By Project • Channel • Country</p>
+                    <div className="min-w-0">
+                      <div className="flex items-center space-x-2 mb-1">
+                        <h3 className="text-base sm:text-lg font-semibold text-gray-800 truncate">
+                          Install Distribution
+                        </h3>
+                        <Tooltip text="Interactive sunburst chart showing install distribution across projects, channels, and countries.">
+                          <div className="p-0.5 rounded-full transition-colors cursor-help flex-shrink-0">
+                            <i className="pi pi-info-circle text-gray-500 text-sm" />
+                          </div>
+                        </Tooltip>
+                      </div>
+                      <p className="text-xs sm:text-sm text-gray-500">
+                        By Project • Channel • Country
+                      </p>
                     </div>
                   </div>
-                  <Tooltip text="Interactive sunburst chart showing install distribution across projects, channels, and countries.">
-                    <div className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors cursor-help flex-shrink-0">
-                      <i className="pi pi-info-circle text-gray-500 text-sm" />
-                    </div>
-                  </Tooltip>
                 </div>
                 <div className="relative w-full overflow-hidden">
                   <ReactECharts
                     option={sunburstOption}
-                    style={{ width: '100%', height: 350, minHeight: 300 }}
+                    style={{ width: "100%", height: 500, minHeight: 500 }}
                     notMerge={true}
                     lazyUpdate={true}
                     theme={undefined}
-                    opts={{ renderer: 'canvas' }}
+                    opts={{ renderer: "canvas" }}
                   />
                 </div>
               </div>
@@ -506,16 +586,9 @@ function Overview() {
         </div>
 
         {/* Secondary Charts Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6">
           <div className="bg-white/70 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-lg border border-white/20 overflow-hidden min-w-0">
-            <OverviewActivityChart
-              refreshCount={refreshCount}
-              filtersLoaded={filtersLoaded}
-              localKey={savedKey}
-            />
-          </div>
-          <div className="bg-white/70 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-lg border border-white/20 overflow-hidden min-w-0">
-            <CohortMetricChart
+            <CombinedMetricChart
               refreshCount={refreshCount}
               filtersLoaded={filtersLoaded}
               localKey={savedKey}

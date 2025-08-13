@@ -1,6 +1,6 @@
 import React from "react";
 import MyDateRangePicker from "../../AbTestTicket/AbTestNewTicket/MyDateRangePicker";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Dropdown } from "primereact/dropdown";
 import { Button } from "primereact/button";
 import { MultiSelect } from "primereact/multiselect";
@@ -60,6 +60,46 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
   const [endDate, setEndDate] = useState(null);
   const [selectedProjects, setSelectedProjects] = useState([]);
   const [groupBy, setGroupBy] = useState(defaultGroupBy);
+  const [sortedProjectList, setSortedProjectList] = useState([]);
+  
+  // Ref for the table container to detect clicks outside
+  const tableRef = useRef(null);
+
+  // Sort project list to move selected items to top
+  const sortProjectsBySelection = (projects, selected) => {
+    if (!projects || !Array.isArray(projects)) return [];
+    
+    const selectedIds = selected.map(item => item.app_bundle_id);
+    const selectedProjects = projects.filter(project => 
+      selectedIds.includes(project.app_bundle_id)
+    );
+    const unselectedProjects = projects.filter(project => 
+      !selectedIds.includes(project.app_bundle_id)
+    );
+    
+    return [...selectedProjects, ...unselectedProjects];
+  };
+
+  // Initialize sorted list when projectList changes (but not when selectedProjects change)
+  useEffect(() => {
+    setSortedProjectList(projectList || []);
+  }, [projectList]);
+
+  // Handle click outside table to trigger sorting
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (tableRef.current && !tableRef.current.contains(event.target)) {
+        // Re-sort the list when clicking outside
+        setSortedProjectList(sortProjectsBySelection(projectList, selectedProjects));
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [projectList, selectedProjects]);
+
   useEffect(() => {
     const defaultRange = getDefaultDateRange();
     setStartDate(
@@ -195,8 +235,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
           <div className="flex items-center space-x-2">
             <Button
               icon="pi pi-filter"
-              label="Advanced Filters"
-              // className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white border-0 px-4 py-2 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl"
+              label="Filters"
               onClick={() => onClose({ status: "MORE_FILTERS" })}
               outlined
             />
@@ -215,10 +254,10 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
         </div>
       </div>
 
-      <div className="relative">
+      <div className="relative" ref={tableRef}>
         <InsetSpinner loading={fetchingChartData} />
         <DataTable
-          value={projectList}
+          value={sortedProjectList}
           size="small"
           emptyMessage="No project found."
           scrollable
