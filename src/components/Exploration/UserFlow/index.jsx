@@ -25,7 +25,7 @@ function UserFlowDetail2() {
   const [ticketDetail, setTicketDetail] = useState({})
   const [fetchingTicket, setFetchingTicket] = useState(false)
   const [hasUpdates, setHasUpdates] = useState(false)
-  
+
   // Refs to store the latest callback functions
   const moreFiltersActionRef = useRef(null)
   const applyActionRef = useRef(null)
@@ -33,12 +33,12 @@ function UserFlowDetail2() {
   const isChartType2 = ticketFilters.chart_type == "2"
 
   // Determine if we should render from right to left based on select_first_or_last field
-  const isLastStep = ticketFilters.select_first_or_last === "last"
+  const isLastStep = false // ticketFilters.select_first_or_last === "last"
 
   const sankeyNodesData = useMemo(() => {
     const step_ls = [...Array(10)]
     const nodesData = {}
-    
+
     // Find max step for reversing when isLastStep is true
     let maxStepFound = 0;
     for (let idx = 0; idx < chartData.length; idx++) {
@@ -49,7 +49,7 @@ function UserFlowDetail2() {
         }
       }
     }
-    
+
     for (let idx = 0; idx < chartData.length; idx++) {
       const row = chartData[idx];
       for (let step = 1; step < step_ls.length + 1; step++) {
@@ -308,6 +308,9 @@ function UserFlowDetail2() {
     setChartData2([])
   }
 
+  const test = () => {
+    setChartData([...chartData])
+  }
 
   return (
     <div className="px-3">
@@ -324,6 +327,10 @@ function UserFlowDetail2() {
           </div>
         </div>
         <div className="flex items-center gap-4">
+          {/* <Button
+            label='test'
+            onClick={test}
+          /> */}
           <Button
             icon="pi pi-filter"
             label="More Filters"
@@ -340,7 +347,7 @@ function UserFlowDetail2() {
           />
         </div>
       </div>
-      
+
       <div className="relative w-full max-w-full overflow-x-auto bg-white rounded-xl p-3">
         <InsetSpinner loading={fetchingChartData} />
 
@@ -369,7 +376,7 @@ function UserFlowDetail2() {
             data={isChartType2 ? sankeyData2 : sankeyData}
             steps={isChartType2 ? type2MaxSteps : sankeySteps}
             onNodeClick={handleOnNodeClick}
-            isLastStep={isLastStep}
+            isLastStep={ticketDetail.filters?.select_first_or_last == "last"}
           />
         </div>
       </div>
