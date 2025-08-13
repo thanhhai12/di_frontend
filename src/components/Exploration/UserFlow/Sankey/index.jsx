@@ -124,19 +124,6 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
 
     // First pass: calculate initial positions and find max height
     graph.nodes.forEach(d => {
-      // Calculate x position based on direction
-      if (isLastStep) {
-        // Right to left: reverse the step positioning
-        // For isLastStep, we want step 0 (Begin/End) to be on the rightmost position
-        d.x0 = (steps - 1 - d.step) * stepWidth;
-        d.x1 = d.x0 + sankey.nodeWidth();
-        console.log(`isLastStep: ${d.name} (step ${d.step}) -> x0: ${d.x0}, x1: ${d.x1}`);
-      } else {
-        // Left to right: normal positioning
-        d.x0 = d.step * stepWidth;
-        d.x1 = d.x0 + sankey.nodeWidth();
-        console.log(`normal: ${d.name} (step ${d.step}) -> x0: ${d.x0}, x1: ${d.x1}`);
-      }
 
       // Vertical position
       const stepNodes = nodesByStep.get(d.step);
@@ -156,28 +143,26 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
 
     // Calculate height ratio and adjust positions
     heightRatio = max_y1 / height
-    
+
     // Recalculate all positions with height ratio applied
     graph.nodes.forEach(d => {
       // Calculate x position based on direction
       if (isLastStep) {
         // Right to left: reverse the step positioning
         // For isLastStep, we want step 0 (Begin/End) to be on the rightmost position
-        d.x0 = (steps - 1 - d.step) * stepWidth;
+        d.x0 = (steps - 1 - d.step) * stepWidth + 360;
         d.x1 = d.x0 + sankey.nodeWidth();
-        console.log(`recalc isLastStep: ${d.name} (step ${d.step}) -> x0: ${d.x0}, x1: ${d.x1}`);
       } else {
         // Left to right: normal positioning
         d.x0 = d.step * stepWidth;
         d.x1 = d.x0 + sankey.nodeWidth();
-        console.log(`recalc normal: ${d.name} (step ${d.step}) -> x0: ${d.x0}, x1: ${d.x1}`);
       }
     });
 
     // Recalculate vertical positions with proper spacing and height ratio
     for (const [step, stepNodes] of nodesByStep) {
       let currentY = 20; // Start at 20px for first node
-      
+
       stepNodes.forEach((d, nodeIndex) => {
         d.y0 = currentY;
         const originalHeight = originalHeights.get(d.id);
@@ -417,26 +402,19 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
     if (containerRef.current) {
       setTimeout(() => {
         const container = containerRef.current;
-        console.log('Scroll container info:', {
-          isLastStep,
-          scrollWidth: container.scrollWidth,
-          clientWidth: container.clientWidth,
-          currentScrollLeft: container.scrollLeft
-        });
-        
         if (isLastStep) {
+          // For first step, scroll to the left to show the "Begin" node (step 0, positioned on the left)
+          console.log('Scrolling to left, scrollLeft: 0');
+          container.scrollTo({
+            left: 0,
+            behavior: 'smooth'
+          });
+        } else {
           // For last step, scroll to the right to show the "End" node (step 0, positioned on the right)
           const scrollLeft = Math.max(0, container.scrollWidth - container.clientWidth);
           console.log('Scrolling to right, scrollLeft:', scrollLeft);
           container.scrollTo({
             left: scrollLeft,
-            behavior: 'smooth'
-          });
-        } else {
-          // For first step, scroll to the left to show the "Begin" node (step 0, positioned on the left)
-          console.log('Scrolling to left, scrollLeft: 0');
-          container.scrollTo({
-            left: 0,
             behavior: 'smooth'
           });
         }
@@ -476,6 +454,10 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
           boxShadow: '0 1px 0 0 #e5e7eb',
         }}
       >
+        {isLastStep &&
+          <div className={`min-w-[${stepWidth}px]`}>
+          </div>
+        }
         {(() => {
           const headers = [...Array(steps)].map((_, index) => {
             const displayStep = index + 1;
@@ -491,7 +473,6 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
                   justifyContent: 'center',
                   background: 'rgba(90,155,212,0.07)',
                   borderRadius: 6,
-                  marginRight: 4,
                 }}
               >
                 <span
@@ -507,7 +488,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
               </div>
             );
           });
-          
+
           // If isLastStep, reverse the headers to match the reversed visual layout
           return isLastStep ? headers.reverse() : headers;
         })()}

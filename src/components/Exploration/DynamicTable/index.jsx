@@ -82,7 +82,7 @@ function DynamicTable() {
       const data = await response.json();
       if (response.ok) {
         setTicketDetail(data);
-        if (data?.filters?.event && data?.filters?.group_by) {
+        if (data?.filters?.event) {
           fetchChartData()
         } else {
           setTableData([])
@@ -121,7 +121,7 @@ function DynamicTable() {
       const data = await response.json();
       if (response.ok) {
         setTicketDetail(data);
-        if (data?.filters?.event && data?.filters?.group_by) {
+        if (data?.filters?.event) {
           fetchChartData()
         }
       } else {
