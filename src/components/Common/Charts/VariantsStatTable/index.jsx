@@ -101,16 +101,15 @@ const VariantsStatTable = ({
     // Don't consider baseline as winner
     if (isBaseline) return false;
 
-    // Debug logging to understand the mismatch
+    // Debug logging to understand any potential mismatch (for monitoring)
     if (!isNaN(pValue) && pValue < 0.05 && !isSignificant) {
       console.warn(
-        `Data inconsistency for variant ${rowData.variant}: p-value ${pValue} < 0.05 but is_significant is ${isSignificant}`
+        `Data inconsistency for variant ${rowData.variant}: p-value ${pValue} < 0.05 but is_significant is ${isSignificant}. Backend logic should be trusted.`
       );
     }
 
-    // Check if this variant is a winner using p-value as backup if is_significant seems wrong
-    const isActuallySignificant = isSignificant || (!isNaN(pValue) && pValue < 0.05);
-    return !isNaN(diffValue) && diffValue > 0 && isActuallySignificant;
+    // Trust the backend's is_significant calculation
+    return !isNaN(diffValue) && diffValue > 0 && isSignificant;
   };
 
   // Variant column template with significance indicator and winner badge
@@ -125,7 +124,7 @@ const VariantsStatTable = ({
     const isActuallySignificant = rowData.is_significant || (!isNaN(pValue) && pValue < 0.05);
 
     return (
-      <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex items-center gap-2">
         <span className={`font-medium text-gray-900 dark:text-gray-100 ${isMobile ? "text-xs" : "text-sm"}`}>
           {isMobile ? (isBaseline ? "Base" : `V${variantNumber}`) : variantName}
         </span>
@@ -186,7 +185,7 @@ const VariantsStatTable = ({
   const getColumnWidths = () => {
     if (isMobile) {
       return {
-        variant: "150px",
+        variant: "100px",
         treatment_mean: "100px",
         diff: "60px",
         p_value: "70px",
@@ -210,15 +209,15 @@ const VariantsStatTable = ({
       };
     } else {
       return {
-        variant: "250px",
-        treatment_mean: "100px",
-        diff: "80px",
-        p_value: "80px",
-        significance: "120px",
-        ci_95: "120px",
-        ci_99: "120px",
-        metric_value: "120px",
-        total_installs: "120px",
+        variant: "auto",
+        treatment_mean: "auto",
+        diff: "auto",
+        p_value: "auto",
+        significance: "auto",
+        ci_95: "auto",
+        ci_99: "auto",
+        metric_value: "auto",
+        total_installs: "auto",
       };
     }
   };

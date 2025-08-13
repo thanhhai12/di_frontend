@@ -23,8 +23,8 @@ const SignificantBadge = ({
   showPValue = false,
   colors = ["#40916c", "#c9184a"], // [significant, insignificant]
   iconOnly = false,
-  significantText = "SIGNIFICANT",
-  insignificantText = "INSIGNIFICANT",
+  significantText = "Significant",
+  insignificantText = "Insignificant",
   className = "",
   style = {},
   size = "normal",
@@ -61,7 +61,7 @@ const SignificantBadge = ({
   };
 
   const chipStyle = {
-    fontWeight: "bold",
+    fontWeight: "light",
     border: "none",
     ...sizeStyles[size],
     ...style,

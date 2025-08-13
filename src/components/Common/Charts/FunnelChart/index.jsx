@@ -12,7 +12,7 @@ const generateSignificantBadgeHTML = (isSignificant, pValue = null, size = "smal
   const bgColor = isSignif ? "#d8f3dc" : "#fff0f3";
   const textColor = isSignif ? "#40916c" : "#c9184a";
   const icon = isSignif ? "pi pi-check-circle" : "pi pi-times-circle";
-  const statusText = isSignif ? "SIGNIFICANT" : "INSIGNIFICANT";
+  const statusText = isSignif ? "Significant" : "Insignificant";
 
   // Size-specific styles matching SignificantBadge component
   const sizeStyles = {
@@ -37,7 +37,7 @@ const generateSignificantBadgeHTML = (isSignificant, pValue = null, size = "smal
       ? `P-value: ${Number(pValue).toFixed(4)}\nSignificant: ${isSignif ? "True" : "False"}`
       : `Significant: ${isSignif ? "True" : "False"}`;
 
-  return `<span style="display:inline-flex;align-items:center;gap:0.25rem;background-color:${bgColor};color:${textColor};padding:${style.padding};border-radius:0.75rem;font-size:${style.fontSize};font-weight:600;transition:all 0.2s ease;" title="${tooltipContent}">
+  return `<span style="display:inline-flex;align-items:center;gap:0.25rem;background-color:${bgColor};color:${textColor};padding:${style.padding};border-radius:0.75rem;font-size:${style.fontSize};font-weight:light;" title="${tooltipContent}">
     <i class="${icon}" style="font-size:${style.fontSize};"></i>
     <span>${statusText}</span>
   </span>`;
@@ -159,7 +159,7 @@ const FunnelChart = ({
               .filter((ep) => ep.paramName && ep.value)
               .map(
                 (ep) =>
-                  `<span style=\"color:#2563eb;font-weight:bold;\">${ep.paramName}</span> 
+                  `<span style=\"color:#2563eb;font-weight:semibold;\">${ep.paramName}</span> 
               <span style=\"color:#64748b;\">${
                 conditionOptions.find((opt) => opt.value === ep.condition)?.label || ""
               }</span> 

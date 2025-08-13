@@ -512,15 +512,6 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     // Use the current distributionInterval value from state (user input), but ensure it's not 0
     const intervalToUse = distributionInterval > 0 ? distributionInterval : getDynamicStep();
 
-    console.log(
-      "Distribution fetch - distributionInterval:",
-      distributionInterval,
-      "intervalToUse:",
-      intervalToUse,
-      "getDynamicStep():",
-      getDynamicStep()
-    );
-
     const base_url = window.env.API_URL;
     let url_builder = `${base_url}/api/ab-test/custom-report/distribution-chart`;
     url_builder += `?id=${ticketInfo.id}`;
@@ -1014,6 +1005,8 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
                 loading={fetchingChartData}
                 displayColumns={[
                   "variant",
+                  "total_installs",
+                  "metric_value",
                   "treatment_mean",
                   "median",
                   "diff",
@@ -1022,6 +1015,18 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
                   "ci_99_pct",
                 ]}
                 customColumns={[
+                  <Column 
+                    key="metric_value" 
+                    field="metric_value" 
+                    header="Metric Value" 
+                    style={{ width: "120px" }}
+                    sortable
+                    body={(rowData) => {
+                      const value = rowData.metric_value;
+                      if (value === null || value === undefined) return "N/A";
+                      return typeof value === 'number' ? value.toLocaleString() : value;
+                    }}
+                  />,
                   <Column 
                     key="median" 
                     field="median" 

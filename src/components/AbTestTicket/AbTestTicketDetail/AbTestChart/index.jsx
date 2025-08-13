@@ -178,6 +178,8 @@ function AbTestChart({ ticketInfo, refreshCount }) {
             const formatArr = arr => arr?.map(x => x?.toFixed(4));
             return {
               variant: item.variant,
+              total_installs: item.total_installs,
+              metric_value: item.metric_value,
               treatment_mean: item.treatment_mean?.toFixed(4),
               baseline_mean: item.baseline_mean?.toFixed(4),
               diff: item.diff?.toFixed(4),

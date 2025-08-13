@@ -55,7 +55,7 @@
 }
 
 .significant-badge.p-chip .p-chip-text {
-  font-weight: bold;
+  /* font-weight: light; */
   letter-spacing: 0.025em;
   font-size: inherit;
   line-height: 1;
