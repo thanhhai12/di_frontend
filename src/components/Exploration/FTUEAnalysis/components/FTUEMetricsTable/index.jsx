@@ -1,6 +1,5 @@
 import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
-import { Badge } from "primereact/badge";
 import { Card } from "primereact/card";
 import InsetSpinner from "@/components/InsetSpinner";
 import "./style.css";
@@ -123,11 +122,15 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
             )
           </div>
           {showDiff && (
-            <Badge
-              value={`${isPositive ? "+" : "-"}${diffPercentage}%`}
-              severity={isPositive ? "success" : "danger"}
-              className="text-xs"
-            />
+            <div className="flex items-center gap-1">
+              <i 
+                className={`pi ${isPositive ? 'pi-arrow-up text-green-600' : 'pi-arrow-down text-red-600'} text-xs`}
+                title={`${isPositive ? '+' : '-'}${diffPercentage}%`}
+              ></i>
+              <span className={`text-xs font-medium ${isPositive ? 'text-green-600' : 'text-red-600'}`}>
+                {diffPercentage}%
+              </span>
+            </div>
           )}
         </div>
         {timeInterval && <div className="text-xs text-gray-400">{timeInterval}</div>}
@@ -136,13 +139,13 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
   };
 
   const panelContent = loading ? (
-    <div className="relative bg-gray-50 dark:bg-gray-700 rounded-lg p-4" style={{ minHeight: "400px" }}>
-      <div className="flex items-center justify-center h-full">
+    <div className="relative bg-gray-50 dark:bg-gray-700 rounded-lg" style={{ height: "400px" }}>
+      <div className="absolute inset-0 flex items-center justify-center">
         <div className="text-gray-500 dark:text-gray-400">Loading FTUE chart data...</div>
       </div>
     </div>
   ) : (
-    <div className="p-0" style={{ minHeight: "400px" }}>
+    <div className="p-0" style={{ height: "400px" }}>
       <DataTable
         value={tableData}
         loading={loading}
@@ -152,7 +155,7 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
         scrollHeight="400px"
         emptyMessage="No FTUE metrics data available"
         loadingIcon="pi pi-spinner"
-        style={{ minHeight: "400px" }}
+        style={{ height: "400px" }}
       >
         <Column
           field="event_name"
@@ -165,14 +168,14 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
           field="primary_rate"
           header="Primary"
           body={primaryBodyTemplate}
-          style={{ minWidth: "80px" }}
+          style={{ minWidth: "60px" }}
           className="text-center border-r"
         />
         <Column
           field="comparative_rate"
           header="Comparative"
           body={comparativeBodyTemplate}
-          style={{ minWidth: "140px" }}
+          style={{ minWidth: "160px" }}
           className="text-center"
         />
       </DataTable>

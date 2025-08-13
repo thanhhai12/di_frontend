@@ -297,6 +297,7 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
         title={compareMode === "time_intervals" ? "FTUE Time Intervals Chart" : "FTUE Chart"}
         subtitle={compareMode === "time_intervals" ? "Time intervals for each event in the funnel" : "First Time User Experience Analysis"}
         chartData={chartData}
+        height={380}
         loading={loading}
         yAxis={{ name: compareMode === "time_intervals" ? "Time (seconds)" : "User Rate", ...yAxisConfig }}
         xAxis={{ ...xAxisConfig }}

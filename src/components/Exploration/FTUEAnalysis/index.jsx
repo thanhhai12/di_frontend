@@ -229,11 +229,17 @@ export default function FTUEAnalysisChart() {
               ]}
               onChange={(e) => setCompareMode(e.value)}
               className="scale-90"
+              pt={{
+                root: { className: "overflow-hidden rounded-lg !border-0" },
+                button: { 
+                  className: "!rounded-none !border-r-0 !border-l !border-t !border-b last:!border-r focus:!shadow-none focus:!ring-0 focus:!outline-none active:!shadow-none" 
+                }
+              }}
             />
           </div>
 
           {/* Main Content Grid */}
-          <div className="grid grid-cols-1 xl:grid-cols-6 gap-4 items-stretch">
+          <div className="grid grid-cols-1 xl:grid-cols-6 gap-4 items-stretch" style={{ minHeight: "500px" }}>
             {/* FTUE Metrics Table */}
             <div className="xl:col-span-2 flex flex-col">
               <FTUEMetricsTable
@@ -274,14 +280,21 @@ export default function FTUEAnalysisChart() {
                 ]}
                 onChange={(e) => setComparativePeriod(e.value)}
                 className="scale-90"
+                pt={{
+                  root: { className: "overflow-hidden rounded-lg" },
+                  button: { 
+                    className: "!rounded-none !border-r-0 !border-l !border-t !border-b last:!border-r focus:!shadow-none focus:!ring-0 focus:!outline-none active:!shadow-none" 
+                  }
+                }}
               />
             </div>
           </div>
 
           {/* Charts Grid */}
-          <div className="grid grid-cols-1 2xl:grid-cols-2 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Metrics by Date Chart */}
             <FTUELineChart
+              key={`activity-${comparativePeriod}-${activityChartData.length}`}
               data={activityChartData}
               loading={fetchingChartData}
               chartType="activity"
@@ -290,6 +303,7 @@ export default function FTUEAnalysisChart() {
 
             {/* Metrics by Date Diff Chart */}
             <FTUELineChart
+              key={`cohort-${comparativePeriod}-${cohortChartData.length}`}
               data={cohortChartData}
               loading={fetchingChartData}
               chartType="cohort"

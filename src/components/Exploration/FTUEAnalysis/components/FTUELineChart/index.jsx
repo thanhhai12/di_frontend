@@ -248,7 +248,7 @@ const FTUELineChart = ({
         title={defaultTitle}
         chartData={chartData}
         loading={loading}
-        height={350}
+        height={380}
         yAxis={yAxisConfig}
         xAxis={xAxisConfig}
         tooltipText={tooltipText}
@@ -277,11 +277,11 @@ const FTUELineChart = ({
           show: true,
           type: "scroll",
           orient: "horizontal",
-          bottom: 0,
+          top: 30,
           left: "center",
           itemWidth: 12,
           itemHeight: 12,
-          itemGap: 16,
+          itemGap: 8,
           pageIconColor: "#6b7280",
           pageIconInactiveColor: "#d1d5db",
           pageTextStyle: {
@@ -301,8 +301,8 @@ const FTUELineChart = ({
         gridMargins={{
             left: "5%",
             right: "5%", 
-            top: "10%",
-            bottom: "15%"
+            top: "20%",
+            bottom: "10%"
         }}
       />
     </div>
