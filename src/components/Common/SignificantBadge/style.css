@@ -10,13 +10,13 @@
 
 /* Custom color classes */
 .significant-green {
-  background-color: #b7e4c7;
-  color: #52b788;
+  background-color: #d8f3dc;
+  color: #40916c;
 }
 
 .significant-red {
-  background-color: #ffccd5;
-  color: #d80032;
+  background-color: #fff0f3;
+  color: #c9184a;
 }
 
 /* Icon-only variants - no background */

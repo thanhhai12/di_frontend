@@ -15,10 +15,10 @@ import "./variants-stat-table.css";
  * @param {string} props.scrollHeight - Table scroll height (default: "200px")
  * @param {boolean} props.loading - Loading state
  * @param {Object} props.tableProps - Additional props to pass to DataTable
- * @param {Array} props.columns - Custom column configuration (optional)
+ * @param {Array} props.customColumns - Custom PrimeReact Column components (optional)
  * @param {boolean} props.showCard - Whether to wrap in card layout (default: true)
  * @param {string} props.className - Additional CSS classes
- * @param {Array} props.displayColumns - Array of column field names to display (optional, shows all by default)
+ * @param {Array} props.displayColumns - Array of column field names to display and order (optional, shows all by default). Can include both default column field names and custom column field names. Any names not found will be ignored.
  * @param {string} props.baseLine - Baseline variant identifier (default: "0")
  * @param {string} props.value_suffix - Suffix to append to treatment_mean, baseline_mean, and metric_value (e.g., "%", "$")
  */
@@ -29,7 +29,7 @@ const VariantsStatTable = ({
   scrollHeight = "200px",
   loading = false,
   tableProps = {},
-  columns = null,
+  customColumns = null,
   showCard = true,
   className = "",
   displayColumns = null,
@@ -91,23 +91,52 @@ const VariantsStatTable = ({
     return ciValue || "N/A";
   };
 
-  // Variant column template with significance indicator
+  // Helper function to determine if variant is a winner
+  const isWinnerVariant = (rowData) => {
+    const diffValue = parseFloat(rowData.diff);
+    const isSignificant = rowData.is_significant;
+    const pValue = parseFloat(rowData.p_value);
+    const isBaseline = rowData.variant === baseLine || rowData.variant === parseInt(baseLine);
+
+    // Don't consider baseline as winner
+    if (isBaseline) return false;
+
+    // Debug logging to understand the mismatch
+    if (!isNaN(pValue) && pValue < 0.05 && !isSignificant) {
+      console.warn(
+        `Data inconsistency for variant ${rowData.variant}: p-value ${pValue} < 0.05 but is_significant is ${isSignificant}`
+      );
+    }
+
+    // Check if this variant is a winner using p-value as backup if is_significant seems wrong
+    const isActuallySignificant = isSignificant || (!isNaN(pValue) && pValue < 0.05);
+    return !isNaN(diffValue) && diffValue > 0 && isActuallySignificant;
+  };
+
+  // Variant column template with significance indicator and winner badge
   const variantBodyTemplate = (rowData) => {
     const variantNumber = parseInt(rowData.variant);
     const isBaseline = rowData.variant === baseLine || rowData.variant === parseInt(baseLine);
     const variantName = isNaN(variantNumber) ? rowData.variant : isBaseline ? "Baseline" : `Variant ${variantNumber}`;
+    const isWinner = isWinnerVariant(rowData);
+
+    // Determine actual significance (use p-value as fallback if data is inconsistent)
+    const pValue = parseFloat(rowData.p_value);
+    const isActuallySignificant = rowData.is_significant || (!isNaN(pValue) && pValue < 0.05);
 
     return (
-      <div className="flex items-center gap-3 flex-wrap">
+      <div className="flex items-center gap-2 flex-wrap">
         <span className={`font-medium text-gray-900 dark:text-gray-100 ${isMobile ? "text-xs" : "text-sm"}`}>
           {isMobile ? (isBaseline ? "Base" : `V${variantNumber}`) : variantName}
         </span>
-        {!isBaseline && (
-          <SignificantBadge 
-            isSignificant={rowData.is_significant}
-            iconOnly={isMobile}
-            size="small"
-          />
+        {!isBaseline && <SignificantBadge isSignificant={isActuallySignificant} iconOnly={isMobile} size="small" />}
+        {isWinner && (
+          <span
+            className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300"
+            title="Winner variant"
+          >
+            {isMobile ? "🏆" : "🏆 Winner"}
+          </span>
         )}
       </div>
     );
@@ -115,6 +144,10 @@ const VariantsStatTable = ({
 
   // Difference percentage template
   const diffBodyTemplate = (rowData) => {
+    // Show '-' for baseline variant
+    const isBaseline = rowData.variant === baseLine || rowData.variant === parseInt(baseLine);
+    if (isBaseline) return "-";
+
     if (rowData.diff === undefined || rowData.diff === null) return "N/A";
 
     const diffValue = parseFloat(rowData.diff);
@@ -142,32 +175,18 @@ const VariantsStatTable = ({
     const pValue = parseFloat(rowData.p_value);
     if (isNaN(pValue)) return "-";
 
+    // Use actual p-value logic instead of is_significant field for color
     const colorClass =
       pValue < 0.05 ? "text-green-600 dark:text-green-400 font-semibold" : "text-gray-600 dark:text-gray-400";
 
     return <span className={colorClass}>{pValue.toFixed(4)}</span>;
   };
 
-  // Winner template with trophy icon
-  const winnerBodyTemplate = (rowData) => {
-    const diffValue = parseFloat(rowData.diff);
-    const isSignificant = rowData.is_significant;
-    const isBaseline = rowData.variant === baseLine || rowData.variant === parseInt(baseLine);
-
-    // Don't show trophy for baseline
-    if (isBaseline) return "-";
-
-    // Check if this variant is a winner (positive diff and significant)
-    const isWinner = !isNaN(diffValue) && diffValue > 0 && isSignificant;
-
-    return <div className="flex justify-start">{isWinner ? "Yes" : "No"}</div>;
-  };
-
   // Responsive column widths
   const getColumnWidths = () => {
     if (isMobile) {
       return {
-        variant: "120px",
+        variant: "150px",
         treatment_mean: "100px",
         diff: "60px",
         p_value: "70px",
@@ -176,11 +195,10 @@ const VariantsStatTable = ({
         ci_99: "80px",
         metric_value: "80px",
         total_installs: "80px",
-        winner: "50px",
       };
     } else if (isTablet) {
       return {
-        variant: "160px",
+        variant: "200px",
         treatment_mean: "110px",
         diff: "70px",
         p_value: "80px",
@@ -189,11 +207,10 @@ const VariantsStatTable = ({
         ci_99: "100px",
         metric_value: "100px",
         total_installs: "100px",
-        winner: "70px",
       };
     } else {
       return {
-        variant: "200px",
+        variant: "250px",
         treatment_mean: "100px",
         diff: "80px",
         p_value: "80px",
@@ -202,7 +219,6 @@ const VariantsStatTable = ({
         ci_99: "120px",
         metric_value: "120px",
         total_installs: "120px",
-        winner: "80px",
       };
     }
   };
@@ -230,24 +246,19 @@ const VariantsStatTable = ({
       ),
     },
     {
-      field: "winner",
-      header: (
-        <span 
-          data-pr-tooltip="A variant is considered a winner if it has a GREATEST positive difference vs baseline AND is statistically significant"
-          data-pr-position="top"
-          data-pr-at="center top-2"
-          className="cursor-help"
-        >
-          Is Winner?
-        </span>
-      ),
-      style: { width: columnWidths.winner },
-      body: winnerBodyTemplate,
+      field: "metric_value",
+      header: isMobile ? "M.Value" : "Metric Value",
+      style: { width: columnWidths.metric_value },
+      sortable: true,
+      body: (rowData) => {
+        const value = rowData.metric_value ? Number(rowData.metric_value).toLocaleString() : "N/A";
+        return value === "N/A" ? value : `${value}${value_suffix}`;
+      },
     },
     {
       field: "treatment_mean",
       header: (
-        <span 
+        <span
           data-pr-tooltip="Average metric value for this variant"
           data-pr-position="top"
           data-pr-at="center top-2"
@@ -264,19 +275,9 @@ const VariantsStatTable = ({
       },
     },
     {
-      field: "metric_value",
-      header: isMobile ? "M.Value" : "Metric Value",
-      style: { width: columnWidths.metric_value },
-      sortable: true,
-      body: (rowData) => {
-        const value = rowData.metric_value ? Number(rowData.metric_value).toLocaleString() : "N/A";
-        return value === "N/A" ? value : `${value}${value_suffix}`;
-      },
-    },
-    {
       field: "diff",
       header: (
-        <span 
+        <span
           data-pr-tooltip="Percentage difference compared to baseline variant"
           data-pr-position="top"
           data-pr-at="center top-2"
@@ -292,8 +293,8 @@ const VariantsStatTable = ({
     {
       field: "p_value",
       header: (
-        <span 
-          data-pr-tooltip="P-value indicates statistical significance. Values < 0.05 are considered significant"
+        <span
+          data-pr-tooltip="P-value indicates statistical significance. P-value < 0.05 are considered significant"
           data-pr-position="top"
           data-pr-at="center top-2"
           className="cursor-help"
@@ -308,7 +309,7 @@ const VariantsStatTable = ({
     {
       field: "ci_95_pct",
       header: (
-        <span 
+        <span
           data-pr-tooltip="Range where the true difference likely falls with 95% confidence"
           data-pr-position="top"
           data-pr-at="center top-2"
@@ -323,7 +324,7 @@ const VariantsStatTable = ({
     {
       field: "ci_99_pct",
       header: (
-        <span 
+        <span
           data-pr-tooltip="Range where the true difference likely falls with 99% confidence"
           data-pr-position="top"
           data-pr-at="center top-2"
@@ -337,29 +338,85 @@ const VariantsStatTable = ({
     },
   ];
 
-  // Filter columns based on displayColumns prop
-  const filteredColumns = displayColumns
-    ? defaultColumns.filter((col) => displayColumns.includes(col.field))
-    : defaultColumns;
+  // Create a map for easy lookup of default columns by field name
+  const defaultColumnsMap = defaultColumns.reduce((map, col) => {
+    map[col.field] = col;
+    return map;
+  }, {});
 
-  // Use custom columns if provided, otherwise use filtered default columns
-  const columnsToRender = columns || filteredColumns;
+  // Create a map for easy lookup of custom columns by field name (extracted from field prop)
+  const customColumnsMap = customColumns ? customColumns.reduce((map, col, index) => {
+    // Extract field name from custom column props
+    const fieldName = col.props?.field || col.key || `custom_${index}`;
+    map[fieldName] = col;
+    return map;
+  }, {}) : {};
+
+  // Order columns based on displayColumns array or use default order
+  const orderedColumns = [];
+  
+  if (displayColumns && displayColumns.length > 0) {
+    // Use displayColumns to determine order and filter
+    displayColumns.forEach(columnName => {
+      // Check if it's a default column
+      if (defaultColumnsMap[columnName]) {
+        orderedColumns.push({
+          type: 'default',
+          column: defaultColumnsMap[columnName]
+        });
+      }
+      // Check if it's a custom column
+      else if (customColumnsMap[columnName]) {
+        orderedColumns.push({
+          type: 'custom',
+          column: customColumnsMap[columnName]
+        });
+      }
+      // Ignore column names that aren't found (as requested)
+    });
+  } else {
+    // Default order: all default columns first, then custom columns
+    defaultColumns.forEach(col => {
+      orderedColumns.push({
+        type: 'default',
+        column: col
+      });
+    });
+    
+    if (customColumns) {
+      customColumns.forEach(col => {
+        orderedColumns.push({
+          type: 'custom',
+          column: col
+        });
+      });
+    }
+  }
 
   const tableContent = (
     <>
       <Tooltip target="[data-pr-tooltip]" />
       <DataTable value={data} {...defaultTableProps} className={`${defaultTableProps.className} ${className}`}>
-        {columnsToRender.map((col, index) => (
-          <Column
-            key={col.field || index}
-            field={col.field}
-            header={col.header}
-            sortable={col.sortable}
-            style={col.style}
-            body={col.body}
-            {...col.columnProps}
-          />
-        ))}
+        {/* Render ordered columns */}
+        {orderedColumns.map((item, index) => {
+          if (item.type === 'default') {
+            const col = item.column;
+            return (
+              <Column
+                key={col.field || `default_${index}`}
+                field={col.field}
+                header={col.header}
+                sortable={col.sortable}
+                style={col.style}
+                body={col.body}
+                {...col.columnProps}
+              />
+            );
+          } else {
+            // Custom column - render directly
+            return item.column;
+          }
+        })}
       </DataTable>
     </>
   );
