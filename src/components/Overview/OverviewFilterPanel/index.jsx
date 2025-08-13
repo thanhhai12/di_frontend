@@ -1,22 +1,34 @@
-import React from 'react';
+import React from "react";
 import MyDateRangePicker from "../../AbTestTicket/AbTestNewTicket/MyDateRangePicker";
-import { useState, useMemo, useEffect } from 'react';
-import { Dropdown } from 'primereact/dropdown';
-import { Button } from 'primereact/button';
+import { useState, useMemo, useEffect } from "react";
+import { Dropdown } from "primereact/dropdown";
+import { Button } from "primereact/button";
 import { MultiSelect } from "primereact/multiselect";
-import { useNavigate } from 'react-router-dom';
-import { DataTable } from 'primereact/datatable';
-import { Column } from 'primereact/column';
-import { Link } from 'react-router-dom';
-import { Card } from 'primereact/card';
+import { useNavigate } from "react-router-dom";
+import { DataTable } from "primereact/datatable";
+import { Column } from "primereact/column";
+import { Link } from "react-router-dom";
+import { Card } from "primereact/card";
 import InsetSpinner from "../../InsetSpinner";
+import {
+  FaCalendarAlt,
+  FaFilter,
+  FaChartLine,
+  FaDollarSign,
+  FaUsers,
+  FaEye,
+  FaArrowUp,
+  FaArrowDown,
+} from "react-icons/fa";
+import { IoRefresh, IoStatsChart, IoTrendingUp } from "react-icons/io5";
+import { HiOutlineRefresh } from "react-icons/hi";
 
 const groupByOptions = [
-  { label: 'Project', value: 'app_full_name' },
-  { label: 'Channel', value: 'channel_id' },
-  { label: 'Campaign', value: 'campaign_network' },
-]
-const defaultGroupBy = 'app_full_name';
+  { label: "Project", value: "app_full_name" },
+  { label: "Channel", value: "channel_id" },
+  { label: "Campaign", value: "campaign_network" },
+];
+const defaultGroupBy = "app_full_name";
 
 // Default: 7 ngày gần nhất, không tính hôm nay
 function getDefaultDateRange() {
@@ -28,7 +40,14 @@ function getDefaultDateRange() {
   return { start, end };
 }
 
-const OverviewFilterPanel = React.memo(function OverviewFilterPanel({ fetchingChartData, onClose, filtersLoaded, localKey, appliedAdvancedFilterCount, projectList }) {
+const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
+  fetchingChartData,
+  onClose,
+  filtersLoaded,
+  localKey,
+  appliedAdvancedFilterCount,
+  projectList,
+}) {
   const savedFilterValues = useMemo(() => {
     try {
       return JSON.parse(localStorage.getItem(localKey.filterValue));
@@ -43,9 +62,21 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({ fetchingCh
   const [groupBy, setGroupBy] = useState(defaultGroupBy);
   useEffect(() => {
     const defaultRange = getDefaultDateRange();
-    setStartDate(savedFilterValues?.startDate ? new Date(savedFilterValues.startDate) : defaultRange.start);
-    setEndDate(savedFilterValues?.endDate ? new Date(savedFilterValues.endDate) : defaultRange.end);
-    setSelectedProjects((savedFilterValues?.appBundleIds || []).map(item => ({ app_bundle_id: item })));
+    setStartDate(
+      savedFilterValues?.startDate
+        ? new Date(savedFilterValues.startDate)
+        : defaultRange.start
+    );
+    setEndDate(
+      savedFilterValues?.endDate
+        ? new Date(savedFilterValues.endDate)
+        : defaultRange.end
+    );
+    setSelectedProjects(
+      (savedFilterValues?.appBundleIds || []).map((item) => ({
+        app_bundle_id: item,
+      }))
+    );
     setGroupBy(savedFilterValues?.groupBy ?? defaultGroupBy);
   }, [savedFilterValues, filtersLoaded]);
 
@@ -55,8 +86,11 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({ fetchingCh
     let ignore = false;
     const fetchGames = async () => {
       try {
-        const response = await fetch(`${window.env.API_URL}/api/game-list/project-platforms/`);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        const response = await fetch(
+          `${window.env.API_URL}/api/game-list/project-platforms/`
+        );
+        if (!response.ok)
+          throw new Error(`HTTP error! status: ${response.status}`);
         const data = await response.json();
         if (!ignore) setMyProjectList(Array.isArray(data) ? data : []);
       } catch (error) {
@@ -64,7 +98,9 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({ fetchingCh
       }
     };
     fetchGames();
-    return () => { ignore = true; };
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   const filterData = () => {
@@ -72,198 +108,373 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({ fetchingCh
       ...savedFilterValues,
       startDate: startDate,
       endDate: endDate,
-      appBundleIds: selectedProjects.filter(x => x).map((item) => item.app_bundle_id),
-      groupBy: groupBy
-    }
+      appBundleIds: selectedProjects
+        .filter((x) => x)
+        .map((item) => item.app_bundle_id),
+      groupBy: groupBy,
+    };
 
-    let change = false
+    let change = false;
     Object.entries(ticket).forEach(([key, value]) => {
-      if (savedFilterValues &&
+      if (
+        savedFilterValues &&
         JSON.stringify(savedFilterValues[key]) != JSON.stringify(value)
       ) {
-        change = true
+        change = true;
       }
-    })
+    });
 
     if (!change && savedFilterValues) {
       return {
         ticket: ticket,
         validate: true,
-        message: "CANCEL"
-      }
+        message: "CANCEL",
+      };
     }
     return {
       ticket: ticket,
       validate: true,
-      message: "OK"
-    }
-  }
+      message: "OK",
+    };
+  };
   const onRefresh = (e) => {
-    const data = filterData()
+    const data = filterData();
     if (!data.validate) {
-      return
+      return;
     }
     if (data.message == "CANCEL") {
-      onClose({ status: "SAVED" })
-      return
+      onClose({ status: "SAVED" });
+      return;
     }
     // console.log('data:', data);
-    localStorage.setItem(localKey.filterValue, JSON.stringify(data.ticket))
-    const timestamp = JSON.stringify(Date.now())
-    localStorage.setItem(localKey.filterId, timestamp)
+    localStorage.setItem(localKey.filterValue, JSON.stringify(data.ticket));
+    const timestamp = JSON.stringify(Date.now());
+    localStorage.setItem(localKey.filterId, timestamp);
     const params = new URLSearchParams(window.location.search);
     params.set(localKey.filterValue, JSON.stringify(data.ticket));
     params.set(localKey.filterId, timestamp);
     window.history.replaceState(
       {},
-      '',
+      "",
       `${window.location.pathname}?${params.toString()}`
     );
-    onClose({ status: "SAVED" })
-  }
-
+    onClose({ status: "SAVED" });
+  };
 
   return (
-    <Card className="w-full text-xs">
-      <h2 className="text-base font-bold text-gray-700">Filter panel</h2>
-      <div className="flex mb-4 justify-end items-center gap-4">
-        <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs">
-          <div className="flex flex-col items-center">
-            <i className="pi pi-calendar text-indigo-500 text-lg mr-2" />
-            <div className="text-[10px] text-gray-500 font-semibold mb-1">Date range</div>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-3">
+          <div className="bg-gradient-to-r from-indigo-500 to-purple-500 p-2 rounded-xl">
+            <FaFilter className="text-xl text-white" />
           </div>
-          <div className="text-xs mr-2">
+          <div>
+            <h2 className="text-xl font-bold text-gray-800">
+              Filters & Data Explorer
+            </h2>
+            <p className="text-sm text-gray-500">
+              Configure filters and explore project metrics
+            </p>
+          </div>
+        </div>
+        
+        {/* Filter Controls moved to top right */}
+        <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2 py-2 rounded-xl">
+            <FaCalendarAlt className="text-blue-500" />
             <MyDateRangePicker
               startDate={startDate}
               endDate={endDate}
               onStartDateChange={setStartDate}
               onEndDateChange={setEndDate}
-              className="text-xs"
+              className="text-sm"
               vertical
             />
           </div>
-        </div>
-
-        <div className="flex items-center gap-1">
+          <div className="flex items-center space-x-2">
+            <Button
+              icon="pi pi-filter"
+              label="Advanced Filters"
+              // className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white border-0 px-4 py-2 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl"
+              onClick={() => onClose({ status: "MORE_FILTERS" })}
+              outlined
+            />
+            {appliedAdvancedFilterCount > 0 && (
+              <span className="bg-orange-100 text-orange-800 text-xs font-semibold px-3 py-1 rounded-full">
+                {appliedAdvancedFilterCount} filters active
+              </span>
+            )}
+          </div>
           <Button
-            icon="pi pi-filter"
-            label="More filters"
-            outlined
-            className="flex items-center"
-            onClick={() => onClose({ status: 'MORE_FILTERS' })}
+            icon={<HiOutlineRefresh className="text-lg" />}
+            label="Refresh"
+            className="gap-1 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white border-0 px-4 py-2 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl"
+            onClick={onRefresh}
           />
-          {appliedAdvancedFilterCount >= 0 && (
-            <span className="ml-2 text-xs text-grey-600 whitespace-nowrap">{appliedAdvancedFilterCount} filters applied</span>
-          )}
         </div>
       </div>
 
-      <div className="shadow ring ring-gray-200 rounded overflow-hidden relative ">
+      <div className="relative">
         <InsetSpinner loading={fetchingChartData} />
         <DataTable
           value={projectList}
           size="small"
           emptyMessage="No project found."
-          // className="shadow rounded"
           scrollable
-          scrollHeight="300px"
+          scrollHeight="500px"
           selectionMode="checkbox"
           dataKey="app_bundle_id"
           selection={selectedProjects}
           onSelectionChange={(e) => setSelectedProjects(e.value)}
           showGridlines
+          className="modern-datatable compact-table-rows"
         >
-          <Column selectionMode="multiple" headerStyle={{ width: '3rem' }}></Column>
-          <Column field="app_full_name" header="Project" sortable
+          <Column
+            selectionMode="multiple"
+            headerStyle={{ width: "3rem", backgroundColor: "#f8fafc" }}
+            bodyStyle={{ backgroundColor: "#f8fafc" }}
+          />
+          <Column
+            field="app_full_name"
+            header="Project"
+            sortable
+            headerStyle={{ backgroundColor: "#f8fafc", fontWeight: "bold" }}
             body={(rowData) => {
-              const project = myProjectList.find(game => game.app_bundle_id === rowData.app_bundle_id)
+              const project = myProjectList.find(
+                (game) => game.app_bundle_id === rowData.app_bundle_id
+              );
               const iconSrc = project?.project?.icon_url;
-              const url = project?.app_id ? `/${project?.app_id}` : null
+              const url = project?.app_id ? `/${project?.app_id}` : null;
               return (
-                <span className='flex items-center'>
+                <div className="flex items-center space-x-3 py-1">
                   {iconSrc && (
-                    <img src={iconSrc} alt={rowData.app_full_name} className="w-9 h-9 rounded-full mr-2" />
+                    <img
+                      src={iconSrc}
+                      alt={rowData.app_full_name}
+                      className="w-10 h-10 rounded-xl shadow-sm object-cover"
+                    />
                   )}
-                  <Link to={url} className={`${url ? "text-blue-700" : null}`}>
-                    {rowData.app_full_name}
-                  </Link>
-                </span>
-              )
+                  <div>
+                    <Link
+                      to={url}
+                      className={`font-medium ${
+                        url
+                          ? "text-blue-600 hover:text-blue-800"
+                          : "text-gray-800"
+                      }`}
+                    >
+                      {rowData.app_full_name}
+                    </Link>
+                  </div>
+                </div>
+              );
             }}
           />
-          <Column field="ad_revenue" header="Ad rev" sortable
+          <Column
+            field="revenue"
+            header={
+              <div className="flex items-center space-x-1">
+                <FaDollarSign className="text-green-500" />
+                <span>Total Revenue</span>
+              </div>
+            }
+            sortable
+            headerStyle={{ backgroundColor: "#f0fDf4", fontWeight: "bold" }}
             body={(rowData) => (
-              <span>
-                {(rowData.ad_revenue || 0).toFixed(1)}
-              </span>
+              <div className="text-right">
+                <span className="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-sm font-medium">
+                  ${(rowData.revenue || 0).toFixed(1)}
+                </span>
+              </div>
             )}
           />
-          <Column field="cost" header="Cost" sortable
+          <Column
+            field="cost"
+            header={
+              <div className="flex items-center space-x-1">
+                <FaArrowDown className="text-red-500" />
+                <span>Total Cost</span>
+              </div>
+            }
+            sortable
+            headerStyle={{ backgroundColor: "#fef2f2", fontWeight: "bold" }}
             body={(rowData) => (
-              <span>
-                {(rowData.cost || 0).toFixed(1)}
-              </span>
+              <div className="text-right">
+                <span className="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-sm font-medium">
+                  ${(rowData.cost || 0).toFixed(1)}
+                </span>
+              </div>
             )}
           />
-          <Column field="daily_active_users" header="DAU" sortable />
-          <Column field="eCPI" header="eCPI" sortable
+          <Column
+            field="profit"
+            header={
+              <div className="flex items-center space-x-1">
+                <IoTrendingUp className="text-green-600" />
+                <span>Profit</span>
+              </div>
+            }
+            sortable
+            headerStyle={{ backgroundColor: "#f0fdf4", fontWeight: "bold" }}
             body={(rowData) => (
-              <span>
-                {(rowData.eCPI || 0).toFixed(1)}
-              </span>
+              <div className="text-right">
+                <span
+                  className={`px-2 py-1 rounded-lg text-sm font-medium ${
+                    (rowData.profit || 0) >= 0
+                      ? "bg-green-100 text-green-800"
+                      : "bg-red-100 text-red-800"
+                  }`}
+                >
+                  ${(rowData.profit || 0).toFixed(1)}
+                </span>
+              </div>
             )}
           />
-          <Column field="eCPM" header="eCPM" sortable
+          <Column
+            field="ad_revenue"
+            header={
+              <div className="flex items-center space-x-1">
+                <FaDollarSign className="text-gray-700" />
+                <span>Ad Revenue</span>
+              </div>
+            }
+            sortable
+            headerStyle={{ backgroundColor: "#ffffffff", fontWeight: "bold" }}
             body={(rowData) => (
-              <span>
-                {(rowData.eCPM || 0).toFixed(1)}
-              </span>
+              <div className="text-right">
+                <span className="px-2 py-1 rounded-lg text-sm font-medium">
+                  ${(rowData.ad_revenue || 0).toFixed(1)}
+                </span>
+              </div>
             )}
           />
-          <Column field="iap_count" header="IAP count" sortable />
-          <Column field="iap_revenue" header="IAP rev" sortable
+          <Column
+            field="iap_revenue"
+            header={
+              <div className="flex items-center space-x-1">
+                <FaDollarSign className="text-gray-700" />
+                <span>IAP Revenue</span>
+              </div>
+            }
+            sortable
+            headerStyle={{ backgroundColor: "#ffffffff", fontWeight: "bold" }}
             body={(rowData) => (
-              <span>
-                {(rowData.iap_revenue || 0).toFixed(1)}
-              </span>
+              <div className="text-right">
+                <span className="px-2 py-1 rounded-lg text-sm font-medium">
+                  ${(rowData.iap_revenue || 0).toFixed(1)}
+                </span>
+              </div>
             )}
           />
-          <Column field="installs" header="Installs" sortable />
-          <Column field="pay_rate" header="Pay rate" sortable
+          <Column
+            field="installs"
+            header={
+              <div className="flex items-center space-x-1">
+                <FaChartLine className="text-indigo-500" />
+                <span>Installs</span>
+              </div>
+            }
+            sortable
+            headerStyle={{ backgroundColor: "#f0f9ff", fontWeight: "bold" }}
             body={(rowData) => (
-              <span>
-                {((rowData.pay_rate || 0) * 100).toFixed(1)}%
-              </span>
+              <div className="text-right">
+                <span className="bg-indigo-100 text-indigo-800 px-2 py-1 rounded-lg text-sm font-medium">
+                  {(rowData.installs || 0).toLocaleString()}
+                </span>
+              </div>
             )}
           />
-          <Column field="profit" header="Profit" sortable
+          <Column
+            field="daily_active_users"
+            header={
+              <div className="flex items-center space-x-1">
+                <FaUsers className="text-gray-700" />
+                <span>DAU</span>
+              </div>
+            }
+            sortable
+            headerStyle={{ backgroundColor: "#ffffffff", fontWeight: "bold" }}
             body={(rowData) => (
-              <span>
-                {(rowData.profit || 0).toFixed(1)}
-              </span>
+              <div className="text-right">
+                <span className="px-2 py-1 rounded-lg text-sm font-medium">
+                  {(rowData.daily_active_users || 0).toLocaleString()}
+                </span>
+              </div>
             )}
           />
-          <Column field="revenue" header="Rev" sortable
+          <Column
+            field="eCPI"
+            header="eCPI"
+            sortable
+            headerStyle={{ backgroundColor: "#f8fafc", fontWeight: "bold" }}
             body={(rowData) => (
-              <span>
-                {(rowData.revenue || 0).toFixed(1)}
-              </span>
+              <div className="text-right">
+                <span className="text-gray-700 font-medium">
+                  ${(rowData.eCPI || 0).toFixed(2)}
+                </span>
+              </div>
+            )}
+          />
+          <Column
+            field="eCPM"
+            header="eCPM"
+            sortable
+            headerStyle={{ backgroundColor: "#f8fafc", fontWeight: "bold" }}
+            body={(rowData) => (
+              <div className="text-right">
+                <span className="text-gray-700 font-medium">
+                  ${(rowData.eCPM || 0).toFixed(2)}
+                </span>
+              </div>
+            )}
+          />
+          <Column
+            field="iap_count"
+            header="IAP Count"
+            sortable
+            headerStyle={{ backgroundColor: "#f8fafc", fontWeight: "bold" }}
+            body={(rowData) => (
+              <div className="text-right">
+                <span className="text-gray-700 font-medium">
+                  {(rowData.iap_count || 0).toLocaleString()}
+                </span>
+              </div>
+            )}
+          />
+          <Column
+            field="pay_rate"
+            header="Pay Rate"
+            sortable
+            headerStyle={{ backgroundColor: "#ffffffff", fontWeight: "bold" }}
+            body={(rowData) => (
+              <div className="text-right">
+                <span className="px-2 py-1 rounded-lg text-sm font-medium">
+                  {((rowData.pay_rate || 0) * 100).toFixed(3)}%
+                </span>
+              </div>
             )}
           />
         </DataTable>
       </div>
-
-      <div className="flex justify-end items-center mt-4">
-        <Button
-          label="Refresh"
-          icon="pi pi-refresh"
-          className="p-button-outlined p-button-sm rounded-lg shadow-sm text-sm"
-          onClick={onRefresh}
-        />
-      </div>
-    </Card>
-  )
-
+    </div>
+  );
 });
 
-export default OverviewFilterPanel
+// Add compact row style
+// You can move this to a CSS/SCSS file if preferred
+const style = document.createElement('style');
+style.innerHTML = `
+.compact-table-rows .p-datatable-tbody > tr > td, .compact-table-rows .p-datatable-thead > tr > th {
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+  font-size: 13px !important;
+  min-height: 8px !important;
+}
+`;
+if (typeof window !== 'undefined' && !document.getElementById('compact-table-rows-style')) {
+  style.id = 'compact-table-rows-style';
+  document.head.appendChild(style);
+}
+
+export default OverviewFilterPanel;

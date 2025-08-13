@@ -4,6 +4,8 @@ import ReactECharts from "echarts-for-react";
 import ErrorMessage from "../../ErrorMessage";
 import { Dropdown } from "primereact/dropdown";
 import { MultiSelect } from "primereact/multiselect";
+import { FaUsers, FaFilter, FaCog, FaCalendarDay } from "react-icons/fa";
+import { IoAnalytics } from "react-icons/io5";
 
 const groupByOptions = [
   { label: "All", value: "''" },
@@ -177,39 +179,87 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
     }));
     return {
       animation: true,
+      animationDuration: 800,
+      animationEasing: 'cubicOut',
+      backgroundColor: 'transparent',
+      grid: { 
+        left: 70, 
+        right: 30, 
+        top: 40, 
+        bottom: 50,
+        containLabel: true 
+      },
       tooltip: {
         trigger: "axis",
-        backgroundColor: "#fff",
+        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+        borderColor: '#e5e7eb',
         borderWidth: 1,
-        textStyle: { color: "#222", fontSize: 13 },
+        textStyle: { 
+          color: '#1f2937', 
+          fontSize: 13, 
+          fontFamily: 'Inter, Arial',
+          fontWeight: 500 
+        },
+        padding: 16,
+        extraCssText: 'box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); border-radius: 12px; backdrop-filter: blur(10px);',
         formatter: (params) => {
-          let str = `<b>Date: ${formatShortDate(allDatesRaw[params[0].dataIndex])}</b><br/>`;
+          let str = `<div style="margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;"><b style="font-size: 14px; color: #1f2937;">📅 ${formatShortDate(allDatesRaw[params[0].dataIndex])}</b></div>`;
           params.forEach((p) => {
             let val = p.data;
-            if (selectedMetric === "pay_rate") val = val + "%";
-            else if (selectedMetric === "LTV") val = formatUSD(val);
-            else if (selectedMetric === "Retention") val = (Number(val) * 100).toFixed(2) + "%";
-            else val = Number(val).toLocaleString(undefined, { maximumFractionDigits: 2 });
-            str += `<span style=\"color:${p.color}\">●</span> ${p.seriesName}: <b>${val}</b><br/>`;
+            let icon = '📊';
+            if (selectedMetric === "pay_rate") {
+              val = val + "%";
+              icon = '💳';
+            } else if (selectedMetric === "LTV") {
+              val = formatUSD(val);
+              icon = '💰';
+            } else if (selectedMetric === "Retention") {
+              val = (Number(val) * 100).toFixed(2) + "%";
+              icon = '👥';
+            } else {
+              val = Number(val).toLocaleString(undefined, { maximumFractionDigits: 2 });
+            }
+            str += `<div style="margin: 4px 0; display: flex; align-items: center; justify-content: space-between;">
+              <span style="display: flex; align-items: center;">
+                <span style="color:${p.color}; margin-right: 8px;">●</span>
+                ${icon} ${p.seriesName}:
+              </span>
+              <b style="margin-left: 12px; color: #1f2937;">${val}</b>
+            </div>`;
           });
           return str;
         },
       },
-      grid: { left: 50, right: 20, top: 20, bottom: 30 },
       xAxis: {
         type: "category",
         data: allDates,
         axisLabel: {
-          color: "#555",
+          color: "#6b7280",
           fontWeight: 500,
+          fontFamily: 'Inter, Arial',
+          fontSize: 12,
+          rotate: 0,
+          margin: 12,
           formatter: value => !isNaN(Number(value)) ? Math.round(Number(value)) : value,
         },
-        axisLine: { lineStyle: { color: "#555" } },
+        axisLine: { 
+          lineStyle: { 
+            color: '#d1d5db',
+            width: 1 
+          } 
+        },
+        axisTick: {
+          show: false
+        },
       },
       yAxis: {
         type: "value",
         axisLabel: {
-          color: "#555",
+          color: "#6b7280",
+          fontFamily: 'Inter, Arial',
+          fontSize: 12,
+          fontWeight: 500,
+          margin: 16,
           formatter: value => {
             if (selectedMetric === "pay_rate") return value + "%";
             if (selectedMetric === "LTV") return `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -217,19 +267,60 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
             return Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
           },
         },
-        splitLine: { lineStyle: { color: "#e5e7eb" } },
+        splitLine: { 
+          lineStyle: { 
+            color: '#f3f4f6',
+            width: 1,
+            type: 'dashed' 
+          } 
+        },
+        axisLine: {
+          show: false
+        },
+        axisTick: {
+          show: false
+        },
       },
-      series,
-      backgroundColor: "#fff",
+      series: series.map(s => ({
+        ...s,
+        lineStyle: { 
+          ...s.lineStyle, 
+          width: 4,
+          shadowBlur: 6,
+          shadowColor: s.lineStyle.color + '40'
+        },
+        itemStyle: { 
+          ...s.itemStyle, 
+          borderWidth: 3,
+          shadowBlur: 6,
+          shadowColor: s.itemStyle.color + '40'
+        },
+        areaStyle: {
+          ...s.areaStyle,
+          color: {
+            ...s.areaStyle.color,
+            colorStops: [
+              { offset: 0, color: s.itemStyle.color + '60' },
+              { offset: 1, color: s.itemStyle.color + '05' }
+            ]
+          }
+        }
+      })),
       responsive: true,
       legend: {
         type: "scroll",
         orient: "horizontal",
         right: 0,
-        top: 0,
-        itemWidth: 20,
-        itemHeight: 10,
-        textStyle: { fontSize: 10 },
+        top: 10,
+        itemWidth: 25,
+        itemHeight: 14,
+        textStyle: { 
+          fontSize: 12, 
+          fontFamily: 'Inter, Arial', 
+          color: '#374151',
+          fontWeight: 500 
+        },
+        itemGap: 15,
       },
     };
   }, [chartData, selectedMetric, selectedGroupBy]);
@@ -249,108 +340,128 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
   }, [dropdownChanged]);
 
   return (
-    <div className="w-full lg:w-1/2 flex flex-col">
-      <div className="relative flex flex-col bg-white dark:bg-gray-900 rounded-sm p-4 ring-1 ring-indigo-100 dark:ring-gray-700 shadow-md min-w-0 max-w-full transition-all duration-300">
+    <div className="p-6">
+      <div className="relative">
         <InsetSpinner loading={fetchingChartData} />
-        <div className="mb-2">
-          <div className="font-semibold text-gray-700 dark:text-gray-200 flex items-center gap-2 text-base text-sm">
-            Cohort metrics
-            <Tooltip text="Cohort metrics chart.">
-              <i className="pi pi-info-circle text-gray-400" />
-            </Tooltip>
-          </div>
-          <div className="flex items-center gap-2 mt-3 text-xs">
-            <div className="flex gap-2">
-              <label className="flex items-center gap-1">
-                Breakdown by:
-                <Dropdown
-                  value={selectedGroupBy}
-                  options={groupByOptions}
-                  onChange={e => setSelectedGroupBy(e.value)}
-                  optionLabel="label"
-                  optionValue="value"
-                  className="w-auto text-xs font-medium border border-gray-300 rounded-md"
-                  style={{ borderRadius: 4, border: "0px solid #d1d5db", fontSize: 12 }}
-                  panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"
-                  dropdownIcon="pi pi-chevron-down"
-                />
-              </label>
-              <label className="flex items-center gap-1">
-                Metric:
-                <Dropdown
-                  value={selectedMetric}
-                  options={metricOptions}
-                  onChange={e => setSelectedMetric(e.value)}
-                  optionLabel="label"
-                  optionValue="value"
-                  className="w-auto text-xs font-medium border border-gray-300 rounded-md"
-                  style={{ borderRadius: 4, border: "0px solid #d1d5db", fontSize: 12 }}
-                  panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"
-                  dropdownIcon="pi pi-chevron-down"
-                />
-              </label>
-              <label className="flex items-center gap-1">
-                Date diff:
-                <Dropdown
-                  value={selectedDateDiff}
-                  options={dateDiffOptions}
-                  onChange={e => setSelectedDateDiff(e.value)}
-                  className="w-auto text-xs font-medium border border-gray-300 rounded-md"
-                  style={{ borderRadius: 4, border: "0px solid #d1d5db", fontSize: 12 }}
-                  panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"
-                  dropdownIcon="pi pi-chevron-down"
-                />
-              </label>
-              {selectedMetric === "LTV" && (
-                <>
-                  <label className="flex items-center gap-1">
-                    Ad type:
-                    <MultiSelect
-                      value={selectedFormat}
-                      options={formatOptions}
-                      onChange={handleDropdownChange(setSelectedFormat)}
-                      maxSelectedLabels={2}
-                      className="w-auto text-xs font-medium border border-gray-300 rounded-md"
-                      style={{ borderRadius: 4, border: "0px solid #d1d5db", fontSize: 12 }}
-                      panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"
-                      dropdownIcon="pi pi-chevron-down"
-                      showSelectAll={false}
-                      showClear={false}
-                      pt={{ header: { style: { display: 'none' } }, clearIcon: { style: { display: 'none' } } }}
-                      onHide={handleMultiSelectHide}
-                    />
-                  </label>
-                  {selectedFormat.includes("IAA") && (
-                    <label className="flex items-center gap-1">
-                      Ad format:
-                      <MultiSelect
-                        value={selectedAdFormat}
-                        options={adFormatOptions}
-                        onChange={handleDropdownChange(setSelectedAdFormat)}
-                        maxSelectedLabels={1}
-                        className="w-auto max-w-20 text-xs font-medium border border-gray-300 rounded-md"
-                        style={{ borderRadius: 4, border: "0px solid #d1d5db", fontSize: 12 }}
-                        panelClassName="rounded-md shadow-lg border border-gray-300 text-xs compact-dropdown-panel"
-                        dropdownIcon="pi pi-chevron-down"
-                        showSelectAll={false}
-                        showClear={false}
-                        pt={{ header: { style: { display: 'none' } }, clearIcon: { style: { display: 'none' } } }}
-                        onHide={handleMultiSelectHide}
-                        panelHeaderTemplate={null}
-                      />
-                    </label>
-                  )}
-                </>
-              )}
+        
+        {/* Modern Header */}
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center space-x-4">
+            <div className="bg-gradient-to-r from-purple-500 to-pink-500 p-3 rounded-xl">
+              <FaUsers className="text-2xl text-white" />
+            </div>
+            <div>
+              <h3 className="text-xl font-bold text-gray-800">Cohort Analytics</h3>
+              <p className="text-sm text-gray-500">User behavior and lifetime value analysis</p>
             </div>
           </div>
+          <Tooltip text="Analyze user cohorts by LTV and retention metrics across different segments and time periods.">
+            <div className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors cursor-help">
+              <i className="pi pi-info-circle text-gray-500" />
+            </div>
+          </Tooltip>
         </div>
-        <ReactECharts
-          option={chartOptions}
-          style={{ width: "100%", height: 420 }}
-          notMerge={true}
-          lazyUpdate={true}
-        />
+
+        {/* Enhanced Controls */}
+        <div className="space-y-4 mb-6">
+          {/* Primary Controls */}
+          <div className="flex flex-wrap items-center gap-4 p-4 bg-gray-50 rounded-xl">
+            <div className="flex items-center space-x-2">
+              <FaFilter className="text-purple-500" />
+              <span className="text-sm font-medium text-gray-700">Breakdown by:</span>
+              <Dropdown
+                value={selectedGroupBy}
+                options={groupByOptions}
+                onChange={e => setSelectedGroupBy(e.value)}
+                optionLabel="label"
+                optionValue="value"
+                className="modern-dropdown"
+                style={{ minWidth: '120px' }}
+                panelClassName="rounded-xl shadow-lg border-0"
+              />
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              <IoAnalytics className="text-indigo-500" />
+              <span className="text-sm font-medium text-gray-700">Metric:</span>
+              <Dropdown
+                value={selectedMetric}
+                options={metricOptions}
+                onChange={e => setSelectedMetric(e.value)}
+                optionLabel="label"
+                optionValue="value"
+                className="modern-dropdown"
+                style={{ minWidth: '100px' }}
+                panelClassName="rounded-xl shadow-lg border-0"
+              />
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              <FaCalendarDay className="text-blue-500" />
+              <span className="text-sm font-medium text-gray-700">Days:</span>
+              <Dropdown
+                value={selectedDateDiff}
+                options={dateDiffOptions}
+                onChange={e => setSelectedDateDiff(e.value)}
+                className="modern-dropdown"
+                style={{ minWidth: '70px' }}
+                panelClassName="rounded-xl shadow-lg border-0"
+              />
+            </div>
+          </div>
+
+          {/* LTV Specific Controls */}
+          {selectedMetric === "LTV" && (
+            <div className="flex flex-wrap items-center gap-4 p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl border border-blue-200">
+              <div className="flex items-center space-x-2">
+                <FaCog className="text-blue-500" />
+                <span className="text-sm font-medium text-gray-700">Revenue Type:</span>
+                <MultiSelect
+                  value={selectedFormat}
+                  options={formatOptions}
+                  onChange={handleDropdownChange(setSelectedFormat)}
+                  maxSelectedLabels={2}
+                  className="modern-multiselect"
+                  style={{ minWidth: '120px' }}
+                  panelClassName="rounded-xl shadow-lg border-0"
+                  showSelectAll={false}
+                  showClear={false}
+                  pt={{ header: { style: { display: 'none' } } }}
+                  onHide={handleMultiSelectHide}
+                />
+              </div>
+              
+              {selectedFormat.includes("IAA") && (
+                <div className="flex items-center space-x-2">
+                  <span className="text-sm font-medium text-gray-700">Ad Format:</span>
+                  <MultiSelect
+                    value={selectedAdFormat}
+                    options={adFormatOptions}
+                    onChange={handleDropdownChange(setSelectedAdFormat)}
+                    maxSelectedLabels={2}
+                    className="modern-multiselect"
+                    style={{ minWidth: '120px' }}
+                    panelClassName="rounded-xl shadow-lg border-0"
+                    showSelectAll={false}
+                    showClear={false}
+                    pt={{ header: { style: { display: 'none' } } }}
+                    onHide={handleMultiSelectHide}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Chart */}
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <ReactECharts
+            option={chartOptions}
+            style={{ width: "100%", height: 420 }}
+            notMerge={true}
+            lazyUpdate={true}
+          />
+        </div>
       </div>
     </div>
   );

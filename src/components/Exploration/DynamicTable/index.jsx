@@ -163,9 +163,9 @@ function DynamicTable() {
         </div>
       </div>
 
-      <div className="p-6">
+      <div className="p-4">
         {/* Tabs */}
-        <div className="mb-6">
+        <div className="mb-4">
           <MetricExplorationTabs
             id={ticketDetail?.id}
             onClickTab={(id) => {
@@ -188,13 +188,15 @@ function DynamicTable() {
 
           {/* Results Panel */}
           <div className='col-span-12 lg:col-span-8'>
-            <Card className='bg-white shadow-lg border-0 h-full'>
+            <Card className='bg-white shadow-lg border-0 h-full '>
               <InsetSpinner loading={fetchingChartData} />
               
               {/* Chart Type Selector */}
-              <div className='flex items-center justify-between mb-2'>
+              <div className='flex items-center justify-between mb-2 mt-[-20px]'>
                 <h2 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
-                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                  <div className="p-2 bg-blue-50 rounded-lg">
+                    <i className="pi pi-chart-line text-blue-600"></i>
+                  </div>
                   Analysis Results
                 </h2>
                 <div className="relative bg-gray-100 rounded-lg p-1 flex">

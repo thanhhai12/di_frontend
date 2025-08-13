@@ -1,14 +1,104 @@
-/* Make the dropdown panel more compact */
+/* Activity Chart Specific Styles */
+
+/* Modern Dropdown Panel */
 .compact-dropdown-panel .p-dropdown-item {
-  padding: 2px 8px;
-  font-size: 12px;
-  min-height: 24px;
-  line-height: 1.3;
-}
-.activity-metric-chart .legend {
+    padding: 8px 12px;
+    font-size: 14px;
+    min-height: 32px;
+    line-height: 1.4;
+    transition: all 0.2s ease;
+    border-radius: 8px;
+    margin: 2px 4px;
 }
 
+.compact-dropdown-panel .p-dropdown-item:hover {
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    color: white;
+    transform: translateX(4px);
+}
 
-/* .activity-metric-chart .groups {
-   max-width: 180px !important;
-} */
+.compact-dropdown-panel .p-dropdown-item.p-highlight {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+}
+
+/* Modern MultiSelect Panel */
+.compact-dropdown-panel .p-multiselect-item {
+    padding: 8px 12px;
+    font-size: 14px;
+    min-height: 32px;
+    line-height: 1.4;
+    transition: all 0.2s ease;
+    border-radius: 8px;
+    margin: 2px 4px;
+}
+
+.compact-dropdown-panel .p-multiselect-item:hover {
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    color: white;
+    transform: translateX(4px);
+}
+
+.compact-dropdown-panel .p-multiselect-item.p-highlight {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+}
+
+/* Enhanced Panel Styling */
+.compact-dropdown-panel {
+    border-radius: 16px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    background: rgba(255, 255, 255, 0.95);
+    padding: 8px;
+}
+
+/* Activity Chart Container */
+.activity-metric-chart {
+    position: relative;
+    overflow: hidden;
+}
+
+.activity-metric-chart::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #6366f1, #8b5cf6, #ec4899, #f59e0b);
+    z-index: 1;
+}
+
+/* Control Panel Enhancements */
+.activity-controls {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 16px;
+    padding: 16px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+    .activity-controls {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+    
+    .activity-controls > div {
+        flex-direction: column;
+        gap: 8px;
+    }
+}
+
+@media (max-width: 640px) {
+    .compact-dropdown-panel .p-dropdown-item,
+    .compact-dropdown-panel .p-multiselect-item {
+        padding: 6px 10px;
+        font-size: 13px;
+        min-height: 28px;
+    }
+}

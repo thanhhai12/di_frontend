@@ -8,6 +8,7 @@ import { useSelector } from "react-redux"
 import DTParamSelector from "./ParamSelector"
 import { Dialog } from "primereact/dialog"
 import MyFilterBoard from "../../../MyFilterBoard"
+import MyDateRangePicker from "../../../AbTestTicket/AbTestNewTicket/MyDateRangePicker"
 import { formatLocalDate } from "../../../../utils/datetime"
 import { createPortal } from "react-dom"
 import "./filter-panel.css"
@@ -37,8 +38,8 @@ const groupByOptions = [
 ]
 
 const calculationOptions = [
-  { label: "Conversion rate", value: "cvr" },
-  { label: "Average rate", value: "avg_rate" },
+  { label: "Conversion", value: "cvr" },
+  { label: "Mean", value: "avg_rate" },
   // { label: "Total Users", value: "total_users" },
   { label: "Ratio", value: "ratio" },
 ]
@@ -49,6 +50,15 @@ const numeratorOptions = [
 ]
 
 const noPivotOption = { label: "No pivot", value: "NO_PIVOT" }
+
+// Helper to get yesterday and 7 days before
+const getDefaultDates = () => {
+  const end = new Date();
+  end.setDate(end.getDate() - 1); // yesterday
+  const start = new Date(end);
+  start.setDate(start.getDate() - 6); // 7 days before yesterday
+  return { startDate: start, endDate: end };
+};
 
 function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
   const [additionalGroupByOptions, setAdditionalGroupByOptions] = useState([])
@@ -81,6 +91,16 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
   const [selectedDenominator, setSelectedDenominator] = useState("user_count")
   const [selectedMetric2, setSelectedMetric2] = useState("")
   const [selectedParams2, setSelectedParams2] = useState("")
+  
+  // Date range state
+  const [startDate, setStartDate] = useState(() => {
+    const { startDate } = getDefaultDates();
+    return startDate;
+  });
+  const [endDate, setEndDate] = useState(() => {
+    const { endDate } = getDefaultDates();
+    return endDate;
+  });
 
   const filters = useSelector((state) => state.filter.filters) || {}
   const fetchingFilters = !filters
@@ -115,7 +135,25 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
     setSelectedParams(f.param || "")
     setSelectedMetric2(f.event2 || "")
     setSelectedParams2(f.param2 || "")
+    
+    // Parse general filters to extract dates
+    const generalFiltersParsed = JSON.parse(f.general_filter || "{}")
     setGeneralFilters(f.general_filter || "")
+    
+    // Set date values from general filters or use defaults
+    if (generalFiltersParsed.start_date) {
+      setStartDate(new Date(generalFiltersParsed.start_date))
+    } else {
+      const { startDate: defaultStart } = getDefaultDates()
+      setStartDate(defaultStart)
+    }
+    
+    if (generalFiltersParsed.end_date) {
+      setEndDate(new Date(generalFiltersParsed.end_date))
+    } else {
+      const { endDate: defaultEnd } = getDefaultDates()
+      setEndDate(defaultEnd)
+    }
   }, [ticketDetail])
 
   const eventOptions = useMemo(() => {
@@ -177,8 +215,17 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
     } else {
       finalCalculation = selectedCalculation
     }
+    
+    // Update general filters to include current dates
+    const currentGeneralFilters = JSON.parse(generalFilters || "{}")
+    const updatedGeneralFilters = {
+      ...currentGeneralFilters,
+      start_date: formatLocalDate(startDate),
+      end_date: formatLocalDate(endDate)
+    }
+    
     onRefresh({
-      general_filter: generalFilters,
+      general_filter: JSON.stringify(updatedGeneralFilters),
       event: selectedMetric,
       param: selectedParams,
       event2: selectedMetric2,
@@ -192,8 +239,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
   const savedFilterValues = useMemo(() => {
     const current = JSON.parse(generalFilters || "{}")
     return {
-      startDate: current?.start_date ? new Date(current.start_date) : null,
-      endDate: current?.end_date ? new Date(current.end_date) : null,
+      // Remove startDate and endDate from here since they're handled separately
       dateDiff: (current?.date_diff || "").split(",").filter(Boolean),
       session: (current?.session || "").split(",").filter(Boolean),
       experiment: current?.ab_test || null,
@@ -215,8 +261,8 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
     if (data.status === "OK") {
       const saved = data.data
       const dataFormatted = {
-        start_date: formatLocalDate(saved?.startDate),
-        end_date: formatLocalDate(saved?.endDate),
+        start_date: formatLocalDate(startDate), // Use dates from main component
+        end_date: formatLocalDate(endDate), // Use dates from main component
         date_diff: (saved?.dateDiff || []).join(","),
         session: (saved?.session || []).join(","),
         ab_test: saved?.experiment,
@@ -233,12 +279,12 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
       }
       setGeneralFilters(JSON.stringify(dataFormatted))
     }
-  }, [])
+  }, [startDate, endDate])
   
   return (
-    <div className="w-full">
-        <div className="flex items-center justify-between mb-8">
-          <h2 className="text-2xl font-semibold text-gray-900 flex items-center gap-3">
+    <div className="w-full mt-[-20px]">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-3">
             <div className="p-2 bg-blue-50 rounded-lg">
               <i className="pi pi-filter text-blue-600 text-lg"></i>
             </div>
@@ -246,7 +292,56 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
           </h2>
         </div>
 
+
         <div className="space-y-6">
+          {/* Date Range Section */}
+          <div className="filter-section space-y-3" style={{ position: "relative", zIndex: 10000 }}>
+            <label className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+              <div className="w-2 h-2 bg-orange-500 rounded-full section-indicator"></div>
+              Filters
+            </label>
+            <div className="flex items-center gap-4" style={{ position: "relative", zIndex: 10001 }}>
+              <MyDateRangePicker
+                startDate={startDate}
+                endDate={endDate}
+                onStartDateChange={setStartDate}
+                onEndDateChange={setEndDate}
+                vertical={false}
+              />
+              <Button
+                icon="pi pi-filter"
+                label="Filter"
+                outlined
+                className="text-gray-600 border-gray-300 hover:bg-gray-50 hover:border-gray-400 transition-all duration-200"
+                onClick={() => setOpenGeneralFilters(true)}
+              />
+              {/* Show badge with number of selected filters if > 0 */}
+              {(() => {
+                const current = JSON.parse(generalFilters || "{}")
+                // List of keys that are considered filters (exclude start_date, end_date)
+                const filterKeys = [
+                  "date_diff", "session", "ab_test", "variant", "version", "country", "channel", "campaign", "adgroup", "creative", "include_segment", "exclude_segment", "segment_date_diff"
+                ];
+                let count = 0;
+                filterKeys.forEach(key => {
+                  const val = current[key];
+                  if (Array.isArray(val)) {
+                    count += val.filter(Boolean).length > 0 ? 1 : 0;
+                  } else if (typeof val === "string") {
+                    count += val.split(",").filter(Boolean).length > 0 ? 1 : 0;
+                  } else if (val) {
+                    count += 1;
+                  }
+                });
+                return count > 0 ? (
+                  <span className="text-gray-500 rounded py-0.5 text-xs ml-[-10px]">
+                  + {count} filter{count > 1 ? "s" : ""}
+                  </span>
+                ) : null;
+              })()}
+            </div>
+          </div>
+
           {/* Calculation Section */}
           <div className="filter-section space-y-3">
             <label className="text-sm font-semibold text-gray-800 flex items-center gap-2">
@@ -275,9 +370,8 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
           </div>
 
           {/* Metrics Configuration */}
-          <div className="filter-section bg-gray-50 rounded-xl p-4 space-y-4" style={{ position: 'relative', zIndex: 1000 }}>
+          <div className="filter-section bg-gray-50 rounded-xl p-4 space-y-4" style={{ position: 'relative', zIndex: 100 }}>
             <div className="text-base font-semibold text-gray-800 flex items-center gap-2">
-              <div className="w-2 h-2 bg-green-500 rounded-full section-indicator"></div>
               Metrics Configuration
             </div>
             
@@ -427,7 +521,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
               <div className="w-2 h-2 bg-purple-500 rounded-full section-indicator"></div>
               Breakdown Dimensions
             </label>
-            <div className="relative z-10">
+            <div className="relative" style={{ zIndex: 50 }}>
               <MyMultipleSelector
                 options={groupByOptions2}
                 value={selectedGroupBy}
@@ -447,21 +541,17 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
         </div>
 
         {/* Action Buttons */}
-        <div className="action-buttons flex items-center justify-between pt-6 border-t border-gray-200 mt-8">
-          <Button
-            icon="pi pi-sliders-h"
-            label="Advanced Filters"
-            outlined
-            className="text-gray-600 border-gray-300 hover:bg-gray-50 hover:border-gray-400 transition-all duration-200"
-            onClick={() => setOpenGeneralFilters(true)}
-          />
-          <Button
-            label="Apply Configuration"
-            icon="pi pi-check"
-            className="apply-button bg-blue-600 hover:bg-blue-700 border-blue-600 px-6 py-2 transition-all duration-200"
-            onClick={refresh}
-          />
+        <div className='flex justify-end mt-2 mb-2'>
+          <div className="action-buttons flex items-center justify-end mt-2">
+            <Button
+              label="Apply"
+              icon="pi pi-refresh"
+              className="transition-all duration-200"
+              onClick={refresh}
+              outlined
+            />
         </div>
+      </div>
 
       {/* Parameter Configuration Dialog */}
       <Dialog
@@ -533,6 +623,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
               fetchingFilters={fetchingFilters}
               savedFilterValues_={savedFilterValues}
               onClose={onFilterBoardClose}
+              showDatePicker={false}
             />
           </div>
         </div>,

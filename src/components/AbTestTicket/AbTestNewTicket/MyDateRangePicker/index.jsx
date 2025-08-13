@@ -91,7 +91,8 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
       {show && (
         <div
           ref={pickerRef}
-          className="absolute z-50 mt-2 left-0 bg-white rounded-xl shadow-xl border border-gray-200 flex flex-col md:flex-row p-4 gap-4"
+          className="absolute mt-2 left-0 bg-white rounded-xl shadow-xl border border-gray-200 flex flex-col md:flex-row p-4 gap-4"
+          style={{ zIndex: 10002 }}
         >
           <div className="flex flex-col gap-2 min-w-[140px]">
             <div className="font-semibold text-gray-700 mb-1 text-base">Quick Ranges</div>

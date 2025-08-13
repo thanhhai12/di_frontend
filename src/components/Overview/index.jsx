@@ -5,10 +5,14 @@ import InsetSpinner from "../InsetSpinner";
 import OverviewFilterPanel from "./OverviewFilterPanel";
 import ErrorMessage from '../ErrorMessage';
 import MyFilterBoard from "../MyFilterBoard";
-import { FaFilter } from "react-icons/fa";
+import { FaFilter, FaChartLine, FaEye, FaUsers, FaDollarSign } from "react-icons/fa";
+import { IoAnalytics, IoStatsChart } from "react-icons/io5";
+import { HiOutlineRefresh } from "react-icons/hi";
+import { BiFullscreen } from "react-icons/bi";
 import OverviewPnLChartRaw from "./PnLChart";
 import OverviewActivityChartRaw from "./ActivityMetricChart";
 import CohortMetricChartRaw from "./CohortMetricChart";
+import "./overview-dashboard.css";
 
 // Memoize chart components to avoid unnecessary re-renders
 const OverviewPnLChart = React.memo(OverviewPnLChartRaw);
@@ -230,50 +234,52 @@ function Overview() {
         {
           type: 'sunburst',
           data: sunburstData,
-          radius: [0, '98%'],
+          radius: [0, '95%'],
           sort: null,
           highlightPolicy: 'ancestor',
           levels: [
             {},
             {
               r0: 0,
-              r: 60,
+              r: 65,
               label: {
                 rotate: 0,
-                fontSize: 11,
-                color: '#222',
-                fontWeight: 400,
+                fontSize: 12,
+                color: '#1f2937',
+                fontWeight: 600,
                 overflow: 'truncate',
                 minAngle: 10,
                 align: 'center',
-                padding: [0, 0, 0, 0],
+                fontFamily: 'Inter, Arial'
               },
             },
             {
-              r0: 60,
-              r: 120,
+              r0: 65,
+              r: 130,
+              label: {
+                rotate: 'tangential',
+                fontSize: 11,
+                fontWeight: 500,
+                overflow: 'truncate',
+                minAngle: 8,
+                align: 'center',
+                color: '#374151',
+                fontFamily: 'Inter, Arial'
+              },
+            },
+            {
+              r0: 130,
+              r: 190,
               label: {
                 rotate: 'tangential',
                 fontSize: 10,
                 fontWeight: 400,
                 overflow: 'truncate',
-                minAngle: 8,
-                align: 'center',
-                padding: [0, 0, 0, 0],
-              },
-            },
-            {
-              r0: 120,
-              r: 180,
-              label: {
-                rotate: 'tangential',
-                fontSize: 9,
-                fontWeight: 400,
-                overflow: 'truncate',
                 minAngle: 6,
                 align: 'center',
-                padding: [0, 0, 0, 0],
                 show: true,
+                color: '#6b7280',
+                fontFamily: 'Inter, Arial'
               },
             },
           ],
@@ -281,36 +287,49 @@ function Overview() {
             show: true,
             formatter: '{b}',
             fontFamily: 'Inter, Arial',
-            fontWeight: 400,
-            fontSize: 9,
+            fontWeight: 500,
+            fontSize: 10,
             overflow: 'truncate',
             minAngle: 6,
             align: 'center',
           },
           itemStyle: {
-            borderWidth: 1,
-            borderColor: '#fff',
+            borderWidth: 2,
+            borderColor: '#ffffff',
+            shadowBlur: 6,
+            shadowColor: 'rgba(0, 0, 0, 0.1)',
           },
           emphasis: {
             focus: 'ancestor',
             itemStyle: {
-              shadowBlur: 10,
-              shadowColor: 'rgba(0,0,0,0.2)',
+              shadowBlur: 15,
+              shadowColor: 'rgba(0, 0, 0, 0.3)',
+              borderWidth: 3,
+              borderColor: '#ffffff',
             },
+            label: {
+              fontSize: 13,
+              fontWeight: 700,
+            }
           },
         },
       ],
       tooltip: {
         trigger: 'item',
-        backgroundColor: '#fff',
+        backgroundColor: 'rgba(255, 255, 255, 0.95)',
         borderColor: '#e5e7eb',
         borderWidth: 1,
-        textStyle: { color: '#222', fontFamily: 'Inter, Arial', fontSize: 13 },
-        padding: 12,
-        extraCssText: 'box-shadow:0 2px 12px rgba(0,0,0,0.12);',
+        textStyle: { 
+          color: '#1f2937', 
+          fontFamily: 'Inter, Arial', 
+          fontSize: 13,
+          fontWeight: 500 
+        },
+        padding: 16,
+        extraCssText: 'box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); border-radius: 12px; backdrop-filter: blur(10px);',
         formatter: function(params) {
           const { data, treePathInfo } = params;
-          const path = treePathInfo.map(x => x.name).filter(Boolean).join(' / ');
+          const path = treePathInfo.map(x => x.name).filter(Boolean).join(' → ');
           let percent = '';
           if (treePathInfo.length > 1) {
             const parent = treePathInfo[treePathInfo.length - 2].value;
@@ -323,21 +342,24 @@ function Overview() {
           if (root && root > 0) {
             percentRoot = ` (${((data.value / root) * 100).toFixed(1)}% of total)`;
           }
-          // Định dạng số đẹp
+          // Format numbers beautifully
           const valStr = data.value != null ? Number(data.value).toLocaleString() : '0';
-          return `<div style="min-width:180px;max-width:320px;line-height:0.8;font-size:13px;word-break:break-word;white-space:pre-line;">
-            <div style="color:#666;margin-bottom:2px;word-break:break-word;line-height:1.2;white-space:pre-line;">${path}</div>
-            <div style="color:#222;">Installs: <span style='font-weight:500;'>${valStr}</span></div>
-            <div style="color:#666;">${percent ? '•' + percent : ''}${percentRoot ? ' •' + percentRoot : ''}</div>
+          return `<div style="min-width:200px;max-width:340px;line-height:1.5;font-size:13px;">
+            <div style="color:#6b7280;margin-bottom:8px;font-weight:500;border-bottom:1px solid #e5e7eb;padding-bottom:4px;">${path}</div>
+            <div style="color:#1f2937;font-size:15px;margin-bottom:4px;">📊 Installs: <span style='font-weight:700;color:#059669;'>${valStr}</span></div>
+            <div style="color:#6b7280;font-size:12px;">${percent ? '• ' + percent : ''}${percentRoot ? ' • ' + percentRoot : ''}</div>
           </div>`;
         },
       },
       color: [
-        '#636efa', '#ef553b', '#00cc96', '#ab63fa', '#19d3f3', '#e763fa', '#fecb52', '#ffa15a', '#ff6692', '#b6e880', '#ff97ff', '#fECB52', '#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf'
+        '#6366f1', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#3b82f6', '#ef4444',
+        '#06b6d4', '#84cc16', '#f97316', '#8b5a2b', '#64748b', '#dc2626', '#7c3aed',
+        '#059669', '#0ea5e9', '#ca8a04', '#dc2626', '#7c2d12', '#166534', '#1e40af',
+        '#be185d'
       ],
-      backgroundColor: '#fff',
+      backgroundColor: 'transparent',
       animation: true,
-      animationDuration: 600,
+      animationDuration: 800,
       animationEasing: 'cubicOut',
     };
   }, [chartData, selectedGroupBy]);
@@ -373,11 +395,32 @@ function Overview() {
   const annotations = chartData?.annotations || [];
 
   return (
-    <div className="w-full min-h-screen bg-gray-50 flex flex-col items-center px-1 sm:px-2 md:px-4 lg:px-2 xl:px-4 2xl:px-4">
-      {/* Controls */}
-      <div className="w-full max-w-8xl mt-2 sm:mt-4">
-        <div className="flex flex-col md:flex-row mb-2 md:mb-3 items-center w-full relative gap-2 md:gap-0">
-          {/* Date range filter và Source filter */}
+    <div className="overview-dashboard min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 overflow-x-hidden">
+      {/* Modern Header with gradient */}
+      <div className="bg-blue-500 text-white shadow-xl rounded-sm">
+        <div className="w-full max-w-full mx-auto px-2 sm:px-4 lg:px-6 py-4 sm:py-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center space-x-3 sm:space-x-4 min-w-0 flex-1">
+              <div className="bg-white/20 backdrop-blur-sm p-2 sm:p-3 rounded-xl flex-shrink-0">
+                <IoAnalytics className="text-2xl sm:text-3xl text-white" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight truncate">Project Overview</h1>
+                <p className="text-blue-100 text-xs sm:text-sm">Performance tracking metrics</p>
+              </div>
+            </div>
+            <div className="flex items-center space-x-2 sm:space-x-3 flex-shrink-0">
+              <button className="bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-all duration-200 p-2 rounded-lg">
+                <HiOutlineRefresh className="text-lg sm:text-xl" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="w-full max-w-full mx-auto px-2 sm:px-4 lg:px-6 py-4 sm:py-6 space-y-4 sm:space-y-6">
+        {/* Filters Section */}
+        <div className="bg-white/70 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-lg border border-white/20 p-3 sm:p-4 lg:p-6 overflow-hidden">
           <OverviewFilterPanel
             onClose={handleOnFilterBoardClose}
             localKey={savedKey}
@@ -388,6 +431,7 @@ function Overview() {
             fetchingChartData={fetchingChartData}
           />
         </div>
+
         {/* Filter Board Modal */}
         {openFilterBoard && (
           <MyFilterBoard
@@ -411,53 +455,75 @@ function Overview() {
             ]}
           />
         )}
-      </div>
 
-      {/* Chart Controls */}
-      <div className="w-full max-w-8xl mt-2 sm:mt-4 overview-dashboard text-sm">
-        <div className="p-card-body p-card w-full flex flex-col lg:flex-row gap-4 md:gap-5 justify-center bg-white p-5 text-xs">
-          <div className="flex flex-row w-full gap-4">
-            <div className="flex-[2] min-w-0 max-w-full flex flex-col">
+        {/* Main Charts Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
+          {/* PnL Chart - Takes 2 columns on XL screens, full width on smaller */}
+          <div className="xl:col-span-2 min-w-0">
+            <div className="bg-white/70 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-lg border border-white/20 overflow-hidden">
               <OverviewPnLChart
                 refreshCount={refreshCount}
                 filtersLoaded={filtersLoaded}
                 localKey={savedKey}
               />
             </div>
-            <div className="flex-[1] min-w-[350px] max-w-[900px] flex flex-col">
-              <div className="relative flex flex-col bg-white dark:bg-gray-900 rounded-sm p-4 ring-1 ring-indigo-100 dark:ring-gray-700 shadow-md min-w-0 max-w-full transition-all duration-300">
+          </div>
+
+          {/* Sunburst Chart - Takes 1 column on XL, full width on smaller */}
+          <div className="xl:col-span-1 min-w-0">
+            <div className="bg-white/70 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-lg border border-white/20 p-3 sm:p-4 lg:p-6 overflow-hidden">
+              <div className="relative">
                 <InsetSpinner loading={fetchingChartData} />
-                <div className="font-semibold text-gray-700 dark:text-gray-200 mb-2 flex items-center gap-2 text-base text-sm">
-                  Installs by project,channel,country
-                  <Tooltip text="Shows installs by Project,Channel,Country.">
-                    <i className="pi pi-info-circle text-gray-400" />
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-3 sm:mb-4 gap-3">
+                  <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                    <div className="bg-gradient-to-r from-indigo-500 to-purple-500 p-2 rounded-xl flex-shrink-0">
+                      <IoStatsChart className="text-lg sm:text-xl text-white" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-base sm:text-lg font-semibold text-gray-800 truncate">Install Distribution</h3>
+                      <p className="text-xs sm:text-sm text-gray-500">By Project • Channel • Country</p>
+                    </div>
+                  </div>
+                  <Tooltip text="Interactive sunburst chart showing install distribution across projects, channels, and countries.">
+                    <div className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors cursor-help flex-shrink-0">
+                      <i className="pi pi-info-circle text-gray-500 text-sm" />
+                    </div>
                   </Tooltip>
                 </div>
-                <ReactECharts
-                  option={sunburstOption}
-                  style={{ width: '100%', height: 430 }}
-                  notMerge={true}
-                  lazyUpdate={true}
-                  theme={undefined}
-                  opts={{ renderer: 'canvas' }}
-                />
+                <div className="relative w-full overflow-hidden">
+                  <ReactECharts
+                    option={sunburstOption}
+                    style={{ width: '100%', height: 350, minHeight: 300 }}
+                    notMerge={true}
+                    lazyUpdate={true}
+                    theme={undefined}
+                    opts={{ renderer: 'canvas' }}
+                  />
+                </div>
               </div>
             </div>
           </div>
         </div>
-        <div className="p-card-body p-card w-full flex bg-white p-5 rounded-sm gap-4 md:gap-5 justify-center mt-4">
-          <OverviewActivityChart
-            refreshCount={refreshCount}
-            filtersLoaded={filtersLoaded}
-            localKey={savedKey}
-          />
-          <CohortMetricChart
-            refreshCount={refreshCount}
-            filtersLoaded={filtersLoaded}
-            localKey={savedKey}
-          />
+
+        {/* Secondary Charts Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+          <div className="bg-white/70 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-lg border border-white/20 overflow-hidden min-w-0">
+            <OverviewActivityChart
+              refreshCount={refreshCount}
+              filtersLoaded={filtersLoaded}
+              localKey={savedKey}
+            />
+          </div>
+          <div className="bg-white/70 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-lg border border-white/20 overflow-hidden min-w-0">
+            <CohortMetricChart
+              refreshCount={refreshCount}
+              filtersLoaded={filtersLoaded}
+              localKey={savedKey}
+            />
+          </div>
         </div>
       </div>
+
       <ErrorMessage
         message={error}
         onClose={() => setError(null)}

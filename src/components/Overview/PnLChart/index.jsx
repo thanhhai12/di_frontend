@@ -4,6 +4,8 @@ import { useState, useEffect, useMemo } from "react";
 import ReactECharts from 'echarts-for-react';
 import ErrorMessage from "../../ErrorMessage";
 import { Dropdown } from "primereact/dropdown";
+import { FaChartLine, FaDollarSign, FaArrowUp, FaArrowDown } from "react-icons/fa";
+import { IoStatsChart, IoTrendingUp, IoTrendingDown } from "react-icons/io5";
 
 
 const OverviewPnLChart = React.memo(function OverviewPnLChart({ refreshCount, filtersLoaded, localKey }) {
@@ -114,43 +116,73 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({ refreshCount, fi
 
     return {
       animation: true,
-      animationDuration: 600,
+      animationDuration: 800,
       animationEasing: 'cubicOut',
-      backgroundColor: '#fff',
-      grid: { left: 40, right: 20, top: 20, bottom: 30 },
+      backgroundColor: 'transparent',
+      grid: { 
+        left: 60, 
+        right: 30, 
+        top: 40, 
+        bottom: 50,
+        containLabel: true 
+      },
       legend: {
         type: 'scroll',
         orient: 'horizontal',
         right: 0,
-        top: 0,
-        itemWidth: 20,
-        itemHeight: 10,
-        textStyle: { fontSize: 12, fontFamily: 'Inter, Arial', color: '#555' },
+        top: 10,
+        itemWidth: 25,
+        itemHeight: 14,
+        textStyle: { 
+          fontSize: 13, 
+          fontFamily: 'Inter, Arial', 
+          color: '#374151',
+          fontWeight: 500 
+        },
+        itemGap: 20,
       },
       tooltip: {
         trigger: 'axis',
-        backgroundColor: '#fff',
+        backgroundColor: 'rgba(255, 255, 255, 0.95)',
         borderColor: '#e5e7eb',
         borderWidth: 1,
-        textStyle: { color: '#222', fontSize: 13, fontFamily: 'Inter, Arial' },
-        padding: 12,
-        extraCssText: 'box-shadow:0 2px 12px rgba(0,0,0,0.12);',
+        textStyle: { 
+          color: '#1f2937', 
+          fontSize: 13, 
+          fontFamily: 'Inter, Arial',
+          fontWeight: 500 
+        },
+        padding: 16,
+        extraCssText: 'box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); border-radius: 12px; backdrop-filter: blur(10px);',
         formatter: params => {
           function formatShortDate(dateStr) {
             const d = new Date(dateStr);
             if (isNaN(d)) return dateStr;
             return d.toLocaleString('en-US', { month: 'short', day: 'numeric' });
           }
-          let str = `<b>Date: ${formatShortDate(params[0].axisValue)}</b><br/>`;
+          let str = `<div style="margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;"><b style="font-size: 14px; color: #1f2937;">📅 ${formatShortDate(params[0].axisValue)}</b></div>`;
           let costVal = null, revVal = null;
           params.forEach(p => {
-            str += `<span style="color:${p.color}">●</span> ${p.seriesName}: <b>${formatUSD(p.data)}</b><br/>`;
+            const icon = p.seriesName === 'Cost' ? '💰' : '📈';
+            str += `<div style="margin: 4px 0; display: flex; align-items: center; justify-content: space-between;">
+              <span style="display: flex; align-items: center;">
+                <span style="color:${p.color}; margin-right: 8px;">●</span>
+                ${icon} ${p.seriesName}:
+              </span>
+              <b style="color: ${p.seriesName === 'Cost' ? '#dc2626' : '#059669'}; margin-left: 12px;">${formatUSD(p.data)}</b>
+            </div>`;
             if (p.seriesName === 'Cost') costVal = p.data;
             if (p.seriesName === 'Revenue') revVal = p.data;
           });
           if (costVal !== null && revVal !== null) {
             const profitVal = revVal - costVal;
-            str += `<span style=\"color:#6366f1\">●</span> Profit: <b>${formatUSD(profitVal)}</b><br/>`;
+            str += `<div style="margin: 8px 0; padding-top: 8px; border-top: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between;">
+              <span style="display: flex; align-items: center;">
+                <span style="color:#6366f1; margin-right: 8px;">●</span>
+                🎯 Profit:
+              </span>
+              <b style="color: ${profitVal >= 0 ? '#059669' : '#dc2626'}; margin-left: 12px;">${formatUSD(profitVal)}</b>
+            </div>`;
           }
           return str;
         }
@@ -158,20 +190,49 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({ refreshCount, fi
       xAxis: {
         type: 'category',
         data: x,
-        axisLabel: { color: '#555', fontWeight: 500, fontFamily: 'Inter, Arial', fontSize: 12 },
-        axisLine: { lineStyle: { color: '#555' } },
+        axisLabel: { 
+          color: '#6b7280', 
+          fontWeight: 500, 
+          fontFamily: 'Inter, Arial', 
+          fontSize: 12,
+          rotate: 0,
+          margin: 12 
+        },
+        axisLine: { 
+          lineStyle: { 
+            color: '#d1d5db',
+            width: 1 
+          } 
+        },
+        axisTick: {
+          show: false
+        },
       },
       yAxis: {
         type: 'value',
         axisLabel: {
-          color: '#555',
+          color: '#6b7280',
           fontFamily: 'Inter, Arial',
           fontSize: 12,
+          fontWeight: 500,
+          margin: 16,
           formatter: function(value) {
             return formatUSD(value);
           }
         },
-        splitLine: { lineStyle: { color: '#e5e7eb' } },
+        splitLine: { 
+          lineStyle: { 
+            color: '#f3f4f6',
+            width: 1,
+            type: 'dashed' 
+          } 
+        },
+        axisLine: {
+          show: false
+        },
+        axisTick: {
+          show: false
+        },
       },
       series: [
         {
@@ -181,18 +242,31 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({ refreshCount, fi
           smooth: true,
           symbol: 'circle',
           symbolSize: 8,
-          lineStyle: { width: 3, color: '#f87171' },
-          itemStyle: { color: '#f87171', borderColor: '#fff', borderWidth: 1 },
+          lineStyle: { 
+            width: 4, 
+            color: {
+              type: 'linear',
+              x: 0, y: 0, x2: 1, y2: 0,
+              colorStops: [
+                { offset: 0, color: '#f87171' },
+                { offset: 1, color: '#dc2626' }
+              ]
+            }
+          },
+          itemStyle: { 
+            color: '#dc2626', 
+            borderColor: '#fff', 
+            borderWidth: 3,
+            shadowBlur: 6,
+            shadowColor: 'rgba(220, 38, 38, 0.3)' 
+          },
           areaStyle: {
             color: {
               type: 'linear',
-              x: 0,
-              y: 0,
-              x2: 0,
-              y2: 1,
+              x: 0, y: 0, x2: 0, y2: 1,
               colorStops: [
-                { offset: 0, color: 'rgba(248,113,113,0.35)' },
-                { offset: 1, color: 'rgba(255, 255, 255, 0.05)' }
+                { offset: 0, color: 'rgba(248,113,113,0.4)' },
+                { offset: 1, color: 'rgba(248,113,113,0.05)' }
               ]
             }
           },
@@ -205,18 +279,31 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({ refreshCount, fi
           smooth: true,
           symbol: 'circle',
           symbolSize: 8,
-          lineStyle: { width: 3, color: '#34d399' },
-          itemStyle: { color: '#34d399', borderColor: '#fff', borderWidth: 1 },
+          lineStyle: { 
+            width: 4, 
+            color: {
+              type: 'linear',
+              x: 0, y: 0, x2: 1, y2: 0,
+              colorStops: [
+                { offset: 0, color: '#34d399' },
+                { offset: 1, color: '#059669' }
+              ]
+            }
+          },
+          itemStyle: { 
+            color: '#059669', 
+            borderColor: '#fff', 
+            borderWidth: 3,
+            shadowBlur: 6,
+            shadowColor: 'rgba(5, 150, 105, 0.3)' 
+          },
           areaStyle: {
             color: {
               type: 'linear',
-              x: 0,
-              y: 0,
-              x2: 0,
-              y2: 1,
+              x: 0, y: 0, x2: 0, y2: 1,
               colorStops: [
-                { offset: 0, color: 'rgba(52,211,153,0.35)' },
-                { offset: 1, color: 'rgba(255, 255, 255, 0.05)' }
+                { offset: 0, color: 'rgba(52,211,153,0.4)' },
+                { offset: 1, color: 'rgba(52,211,153,0.05)' }
               ]
             }
           },
@@ -238,50 +325,96 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({ refreshCount, fi
   );
 
   return (
-    <div className="w-full flex flex-col">
-      <div className="relative flex flex-col bg-white dark:bg-gray-900 rounded-sm p-4 ring-1 ring-indigo-100 dark:ring-gray-700 shadow-md min-w-0 max-w-full transition-all duration-300">
+    <div className="p-6">
+      <div className="relative">
         <InsetSpinner loading={fetchingChartData} />
-        {/* Tổng số sang bên phải chart title, dàn hàng ngang */}
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
-            <div className="font-semibold text-gray-700 dark:text-gray-200 flex items-center gap-2 text-base text-sm">
-              PnL
-              <Tooltip text="Profit and Loss chart.">
-                <i className="pi pi-info-circle text-gray-400" />
-              </Tooltip>
+        
+        {/* Modern Header with Stats */}
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center space-x-4">
+            <div className="bg-gradient-to-r from-green-500 to-emerald-500 p-3 rounded-xl">
+              <FaChartLine className="text-2xl text-white" />
             </div>
-            {chartData?.pnl_chart_data && (
-              <div className="flex items-center gap-4 ml-4 text-xs">
-                <div><span className="text-gray-700 dark:text-gray-200">Total Revenue:</span> <span className="text-sm text-green-600 dark:text-green-400 font-bold">{formatUSD(totalRevenue)}</span></div>
-                <div><span className="text-gray-700 dark:text-gray-200">Total Cost:</span> <span className="text-sm text-red-500 dark:text-red-400 font-bold">{formatUSD(totalCost)}</span></div>
-                <div><span className="text-gray-700 dark:text-gray-200">Total Profit:</span> <span className="text-sm text-indigo-600 dark:text-indigo-400 font-bold">{formatUSD(totalProfit)}</span></div>
-              </div>
-            )}
+            <div>
+              <h3 className="text-xl font-bold text-gray-800">Profit & Loss Analysis</h3>
+              <p className="text-sm text-gray-500">Revenue vs Cost trends over time</p>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="font-medium text-gray-700 dark:text-gray-200">Group by:</span>
-            {groupByDateOptions.map(opt => (
-              <label key={opt} className={`inline-flex items-center px-2 py-1 rounded cursor-pointer transition-colors ${selectedGroupBy === opt ? 'bg-indigo-100 dark:bg-indigo-900 text-grey-700 dark:text-indigo-300 font-semibold' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'}`}>
-                <input
-                  type="radio"
-                  name="groupByDate"
-                  value={opt}
-                  checked={selectedGroupBy === opt}
-                  onChange={() => setSelectedGroupBy(opt)}
-                  className="hidden"
-                />
-                {opt}
-              </label>
-            ))}
+          
+          {/* Period Selector */}
+          <div className="flex items-center space-x-2">
+            <span className="text-sm font-medium text-gray-600">Period:</span>
+            <div className="flex bg-gray-100 rounded-xl p-1">
+              {groupByDateOptions.map(opt => (
+                <button
+                  key={opt}
+                  onClick={() => setSelectedGroupBy(opt)}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                    selectedGroupBy === opt 
+                      ? 'bg-white text-indigo-600 shadow-sm' 
+                      : 'text-gray-600 hover:text-gray-800'
+                  }`}
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
-        <ReactECharts
-          option={chartOptions}
-          style={{ width: '100%', height: 420 }}
-          notMerge={true}
-          lazyUpdate={true}
-        />
+        {/* KPI Cards */}
+        {chartData?.pnl_chart_data && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-xl p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-green-600">Total Revenue</p>
+                  <p className="text-2xl font-bold text-green-700">{formatUSD(totalRevenue)}</p>
+                </div>
+                <div className="bg-green-100 p-3 rounded-full">
+                  <FaDollarSign className="text-xl text-green-600" />
+                </div>
+              </div>
+            </div>
+            
+            <div className="bg-gradient-to-br from-red-50 to-pink-50 border border-red-200 rounded-xl p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-red-600">Total Cost</p>
+                  <p className="text-2xl font-bold text-red-700">{formatUSD(totalCost)}</p>
+                </div>
+                <div className="bg-red-100 p-3 rounded-full">
+                  <FaArrowDown className="text-xl text-red-600" />
+                </div>
+              </div>
+            </div>
+            
+            <div className={`bg-gradient-to-br ${totalProfit >= 0 ? 'from-blue-50 to-indigo-50 border-blue-200' : 'from-red-50 to-pink-50 border-red-200'} border rounded-xl p-4`}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className={`text-sm font-medium ${totalProfit >= 0 ? 'text-blue-600' : 'text-red-600'}`}>Net Profit</p>
+                  <p className={`text-2xl font-bold ${totalProfit >= 0 ? 'text-blue-700' : 'text-red-700'}`}>{formatUSD(totalProfit)}</p>
+                </div>
+                <div className={`${totalProfit >= 0 ? 'bg-blue-100' : 'bg-red-100'} p-3 rounded-full`}>
+                  {totalProfit >= 0 ? 
+                    <IoTrendingUp className={`text-xl ${totalProfit >= 0 ? 'text-blue-600' : 'text-red-600'}`} /> :
+                    <IoTrendingDown className={`text-xl ${totalProfit >= 0 ? 'text-blue-600' : 'text-red-600'}`} />
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Chart */}
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <ReactECharts
+            option={chartOptions}
+            style={{ width: '100%', height: 420 }}
+            notMerge={true}
+            lazyUpdate={true}
+          />
+        </div>
       </div>
     </div>
   )
