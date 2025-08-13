@@ -177,21 +177,39 @@ function MetricExplorationTabs({ id, onClickTab }) {
       }
     }
   }
-  const [formErrors, setFormErrors] = useState({ name: false, reportType: false, message: "" });
+  const [formErrors, setFormErrors] = useState({ name: false, message: "" });
 
-  const validateForm = () => {
+  // Smart validation with real-time feedback
+  const validateForm = useCallback(() => {
+    const name = formData?.name?.trim();
     const errors = {
-      name: !formData?.name,
+      name: !name,
       message: "",
     };
-    if (errors.name || errors.reportType) {
-      errors.message = "Please fill in all required fields.";
+    
+    if (!name) {
+      errors.message = "Ticket name is required";
+    } else if (name.length < 2) {
+      errors.message = "Ticket name must be at least 2 characters";
+    } else if (itemList.some(item => item.name === name && item.id !== formData?.id)) {
+      errors.message = "A metric with this name already exists";
+    }
+    
+    if (errors.message) {
       setFormErrors(errors);
       return false;
     }
-    setFormErrors({ name: false, reportType: false, message: "" });
+    
+    setFormErrors({ name: false, message: "" });
     return true;
-  };
+  }, [formData?.name, formData?.id, itemList]);
+
+  // Real-time validation when form data changes
+  useEffect(() => {
+    if (formData?.name !== undefined) {
+      validateForm();
+    }
+  }, [formData?.name, validateForm]);
 
   const handleCreate = async () => {
     if (!validateForm()) return;
@@ -264,37 +282,48 @@ function MetricExplorationTabs({ id, onClickTab }) {
     }
   };
 
-  const handleDelete = async (rowData) => {
-    if (window.confirm('Are you sure you want to delete this report?')) {
-      try {
-        const base_url = window.env.API_URL;
-        const token = localStorage.getItem('userToken');
-        const response = await fetch(
-          `${base_url}/api/exploration/reports/${rowData?.id}`,
-          {
-            method: 'DELETE',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${token}`,
-            },
-          }
-        );
-        if (response.ok) {
-          setRefreshCount(c => c + 1);
-        } else {
-          const errorData = await response.json();
-          setError(errorData?.detail || 'Delete failed');
+  const handleDelete = useCallback(async (rowData) => {
+    // Smart confirmation with metric name
+    const confirmMessage = `Are you sure you want to delete "${rowData.name}"?\n\nThis action cannot be undone.`;
+    
+    if (!window.confirm(confirmMessage)) return;
+    
+    try {
+      const base_url = window.env.API_URL;
+      const token = localStorage.getItem('userToken');
+      const response = await fetch(
+        `${base_url}/api/exploration/reports/${rowData?.id}`,
+        {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
         }
-      } catch (err) {
-        setError('Delete failed');
+      );
+      
+      if (response.ok) {
+        // Smart navigation: if we deleted the current active tab, navigate to first available
+        if (String(rowData.id) === id && itemList.length > 1) {
+          const remainingItems = itemList.filter(item => item.id !== rowData.id);
+          if (remainingItems.length > 0) {
+            onClickTab(remainingItems[0].id);
+          }
+        }
+        setRefreshCount(c => c + 1);
+      } else {
+        const errorData = await response.json();
+        setError(errorData?.detail || 'Failed to delete metric');
       }
+    } catch (err) {
+      setError('Failed to delete metric. Please try again.');
     }
-  }
+  }, [id, itemList, onClickTab]);
 
-  const removeFormData = () => {
+  const removeFormData = useCallback(() => {
     setFormData(null);
-    setFormErrors({ name: false, reportType: false, message: "" });
-  }
+    setFormErrors({ name: false, message: "" });
+  }, []);
 
 
   // Memoize column body renderers
@@ -352,104 +381,154 @@ function MetricExplorationTabs({ id, onClickTab }) {
 
   return (
     <div className="w-full">
+      {/* Modern Dialog */}
       <Dialog
         dismissableMask
         header={
-          <div className="flex items-center gap-2">
-            <span className="text-xl font-semibold">
-              {editing ? "Edit Metric" : "Create New Metric"}
-            </span>
+          <div className="flex items-center justify-between w-full">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
+                <i className={`pi ${editing ? 'pi-pencil' : 'pi-plus'} text-blue-600`} />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900">
+                  {editing ? "Edit Ticket" : "Create New Ticket"}
+                </h3>
+                <p className="text-sm text-gray-500">
+                  {editing ? "Update the ticket name" : "Add a new ticket to your exploration"}
+                </p>
+              </div>
+            </div>
             {editing && (
-              <span className="px-2 py-1 text-xs rounded bg-blue-100 text-blue-700 ml-2">
-                #{formData?.id}
+              <span className="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-700 font-medium">
+                ID: {formData?.id}
               </span>
             )}
           </div>
         }
         visible={!!formData}
-        style={{ width: '400px' }}
+        style={{ width: '480px' }}
         onHide={removeFormData}
-        className="modern-dialog"
+        className="modern-dialog border-0 shadow-xl"
+        contentClassName="p-0"
+        headerClassName="border-b border-gray-100"
         footer={
-          <div className="flex justify-between items-center gap-2">
-            <span className="text-sm text-gray-500">
-              {editing ? "" : ""}
-            </span>
-            <div className="flex gap-2">
-              <Button label="Cancel" onClick={removeFormData} className="p-button-text" />
-              <Button
-                label={creating ? "Loading..." : editing ? "Save Changes" : "Create"}
-                onClick={editing ? handleEdit : handleCreate}
-                disabled={creating}
-                className="p-button-primary"
-              />
-            </div>
+          <div className="flex justify-end items-center gap-2">
+            <Button 
+              label="Cancel" 
+              onClick={removeFormData} 
+              className="p-button-text text-gray-600 hover:text-gray-800" 
+              size="small"
+            />
+            <Button
+              label={creating ? (
+                <div className="flex items-center gap-2">
+                  <i className="pi pi-spinner pi-spin" />
+                  <span>Processing...</span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <i className={`pi ${editing ? 'pi-check' : 'pi-plus'}`} />
+                  <span>{editing ? "Save Changes" : "Create Ticket"}</span>
+                </div>
+              )}
+              onClick={editing ? handleEdit : handleCreate}
+              disabled={creating || !formData?.name?.trim()}
+              className="p-button-primary"
+              size="small"
+            />
           </div>
         }
       >
-        <div className="flex flex-col gap-6">
+        <div className="p-6">
           {formErrors.message && (
-            <div className="text-red-500 font-medium flex items-center gap-2">
+            <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 flex items-center gap-2">
               <i className="pi pi-exclamation-triangle" />
-              {formErrors.message}
+              <span className="text-sm font-medium">{formErrors.message}</span>
             </div>
           )}
-          <div>
-            <label className="block mb-1 font-semibold text-sm">
-              Name <span className='text-red-500'>*</span>
+          
+          <div className="space-y-1">
+            <label className="block text-sm font-semibold text-gray-700">
+              Ticket Name <span className='text-red-500'>*</span>
             </label>
             <InputText
-              value={formData?.name}
+              value={formData?.name || ""}
               onChange={e => setFormData({ ...formData, name: e.target.value })}
-              className={`w-auto ${formErrors.name ? "ring-1 ring-red-500" : ""}`}
-              placeholder="Metric name"
+              className={`w-full h-11 ${formErrors.name ? "border-red-300 focus:border-red-500 focus:ring-red-200" : "border-gray-300 focus:border-blue-500 focus:ring-blue-200"}`}
+              placeholder="Enter a descriptive name for your ticket"
               autoFocus
               maxLength={64}
             />
+            <p className="text-xs text-gray-500 mt-1">
+              Choose a clear, descriptive name that helps identify this ticket
+            </p>
           </div>
         </div>
       </Dialog>
 
-      <div className="flex border-b border-gray-200 mb-4">
-        {
-          (itemList || []).map((item, idx) => (
-            <div
-              key={item.id || item.name}
-              className={`cursor-pointer flex items-center px-4 py-2 -mb-px border-b-2 font-medium transition-colors duration-200 ${activeTab === idx
-                ? "border-blue-500 text-blue-600 bg-blue-50"
-                : "border-transparent text-gray-500 hover:text-blue-500"
-                }`}
-              onClick={() => {onClickTab(item.id); setActiveTab(idx)}}
-              type="button"
-            >
-              {item.name}
+      {/* Modern Tab Navigation */}
+      <div className="flex items-center gap-1 p-1 bg-gray-100 rounded-lg mb-6 overflow-x-auto">
+        {itemList.map((item, idx) => (
+          <div
+            key={item.id}
+            className={`
+              group relative flex items-center min-w-0 px-3 py-2 rounded-md 
+              font-medium text-sm transition-all duration-200 cursor-pointer
+              ${activeTab === idx
+                ? "bg-white text-blue-600 shadow-sm border border-gray-200"
+                : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+              }
+            `}
+            onClick={() => {onClickTab(item.id); setActiveTab(idx)}}
+          >
+            {/* Tab Name */}
+            <span className="truncate flex-1 max-w-32">{item.name}</span>
+            
+            {/* Action Buttons - Only show on hover or active */}
+            <div className={`
+              flex items-center ml-2 transition-opacity duration-200
+              ${activeTab === idx || 'group-hover:opacity-100 opacity-0'}
+            `}>
               <button
-                className="ml-2 text-xs"
+                className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-blue-500"
                 onClick={(e) => {
+                  e.stopPropagation();
                   setFormData({ name: item.name, id: item.id });
                 }}
+                title="Edit metric name"
               >
-                <i className="pi pi-pencil" />
+                <i className="pi pi-pencil text-xs" />
               </button>
               <button
-                className="ml-2 text-xs text-red-500 hover:text-red-700"
+                className="p-1 rounded hover:bg-red-50 text-gray-400 hover:text-red-500"
                 onClick={(e) => {
+                  e.stopPropagation();
                   handleDelete(item);
                 }}
+                title="Delete metric"
               >
-                ╳
+                <i className="pi pi-times text-xs" />
               </button>
             </div>
-          ))
-        }
-        <Button
-          label="New metric"
-          text
-          icon="pi pi-plus"
-          onClick={(e) => {
-            setFormData({ name: "" });
-          }}
-        />
+          </div>
+        ))}
+        
+        {/* Add New Tab Button */}
+        <button
+          className="
+            flex items-center gap-2 px-3 py-2 rounded-md
+            text-sm font-medium text-gray-500 hover:text-blue-600
+            hover:bg-gray-50 transition-colors duration-200
+            border-2 border-dashed border-gray-300 hover:border-blue-300
+            min-w-fit
+          "
+          onClick={() => setFormData({ name: "" })}
+          title="Create new metric"
+        >
+          <i className="pi pi-plus text-xs" />
+          <span>New</span>
+        </button>
       </div>
 
     </div>

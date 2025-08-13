@@ -1,6 +1,5 @@
 import React, { useMemo, useState, useEffect } from "react";
 import ReactECharts from "echarts-for-react"; // or your ECharts wrapper
-import MyMultipleSelector from "../../../Common/MyMultipleSelector";
 
 function MELineChart({ tableData, cellColumn, calculationList }) {
   const groupedColumns = useMemo(() => {
@@ -50,13 +49,28 @@ function MELineChart({ tableData, cellColumn, calculationList }) {
     }
   }, [pivotColumn]);
 
+  // Handle x-axis selection
+  const handleXAxisClick = (optionValue) => {
+    setXAxis(optionValue);
+  };
+
+  // Handle pivot selection with double-click to reset (same logic as table)
+  const handlePivotClick = (optionValue) => {
+    if (pivotColumn === optionValue) {
+      // Double click - reset to no comparison
+      setPivotColumn("NO_PIVOT");
+    } else {
+      // Single click - set new comparison
+      setPivotColumn(optionValue);
+    }
+  };
+
   const pivotOptions = useMemo(() => {
     return groupedColumns
       .filter(col => !calculationList.includes(col)
         && col !== xAxis
       )
-      .map(col => ({ label: col, value: col }))
-      .concat([{ label: "No Compare", value: "NO_PIVOT" }]);
+      .map(col => ({ label: col, value: col }));
   }, [tableData, groupedColumns, xAxis]);
 
   const pivotedTableData = useMemo(() => {
@@ -181,36 +195,84 @@ function MELineChart({ tableData, cellColumn, calculationList }) {
   }, [pivotedTableData, xAxis, cellColumn, pivotColumn]);
 
   return (
-    <div>
-      <div className='flex items-center gap-4 mb-4'>
-        <div>
-          <div>
-            x-axis
+    <div className='space-y-4'>
+      {/* Controls Container */}
+      <div className='bg-white rounded-lg border border-gray-200 p-4'>
+        <div className="flex items-center gap-4">
+          {/* X-Axis Selection - Left Half */}
+          <div className="flex items-center gap-4 flex-1">
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <i className="pi pi-chart-line text-gray-600 text-sm"></i>
+              <span className="text-sm font-semibold text-gray-700">X-Axis:</span>
+            </div>
+            
+            <div className="flex gap-2 overflow-x-auto scrollbar-hide flex-1"
+                 style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+              {xAxisOptions.map((option) => (
+                <button
+                  key={option.value}
+                  onClick={() => handleXAxisClick(option.value)}
+                  className={`
+                    flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200
+                    ${xAxis === option.value 
+                      ? 'bg-blue-100 text-blue-700 border border-blue-200' 
+                      : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
+                    }
+                  `}
+                  type="button"
+                  title={`Set ${option.label} as X-Axis`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className='w-[200px]'>
-            <MyMultipleSelector
-              options={xAxisOptions}
-              value={xAxis}
-              onChange={setXAxis}
-              showSearch={false}
-            />
-          </div>
-        </div>
-        <div>
-          <div>
-            Comparison
-          </div>
-          <div className='w-[200px]'>
-            <MyMultipleSelector
-              options={pivotOptions}
-              value={pivotColumn}
-              onChange={setPivotColumn}
-              showSearch={false}
-            />
+
+          {/* Divider */}
+          <div className="h-8 w-px bg-gray-300 flex-shrink-0"></div>
+
+          {/* Compare by Selection - Right Half */}
+          <div className="flex items-center gap-4 flex-1">
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <i className="pi pi-sitemap text-gray-600 text-sm"></i>
+              <span className="text-sm font-semibold text-gray-700">Compare by:</span>
+            </div>
+            
+            <div className="flex gap-2 overflow-x-auto scrollbar-hide flex-1"
+                 style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+              {pivotOptions.map((option) => (
+                <button
+                  key={option.value}
+                  onClick={() => handlePivotClick(option.value)}
+                  className={`
+                    flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200
+                    ${pivotColumn === option.value 
+                      ? 'bg-blue-100 text-blue-700 border border-blue-200' 
+                      : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
+                    }
+                  `}
+                  type="button"
+                  title={pivotColumn === option.value ? "Click again to remove comparison" : `Compare by ${option.label}`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
-      <ReactECharts option={chartOption} style={{ height: 400 }} />
+
+      {/* Line Chart */}
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <ReactECharts 
+          option={chartOption} 
+          style={{ width: '100%', height: 400 }}
+          notMerge={true}
+          lazyUpdate={true}
+          theme={undefined}
+          opts={{ renderer: 'canvas' }}
+        />
+      </div>
     </div>
   );
 }

@@ -9,6 +9,8 @@ import DTParamSelector from "./ParamSelector"
 import { Dialog } from "primereact/dialog"
 import MyFilterBoard from "../../../MyFilterBoard"
 import { formatLocalDate } from "../../../../utils/datetime"
+import { createPortal } from "react-dom"
+import "./filter-panel.css"
 
 const groupByOptions = [
   { label: "first_date", value: "first_date", group: "User info" },
@@ -42,8 +44,8 @@ const calculationOptions = [
 ]
 
 const numeratorOptions = [
-  { label: "Number of event triggered", value: "event_count" },
-  { label: "Number of user triggered event", value: "user_count" },
+  { label: "Event occurrences", value: "event_count" },
+  { label: "Users who triggered event", value: "user_count" },
 ]
 
 const noPivotOption = { label: "No pivot", value: "NO_PIVOT" }
@@ -60,6 +62,20 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
   const [openParamSelector, setOpenParamSelector] = useState(false)
   const [generalFilters, setGeneralFilters] = useState("")
   const [openGeneralFilters, setOpenGeneralFilters] = useState(false)
+
+  // Prevent body scroll when modal is open
+  useEffect(() => {
+    if (openGeneralFilters) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = 'unset'
+    }
+    
+    // Cleanup on unmount
+    return () => {
+      document.body.style.overflow = 'unset'
+    }
+  }, [openGeneralFilters])
 
   const [selectedNumerator, setSelectedNumerator] = useState("event_count")
   const [selectedDenominator, setSelectedDenominator] = useState("user_count")
@@ -220,204 +236,252 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
   }, [])
   
   return (
-    <div className="w-full mx-auto">
-      <Card className="shadow-sm border border-gray-100">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-            <i className="pi pi-filter-fill text-blue-500"></i>
-            Filter Panel
+    <div className="w-full">
+        <div className="flex items-center justify-between mb-8">
+          <h2 className="text-2xl font-semibold text-gray-900 flex items-center gap-3">
+            <div className="p-2 bg-blue-50 rounded-lg">
+              <i className="pi pi-filter text-blue-600 text-lg"></i>
+            </div>
+            Analysis Configuration
           </h2>
         </div>
 
-
-        <div className="rounded-lg w-[500px]">
+        <div className="space-y-6">
           {/* Calculation Section */}
-          <div className="space-y-2 flex items-center">
-            <label className="flex text-sm font-medium text-gray-700 items-center gap-1">
-              <i className="pi pi-calculator text-blue-500"></i>
+          <div className="filter-section space-y-3">
+            <label className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+              <div className="w-2 h-2 bg-blue-500 rounded-full section-indicator"></div>
               Calculation Method
             </label>
             <Dropdown
               options={calculationOptions}
               onChange={e => setSelectedCalculation(e.value)}
               value={selectedCalculation}
-              placeholder="Select calculation..."
+              placeholder="Choose calculation type..."
               className="w-full"
+              pt={{
+                root: { className: "border-gray-200 hover:border-blue-400 transition-colors duration-200" },
+                trigger: { className: "p-3" },
+                panel: { style: { zIndex: 9999 } }
+              }}
               valueTemplate={(option, props) => option ? (
-                <div className="flex align-items-center">
-                  <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                <div className="flex items-center">
+                  <span className="bg-blue-50 text-blue-700 text-sm font-medium px-3 py-1 rounded-lg">
                     {option.label}
-                  </div>
+                  </span>
                 </div>
-              ) : <span>{props.placeholder}</span>}
+              ) : <span className="text-gray-500">{props.placeholder}</span>}
             />
           </div>
 
-          <div className="flex items-center my-8">
-            <div className="space-y-2 w-[45%]">
-              {isRatioCalculation ?
-                <div className="relative">
-                  <div className={`${!isRatioCalculation ? "absolute z-2 rounded inset-0 bg-gray-300/50" : ""}`}>
-                  </div>
-                  <MyMultipleSelector
-                    options={numeratorOptions}
-                    value={selectedNumerator}
-                    onChange={e => { setSelectedNumerator(e) }}
-                    showSearch={false}
-                  />
-                </div>
-                : <div className="flex justify-center h-[45px] items-center">
-                  {selectedCalculation == "cvr" ?
-                    "Number of user triggered event" :
-                    "Number of event triggered"}
-                </div>
-              }
-              {isRatioCalculation ? <>
-                <div className="border-t border-gray-800">
-                </div>
-                <div className="relative">
-                  <div className={`${!isRatioCalculation ? "absolute z-2 rounded inset-0 bg-gray-300/50" : ""}`}>
-                  </div>
-                  <MyMultipleSelector
-                    options={numeratorOptions}
-                    value={selectedDenominator}
-                    onChange={e => { setSelectedDenominator(e) }}
-                    showSearch={false}
-                  />
-                </div>
-              </> : <>
-                <div className="border-t border-gray-800">
-                </div>
-                <div className="flex justify-center p-2">
-                  Total users
-                </div>
-              </>}
+          {/* Metrics Configuration */}
+          <div className="filter-section bg-gray-50 rounded-xl p-4 space-y-4" style={{ position: 'relative', zIndex: 1000 }}>
+            <div className="text-base font-semibold text-gray-800 flex items-center gap-2">
+              <div className="w-2 h-2 bg-green-500 rounded-full section-indicator"></div>
+              Metrics Configuration
             </div>
-            <div className="text-xl mr-4 ml-4">
-              =
-            </div>
-
-            {/* Metric & Params Section */}
-            <div className="space-y-2 w-[45%]">
-              <div
-                className="overflow-hidden flex w-full bg-white border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px]"
-                style={{ padding: "8px" }}
-                onClick={() => setOpenParamSelector("numerator")}
-              >
-                {selectedMetric ?
-                  <div className="whitespace-nowrap bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                    {(() => {
-                      const metricLabel = eventOptions.find(x => x.value === selectedMetric)?.label || ""
-                      const paramCount = selectedParams.split(';').filter(Boolean).length
-                      return `${metricLabel} ${paramCount > 0 ? `+ ${paramCount} params` : ""}`
-
-                    })()}
-                    <button
-                      type="button"
-                      onClick={e => { e.stopPropagation(); setSelectedMetric(""); setSelectedParams(""); setOpenParamSelector(null) }}
-                      className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center"
-                      style={{ minWidth: 'unset', minHeight: 'unset' }}
-                    >
-                      ╳
-                    </button>
-                  </div>
-                  : <div>Select...</div>
-                }
-              </div>
-              {isRatioCalculation ? <>
-                <div className="border-t border-gray-800">
-                </div>
-                <div className="relative">
-                  <div className={`${!isRatioCalculation ? "absolute z-2 rounded inset-0 bg-gray-300/50" : ""}`}>
-                  </div>
-                  <div
-                    className="overflow-hidden flex w-full bg-white border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px]"
-                    style={{ padding: "8px" }}
-                    onClick={() => setOpenParamSelector("denominator")}
-                  >
-                    {selectedMetric2 ?
-                      <div className="whitespace-nowrap bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                        {(() => {
-                          const metricLabel = eventOptions.find(x => x.value === selectedMetric2)?.label || ""
-                          const paramCount = selectedParams2.split(';').filter(Boolean).length
-                          return `${metricLabel} ${paramCount > 0 ? `+ ${paramCount} params` : ""}`
-
-                        })()}
-                        <button
-                          type="button"
-                          onClick={e => { e.stopPropagation(); setSelectedMetric2(""); setSelectedParams2(""); setOpenParamSelector(null) }}
-                          className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center"
-                          style={{ minWidth: 'unset', minHeight: 'unset' }}
-                        >
-                          ╳
-                        </button>
+            
+            <div className="flex items-center gap-4">
+              {/* Left side - Fraction 1 */}
+              <div className="flex-1">
+                <div className="fraction-container flex flex-col items-center">
+                  {/* Numerator */}
+                  <div className="w-full mb-2">
+                    <div className="text-xs font-medium text-gray-700 text-left">
+                      {isRatioCalculation ? "Numerator" : "Numerator"}
+                    </div>
+                    {isRatioCalculation ? (
+                      <MyMultipleSelector
+                        options={numeratorOptions}
+                        value={selectedNumerator}
+                        onChange={e => setSelectedNumerator(e)}
+                        showSearch={false}
+                        className="w-full"
+                        pt={{
+                          panel: { style: { zIndex: 11000 } }
+                        }}
+                      />
+                    ) : (
+                      <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm min-w-32 px-2">
+                        {selectedCalculation === "cvr" ? "Users who triggered event" : "Event occurrences"}
                       </div>
-                      : <div>Select...</div>
-                    }
+                    )}
+                  </div>
+                  
+                  {/* Fraction line */}
+                  <div className="border-t border-gray-400 w-full my-2"></div>
+                  
+                  {/* Denominator */}
+                  <div className="w-full">
+                    <div className="text-xs font-medium text-gray-700 text-left">
+                      {isRatioCalculation ? "Denominator" : "Denominator"}
+                    </div>
+                    {isRatioCalculation ? (
+                      <MyMultipleSelector
+                        options={numeratorOptions}
+                        value={selectedDenominator}
+                        onChange={e => setSelectedDenominator(e)}
+                        showSearch={false}
+                        className="w-full"
+                        pt={{
+                          panel: { style: { zIndex: 11000 } }
+                        }}
+                      />
+                    ) : (
+                      <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm min-w-32 px-2">
+                        Total users
+                      </div>
+                    )}
                   </div>
                 </div>
-              </> : <>
-                <div className="border-t border-gray-800">
-                </div><div className="flex justify-center p-2">
-                  Total users
+              </div>
+
+              {/* Equals sign */}
+              <div className="flex items-center justify-cente">
+                <span className="text-3xl text-gray-500 font-bold">=</span>
+              </div>
+
+              {/* Right side - Fraction 2 (Events) */}
+              <div className="flex-1">
+                <div className="fraction-container flex flex-col items-center">
+                  {/* Numerator Event */}
+                  <div className="w-full mb-2">
+                    <div className="text-xs font-medium text-gray-700 text-left">
+                      {isRatioCalculation ? "Numerator" : "Numerator"}
+                    </div>
+                    <div
+                      className="w-full bg-transparent border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px] hover:border-blue-400 transition-colors duration-200"
+                      onClick={() => setOpenParamSelector("numerator")}
+                    >
+                      {selectedMetric ? (
+                        <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1 whitespace-nowrap">
+                          {(() => {
+                            const metricLabel = eventOptions.find(x => x.value === selectedMetric)?.label || ""
+                            const paramCount = selectedParams.split(';').filter(Boolean).length
+                            return `${metricLabel}${paramCount > 0 ? ` +${paramCount} filters` : ""}`
+                          })()}
+                          <button
+                            type="button"
+                            onClick={e => { e.stopPropagation(); setSelectedMetric(""); setSelectedParams(""); }}
+                            className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center"
+                            style={{ minWidth: 'unset', minHeight: 'unset' }}
+                          >
+                            ╳
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-gray-400">Select event...</span>
+                      )}
+                      {/* <div className="ml-4 pi pi-chevron-down text-gray-400"></div> */}
+                    </div>
+                  </div>
+                  
+                  {/* Fraction line */}
+                  <div className="border-t border-gray-400 w-full my-2"></div>
+                  
+                  {/* Denominator Event */}
+                  <div className="w-full">
+                    <div className="text-xs font-medium text-gray-700 text-left">
+                      {isRatioCalculation ? "Denominator" : "Denominator"}
+                    </div>
+                    {isRatioCalculation ? (
+                      <div
+                        className="w-full bg-transparent border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px] hover:border-blue-400 transition-colors duration-200"
+                        onClick={() => setOpenParamSelector("denominator")}
+                      >
+                        {selectedMetric2 ? (
+                          <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1 whitespace-nowrap">
+                            {(() => {
+                              const metricLabel = eventOptions.find(x => x.value === selectedMetric2)?.label || ""
+                              const paramCount = selectedParams2.split(';').filter(Boolean).length
+                              return `${metricLabel}${paramCount > 0 ? ` +${paramCount} filters` : ""}`
+                            })()}
+                            <button
+                              type="button"
+                              onClick={e => { e.stopPropagation(); setSelectedMetric2(""); setSelectedParams2(""); }}
+                              className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center"
+                              style={{ minWidth: 'unset', minHeight: 'unset' }}
+                            >
+                              ╳
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-gray-400">Select event...</span>
+                        )}
+                        {/* <div className="ml-4 pi pi-chevron-down text-gray-400"></div> */}
+                      </div>
+                    ) : (
+                      <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm min-w-32 px-2">
+                        Total users
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </>
-              }
+              </div>
             </div>
           </div>
 
+          {/* Group By Section */}
+          <div className="breakdown-dimensions-section filter-section space-y-3">
+            <label className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+              <div className="w-2 h-2 bg-purple-500 rounded-full section-indicator"></div>
+              Breakdown Dimensions
+            </label>
+            <div className="relative z-10">
+              <MyMultipleSelector
+                options={groupByOptions2}
+                value={selectedGroupBy}
+                onChange={onGroupByChange}
+                isMultiple={true}
+                groupBy="group"
+                showMaxLabels={1}
+                addEpAndUp={true}
+                className="w-full"
+                pt={{
+                  root: { className: "border-gray-200 hover:border-purple-400 transition-colors duration-200" },
+                  panel: { style: { zIndex: 9999 } }
+                }}
+              />
+            </div>
+          </div>
         </div>
 
-        {/* Group By Section */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700 flex items-center gap-1">
-            <i className="pi pi-table text-blue-500"></i>
-            Breakdown by<span className="text-red-500"></span> <span className="text-xs text-gray-500">(max 3)</span>
-          </label>
-          <MyMultipleSelector
-            options={groupByOptions2}
-            value={selectedGroupBy}
-            onChange={onGroupByChange}
-            isMultiple={true}
-            groupBy="group"
-            showMaxLabels={1}
-            addEpAndUp={true}
-            className="w-full"
-          />
-        </div>
-
-        <div className="pt-4 border-t border-gray-100 mt-4">
-        </div>
-
-        <div className="flex gap-6 justify-end">
+        {/* Action Buttons */}
+        <div className="action-buttons flex items-center justify-between pt-6 border-t border-gray-200 mt-8">
           <Button
-            icon="pi pi-filter"
-            label="More Filters"
+            icon="pi pi-sliders-h"
+            label="Advanced Filters"
             outlined
-            className="hover:bg-gray-50"
+            className="text-gray-600 border-gray-300 hover:bg-gray-50 hover:border-gray-400 transition-all duration-200"
             onClick={() => setOpenGeneralFilters(true)}
           />
           <Button
-            label="Refresh"
-            icon="pi pi-refresh"
-            className="p-button-primary"
+            label="Apply Configuration"
+            icon="pi pi-check"
+            className="apply-button bg-blue-600 hover:bg-blue-700 border-blue-600 px-6 py-2 transition-all duration-200"
             onClick={refresh}
           />
         </div>
 
-      </Card>
-
-      {/* Dialogs */}
+      {/* Parameter Configuration Dialog */}
       <Dialog
         visible={openParamSelector}
         onHide={() => setOpenParamSelector(null)}
         dismissableMask
+        className="w-11/12 max-w-4xl"
         header={
-          <div className="flex items-center gap-2">
-            <i className="pi pi-chart-line text-blue-500"></i>
-            Configure Metrics & Parameters
+          <div className="flex items-center gap-3 text-lg font-semibold text-gray-800">
+            <div className="p-2 bg-blue-50 rounded-lg">
+              <i className="pi pi-cog text-blue-600"></i>
+            </div>
+            Event & Parameter Configuration
           </div>
         }
+        pt={{
+          root: { className: "shadow-2xl", style: { zIndex: 100000 } },
+          content: { className: "p-6" },
+          mask: { style: { zIndex: 99999 } }
+        }}
       >
         <DTParamSelector
           selectedMetric={openParamSelector === "numerator" ? selectedMetric : selectedMetric2}
@@ -427,13 +491,52 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
         />
       </Dialog>
 
-      {openGeneralFilters && (
-        <MyFilterBoard
-          filters={filters}
-          fetchingFilters={fetchingFilters}
-          savedFilterValues_={savedFilterValues}
-          onClose={onFilterBoardClose}
-        />
+      {openGeneralFilters && createPortal(
+        <div 
+          className="filter-board-overlay"
+          style={{ 
+            position: 'fixed', 
+            top: 0, 
+            left: 0, 
+            right: 0, 
+            bottom: 0, 
+            zIndex: 2147483647,
+            backgroundColor: 'rgba(0, 0, 0, 0.6)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backdropFilter: 'blur(4px)'
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setOpenGeneralFilters(false)
+            }
+          }}
+        >
+          <div 
+            className="filter-board-content"
+            style={{
+              zIndex: 2147483647,
+              position: 'relative',
+              maxHeight: '90vh',
+              maxWidth: '90vw',
+              width: '100%',
+              overflowY: 'auto',
+              background: 'white',
+              borderRadius: '12px',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.4)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <MyFilterBoard
+              filters={filters}
+              fetchingFilters={fetchingFilters}
+              savedFilterValues_={savedFilterValues}
+              onClose={onFilterBoardClose}
+            />
+          </div>
+        </div>,
+        document.body
       )}
     </div>
   )

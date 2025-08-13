@@ -169,25 +169,56 @@ function DTParamSelector({ selectedMetric, selectedParams, callbackUpdate, proje
   }
 
   return (
-    <div>
-      <div className="w-[50%] p-2 rounded">
-        Metric
-        <MyMultipleSelector
-          options={eventOptions}
-          value={selectedMetric_}
-          onChange={onSelectMetric}
-          groupBy="group"
-        />
+    <div className="space-y-6">
+      {/* Metric Selection */}
+      <div className="bg-gray-50 rounded-xl p-6">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-2 bg-blue-50 rounded-lg">
+            <i className="pi pi-chart-bar text-blue-600"></i>
+          </div>
+          <h3 className="text-lg font-semibold text-gray-800">Select Event</h3>
+        </div>
+        <div className="w-full max-w-md">
+          <MyMultipleSelector
+            options={eventOptions}
+            value={selectedMetric_}
+            onChange={onSelectMetric}
+            groupBy="group"
+            placeholder="Choose an event..."
+            pt={{
+              root: { className: "border-gray-200 hover:border-blue-400 transition-colors duration-200" }
+            }}
+          />
+        </div>
       </div>
-      <div>
+
+      {/* Event Parameters */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-green-50 rounded-lg">
+              <i className="pi pi-filter text-green-600"></i>
+            </div>
+            <h3 className="text-lg font-semibold text-gray-800">Event Parameters</h3>
+          </div>
+          <Button
+            label="Add Parameter Filter"
+            icon="pi pi-plus"
+            outlined
+            size="small"
+            className="text-blue-600 border-blue-300 hover:bg-blue-50 transition-all duration-200"
+            onClick={addParam}
+          />
+        </div>
 
         {selectedParams_.length > 0 && (
-          <div className="pl-6 border-l-2 border-gray-200 space-y-3 mb-4">
+          <div className="space-y-3">
             {selectedParams_.map((param, paramIndex) => (
-              <div key={paramIndex} className="relative p-2 bg-gradient-to-r from-blue-100 to-blue-50 rounded-xl flex gap-2">
-                {/* <InsetSpinner loading={fetchingEpValues} /> */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
-                  <div className={`w-[250px] `}>
+              <div key={paramIndex} className="parameter-item bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow duration-200">
+                <div className="flex items-center gap-3">
+                  {/* Parameter Name */}
+                  <div className="flex-1 min-w-0">
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Parameter</label>
                     <MyMultipleSelector
                       options={eventParamOptions}
                       value={param.paramName}
@@ -196,57 +227,82 @@ function DTParamSelector({ selectedMetric, selectedParams, callbackUpdate, proje
                         getEpValues(e)
                       }}
                       groupBy="group"
+                      placeholder="Select parameter..."
+                      className="w-full"
                     />
                   </div>
-                  <Dropdown
-                    value={param.condition}
-                    options={conditionOptions}
-                    onChange={(e) => handleParamChange(paramIndex, 'condition', e.value)}
-                    placeholder="Condition"
-                  />
-                  {
-                    (epValues[param.paramName] || []).length > 0 && param.condition != "ioo" ?
+                  
+                  {/* Condition */}
+                  <div className="w-40">
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Condition</label>
+                    <Dropdown
+                      value={param.condition}
+                      options={conditionOptions}
+                      onChange={(e) => handleParamChange(paramIndex, 'condition', e.value)}
+                      placeholder="Condition"
+                      className="w-full"
+                      pt={{
+                        root: { className: "border-gray-200" },
+                        trigger: { className: "p-2" }
+                      }}
+                    />
+                  </div>
+                  
+                  {/* Value */}
+                  <div className="flex-1 min-w-0">
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Value</label>
+                    {(epValues[param.paramName] || []).length > 0 && param.condition !== "ioo" ? (
                       <MyMultipleSelector
                         value={param.value}
                         options={epValues[param.paramName].map(item => ({ label: item, value: item }))}
                         onChange={(e) => handleParamChange(paramIndex, 'value', e)}
                         showCheviron={false}
+                        placeholder="Select value..."
+                        className="w-full"
                       />
-                      : <InputText
+                    ) : (
+                      <InputText
                         value={param.value}
                         onChange={(e) => handleParamChange(paramIndex, 'value', e.target.value)}
-                        placeholder="Value"
-                        className='h-[41px]'
+                        placeholder="Enter value..."
+                        className="w-full p-2 border-gray-200"
                       />
-                  }
+                    )}
+                  </div>
+                  
+                  {/* Remove Button */}
+                  <div className="flex-shrink-0">
+                    <Button
+                      icon="pi pi-trash"
+                      outlined
+                      severity="danger"
+                      size="small"
+                      className="mt-6 text-red-500 border-red-300 hover:bg-red-50"
+                      onClick={() => removeParam(paramIndex)}
+                      tooltip="Remove parameter"
+                    />
+                  </div>
                 </div>
-                <Button
-                  label=""
-                  icon="pi pi-trash"
-                  className="p-button-text p-button-danger p-button-sm"
-                  onClick={() => removeParam(paramIndex)}
-                />
               </div>
             ))}
           </div>
         )}
-        <Button
-          label="Add event parameter"
-          icon="pi pi-plus-circle"
-          outlined
-          onClick={addParam}
-        />
+
+        {selectedParams_.length === 0 && (
+          <div className="text-center py-8 text-gray-500">
+            <i className="pi pi-info-circle text-2xl mb-2 block"></i>
+            <p>No parameter filters added yet.</p>
+            <p className="text-sm">Click "Add Parameter Filter" to add filters for your event.</p>
+          </div>
+        )}
       </div>
 
-      <div className="h-[135px] w-[900px]"></div>
-      <div className="flex w-full justify-end gap-4">
-        {/* <Button
-          label="Cancel"
-          outlined
-        /> */}
+      {/* Action Buttons */}
+      <div className="flex justify-end gap-3 pt-6 border-t border-gray-200">
         <Button
-          label="Save"
+          label="Save Configuration"
           icon="pi pi-check"
+          className="bg-blue-600 hover:bg-blue-700 border-blue-600 px-6 py-2 transition-all duration-200"
           onClick={saveSteps}
         />
       </div>

@@ -1,7 +1,6 @@
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { useEffect, useMemo, useState } from 'react';
-import MyMultipleSelector from '../../../Common/MyMultipleSelector';
 import ReactECharts from 'echarts-for-react';
 
 const calculationList = [
@@ -30,15 +29,37 @@ function MESunburstChart({ tableData, cellColumn }) {
       .map(col => ({ label: col, value: col }))
   }, [tableData, groupedColumns]);
 
-  useEffect(() => {
-    setRing1(ringOptions[0]?.value);
-    setRing2(ringOptions[1]?.value);
-    setRing3(ringOptions[2]?.value);
-  }, [tableData, ringOptions]);
+  const [selectedRings, setSelectedRings] = useState([]);
 
-  const [ring1, setRing1] = useState("");
-  const [ring2, setRing2] = useState("");
-  const [ring3, setRing3] = useState("");
+  useEffect(() => {
+    // Initialize with first 3 available options
+    if (ringOptions.length > 0) {
+      setSelectedRings(ringOptions.slice(0, Math.min(3, ringOptions.length)).map(opt => opt.value));
+    }
+  }, [ringOptions]);
+
+  const ring1 = selectedRings[0] || "";
+  const ring2 = selectedRings[1] || "";
+  const ring3 = selectedRings[2] || "";
+
+  const handleOptionClick = (optionValue) => {
+    setSelectedRings(prev => {
+      const currentIndex = prev.indexOf(optionValue);
+      
+      if (currentIndex !== -1) {
+        // Option is already selected, remove it and shift others down
+        return prev.filter(ring => ring !== optionValue);
+      } else {
+        // Option is not selected, add it (max 3 levels)
+        if (prev.length < 3) {
+          return [...prev, optionValue];
+        } else {
+          // Replace the last level if already at max
+          return [...prev.slice(0, 2), optionValue];
+        }
+      }
+    });
+  };
 
 
   // ECharts sunburst data transform
@@ -166,58 +187,62 @@ function MESunburstChart({ tableData, cellColumn }) {
 
 
   return (
-    <div className='flex flex-col gap-4'>
-      <div className='flex items-center gap-4'>
-        <div>
-          <div>
-            Inner
+    <div className='space-y-4'>
+      {/* Breakdown Controls */}
+      <div className='bg-white rounded-lg border border-gray-200 p-4'>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <i className="pi pi-chart-pie text-gray-600 text-sm"></i>
+            <span className="text-sm font-semibold text-gray-700">Breakdown by:</span>
           </div>
-          <div className='w-[200px]'>
-            <MyMultipleSelector
-              options={ringOptions}
-              value={ring1}
-              onChange={setRing1}
-              showSearch={false}
-            />
-          </div>
-        </div>
-        <div>
-          <div>
-            Middle
-          </div>
-          <div className='w-[200px]'>
-            <MyMultipleSelector
-              options={ringOptions}
-              value={ring2}
-              onChange={setRing2}
-              showSearch={false}
-            />
-          </div>
-        </div>
-        <div>
-          <div>
-            Outer
-          </div>
-          <div className='w-[200px]'>
-            <MyMultipleSelector
-              options={ringOptions}
-              value={ring3}
-              onChange={setRing3}
-              showSearch={false}
-            />
+          
+          <div className="flex gap-2 overflow-x-auto scrollbar-hide flex-1"
+               style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+            {ringOptions.map((option) => {
+              const isSelected = selectedRings.includes(option.value);
+              const ringLevel = selectedRings.indexOf(option.value) + 1;
+              
+              return (
+                <button
+                  key={option.value}
+                  onClick={() => handleOptionClick(option.value)}
+                  className={`
+                    flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200
+                    ${isSelected 
+                      ? 'bg-blue-100 text-blue-700 border border-blue-200' 
+                      : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
+                    }
+                  `}
+                  type="button"
+                  title={isSelected 
+                    ? `${option.label} (${ringLevel === 1 ? 'Inner' : ringLevel === 2 ? 'Middle' : 'Outer'}) - Click to remove` 
+                    : `Add ${option.label} to breakdown`
+                  }
+                >
+                  {option.label}
+                  {/* {isSelected && (
+                    <span className='ml-1.5 text-xs opacity-75'>
+                      ({ringLevel === 1 ? 'Inner' : ringLevel === 2 ? 'Middle' : 'Outer'})
+                    </span>
+                  )} */}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
-
-      <ReactECharts
-        option={sunburstOption}
-        style={{ width: '100%', height: 430 }}
-        notMerge={true}
-        lazyUpdate={true}
-        theme={undefined}
-        opts={{ renderer: 'canvas' }}
-      />
+      {/* Sunburst Chart */}
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <ReactECharts
+          option={sunburstOption}
+          style={{ width: '100%', height: 430 }}
+          notMerge={true}
+          lazyUpdate={true}
+          theme={undefined}
+          opts={{ renderer: 'canvas' }}
+        />
+      </div>
     </div>
   )
 }

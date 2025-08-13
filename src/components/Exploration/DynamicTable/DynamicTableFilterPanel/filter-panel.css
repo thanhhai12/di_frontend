@@ -1,0 +1,186 @@
+/* Custom styles for the filter panel */
+.filter-panel-card {
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  transition: all 0.3s ease;
+  position: relative;
+  z-index: 1;
+}
+
+.filter-panel-card:hover {
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.filter-section {
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.filter-section:hover {
+  transform: translateY(-1px);
+}
+
+/* Fix for dropdown z-index issues */
+.filter-section .p-dropdown-panel {
+  z-index: 9999 !important;
+}
+
+.filter-section .p-multiselect-panel {
+  z-index: 9999 !important;
+}
+
+/* Ensure buttons don't overlap dropdowns */
+.filter-panel-card .p-card-body {
+  overflow: visible;
+}
+
+.filter-panel-card .action-buttons {
+  position: relative;
+  z-index: 2;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+}
+
+.metric-selector {
+  transition: all 0.2s ease;
+  cursor: pointer;
+  position: relative;
+  z-index: 3;
+}
+
+.metric-selector:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+}
+
+.parameter-item {
+  transition: all 0.3s ease;
+}
+
+.parameter-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+/* Fix for MyFilterBoard overlay - highest priority */
+.filter-board-overlay {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 999999 !important;
+  background-color: rgba(0, 0, 0, 0.5) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  pointer-events: auto !important;
+}
+
+.filter-board-content {
+  z-index: 1000000 !important;
+  position: relative !important;
+  max-height: 90vh !important;
+  max-width: 90vw !important;
+  overflow-y: auto !important;
+  background: white !important;
+  border-radius: 12px !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25) !important;
+  pointer-events: auto !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1024px) {
+  .metrics-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .filter-panel-card {
+    padding: 1rem;
+  }
+  
+  .parameter-item {
+    padding: 0.75rem;
+  }
+  
+  .parameter-item .flex {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  
+  .parameter-item .flex-1 {
+    width: 100%;
+  }
+  
+  .parameter-item .w-40 {
+    width: 100%;
+  }
+  
+  .action-buttons {
+    flex-direction: column;
+    gap: 1rem;
+  }
+}
+
+/* Animation for section indicators */
+.section-indicator {
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+/* Custom button styles */
+.apply-button {
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  border: none;
+  transition: all 0.3s ease;
+}
+
+.apply-button:hover {
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px rgba(59, 130, 246, 0.3);
+}
+
+/* Fix for PrimeReact dropdown overlays */
+.p-component-overlay {
+  z-index: 9999 !important;
+}
+
+.p-dropdown-panel,
+.p-multiselect-panel {
+  z-index: 9999 !important;
+}
+
+/* Ensure all dropdown panels are above other elements */
+.p-dropdown .p-dropdown-panel {
+  z-index: 9999 !important;
+}
+
+.p-multiselect .p-multiselect-panel {
+  z-index: 9999 !important;
+}
+
+/* Ensure proper stacking context */
+.breakdown-dimensions-section {
+  position: relative;
+  z-index: 3;
+}
+
+/* Global PrimeReact overlay fixes */
+.p-overlaypanel {
+  z-index: 9999 !important;
+}
+
+.p-tooltip {
+  z-index: 10000 !important;
+}

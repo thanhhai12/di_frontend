@@ -1,8 +1,7 @@
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import './my-dynamic-table.css'
-import MyMultipleSelector from '../../../Common/MyMultipleSelector';
 
 const virtualScrollRowHeight = 50
 const calculationList = [
@@ -20,6 +19,7 @@ const calculationList = [
 ]
 
 function MyDynamicTable({ tableData, cellColumn }) {
+  const scrollContainerRef = useRef(null);
 
   const groupedColumns = useMemo(() => {
     return Object.keys(tableData[0] || {})
@@ -38,9 +38,19 @@ function MyDynamicTable({ tableData, cellColumn }) {
   const pivotOptions = useMemo(() => {
     return groupedColumns
       .filter(col => !calculationList.includes(col))
-      .map(col => ({ label: col, value: col }))
-      .concat([{ label: "No Pivot", value: "NO_PIVOT" }]);
+      .map(col => ({ label: col, value: col }));
   }, [tableData, groupedColumns]);
+
+  // Handle pivot selection with double-click to reset
+  const handlePivotClick = (optionValue) => {
+    if (pivotColumn === optionValue) {
+      // Double click - reset to no pivot
+      setPivotColumn("NO_PIVOT");
+    } else {
+      // Single click - set new pivot
+      setPivotColumn(optionValue);
+    }
+  };
 
   const pivotedTableData = useMemo(() => {
     // Guard against empty or invalid data
@@ -114,60 +124,66 @@ function MyDynamicTable({ tableData, cellColumn }) {
       cols.push(cellColumn)
     }
     const dynamicColumns = cols.map(col => {
-      const cvrCol = <Column key={col} field={col} header={col} sortable
-        style={{ width: '200px' }}
-        body={(rowData) => {
-          return (
-            <div className={`flex  items-center h-[${virtualScrollRowHeight}px]`}>
-              <div className='px-4 py-2 rounded-xl flex text-center'>
-                {(rowData[col] * 100).toFixed(2)}%
-              </div>
-            </div>
-          )
-        }}
-      />
-      const avgCol = <Column key={col} field={col} header={col} sortable
-        style={{ width: '200px' }}
-        body={(rowData) => {
-          const val = rowData[col] || 0
-          return (
-            <div className={`flex  items-center h-[${virtualScrollRowHeight}px]`}>
-              <div className='px-4 py-2 rounded-xl flex text-center'>
-                {val < 1 ? val.toFixed(4) : val.toFixed(2)}
-              </div>
-            </div>
-          )
-        }}
-      />
+      
       if (calculationList.includes(col)) {
         if (cellColumn == "cvr") {
-          return cvrCol
+          return <Column key={col} field={col} header={col} sortable
+            style={{ minWidth: '120px' }}
+            headerClassName="text-gray-700 font-medium border-b border-gray-200 bg-white"
+            body={(rowData) => {
+              const value = (rowData[col] * 100).toFixed(2)
+              return (
+                <div className="py-2 px-3 text-center">
+                  <span className="text-green-600 font-medium">
+                    {value}%
+                  </span>
+                </div>
+              )
+            }}
+          />
         }
         if (cellColumn == "avg_rate") {
-          return avgCol
+          return <Column key={col} field={col} header={col} sortable
+            style={{ minWidth: '120px' }}
+            headerClassName="text-gray-700 font-medium border-b border-gray-200 bg-white"
+            body={(rowData) => {
+              const val = rowData[col] || 0
+              const formattedVal = val < 1 ? val.toFixed(4) : val.toFixed(2)
+              return (
+                <div className="py-2 px-3 text-center">
+                  <span className="text-blue-600 font-medium">
+                    {formattedVal}
+                  </span>
+                </div>
+              )
+            }}
+          />
         }
         return <Column key={col} field={col} header={col} sortable
-          // style={{ width: '100px' }}
+          style={{ minWidth: '120px' }}
+          headerClassName="text-gray-700 font-medium border-b border-gray-200 bg-white"
           body={(rowData) => {
             return (
-              <div className={`flex  items-center h-[${virtualScrollRowHeight}px]`}>
-                <div className='px-4 py-2 rounded-xl flex'>
-                  {rowData[col]}
-                </div>
+              <div className="py-2 px-3 text-center">
+                <span className="text-gray-800 font-medium">
+                  {rowData[col]?.toLocaleString?.() || rowData[col]}
+                </span>
               </div>
             )
           }}
         />
       }
+      
       if (groupedColumns.includes(col)) {
         return <Column key={col} field={col} header={col} sortable
-          style={{ width: '200px' }}
+          style={{ minWidth: '140px' }}
+          headerClassName="text-gray-800 font-semibold border-b border-gray-200 bg-gray-50"
           body={(rowData) => {
             return (
-              <div className={`border-r border-gray-300 flex  items-center bg-blue-100 h-[${virtualScrollRowHeight}px]`}>
-                <div className='px-4 py-2 rounded-xl flex font-bold'>
+              <div className="py-2 px-3 bg-gray-50 border-r border-gray-100">
+                <span className="text-gray-800 font-semibold">
                   {rowData[col]}
-                </div>
+                </span>
               </div>
             )
           }}
@@ -175,26 +191,53 @@ function MyDynamicTable({ tableData, cellColumn }) {
       }
 
       if (cellColumn == "cvr") {
-        return cvrCol
+        return <Column key={col} field={col} header={col} sortable
+          style={{ minWidth: '120px' }}
+          headerClassName="text-gray-700 font-medium border-b border-gray-200 bg-white"
+          body={(rowData) => {
+            const value = (rowData[col] * 100).toFixed(2)
+            return (
+              <div className="py-2 px-3 text-center">
+                <span className="text-green-600 font-medium">
+                  {value}%
+                </span>
+              </div>
+            )
+          }}
+        />
       }
       if (cellColumn == "avg_rate") {
-        return avgCol
+        return <Column key={col} field={col} header={col} sortable
+          style={{ minWidth: '120px' }}
+          headerClassName="text-gray-700 font-medium border-b border-gray-200 bg-white"
+          body={(rowData) => {
+            const val = rowData[col] || 0
+            const formattedVal = val < 1 ? val.toFixed(4) : val.toFixed(2)
+            return (
+              <div className="py-2 px-3 text-center">
+                <span className="text-blue-600 font-medium">
+                  {formattedVal}
+                </span>
+              </div>
+            )
+          }}
+        />
       }
 
       return <Column key={col} field={col} header={col} sortable
-        style={{ width: '200px' }}
+        style={{ minWidth: '120px' }}
+        headerClassName="text-gray-700 font-medium border-b border-gray-200 bg-white"
         body={(rowData) => {
           return (
-            <div className={`flex  items-center h-[${virtualScrollRowHeight}px]`}>
-              <div className='px-4 py-2 rounded-xl flex text-center'>
-                {rowData[col]}
-              </div>
+            <div className="py-2 px-3 text-center">
+              <span className="text-gray-800">
+                {rowData[col]?.toLocaleString?.() || rowData[col]}
+              </span>
             </div>
           )
         }}
       />
-    }
-    );
+    })
 
     return dynamicColumns
   }, [pivotedTableData, cellColumn, pivotColumn])
@@ -202,34 +245,70 @@ function MyDynamicTable({ tableData, cellColumn }) {
 
 
   return (
-    <div className='flex flex-col gap-4'>
-      <div className='flex items-center gap-4'>
-        <div>
-          Pivot
-        </div>
-        <div className='w-[200px]'>
-          <MyMultipleSelector
-            options={pivotOptions}
-            value={pivotColumn}
-            onChange={setPivotColumn}
-            showSearch={false}
-          />
+    <div className='space-y-4'>
+      {/* Pivot Tabs */}
+      <div className='bg-white rounded-lg border border-gray-200 p-4'>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <i className="pi pi-arrows-alt text-gray-600 text-sm"></i>
+            <span className="text-sm font-semibold text-gray-700">Pivot by:</span>
+          </div>
+          
+          <div 
+            ref={scrollContainerRef}
+            className="flex gap-2 overflow-x-auto scrollbar-hide flex-1"
+            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          >
+            {pivotOptions.map((option) => (
+              <button
+                key={option.value}
+                onClick={() => handlePivotClick(option.value)}
+                className={`
+                  flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200
+                  ${pivotColumn === option.value 
+                    ? 'bg-blue-100 text-blue-700 border border-blue-200' 
+                    : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
+                  }
+                `}
+                type="button"
+                title={pivotColumn === option.value ? "Click again to remove pivot" : `Pivot by ${option.label}`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
-      <DataTable
-        value={pivotedTableData}
-        size="small"
-        className='w-full my-dynamic-table'
-        scrollable
-        scrollHeight="500px"
-        virtualScrollerOptions={{ itemSize: virtualScrollRowHeight }}
-        showGridlines
-        selectionMode="single"
-        stripedRows // Use striped rows instead of gridlines
-      >
-        {columns}
-      </DataTable>
 
+      {/* Data Table */}
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        {pivotedTableData.length > 0 ? (
+          <DataTable
+            value={pivotedTableData}
+            size="small"
+            className='my-dynamic-table'
+            scrollable
+            scrollHeight="500px"
+            virtualScrollerOptions={{ itemSize: virtualScrollRowHeight }}
+            showGridlines
+            stripedRows
+            pt={{
+              root: { className: "border-0" },
+              header: { className: "bg-white" },
+              tbody: { className: "text-sm" },
+              bodyRow: { className: "hover:bg-gray-50 transition-colors" }
+            }}
+          >
+            {columns}
+          </DataTable>
+        ) : (
+          <div className="text-center py-12 text-gray-500">
+            <i className="pi pi-chart-bar text-4xl mb-4 block text-gray-300"></i>
+            <h3 className="text-lg font-medium text-gray-600 mb-2">No Data Available</h3>
+            <p className="text-sm">Configure your filters and apply the configuration to see results.</p>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
