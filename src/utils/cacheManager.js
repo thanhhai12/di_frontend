@@ -365,28 +365,33 @@ export class ServerCacheManager {
      */
     async getComprehensiveCacheInfo() {
         try {
-            const response = await fetch(`${this.apiBase}/api/cache/comprehensive/info/`, {
+            const response = await fetch(`${this.apiBase}/api/cache/simple/info/`, {
                 method: 'GET',
                 headers: this.getAuthHeaders(),
             });
 
-            const data = await response.json();
-            
-            if (response.ok) {
-                return {
-                    success: true,
-                    data: data.cache_info
-                };
-            } else {
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error('Server response error:', errorText);
                 return {
                     success: false,
-                    error: data.message || data.detail || 'Unknown error'
+                    error: `HTTP ${response.status}: ${errorText}`
                 };
             }
+
+            const data = await response.json();
+            
+            return {
+                success: true,
+                data: data.cache_info || data
+            };
         } catch (error) {
+            console.error('Error fetching comprehensive cache info:', error);
             return {
                 success: false,
-                error: `Network error: ${error.message}`
+                error: error.name === 'SyntaxError' ? 
+                    'Invalid server response format' : 
+                    `Network error: ${error.message}`
             };
         }
     }
@@ -418,6 +423,80 @@ export class ServerCacheManager {
             return {
                 success: false,
                 error: `Network error: ${error.message}`
+            };
+        }
+    }
+
+    /**
+     * Clear only Django cache (server cache)
+     */
+    async clearDjangoCache() {
+        try {
+            const response = await fetch(`${this.apiBase}/api/cache/simple/clear/`, {
+                method: 'POST',
+                headers: this.getAuthHeaders(),
+                body: JSON.stringify({ type: 'server' })
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error('Server response error:', errorText);
+                return {
+                    success: false,
+                    error: `HTTP ${response.status}: ${errorText}`
+                };
+            }
+
+            const data = await response.json();
+            
+            return {
+                success: true,
+                details: data.details || ['Django cache cleared successfully']
+            };
+        } catch (error) {
+            console.error('Error clearing Django cache:', error);
+            return {
+                success: false,
+                error: error.name === 'SyntaxError' ? 
+                    'Invalid server response format' : 
+                    `Network error: ${error.message}`
+            };
+        }
+    }
+
+    /**
+     * Clear only Integration cache
+     */
+    async clearIntegrationCache() {
+        try {
+            const response = await fetch(`${this.apiBase}/api/cache/simple/clear/`, {
+                method: 'POST',
+                headers: this.getAuthHeaders(),
+                body: JSON.stringify({ type: 'integration' })
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error('Server response error:', errorText);
+                return {
+                    success: false,
+                    error: `HTTP ${response.status}: ${errorText}`
+                };
+            }
+
+            const data = await response.json();
+            
+            return {
+                success: true,
+                details: data.details || ['Integration cache cleared successfully']
+            };
+        } catch (error) {
+            console.error('Error clearing integration cache:', error);
+            return {
+                success: false,
+                error: error.name === 'SyntaxError' ? 
+                    'Invalid server response format' : 
+                    `Network error: ${error.message}`
             };
         }
     }
@@ -499,7 +578,10 @@ export class ComprehensiveCacheManager {
 
         return {
             client: clientInfo,
-            server: serverInfo.success ? serverInfo.data : { error: serverInfo.error },
+            server: serverInfo.success ? serverInfo.data : { 
+                cache_backend: 'Unknown',
+                error: serverInfo.error 
+            },
             timestamp: new Date().toISOString()
         };
     }
@@ -520,6 +602,72 @@ export class ComprehensiveCacheManager {
             },
             timestamp: new Date().toISOString()
         };
+    }
+
+    /**
+     * Clear only client-side cache
+     */
+    async clearClientCache() {
+        try {
+            const results = await ClientCacheManager.clearAllClientCache();
+            return {
+                success: true,
+                message: 'Client cache cleared successfully',
+                details: [
+                    `LocalStorage: ${results.localStorage.totalCleared} items cleared`,
+                    `SessionStorage: ${results.sessionStorage.message}`,
+                    `Browser Cache: ${results.browserCache.success ? 
+                        `${results.browserCache.totalCleared} caches cleared` : 
+                        'Not supported'}`
+                ]
+            };
+        } catch (error) {
+            console.error('Error clearing client cache:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
+    }
+
+    /**
+     * Clear only server-side cache
+     */
+    async clearServerCache() {
+        try {
+            const result = await this.serverCache.clearDjangoCache();
+            return {
+                success: result.success,
+                message: result.success ? 'Server cache cleared successfully' : 'Failed to clear server cache',
+                details: result.details || [result.message || result.error]
+            };
+        } catch (error) {
+            console.error('Error clearing server cache:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
+    }
+
+    /**
+     * Clear only integration cache
+     */
+    async clearIntegrationCache() {
+        try {
+            const result = await this.serverCache.clearIntegrationCache();
+            return {
+                success: result.success,
+                message: result.success ? 'Integration cache cleared successfully' : 'Failed to clear integration cache',
+                details: result.details || [result.message || result.error]
+            };
+        } catch (error) {
+            console.error('Error clearing integration cache:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
     }
 }
 
