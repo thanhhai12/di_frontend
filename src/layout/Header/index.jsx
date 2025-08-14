@@ -14,7 +14,7 @@ const DATE_VERSION = import.meta.env.VITE_DATE_VERSION;
 // import ThemeToggle from '../lib/ThemeToggle';
 import UserMenu from "./DropdownProfile";
 import AppSelector from "./AppSelector";
-import logo from "../../images/Logo.png";
+import logo from "../../images/logo.png";
 
 function Header({ showProjectSelector, sidebarOpen = false, setSidebarOpen = () => {}, variant = "default" }) {
   const location = useLocation();
