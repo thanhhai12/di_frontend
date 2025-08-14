@@ -570,3 +570,13 @@ td,
 .dark .p-menubar .p-menubar-root-list>.p-menuitem.p-menuitem-active>.p-menuitem-content::after {
   background: #fff;
 }
+
+/* Calendar in Dialog z-index fix */
+.calendar-panel-high-z,
+.p-datepicker {
+  z-index: 9999 !important;
+}
+
+.p-datepicker-panel {
+  z-index: 9999 !important;
+}
