@@ -169,6 +169,52 @@ const FTUELineChart = ({
       `;
     }
 
+    // Additional API values for CVR and other calculations
+    const getCalculationRelations = (calculationMethod) => {
+      const baseRelations = {
+        'cvr': ['user_count_numerator', 'total_users'],
+        'avg_rate': ['event_count_numerator', 'event_count_denominator'], 
+        'ecn_ecd': ['event_count_numerator', 'event_count_denominator'],
+        'ecn_ucd': ['event_count_numerator', 'user_count_denominator'],
+        'ucn_ecd': ['user_count_numerator', 'event_count_denominator'],
+        'ucn_ucd': ['user_count_numerator', 'user_count_denominator'],
+        'event_count_numerator': ['event_count_denominator'],
+        'user_count_numerator': ['user_count_denominator', 'total_users']
+      };
+
+      if (calculationMethod === 'conversion' || calculationMethod === 'mean') {
+        return {
+          ...baseRelations,
+          'avg_rate': ['event_count_numerator', 'total_users'],
+          'ecn_ecd': ['event_count_numerator', 'total_users'],
+          'ucn_ecd': ['user_count_numerator', 'total_users'],
+          'event_count_numerator': ['total_users']
+        };
+      }
+      
+      return baseRelations;
+    };
+
+    const calculationRelations = getCalculationRelations(dataItem.calculation_method);
+
+    // Find related fields based on available data
+    Object.keys(calculationRelations).forEach(calc => {
+      if (dataItem[calc] !== undefined && dataItem[calc] !== null) {
+        const relatedFields = calculationRelations[calc] || [];
+        relatedFields.forEach(field => {
+          if (dataItem[field] !== undefined && dataItem[field] !== null) {
+            const formattedField = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+            const value = typeof dataItem[field] === 'number' ? dataItem[field].toLocaleString() : dataItem[field];
+            result += `
+              <div style="color: #9ca3af; font-size: 12px;">
+                ${formattedField}: ${value}
+              </div>
+            `;
+          }
+        });
+      }
+    });
+
     // Time Intervals (if available)
     if (dataItem.time_intervals !== undefined && dataItem.time_intervals !== null) {
       result += `

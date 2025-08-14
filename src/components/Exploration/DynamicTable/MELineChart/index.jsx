@@ -154,7 +154,86 @@ function MELineChart({ tableData, cellColumn, calculationList }) {
       console.log(cellColumn);
       // Single line: y = cellColumn
       return {
-        tooltip: { trigger: "axis" },
+        tooltip: { 
+          trigger: "axis",
+          backgroundColor: 'rgba(255, 255, 255, 0.95)',
+          borderColor: '#e5e7eb',
+          borderWidth: 1,
+          textStyle: { 
+            color: '#374151',
+            fontSize: 14,
+            fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif'
+          },
+          padding: [12, 16],
+          extraCssText: 'box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-radius: 8px; backdrop-filter: blur(10px);',
+          formatter: function(params) {
+            const dataIndex = params[0].dataIndex;
+            const rowData = pivotedTableData[dataIndex];
+            let tooltipContent = `
+              <div style="font-weight: 600; margin-bottom: 8px; color: #1f2937; font-size: 15px;">
+                ${params[0].axisValueLabel}
+              </div>`;
+            
+            // Add main metric with enhanced styling
+            tooltipContent += `
+              <div style="margin: 6px 0; padding: 6px 0; display: flex; align-items: center; justify-content: space-between;">
+                <div style="display: flex; align-items: center;">
+                  <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background-color: ${params[0].color}; margin-right: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);"></span>
+                  <span style="color: #374151; font-weight: 500;">${cellColumn}:</span>
+                </div>
+                <span style="font-weight: 600; color: #1f2937; font-size: 15px;">${params[0].value}</span>
+              </div>`;
+            
+            // Define calculation relationships based on calculation method
+            const getCalculationRelations = (calculationMethod) => {
+              const baseRelations = {
+                'cvr': ['user_count_numerator', 'total_users'],
+                'avg_rate': ['event_count_numerator', 'event_count_denominator'], 
+                'ecn_ecd': ['event_count_numerator', 'event_count_denominator'],
+                'ecn_ucd': ['event_count_numerator', 'user_count_denominator'],
+                'ucn_ecd': ['user_count_numerator', 'event_count_denominator'],
+                'ucn_ucd': ['user_count_numerator', 'user_count_denominator'],
+                'event_count_numerator': ['event_count_denominator'],
+                'user_count_numerator': ['user_count_denominator', 'total_users']
+              };
+
+              // If method is conversion or mean, replace event_count_denominator with total_users
+              if (calculationMethod === 'conversion' || calculationMethod === 'mean') {
+                return {
+                  ...baseRelations,
+                  'avg_rate': ['event_count_numerator', 'total_users'],
+                  'ecn_ecd': ['event_count_numerator', 'total_users'],
+                  'ucn_ecd': ['user_count_numerator', 'total_users'],
+                  'event_count_numerator': ['total_users']
+                };
+              }
+              
+              return baseRelations;
+            };
+
+            const calculationRelations = getCalculationRelations(rowData.calculation_method);
+            
+            // Add related values based on current cellColumn
+            const relatedFields = calculationRelations[cellColumn] || [];
+            if (relatedFields.length > 0) {
+              tooltipContent += `<div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(0,0,0,0.08);">`;
+              relatedFields.forEach(field => {
+                if (rowData[field] !== undefined && rowData[field] !== null) {
+                  const formattedField = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                  const value = typeof rowData[field] === 'number' ? rowData[field].toLocaleString() : rowData[field];
+                  tooltipContent += `
+                    <div style="padding: 3px 0; color: #6b7280; font-size: 13px; display: flex; justify-content: space-between; align-items: center;">
+                      <span style="opacity: 0.8;">• ${formattedField}:</span>
+                      <span style="font-weight: 500; color: #374151;">${value}</span>
+                    </div>`;
+                }
+              });
+              tooltipContent += `</div>`;
+            }
+            
+            return tooltipContent;
+          }
+        },
         legend: { data: [cellColumn] },
         xAxis: {
           type: "category",
@@ -176,7 +255,101 @@ function MELineChart({ tableData, cellColumn, calculationList }) {
       const keys = Object.keys(pivotedTableData[0] || {});
       const seriesKeys = keys.filter(k => k !== xAxis && !calculationList.includes(k));
       return {
-        tooltip: { trigger: "axis" },
+        tooltip: { 
+          trigger: "axis",
+          backgroundColor: 'rgba(255, 255, 255, 0.95)',
+          borderColor: '#e5e7eb',
+          borderWidth: 1,
+          textStyle: { 
+            color: '#374151',
+            fontSize: 14,
+            fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif'
+          },
+          padding: [12, 16],
+          extraCssText: 'box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-radius: 8px; backdrop-filter: blur(10px);',
+          formatter: function(params) {
+            const dataIndex = params[0].dataIndex;
+            const rowData = pivotedTableData[dataIndex];
+            let tooltipContent = `
+              <div style="font-weight: 600; margin-bottom: 8px; color: #1f2937; font-size: 15px;">
+                ${params[0].axisValueLabel}
+              </div>`;
+            
+            // Add each series value with enhanced styling
+            params.forEach(param => {
+              tooltipContent += `
+                <div style="margin: 4px 0; padding: 4px 0; display: flex; align-items: center; justify-content: space-between;">
+                  <div style="display: flex; align-items: center;">
+                    <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background-color: ${param.color}; margin-right: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);"></span>
+                    <span style="color: #374151; font-weight: 500;">${param.seriesName}:</span>
+                  </div>
+                  <span style="font-weight: 600; color: #1f2937;">${param.value}</span>
+                </div>`;
+            });
+            
+            // Define calculation relationships based on calculation method
+            const getCalculationRelations = (calculationMethod) => {
+              const baseRelations = {
+                'cvr': ['user_count_numerator', 'total_users'],
+                'avg_rate': ['event_count_numerator', 'event_count_denominator'], 
+                'ecn_ecd': ['event_count_numerator', 'event_count_denominator'],
+                'ecn_ucd': ['event_count_numerator', 'user_count_denominator'],
+                'ucn_ecd': ['user_count_numerator', 'event_count_denominator'],
+                'ucn_ucd': ['user_count_numerator', 'user_count_denominator'],
+                'event_count_numerator': ['event_count_denominator'],
+                'user_count_numerator': ['user_count_denominator', 'total_users']
+              };
+
+              if (calculationMethod === 'conversion' || calculationMethod === 'mean') {
+                return {
+                  ...baseRelations,
+                  'avg_rate': ['event_count_numerator', 'total_users'],
+                  'ecn_ecd': ['event_count_numerator', 'total_users'],
+                  'ucn_ecd': ['user_count_numerator', 'total_users'],
+                  'event_count_numerator': ['total_users']
+                };
+              }
+              
+              return baseRelations;
+            };
+
+            const calculationRelations = getCalculationRelations(rowData.calculation_method);
+            
+            // Add related values based on current cellColumn or series names
+            const allRelatedFields = new Set();
+            
+            // Check cellColumn first
+            if (calculationRelations[cellColumn]) {
+              calculationRelations[cellColumn].forEach(field => allRelatedFields.add(field));
+            }
+            
+            // Check each series name
+            params.forEach(param => {
+              if (calculationRelations[param.seriesName]) {
+                calculationRelations[param.seriesName].forEach(field => allRelatedFields.add(field));
+              }
+            });
+            
+            // Display related fields with improved styling
+            if (allRelatedFields.size > 0) {
+              tooltipContent += `<div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(0,0,0,0.08);">`;
+              allRelatedFields.forEach(field => {
+                if (rowData[field] !== undefined && rowData[field] !== null) {
+                  const formattedField = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                  const value = typeof rowData[field] === 'number' ? rowData[field].toLocaleString() : rowData[field];
+                  tooltipContent += `
+                    <div style="padding: 3px 0; color: #6b7280; font-size: 13px; display: flex; justify-content: space-between; align-items: center;">
+                      <span style="opacity: 0.8;">• ${formattedField}:</span>
+                      <span style="font-weight: 500; color: #374151;">${value}</span>
+                    </div>`;
+                }
+              });
+              tooltipContent += `</div>`;
+            }
+            
+            return tooltipContent;
+          }
+        },
         legend: { data: seriesKeys },
         xAxis: {
           type: "category",

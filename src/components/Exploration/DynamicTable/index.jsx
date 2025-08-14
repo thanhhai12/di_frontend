@@ -54,6 +54,7 @@ function DynamicTable() {
         },
       });
       const data = await response.json();
+      console.log("Chart Data:", data);
       if (response.ok) {
         setTableData(data.dynamic_table_table)
       } else {

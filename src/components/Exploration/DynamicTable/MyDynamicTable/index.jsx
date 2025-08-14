@@ -123,9 +123,53 @@ function MyDynamicTable({ tableData, cellColumn }) {
     if (pivotColumn == "NO_PIVOT") {
       cols.push(cellColumn)
     }
+
+    // Define calculation relationships for tooltips based on calculation method
+    const getCalculationRelations = (calculationMethod) => {
+      const baseRelations = {
+        'cvr': ['user_count_numerator', 'total_users'],
+        'avg_rate': ['event_count_numerator', 'event_count_denominator'], 
+        'ecn_ecd': ['event_count_numerator', 'event_count_denominator'],
+        'ecn_ucd': ['event_count_numerator', 'user_count_denominator'],
+        'ucn_ecd': ['user_count_numerator', 'event_count_denominator'],
+        'ucn_ucd': ['user_count_numerator', 'user_count_denominator'],
+        'event_count_numerator': ['event_count_denominator'],
+        'user_count_numerator': ['user_count_denominator', 'total_users']
+      };
+
+      if (calculationMethod === 'conversion' || calculationMethod === 'mean') {
+        return {
+          ...baseRelations,
+          'avg_rate': ['event_count_numerator', 'total_users'],
+          'ecn_ecd': ['event_count_numerator', 'total_users'],
+          'ucn_ecd': ['user_count_numerator', 'total_users'],
+          'event_count_numerator': ['total_users']
+        };
+      }
+      
+      return baseRelations;
+    };
+
+    const getTooltipContent = (rowData, column) => {
+      const calculationRelations = getCalculationRelations(rowData.calculation_method);
+      const relatedFields = calculationRelations[column] || [];
+      let tooltip = `${column}: ${rowData[column]?.toLocaleString?.() || rowData[column]}`;
+      
+      relatedFields.forEach(field => {
+        if (rowData[field] !== undefined && rowData[field] !== null) {
+          const formattedField = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+          const value = typeof rowData[field] === 'number' ? rowData[field].toLocaleString() : rowData[field];
+          tooltip += `\n${formattedField}: ${value}`;
+        }
+      });
+      
+      return tooltip;
+    };
+
     const dynamicColumns = cols.map(col => {
       
       if (calculationList.includes(col)) {
+
         if (cellColumn == "cvr") {
           return <Column key={col} field={col} header={col} sortable
             style={{ minWidth: '120px' }}
@@ -133,7 +177,7 @@ function MyDynamicTable({ tableData, cellColumn }) {
             body={(rowData) => {
               const value = (rowData[col] * 100).toFixed(2)
               return (
-                <div className="py-2 px-3 text-center">
+                <div className="py-2 px-3 text-center" title={getTooltipContent(rowData, col)}>
                   <span className="text-green-600 font-medium">
                     {value}%
                   </span>
@@ -150,7 +194,7 @@ function MyDynamicTable({ tableData, cellColumn }) {
               const val = rowData[col] || 0
               const formattedVal = val < 1 ? val.toFixed(4) : val.toFixed(2)
               return (
-                <div className="py-2 px-3 text-center">
+                <div className="py-2 px-3 text-center" title={getTooltipContent(rowData, col)}>
                   <span className="text-blue-600 font-medium">
                     {formattedVal}
                   </span>
@@ -164,7 +208,7 @@ function MyDynamicTable({ tableData, cellColumn }) {
           headerClassName="text-gray-700 font-medium border-b border-gray-200 bg-white"
           body={(rowData) => {
             return (
-              <div className="py-2 px-3 text-center">
+              <div className="py-2 px-3 text-center" title={getTooltipContent(rowData, col)}>
                 <span className="text-gray-800 font-medium">
                   {rowData[col]?.toLocaleString?.() || rowData[col]}
                 </span>
@@ -197,7 +241,7 @@ function MyDynamicTable({ tableData, cellColumn }) {
           body={(rowData) => {
             const value = (rowData[col] * 100).toFixed(2)
             return (
-              <div className="py-2 px-3 text-center">
+              <div className="py-2 px-3 text-center" title={getTooltipContent(rowData, col)}>
                 <span className="text-green-600 font-medium">
                   {value}%
                 </span>
@@ -214,7 +258,7 @@ function MyDynamicTable({ tableData, cellColumn }) {
             const val = rowData[col] || 0
             const formattedVal = val < 1 ? val.toFixed(4) : val.toFixed(2)
             return (
-              <div className="py-2 px-3 text-center">
+              <div className="py-2 px-3 text-center" title={getTooltipContent(rowData, col)}>
                 <span className="text-blue-600 font-medium">
                   {formattedVal}
                 </span>
@@ -228,8 +272,13 @@ function MyDynamicTable({ tableData, cellColumn }) {
         style={{ minWidth: '120px' }}
         headerClassName="text-gray-700 font-medium border-b border-gray-200 bg-white"
         body={(rowData) => {
+          // Check if this column might be related to a calculation
+          const calculationRelations = getCalculationRelations(rowData.calculation_method || 'default');
+          const hasRelatedData = calculationRelations[col];
+          const tooltipContent = hasRelatedData ? getTooltipContent(rowData, col) : `${col}: ${rowData[col]?.toLocaleString?.() || rowData[col]}`;
+          
           return (
-            <div className="py-2 px-3 text-center">
+            <div className="py-2 px-3 text-center" title={tooltipContent}>
               <span className="text-gray-800">
                 {rowData[col]?.toLocaleString?.() || rowData[col]}
               </span>

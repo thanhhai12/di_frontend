@@ -405,6 +405,55 @@ export default function TimelineAnalysisChart() {
                         <div
                           key={idx}
                           className={`h-[50px] relative flex flex-col md:flex-row justify-end items-center hover:bg-gray-50 rounded-lg w-full transition ${highlightedEvents.includes(chartDataPrimaryByMin[mins][idx]?.event_name) ? 'ring-2 ring-yellow-400 bg-yellow-50' : ''}`}
+                          title={chartDataPrimaryByMin[mins][idx] ? 
+                            `Event: ${chartDataPrimaryByMin[mins][idx]?.event_name}\n` +
+                            `Users Triggered: ${chartDataPrimaryByMin[mins][idx]?.user_triggered?.toLocaleString()}\n` +
+                            `User Rate: ${(chartDataPrimaryByMin[mins][idx]?.user_rate * 100).toFixed(2)}%\n` +
+                            // Add related fields based on calculation relationships
+                            (() => {
+                              const item = chartDataPrimaryByMin[mins][idx];
+                              
+                              // Define calculation relationships based on calculation method
+                              const getCalculationRelations = (calculationMethod) => {
+                                const baseRelations = {
+                                  'cvr': ['user_count_numerator', 'total_users'],
+                                  'avg_rate': ['event_count_numerator', 'event_count_denominator'], 
+                                  'user_rate': ['user_triggered', 'total_users'],
+                                  'ecn_ecd': ['event_count_numerator', 'event_count_denominator'],
+                                  'ecn_ucd': ['event_count_numerator', 'user_count_denominator'],
+                                  'ucn_ecd': ['user_count_numerator', 'event_count_denominator'],
+                                  'ucn_ucd': ['user_count_numerator', 'user_count_denominator']
+                                };
+
+                                if (calculationMethod === 'conversion' || calculationMethod === 'mean') {
+                                  return {
+                                    ...baseRelations,
+                                    'avg_rate': ['event_count_numerator', 'total_users'],
+                                    'ecn_ecd': ['event_count_numerator', 'total_users'],
+                                    'ucn_ecd': ['user_count_numerator', 'total_users']
+                                  };
+                                }
+                                
+                                return baseRelations;
+                              };
+
+                              const calculationRelations = getCalculationRelations(item.calculation_method);
+                              let relatedInfo = '';
+                              Object.keys(calculationRelations).forEach(calc => {
+                                if (item[calc] !== undefined) {
+                                  const relatedFields = calculationRelations[calc] || [];
+                                  relatedFields.forEach(field => {
+                                    if (item[field] !== undefined && item[field] !== null) {
+                                      const formattedField = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                                      relatedInfo += `${formattedField}: ${item[field]?.toLocaleString?.() || item[field]}\n`;
+                                    }
+                                  });
+                                }
+                              });
+                              return relatedInfo;
+                            })()
+                            : ''
+                          }
                         >
                           {chartDataPrimaryByMin[mins][idx] &&
                             <>
@@ -466,6 +515,55 @@ export default function TimelineAnalysisChart() {
                           <div
                             key={idx}
                             className={`h-[50px] flex justify-start items-center hover:bg-gray-50 rounded-lg transition ${highlightedEvents.includes(chartDataComparativeByMin[mins][idx]?.event_name) ? 'ring-2 ring-yellow-400 bg-yellow-50' : ''}`}
+                            title={chartDataComparativeByMin[mins][idx] ? 
+                              `Event: ${chartDataComparativeByMin[mins][idx]?.event_name}\n` +
+                              `Users Triggered: ${chartDataComparativeByMin[mins][idx]?.user_triggered?.toLocaleString()}\n` +
+                              `User Rate: ${(chartDataComparativeByMin[mins][idx]?.user_rate * 100).toFixed(2)}%\n` +
+                              // Add related fields based on calculation relationships
+                              (() => {
+                                const item = chartDataComparativeByMin[mins][idx];
+                                
+                                // Define calculation relationships based on calculation method
+                                const getCalculationRelations = (calculationMethod) => {
+                                  const baseRelations = {
+                                    'cvr': ['user_count_numerator', 'total_users'],
+                                    'avg_rate': ['event_count_numerator', 'event_count_denominator'], 
+                                    'user_rate': ['user_triggered', 'total_users'],
+                                    'ecn_ecd': ['event_count_numerator', 'event_count_denominator'],
+                                    'ecn_ucd': ['event_count_numerator', 'user_count_denominator'],
+                                    'ucn_ecd': ['user_count_numerator', 'event_count_denominator'],
+                                    'ucn_ucd': ['user_count_numerator', 'user_count_denominator']
+                                  };
+
+                                  if (calculationMethod === 'conversion' || calculationMethod === 'mean') {
+                                    return {
+                                      ...baseRelations,
+                                      'avg_rate': ['event_count_numerator', 'total_users'],
+                                      'ecn_ecd': ['event_count_numerator', 'total_users'],
+                                      'ucn_ecd': ['user_count_numerator', 'total_users']
+                                    };
+                                  }
+                                  
+                                  return baseRelations;
+                                };
+
+                                const calculationRelations = getCalculationRelations(item.calculation_method);
+                                let relatedInfo = '';
+                                Object.keys(calculationRelations).forEach(calc => {
+                                  if (item[calc] !== undefined) {
+                                    const relatedFields = calculationRelations[calc] || [];
+                                    relatedFields.forEach(field => {
+                                      if (item[field] !== undefined && item[field] !== null) {
+                                        const formattedField = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                                        relatedInfo += `${formattedField}: ${item[field]?.toLocaleString?.() || item[field]}\n`;
+                                      }
+                                    });
+                                  }
+                                });
+                                return relatedInfo;
+                              })()
+                              : ''
+                            }
                           >
                             {chartDataComparativeByMin[mins][idx] &&
                               <>

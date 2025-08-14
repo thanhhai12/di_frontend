@@ -146,15 +146,19 @@ function MESunburstChart({ tableData, cellColumn }) {
       ],
       tooltip: {
         trigger: 'item',
-        backgroundColor: '#fff',
+        backgroundColor: 'rgba(255, 255, 255, 0.95)',
         borderColor: '#e5e7eb',
         borderWidth: 1,
-        textStyle: { color: '#222', fontFamily: 'Inter, Arial', fontSize: 13 },
-        padding: 12,
-        extraCssText: 'box-shadow:0 2px 12px rgba(0,0,0,0.12);',
+        textStyle: { 
+          color: '#374151', 
+          fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif', 
+          fontSize: 14 
+        },
+        padding: [12, 16],
+        extraCssText: 'box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-radius: 8px; backdrop-filter: blur(10px);',
         formatter: function (params) {
           const { data, treePathInfo } = params;
-          const path = treePathInfo.map(x => x.name).filter(Boolean).join(' / ');
+          const path = treePathInfo.map(x => x.name).filter(Boolean).join(' → ');
           let percent = '';
           if (treePathInfo.length > 1) {
             const parent = treePathInfo[treePathInfo.length - 2].value;
@@ -168,10 +172,73 @@ function MESunburstChart({ tableData, cellColumn }) {
             percentRoot = ` (${((data.value / root) * 100).toFixed(1)}% of total)`;
           }
           const valStr = data.value != null ? Number(data.value).toLocaleString() : '0';
-          return `<div style="min-width:180px;max-width:320px;line-height:0.8;font-size:13px;word-break:break-word;white-space:pre-line;">
-            <div style="color:#666;margin-bottom:2px;word-break:break-word;line-height:1.2;white-space:pre-line;">${path}</div>
-            <div style="color:#222;">Installs: <span style='font-weight:500;'>${valStr}</span></div>
-            <div style="color:#666;">${percent ? '•' + percent : ''}${percentRoot ? ' •' + percentRoot : ''}</div>
+          
+          // Find the corresponding table data for additional values
+          let additionalValues = '';
+          if (tableData && tableData.length > 0) {
+            // Try to find matching row based on the path
+            const pathNames = treePathInfo.map(x => x.name).filter(Boolean);
+            const matchingRow = tableData.find(row => {
+              return pathNames.every((name, index) => {
+                const rings = [ring1, ring2, ring3].filter(Boolean);
+                return rings[index] && row[rings[index]] === name;
+              });
+            });
+            
+            if (matchingRow) {
+              // Define calculation relationships based on calculation method
+              const getCalculationRelations = (calculationMethod) => {
+                const baseRelations = {
+                  'cvr': ['user_count_numerator', 'total_users'],
+                  'avg_rate': ['event_count_numerator', 'event_count_denominator'], 
+                  'ecn_ecd': ['event_count_numerator', 'event_count_denominator'],
+                  'ecn_ucd': ['event_count_numerator', 'user_count_denominator'],
+                  'ucn_ecd': ['user_count_numerator', 'event_count_denominator'],
+                  'ucn_ucd': ['user_count_numerator', 'user_count_denominator'],
+                  'event_count_numerator': ['event_count_denominator'],
+                  'user_count_numerator': ['user_count_denominator', 'total_users']
+                };
+
+                if (calculationMethod === 'conversion' || calculationMethod === 'mean') {
+                  return {
+                    ...baseRelations,
+                    'avg_rate': ['event_count_numerator', 'total_users'],
+                    'ecn_ecd': ['event_count_numerator', 'total_users'],
+                    'ucn_ecd': ['user_count_numerator', 'total_users'],
+                    'event_count_numerator': ['total_users']
+                  };
+                }
+                
+                return baseRelations;
+              };
+
+              const calculationRelations = getCalculationRelations(matchingRow.calculation_method);
+              
+              // Add related values based on current cellColumn
+              const relatedFields = calculationRelations[cellColumn] || [];
+              if (relatedFields.length > 0) {
+                additionalValues += `<div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(0,0,0,0.08);">`;
+                relatedFields.forEach(field => {
+                  if (matchingRow[field] !== undefined && matchingRow[field] !== null) {
+                    const formattedField = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    const value = typeof matchingRow[field] === 'number' ? matchingRow[field].toLocaleString() : matchingRow[field];
+                    additionalValues += `
+                      <div style="padding: 3px 0; color: #6b7280; font-size: 13px; display: flex; justify-content: space-between;">
+                        <span style="opacity: 0.8;">• ${formattedField}:</span>
+                        <span style="font-weight: 500; color: #374151;">${value}</span>
+                      </div>`;
+                  }
+                });
+                additionalValues += `</div>`;
+              }
+            }
+          }
+          
+          return `<div style="min-width:200px;max-width:320px;line-height:1.4;font-size:14px;">
+            <div style="color:#6b7280;margin-bottom:6px;font-size:13px;opacity:0.8;">${path}</div>
+            <div style="color:#1f2937;font-weight:600;margin-bottom:4px;font-size:15px;">${cellColumn}: ${valStr}</div>
+            <div style="color:#6b7280;font-size:12px;margin-bottom:2px;">${percent}${percentRoot ? ' • ' + percentRoot : ''}</div>
+            ${additionalValues}
           </div>`;
         },
       },

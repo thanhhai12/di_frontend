@@ -277,6 +277,35 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
           Value: ${d.target.value}<br/>
         </div>
         `;
+        
+        // Add additional API values if available in the node data
+        const calculationRelations = {
+          'cvr': ['user_count_numerator', 'total_users'],
+          'avg_rate': ['event_count_numerator', 'event_count_denominator'], 
+          'ecn_ecd': ['event_count_numerator', 'event_count_denominator'],
+          'ecn_ucd': ['event_count_numerator', 'user_count_denominator'],
+          'ucn_ecd': ['user_count_numerator', 'event_count_denominator'],
+          'ucn_ucd': ['user_count_numerator', 'user_count_denominator'],
+          'event_count_numerator': ['event_count_denominator'],
+          'user_count_numerator': ['user_count_denominator', 'total_users']
+        };
+
+        // Find related fields based on available data
+        let hasRelevantData = false;
+        Object.keys(calculationRelations).forEach(calc => {
+          if (d.target[calc] !== undefined) {
+            hasRelevantData = true;
+            const relatedFields = calculationRelations[calc] || [];
+            relatedFields.forEach(field => {
+              if (d.target[field] !== undefined && d.target[field] !== null) {
+                const formattedField = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                const value = typeof d.target[field] === 'number' ? d.target[field].toLocaleString() : d.target[field];
+                html += `<div>${formattedField}: ${value}</div>`;
+              }
+            });
+          }
+        });
+        
         html += getStepLinksHtml(d.target);
 
         if (d.target.step > 0) {
@@ -350,6 +379,32 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
           Value: ${d.value}<br/>
         </div>
         `;
+        
+        // Add additional API values if available in the node data
+        const calculationRelations = {
+          'cvr': ['user_count_numerator', 'total_users'],
+          'avg_rate': ['event_count_numerator', 'event_count_denominator'], 
+          'ecn_ecd': ['event_count_numerator', 'event_count_denominator'],
+          'ecn_ucd': ['event_count_numerator', 'user_count_denominator'],
+          'ucn_ecd': ['user_count_numerator', 'event_count_denominator'],
+          'ucn_ucd': ['user_count_numerator', 'user_count_denominator'],
+          'event_count_numerator': ['event_count_denominator'],
+          'user_count_numerator': ['user_count_denominator', 'total_users']
+        };
+
+        // Find related fields based on available data
+        Object.keys(calculationRelations).forEach(calc => {
+          if (d[calc] !== undefined) {
+            const relatedFields = calculationRelations[calc] || [];
+            relatedFields.forEach(field => {
+              if (d[field] !== undefined && d[field] !== null) {
+                const formattedField = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                const value = typeof d[field] === 'number' ? d[field].toLocaleString() : d[field];
+                html += `<div>${formattedField}: ${value}</div>`;
+              }
+            });
+          }
+        });
 
         // Add links for all steps
         html += getStepLinksHtml(d);
