@@ -3,11 +3,14 @@ import { Link } from 'react-router-dom';
 import Transition from '../../../utils/Transition';
 import { useSelector, useDispatch } from "react-redux";
 import { setUserProfile, clearUserProfile } from '../../../action/UserProfile';
+import CacheManagementModal from '../../../components/Common/CacheManagementModal';
+import { cacheManager } from '../../../utils/cacheManager';
 
 function DropdownProfile({ align }) {
   const dispatch = useDispatch();
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [showCacheModal, setShowCacheModal] = useState(false);
   const trigger = useRef(null);
   const dropdown = useRef(null);
   const userProfile = useSelector((state) => state.user.userProfile);
@@ -20,6 +23,31 @@ function DropdownProfile({ align }) {
     dispatch(clearUserProfile())
     setDropdownOpen(false)
   }
+
+  const handleClearCache = () => {
+    setDropdownOpen(false);
+    setShowCacheModal(true);
+  };
+
+  const handleLegacyClearCache = async () => {
+    try {
+      const result = await cacheManager.clearAllCache();
+      
+      if (result.client?.localStorage?.success && result.server?.success) {
+        alert('✅ Đã xóa toàn bộ cache thành công!');
+        setDropdownOpen(false);
+        setTimeout(() => {
+          window.location.reload();
+        }, 1000);
+      } else {
+        alert('⚠️ Có lỗi xảy ra khi xóa cache. Vui lòng kiểm tra console.');
+        console.error('Cache clear result:', result);
+      }
+    } catch (err) {
+      alert('❌ Lỗi kết nối server!');
+      console.error('Cache clear error:', err);
+    }
+  };
 
   // close on click outside
   useEffect(() => {
@@ -125,37 +153,33 @@ function DropdownProfile({ align }) {
               <li>
                 <button
                   className="font-medium text-sm text-red-500 hover:text-red-600 dark:hover:text-red-400 flex items-center py-1 px-3 w-full text-left"
-                  onClick={async () => {
-                    try {
-                      const base_url = window.env?.API_URL || '';
-                      const token = localStorage.getItem('userToken');
-                      const response = await fetch(`${base_url}/api/user-flow/clear-charts-cache/`, {
-                        method: 'POST',
-                        headers: {
-                          'Content-Type': 'application/json',
-                          'Authorization': `Token ${token}`,
-                        },
-                      });
-                      if (response.ok) {
-                        alert('Đã xóa cache chart thành công!');
-                        setDropdownOpen(false);
-                        window.location.reload();
-                      } else {
-                        const data = await response.json();
-                        alert('Lỗi xóa cache: ' + (data.detail || 'Unknown error'));
-                      }
-                    } catch (err) {
-                      alert('Lỗi kết nối server!');
-                    }
-                  }}
+                  onClick={handleClearCache}
                 >
-                  Clear Cache
+                  🗑️ Cache Management
+                </button>
+              </li>
+            }
+            {/* Legacy Clear Cache for backward compatibility */}
+            {(isAdmin) &&
+              <li>
+                <button
+                  className="font-medium text-sm text-orange-500 hover:text-orange-600 dark:hover:text-orange-400 flex items-center py-1 px-3 w-full text-left"
+                  onClick={handleLegacyClearCache}
+                >
+                  ⚡ Quick Clear
                 </button>
               </li>
             }
           </ul>
         </div>
       </Transition>
+
+      {/* Cache Management Modal */}
+      <CacheManagementModal
+        isOpen={showCacheModal}
+        onClose={() => setShowCacheModal(false)}
+        onCacheCleared={() => setShowCacheModal(false)}
+      />
     </div>
   )
 }
