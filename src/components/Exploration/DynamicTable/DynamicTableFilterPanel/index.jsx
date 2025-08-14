@@ -40,8 +40,10 @@ const groupByOptions = [
 const calculationOptions = [
   { label: "Conversion", value: "cvr" },
   { label: "Mean", value: "avg_rate" },
+    { label: "Ratio", value: "ratio" },
+  { label: "Event occurrences", value: "event_count_numerator" },
+  { label: "Users who triggered event", value: "user_count_numerator" },
   // { label: "Total Users", value: "total_users" },
-  { label: "Ratio", value: "ratio" },
 ]
 
 const numeratorOptions = [
@@ -65,6 +67,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
   const [selectedGroupBy, setSelectedGroupBy] = useState([])
   const [selectedCalculation, setSelectedCalculation] = useState("")
   const isRatioCalculation = selectedCalculation === "ratio"
+  const isSpecificNumeratorCalculation = selectedCalculation === "event_count_numerator" || selectedCalculation === "user_count_numerator"
   const [pivotOptions, setPivotOptions] = useState([noPivotOption])
   const [selectedPivot, setSelectedPivot] = useState("NO_PIVOT")
   const [selectedMetric, setSelectedMetric] = useState("")
@@ -127,6 +130,10 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
       setSelectedNumerator("user_count")
       setSelectedDenominator("event_count")
       setSelectedCalculation("ratio")
+    } else if (f.calculation == "event_count_numerator") {
+      setSelectedCalculation("event_count_numerator")
+    } else if (f.calculation == "user_count_numerator") {
+      setSelectedCalculation("user_count_numerator")
     } else {
       setSelectedCalculation(f.calculation || "")
     }
@@ -212,6 +219,10 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
       } else if (selectedNumerator == "user_count" && selectedDenominator == "event_count") {
         finalCalculation = "ucn_ecd"
       }
+    } else if (selectedCalculation === "event_count_numerator") {
+      finalCalculation = "event_count_numerator"
+    } else if (selectedCalculation === "user_count_numerator") {
+      finalCalculation = "user_count_numerator"
     } else {
       finalCalculation = selectedCalculation
     }
@@ -354,6 +365,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
               value={selectedCalculation}
               placeholder="Choose calculation type..."
               className="w-full"
+              scrollHeight="auto"
               pt={{
                 root: { className: "border-gray-200 hover:border-blue-400 transition-colors duration-200" },
                 trigger: { className: "p-3" },
@@ -395,45 +407,56 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
                           panel: { style: { zIndex: 11000 } }
                         }}
                       />
+                    ) : isSpecificNumeratorCalculation ? (
+                      <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm min-w-32 px-2">
+                        {selectedCalculation === "event_count_numerator" ? "Event occurrences" : "Users who triggered event"}
+                      </div>
                     ) : (
                       <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm min-w-32 px-2">
-                        {selectedCalculation === "cvr" ? "Users who triggered event" : "Event occurrences"}
+                        {selectedCalculation === "cvr" ? "Users who triggered event" : 
+                         selectedCalculation === "event_count_numerator" ? "Event occurrences" :
+                         selectedCalculation === "user_count_numerator" ? "Users who triggered event" :
+                         "Event occurrences"}
                       </div>
                     )}
                   </div>
                   
                   {/* Fraction line */}
-                  <div className="border-t border-gray-400 w-full my-2"></div>
+                  {!isSpecificNumeratorCalculation && (
+                    <div className="border-t border-gray-400 w-full my-2"></div>
+                  )}
                   
                   {/* Denominator */}
-                  <div className="w-full">
-                    <div className="text-xs font-medium text-gray-700 text-left">
-                      {isRatioCalculation ? "Denominator" : "Denominator"}
-                    </div>
-                    {isRatioCalculation ? (
-                      <MyMultipleSelector
-                        options={numeratorOptions}
-                        value={selectedDenominator}
-                        onChange={e => setSelectedDenominator(e)}
-                        showSearch={false}
-                        className="w-full"
-                        pt={{
-                          panel: { style: { zIndex: 11000 } }
-                        }}
-                      />
-                    ) : (
-                      <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm min-w-32 px-2">
-                        Total users
+                  {!isSpecificNumeratorCalculation && (
+                    <div className="w-full">
+                      <div className="text-xs font-medium text-gray-700 text-left">
+                        {isRatioCalculation ? "Denominator" : "Denominator"}
                       </div>
-                    )}
-                  </div>
+                      {isRatioCalculation ? (
+                        <MyMultipleSelector
+                          options={numeratorOptions}
+                          value={selectedDenominator}
+                          onChange={e => setSelectedDenominator(e)}
+                          showSearch={false}
+                          className="w-full"
+                          pt={{
+                            panel: { style: { zIndex: 11000 } }
+                          }}
+                        />
+                      ) : (
+                        <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm min-w-32 px-2">
+                          Total users
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 
               {/* Equals sign */}
-              <div className="flex items-center justify-cente">
-                <span className="text-3xl text-gray-500 font-bold">=</span>
-              </div>
+              <div className="flex items-center justify-center mt-2">
+                  <span className="text-3xl text-gray-500 font-bold">=</span>
+                </div>
 
               {/* Right side - Fraction 2 (Events) */}
               <div className="flex-1">
@@ -441,7 +464,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
                   {/* Numerator Event */}
                   <div className="w-full mb-2">
                     <div className="text-xs font-medium text-gray-700 text-left">
-                      {isRatioCalculation ? "Numerator" : "Numerator"}
+                      {isRatioCalculation ? "Numerator" : isSpecificNumeratorCalculation ? "Event" : "Numerator"}
                     </div>
                     <div
                       className="w-full bg-transparent border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px] hover:border-blue-400 transition-colors duration-200"
@@ -471,45 +494,49 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
                   </div>
                   
                   {/* Fraction line */}
-                  <div className="border-t border-gray-400 w-full my-2"></div>
+                  {!isSpecificNumeratorCalculation && (
+                    <div className="border-t border-gray-400 w-full my-2"></div>
+                  )}
                   
                   {/* Denominator Event */}
-                  <div className="w-full">
-                    <div className="text-xs font-medium text-gray-700 text-left">
-                      {isRatioCalculation ? "Denominator" : "Denominator"}
+                  {!isSpecificNumeratorCalculation && (
+                    <div className="w-full">
+                      <div className="text-xs font-medium text-gray-700 text-left">
+                        {isRatioCalculation ? "Denominator" : "Denominator"}
+                      </div>
+                      {isRatioCalculation ? (
+                        <div
+                          className="w-full bg-transparent border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px] hover:border-blue-400 transition-colors duration-200"
+                          onClick={() => setOpenParamSelector("denominator")}
+                        >
+                          {selectedMetric2 ? (
+                            <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1 whitespace-nowrap">
+                              {(() => {
+                                const metricLabel = eventOptions.find(x => x.value === selectedMetric2)?.label || ""
+                                const paramCount = selectedParams2.split(';').filter(Boolean).length
+                                return `${metricLabel}${paramCount > 0 ? ` +${paramCount} filters` : ""}`
+                              })()}
+                              <button
+                                type="button"
+                                onClick={e => { e.stopPropagation(); setSelectedMetric2(""); setSelectedParams2(""); }}
+                                className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center"
+                                style={{ minWidth: 'unset', minHeight: 'unset' }}
+                              >
+                                ╳
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-gray-400">Select event...</span>
+                          )}
+                          {/* <div className="ml-4 pi pi-chevron-down text-gray-400"></div> */}
+                        </div>
+                      ) : (
+                        <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm min-w-32 px-2">
+                          Total users
+                        </div>
+                      )}
                     </div>
-                    {isRatioCalculation ? (
-                      <div
-                        className="w-full bg-transparent border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px] hover:border-blue-400 transition-colors duration-200"
-                        onClick={() => setOpenParamSelector("denominator")}
-                      >
-                        {selectedMetric2 ? (
-                          <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1 whitespace-nowrap">
-                            {(() => {
-                              const metricLabel = eventOptions.find(x => x.value === selectedMetric2)?.label || ""
-                              const paramCount = selectedParams2.split(';').filter(Boolean).length
-                              return `${metricLabel}${paramCount > 0 ? ` +${paramCount} filters` : ""}`
-                            })()}
-                            <button
-                              type="button"
-                              onClick={e => { e.stopPropagation(); setSelectedMetric2(""); setSelectedParams2(""); }}
-                              className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center"
-                              style={{ minWidth: 'unset', minHeight: 'unset' }}
-                            >
-                              ╳
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-gray-400">Select event...</span>
-                        )}
-                        {/* <div className="ml-4 pi pi-chevron-down text-gray-400"></div> */}
-                      </div>
-                    ) : (
-                      <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm min-w-32 px-2">
-                        Total users
-                      </div>
-                    )}
-                  </div>
+                  )}
                 </div>
               </div>
             </div>

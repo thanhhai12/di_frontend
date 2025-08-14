@@ -2,7 +2,7 @@ import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { useEffect, useMemo, useState, useRef } from 'react';
 import './my-dynamic-table.css';
-import { createTableTooltipContent } from '../shared/tooltipUtils';
+import { createTableTooltipContent, getCalculationDisplayName } from '../shared/tooltipUtils';
 
 const virtualScrollRowHeight = 50
 const calculationList = [
@@ -130,18 +130,20 @@ function MyDynamicTable({ tableData, cellColumn, pivotColumn: initialPivotColumn
     };
 
     const dynamicColumns = cols.map(col => {
+      // Get display name for column headers
+      const displayName = calculationList.includes(col) ? getCalculationDisplayName(col) : col;
       
       if (calculationList.includes(col)) {
 
         if (cellColumn == "cvr") {
-          return <Column key={col} field={col} header={col} sortable
+          return <Column key={col} field={col} header={displayName} sortable
             style={{ minWidth: '120px' }}
             headerClassName="text-gray-700 font-medium border-b border-gray-200 bg-white"
             body={(rowData) => {
               const value = (rowData[col] * 100).toFixed(2)
               return (
                 <div className="py-2 px-3 text-center" title={getTooltipContent(rowData, col)}>
-                  <span className="text-green-600 font-medium">
+                  <span className="text-blue-600 font-medium">
                     {value}%
                   </span>
                 </div>
@@ -150,7 +152,7 @@ function MyDynamicTable({ tableData, cellColumn, pivotColumn: initialPivotColumn
           />
         }
         if (cellColumn == "avg_rate") {
-          return <Column key={col} field={col} header={col} sortable
+          return <Column key={col} field={col} header={displayName} sortable
             style={{ minWidth: '120px' }}
             headerClassName="text-gray-700 font-medium border-b border-gray-200 bg-white"
             body={(rowData) => {
@@ -166,13 +168,13 @@ function MyDynamicTable({ tableData, cellColumn, pivotColumn: initialPivotColumn
             }}
           />
         }
-        return <Column key={col} field={col} header={col} sortable
+        return <Column key={col} field={col} header={displayName} sortable
           style={{ minWidth: '120px' }}
           headerClassName="text-gray-700 font-medium border-b border-gray-200 bg-white"
           body={(rowData) => {
             return (
               <div className="py-2 px-3 text-center" title={getTooltipContent(rowData, col)}>
-                <span className="text-gray-800 font-medium">
+                <span className="text-blue-800 font-medium">
                   {rowData[col]?.toLocaleString?.() || rowData[col]}
                 </span>
               </div>
@@ -182,7 +184,7 @@ function MyDynamicTable({ tableData, cellColumn, pivotColumn: initialPivotColumn
       }
       
       if (groupedColumns.includes(col)) {
-        return <Column key={col} field={col} header={col} sortable
+        return <Column key={col} field={col} header={displayName} sortable
           style={{ minWidth: '140px' }}
           headerClassName="text-gray-800 font-semibold border-b border-gray-200 bg-gray-50"
           body={(rowData) => {
@@ -198,7 +200,7 @@ function MyDynamicTable({ tableData, cellColumn, pivotColumn: initialPivotColumn
       }
 
       if (cellColumn == "cvr") {
-        return <Column key={col} field={col} header={col} sortable
+        return <Column key={col} field={col} header={displayName} sortable
           style={{ minWidth: '120px' }}
           headerClassName="text-gray-700 font-medium border-b border-gray-200 bg-white"
           body={(rowData) => {
@@ -214,7 +216,7 @@ function MyDynamicTable({ tableData, cellColumn, pivotColumn: initialPivotColumn
         />
       }
       if (cellColumn == "avg_rate") {
-        return <Column key={col} field={col} header={col} sortable
+        return <Column key={col} field={col} header={displayName} sortable
           style={{ minWidth: '120px' }}
           headerClassName="text-gray-700 font-medium border-b border-gray-200 bg-white"
           body={(rowData) => {
@@ -231,7 +233,7 @@ function MyDynamicTable({ tableData, cellColumn, pivotColumn: initialPivotColumn
         />
       }
 
-      return <Column key={col} field={col} header={col} sortable
+      return <Column key={col} field={col} header={displayName} sortable
         style={{ minWidth: '120px' }}
         headerClassName="text-gray-700 font-medium border-b border-gray-200 bg-white"
         body={(rowData) => {

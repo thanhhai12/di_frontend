@@ -1,15 +1,34 @@
 // Shared tooltip utilities for consistent styling across chart types
 
+// Calculation method display names mapping
+export const getCalculationDisplayName = (calculationKey) => {
+  const displayNames = {
+    'cvr': 'Conversion',
+    'avg_rate': 'Mean',
+    'ecn_ecd': 'Events / Events ',
+    'ecn_ucd': 'Events / Users',
+    'event_count_denominator': 'Events ',
+    'event_count_numerator': 'Events ',
+    'total_users': 'Total Users',
+    'ucn_ecd': 'Users / Events ',
+    'ucn_ucd': 'Users / Users',
+    'user_count_denominator': 'Users',
+    'user_count_numerator': 'Users'
+  };
+  
+  return displayNames[calculationKey] || calculationKey;
+};
+
 export const getCalculationRelations = (calculationMethod) => {
   const baseRelations = {
     'cvr': ['user_count_numerator', 'total_users'],
-    'avg_rate': ['event_count_numerator', 'event_count_denominator'], 
+    'avg_rate': ['event_count_numerator', 'total_users'], 
     'ecn_ecd': ['event_count_numerator', 'event_count_denominator'],
     'ecn_ucd': ['event_count_numerator', 'user_count_denominator'],
     'ucn_ecd': ['user_count_numerator', 'event_count_denominator'],
     'ucn_ucd': ['user_count_numerator', 'user_count_denominator'],
-    'event_count_numerator': ['event_count_denominator'],
-    'user_count_numerator': ['user_count_denominator', 'total_users']
+    'event_count_numerator': [],  // No additional fields when this is the primary metric
+    'user_count_numerator': []    // No additional fields when this is the primary metric
   };
 
   if (calculationMethod === 'conversion' || calculationMethod === 'mean') {
@@ -66,9 +85,10 @@ export const formatTooltipValue = (value) => {
 };
 
 export const createStandardTooltipContent = (title, mainValue, cellColumn, additionalContent = '') => {
+  const displayName = getCalculationDisplayName(cellColumn);
   return `<div style="min-width:200px;max-width:320px;line-height:1.4;font-size:14px;">
     <div style="color:#6b7280;margin-bottom:6px;font-size:13px;opacity:0.8;">${title}</div>
-    <div style="color:#1f2937;font-weight:600;margin-bottom:4px;font-size:15px;">${cellColumn}: ${formatTooltipValue(mainValue)}</div>
+    <div style="color:#1f2937;font-weight:600;margin-bottom:4px;font-size:15px;">${displayName}: ${formatTooltipValue(mainValue)}</div>
     ${additionalContent}
   </div>`;
 };
@@ -77,9 +97,10 @@ export const createStandardTooltipContent = (title, mainValue, cellColumn, addit
 export const createTableTooltipContent = (rowData, column) => {
   const calculationRelations = getCalculationRelations(rowData.calculation_method);
   const relatedFields = calculationRelations[column] || [];
+  const displayName = getCalculationDisplayName(column);
   
   // Generate plain text content that will be styled by PrimeReact
-  let tooltip = `${column}: ${formatTooltipValue(rowData[column])}`;
+  let tooltip = `${displayName}: ${formatTooltipValue(rowData[column])}`;
   
   if (relatedFields.length > 0) {
     tooltip += '\n\n'; // Add spacing

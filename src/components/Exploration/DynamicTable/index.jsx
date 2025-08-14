@@ -40,6 +40,12 @@ function DynamicTable() {
 
   const [chartType, setChartType] = useState("table");
 
+  // Check if current calculation method disables sunburst chart
+  const isSunburstDisabled = useMemo(() => {
+    const calculation = ticketDetail?.filters?.calculation;
+    return calculation !== "event_count_numerator" && calculation !== "user_count_numerator";
+  }, [ticketDetail?.filters?.calculation]);
+
   const fetchChartData = async () => {
     try {
       setFetchingChartData(true);
@@ -139,6 +145,13 @@ function DynamicTable() {
     fetchTicketDetail()
   }, [currentId]);
 
+  // Auto-switch away from sunburst if it becomes disabled
+  useEffect(() => {
+    if (isSunburstDisabled && chartType === "sunburst") {
+      setChartType("table");
+    }
+  }, [isSunburstDisabled, chartType]);
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -205,20 +218,35 @@ function DynamicTable() {
                     { label: "Table", value: "table", icon: "pi pi-table" },
                     { label: "Sunburst", value: "sunburst", icon: "pi pi-chart-pie" },
                     { label: "Line Chart", value: "line", icon: "pi pi-chart-line" },
-                  ].map((tab, index) => (
-                    <button
-                      key={tab.value}
-                      className={`relative z-10 flex items-center justify-center w-10 h-10 rounded-md transition-all duration-300 ${
-                        chartType === tab.value 
-                          ? 'text-blue-600' 
-                          : 'text-gray-500 hover:text-gray-700'
-                      }`}
-                      onClick={() => setChartType(tab.value)}
-                      title={tab.label}
-                    >
-                      <i className={`${tab.icon} text-lg`}></i>
-                    </button>
-                  ))}
+                  ].map((tab, index) => {
+                    const isDisabled = tab.value === "sunburst" && isSunburstDisabled;
+                    return (
+                      <div key={tab.value} className="relative">
+                        <button
+                          className={`relative z-10 flex items-center justify-center w-10 h-10 rounded-md transition-all duration-300 ${
+                            isDisabled 
+                              ? 'text-gray-300 cursor-not-allowed opacity-50' 
+                              : chartType === tab.value 
+                                ? 'text-blue-600' 
+                                : 'text-gray-500 hover:text-gray-700'
+                          }`}
+                          onClick={() => !isDisabled && setChartType(tab.value)}
+                          title={isDisabled ? "Only available for Event occurrences and Users who triggered event calculations" : tab.label}
+                          disabled={isDisabled}
+                          style={isDisabled ? { cursor: 'not-allowed' } : {}}
+                        >
+                          <i className={`${tab.icon} text-lg`}></i>
+                        </button>
+                        {/* Tooltip for disabled sunburst */}
+                        {isDisabled && (
+                          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-800 text-white text-sm rounded-md opacity-0 hover:opacity-100 transition-opacity duration-200 pointer-events-none z-50 whitespace-nowrap">
+                            Sunburst chart is only available for Event occurrences and Users who triggered event calculations
+                            <div className="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-800"></div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                   {/* Sliding background indicator */}
                   <div 
                     className="absolute top-1 left-1 w-10 h-10 bg-white rounded-md shadow-sm transition-transform duration-300 ease-in-out"
@@ -243,11 +271,27 @@ function DynamicTable() {
                   />
                 )}
                 {chartType === "sunburst" && (
-                  <MESunburstChart
-                    tableData={tableData}
-                    cellColumn={ticketDetail?.filters?.calculation}
-                    calculationList={calculationList}
-                  />
+                  <div className={isSunburstDisabled ? 'relative' : ''}>
+                    {isSunburstDisabled && (
+                      <div className="absolute inset-0 bg-gray-100 bg-opacity-75 rounded-xl flex items-center justify-center z-10">
+                        <div className="text-center p-6">
+                          <i className="pi pi-ban text-4xl text-gray-400 mb-3"></i>
+                          <h3 className="text-lg font-medium text-gray-600 mb-2">Sunburst Chart Not Available</h3>
+                          <p className="text-sm text-gray-500">
+                            Sunburst chart is only available for "Event occurrences" and "Users who triggered event" calculations.<br />
+                            Please change the calculation method or select "Table" or "Line Chart" view instead.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                    <div className={isSunburstDisabled ? 'opacity-30 pointer-events-none' : ''}>
+                      <MESunburstChart
+                        tableData={tableData}
+                        cellColumn={ticketDetail?.filters?.calculation}
+                        calculationList={calculationList}
+                      />
+                    </div>
+                  </div>
                 )}
                 {chartType === "line" && (
                   <MELineChart
