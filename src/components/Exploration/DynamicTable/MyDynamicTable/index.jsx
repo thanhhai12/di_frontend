@@ -1,7 +1,8 @@
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { useEffect, useMemo, useState, useRef } from 'react';
-import './my-dynamic-table.css'
+import './my-dynamic-table.css';
+import { createTableTooltipContent } from '../shared/tooltipUtils';
 
 const virtualScrollRowHeight = 50
 const calculationList = [
@@ -18,7 +19,7 @@ const calculationList = [
   "user_count_numerator",
 ]
 
-function MyDynamicTable({ tableData, cellColumn }) {
+function MyDynamicTable({ tableData, cellColumn, pivotColumn: initialPivotColumn }) {
   const scrollContainerRef = useRef(null);
 
   const groupedColumns = useMemo(() => {
@@ -27,8 +28,9 @@ function MyDynamicTable({ tableData, cellColumn }) {
 
   const [pivotColumn, setPivotColumn] = useState("NO_PIVOT");
   useEffect(() => {
-    setPivotColumn("NO_PIVOT");
-  }, [tableData]);
+    // Use initial pivot column from props if available, otherwise reset to NO_PIVOT
+    setPivotColumn(initialPivotColumn || "NO_PIVOT");
+  }, [tableData, initialPivotColumn]);
   useEffect(() => {
     if (!pivotColumn) {
       setPivotColumn("NO_PIVOT");
@@ -114,7 +116,6 @@ function MyDynamicTable({ tableData, cellColumn }) {
 
   }, [tableData, cellColumn, pivotColumn]);
 
-
   const columns = useMemo(() => {
     const sampleRow = pivotedTableData[0] || {}
     const cols = Object.keys(sampleRow).filter(col =>
@@ -124,46 +125,8 @@ function MyDynamicTable({ tableData, cellColumn }) {
       cols.push(cellColumn)
     }
 
-    // Define calculation relationships for tooltips based on calculation method
-    const getCalculationRelations = (calculationMethod) => {
-      const baseRelations = {
-        'cvr': ['user_count_numerator', 'total_users'],
-        'avg_rate': ['event_count_numerator', 'event_count_denominator'], 
-        'ecn_ecd': ['event_count_numerator', 'event_count_denominator'],
-        'ecn_ucd': ['event_count_numerator', 'user_count_denominator'],
-        'ucn_ecd': ['user_count_numerator', 'event_count_denominator'],
-        'ucn_ucd': ['user_count_numerator', 'user_count_denominator'],
-        'event_count_numerator': ['event_count_denominator'],
-        'user_count_numerator': ['user_count_denominator', 'total_users']
-      };
-
-      if (calculationMethod === 'conversion' || calculationMethod === 'mean') {
-        return {
-          ...baseRelations,
-          'avg_rate': ['event_count_numerator', 'total_users'],
-          'ecn_ecd': ['event_count_numerator', 'total_users'],
-          'ucn_ecd': ['user_count_numerator', 'total_users'],
-          'event_count_numerator': ['total_users']
-        };
-      }
-      
-      return baseRelations;
-    };
-
     const getTooltipContent = (rowData, column) => {
-      const calculationRelations = getCalculationRelations(rowData.calculation_method);
-      const relatedFields = calculationRelations[column] || [];
-      let tooltip = `${column}: ${rowData[column]?.toLocaleString?.() || rowData[column]}`;
-      
-      relatedFields.forEach(field => {
-        if (rowData[field] !== undefined && rowData[field] !== null) {
-          const formattedField = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-          const value = typeof rowData[field] === 'number' ? rowData[field].toLocaleString() : rowData[field];
-          tooltip += `\n${formattedField}: ${value}`;
-        }
-      });
-      
-      return tooltip;
+      return createTableTooltipContent(rowData, column);
     };
 
     const dynamicColumns = cols.map(col => {
@@ -272,10 +235,7 @@ function MyDynamicTable({ tableData, cellColumn }) {
         style={{ minWidth: '120px' }}
         headerClassName="text-gray-700 font-medium border-b border-gray-200 bg-white"
         body={(rowData) => {
-          // Check if this column might be related to a calculation
-          const calculationRelations = getCalculationRelations(rowData.calculation_method || 'default');
-          const hasRelatedData = calculationRelations[col];
-          const tooltipContent = hasRelatedData ? getTooltipContent(rowData, col) : `${col}: ${rowData[col]?.toLocaleString?.() || rowData[col]}`;
+          const tooltipContent = getTooltipContent(rowData, col);
           
           return (
             <div className="py-2 px-3 text-center" title={tooltipContent}>
@@ -290,8 +250,6 @@ function MyDynamicTable({ tableData, cellColumn }) {
 
     return dynamicColumns
   }, [pivotedTableData, cellColumn, pivotColumn])
-
-
 
   return (
     <div className='space-y-4'>

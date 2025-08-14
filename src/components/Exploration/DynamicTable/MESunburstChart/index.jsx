@@ -2,6 +2,7 @@ import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { useEffect, useMemo, useState } from 'react';
 import ReactECharts from 'echarts-for-react';
+import { standardTooltipStyle, generateAdditionalValues, formatTooltipValue } from '../shared/tooltipUtils';
 
 const calculationList = [
   "avg_rate",
@@ -146,16 +147,7 @@ function MESunburstChart({ tableData, cellColumn }) {
       ],
       tooltip: {
         trigger: 'item',
-        backgroundColor: 'rgba(255, 255, 255, 0.95)',
-        borderColor: '#e5e7eb',
-        borderWidth: 1,
-        textStyle: { 
-          color: '#374151', 
-          fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif', 
-          fontSize: 14 
-        },
-        padding: [12, 16],
-        extraCssText: 'box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-radius: 8px; backdrop-filter: blur(10px);',
+        ...standardTooltipStyle,
         formatter: function (params) {
           const { data, treePathInfo } = params;
           const path = treePathInfo.map(x => x.name).filter(Boolean).join(' → ');
@@ -171,7 +163,7 @@ function MESunburstChart({ tableData, cellColumn }) {
           if (root && root > 0) {
             percentRoot = ` (${((data.value / root) * 100).toFixed(1)}% of total)`;
           }
-          const valStr = data.value != null ? Number(data.value).toLocaleString() : '0';
+          const valStr = formatTooltipValue(data.value);
           
           // Find the corresponding table data for additional values
           let additionalValues = '';
@@ -186,51 +178,7 @@ function MESunburstChart({ tableData, cellColumn }) {
             });
             
             if (matchingRow) {
-              // Define calculation relationships based on calculation method
-              const getCalculationRelations = (calculationMethod) => {
-                const baseRelations = {
-                  'cvr': ['user_count_numerator', 'total_users'],
-                  'avg_rate': ['event_count_numerator', 'event_count_denominator'], 
-                  'ecn_ecd': ['event_count_numerator', 'event_count_denominator'],
-                  'ecn_ucd': ['event_count_numerator', 'user_count_denominator'],
-                  'ucn_ecd': ['user_count_numerator', 'event_count_denominator'],
-                  'ucn_ucd': ['user_count_numerator', 'user_count_denominator'],
-                  'event_count_numerator': ['event_count_denominator'],
-                  'user_count_numerator': ['user_count_denominator', 'total_users']
-                };
-
-                if (calculationMethod === 'conversion' || calculationMethod === 'mean') {
-                  return {
-                    ...baseRelations,
-                    'avg_rate': ['event_count_numerator', 'total_users'],
-                    'ecn_ecd': ['event_count_numerator', 'total_users'],
-                    'ucn_ecd': ['user_count_numerator', 'total_users'],
-                    'event_count_numerator': ['total_users']
-                  };
-                }
-                
-                return baseRelations;
-              };
-
-              const calculationRelations = getCalculationRelations(matchingRow.calculation_method);
-              
-              // Add related values based on current cellColumn
-              const relatedFields = calculationRelations[cellColumn] || [];
-              if (relatedFields.length > 0) {
-                additionalValues += `<div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(0,0,0,0.08);">`;
-                relatedFields.forEach(field => {
-                  if (matchingRow[field] !== undefined && matchingRow[field] !== null) {
-                    const formattedField = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-                    const value = typeof matchingRow[field] === 'number' ? matchingRow[field].toLocaleString() : matchingRow[field];
-                    additionalValues += `
-                      <div style="padding: 3px 0; color: #6b7280; font-size: 13px; display: flex; justify-content: space-between;">
-                        <span style="opacity: 0.8;">• ${formattedField}:</span>
-                        <span style="font-weight: 500; color: #374151;">${value}</span>
-                      </div>`;
-                  }
-                });
-                additionalValues += `</div>`;
-              }
+              additionalValues = generateAdditionalValues(matchingRow, cellColumn);
             }
           }
           

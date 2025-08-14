@@ -782,7 +782,7 @@ const MetricsSelectionTabs = memo(({
                       onClick={() => {
                         // Select all Impression metrics (ví dụ D1, D3, D7, D14, D30)
                         const newCohortMetrics = { ...cohortMetrics };
-                        const impressionDays = ['D1', 'D3', 'D7', 'D14', 'D30'];
+                        const impressionDays = ['total.D1', 'total.D3', 'total.D7', 'total.D14', 'total.D30'];
                         impressionDays.forEach(day => {
                           newCohortMetrics[`impression.${day}`] = { checked: true };
                         });
