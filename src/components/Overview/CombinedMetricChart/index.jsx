@@ -259,6 +259,14 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
       })}`;
     }
 
+    function formatLTV(value) {
+      if (value == null) return "";
+      return `$${Number(value).toLocaleString(undefined, {
+        minimumFractionDigits: 4,
+        maximumFractionDigits: 4,
+      })}`;
+    }
+
     function formatShortDate(dateStr) {
       const d = new Date(dateStr);
       if (isNaN(d)) return dateStr;
@@ -390,7 +398,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
           params.forEach((p) => {
             let val = p.data;
             if (selectedMetric === "pay_rate") {
-              val = val + "%";
+              val = Number(val).toFixed(2) + "%";
             } else if (
               [
                 "revenue",
@@ -408,7 +416,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
             ) {
               val = Number(val).toLocaleString();
             } else if (selectedMetric === "LTV") {
-              val = formatUSD(val);
+              val = formatLTV(val);
             } else if (selectedMetric === "Retention") {
               val = (Number(val) * 100).toFixed(2) + "%";
             } else {
@@ -450,7 +458,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
           fontWeight: 500,
           margin: 16,
           formatter: function (value) {
-            if (selectedMetric === "pay_rate") return value + "%";
+            if (selectedMetric === "pay_rate") return Number(value).toFixed(2) + "%";
             else if (
               [
                 "revenue",
@@ -469,11 +477,11 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
               return Number(value).toLocaleString();
             else if (selectedMetric === "LTV")
               return `$${Number(value).toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
+                minimumFractionDigits: 4,
+                maximumFractionDigits: 4,
               })}`;
             else if (selectedMetric === "Retention")
-              return (Number(value) * 100).toFixed(0) + "%";
+              return (Number(value) * 100).toFixed(2) + "%";
             return Number(value).toLocaleString(undefined, {
               maximumFractionDigits: 2,
             });
