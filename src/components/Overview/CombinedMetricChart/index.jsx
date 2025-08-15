@@ -518,16 +518,16 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
   );
 
   return (
-    <div className="p-6">
+    <div className="p-4">
       <div className="relative">
         <InsetSpinner loading={fetchingChartData} />
 
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center space-x-4">
             <div
-              className={`bg-gradient-to-r from-blue-500 to-indigo-500 p-3 rounded-xl`}
+              className={`bg-blue-500 to-indigo-500 p-3 rounded-md`}
             >
-              <FaChartBar className="text-2xl text-white" />
+              <FaChartBar className="text-lg text-white" />
             </div>
             <div>
               <div className="flex items-center space-x-2 mb-1">
@@ -549,7 +549,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
         </div>
 
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-4 p-4 bg-gray-50 rounded-xl">
+          <div className="flex flex-wrap items-center gap-4 p-4 bg-gray-50 rounded-md">
             <div className="flex items-center space-x-2">
               <FaFilter className="text-blue-500" />
               <span className="text-sm font-medium text-gray-700">
@@ -567,7 +567,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
                 optionValue="value"
                 className="modern-dropdown"
                 style={{ minWidth: "120px" }}
-                panelClassName="rounded-xl shadow-lg border-0"
+                panelClassName="rounded-md shadow-lg border-0"
                 placeholder="Select breakdown..."
               />
             </div>
@@ -583,7 +583,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
                 optionValue="value"
                 className="modern-dropdown"
                 style={{ minWidth: "140px" }}
-                panelClassName="rounded-xl shadow-lg border-0"
+                panelClassName="rounded-md shadow-lg border-0"
               />
             </div>
 
@@ -597,7 +597,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
                   onChange={handleDropdownChange(setSelectedDateDiff)}
                   className="modern-dropdown"
                   style={{ minWidth: "70px" }}
-                  panelClassName="rounded-xl shadow-lg border-0"
+                  panelClassName="rounded-lg shadow-sm border border-gray-200"
                 />
               </div>
             )}
@@ -615,7 +615,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
                   maxSelectedLabels={2}
                   className="modern-multiselect"
                   style={{ minWidth: "120px" }}
-                  panelClassName="rounded-xl shadow-lg border-0"
+                  panelClassName="rounded-lg shadow-sm border border-gray-200"
                   showSelectAll={false}
                   showClear={false}
                   pt={{ header: { style: { display: "none" } } }}
@@ -636,7 +636,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
                   maxSelectedLabels={2}
                   className="modern-multiselect"
                   style={{ minWidth: "120px" }}
-                  panelClassName="rounded-xl shadow-lg border-0"
+                  panelClassName="rounded-lg shadow-sm border border-gray-200"
                   showSelectAll={false}
                   showClear={false}
                   pt={{ header: { style: { display: "none" } } }}
@@ -647,7 +647,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="bg-white rounded-md border border-gray-200 p-4">
           <ReactECharts
             option={{
               ...chartOptions,

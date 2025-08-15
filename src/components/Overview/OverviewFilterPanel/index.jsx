@@ -206,12 +206,12 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <div className="bg-gradient-to-r from-indigo-500 to-purple-500 p-2 rounded-xl">
-            <FaFilter className="text-xl text-white" />
+          <div className="bg-blue-500 to-purple-500 p-2 rounded-md">
+            <FaFilter className="text-lg sm:text-xl text-white" />
           </div>
           <div>
             <h2 className="text-xl font-bold text-gray-800">
-              Filters & Data Explorer
+              Project Overview
             </h2>
             <p className="text-sm text-gray-500">
               Configure filters and explore project metrics
@@ -221,7 +221,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
         
         {/* Filter Controls moved to top right */}
         <div className="flex items-center space-x-3">
-          <div className="flex items-center space-x-2 py-2 rounded-xl">
+          <div className="flex items-center space-x-2 py-2 rounded-md">
             <FaCalendarAlt className="text-blue-500" />
             <MyDateRangePicker
               startDate={startDate}
@@ -248,7 +248,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
           <Button
             icon={<HiOutlineRefresh className="text-lg" />}
             label="Refresh"
-            className="gap-1 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white border-0 px-4 py-2 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl"
+            className="gap-1 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white border-0 px-4 py-2 rounded-md transition-all duration-200 shadow-lg hover:shadow-xl"
             onClick={onRefresh}
           />
         </div>
@@ -291,7 +291,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
                     <img
                       src={iconSrc}
                       alt={rowData.app_full_name}
-                      className="w-10 h-10 rounded-xl shadow-sm object-cover"
+                      className="w-10 h-10 rounded-2xl shadow-sm object-cover"
                     />
                   )}
                   <div>
@@ -444,12 +444,17 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
           />
           <Column
             field="eCPI"
-            header="eCPI"
+            header={
+              <div className="flex items-center space-x-1">
+                <FaArrowDown className="text-red-500" />
+                <span>eCPI</span>
+              </div>
+            }
             sortable
-            headerStyle={{ backgroundColor: "#f8fafc", fontWeight: "bold" }}
+            headerStyle={{ backgroundColor: "#fef2f2", fontWeight: "bold" }}
             body={(rowData) => (
               <div className="text-right">
-                <span className="text-gray-700 font-medium">
+                <span className="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-sm font-medium">
                   ${(rowData.eCPI || 0).toFixed(2)}
                 </span>
               </div>
@@ -457,12 +462,17 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
           />
           <Column
             field="eCPM"
-            header="eCPM"
+            header={
+              <div className="flex items-center space-x-1">
+                <FaDollarSign className="text-green-500" />
+                <span>eCPM</span>
+              </div>
+            }
             sortable
-            headerStyle={{ backgroundColor: "#f8fafc", fontWeight: "bold" }}
+            headerStyle={{ backgroundColor: "#f0fDf4", fontWeight: "bold" }}
             body={(rowData) => (
               <div className="text-right">
-                <span className="text-gray-700 font-medium">
+                <span className="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-sm font-medium">
                   ${(rowData.eCPM || 0).toFixed(2)}
                 </span>
               </div>

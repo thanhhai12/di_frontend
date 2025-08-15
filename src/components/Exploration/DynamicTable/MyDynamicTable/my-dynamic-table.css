@@ -1,19 +1,43 @@
 .my-dynamic-table {
   border-radius: 0.75rem;
   overflow: hidden;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* Ensure table is responsive and contained */
+.my-dynamic-table .p-datatable-wrapper {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.my-dynamic-table .p-datatable-table {
+  min-width: 100%;
+  width: max-content;
+  table-layout: auto;
 }
 
 .my-dynamic-table td {
   padding: 0;
   border-bottom: 1px solid #f3f4f6;
+  white-space: nowrap;
+  max-width: 200px; /* Limit max width */
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .my-dynamic-table th {
-  padding: 0.75rem 1rem;
+  padding: 0.75rem 0.5rem;
   background-color: #f9fafb;
   font-weight: 600;
   color: #374151;
   border-bottom: 2px solid #e5e7eb;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 0.875rem;
+  max-width: 200px; /* Limit max width */
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .my-dynamic-table .p-datatable-tbody > tr:hover {
@@ -32,4 +56,51 @@
   position: sticky;
   top: 0;
   z-index: 1;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .my-dynamic-table th {
+    padding: 0.5rem 0.25rem;
+    font-size: 0.75rem;
+    max-width: 120px; /* Smaller max width on mobile */
+  }
+  
+  .my-dynamic-table td {
+    font-size: 0.75rem;
+    max-width: 120px; /* Smaller max width on mobile */
+  }
+}
+
+/* Custom scrollbar for table container */
+.overflow-x-auto::-webkit-scrollbar {
+  height: 6px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 3px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Ensure parent containers don't overflow */
+.my-dynamic-table-container {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+/* Fix for content inside cells */
+.my-dynamic-table td > div,
+.my-dynamic-table th > div {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

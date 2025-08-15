@@ -347,7 +347,7 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
         {/* Modern Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center space-x-4">
-            <div className="bg-gradient-to-r from-purple-500 to-pink-500 p-3 rounded-xl">
+            <div className="bg-gradient-to-r from-purple-500 to-pink-500 p-3 rounded-md">
               <FaUsers className="text-2xl text-white" />
             </div>
             <div>
@@ -365,7 +365,7 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
         {/* Enhanced Controls */}
         <div className="space-y-4 mb-6">
           {/* Primary Controls */}
-          <div className="flex flex-wrap items-center gap-4 p-4 bg-gray-50 rounded-xl">
+          <div className="flex flex-wrap items-center gap-4 p-4 bg-gray-50 rounded-md">
             <div className="flex items-center space-x-2">
               <FaFilter className="text-purple-500" />
               <span className="text-sm font-medium text-gray-700">Breakdown by:</span>
@@ -377,7 +377,7 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
                 optionValue="value"
                 className="modern-dropdown"
                 style={{ minWidth: '120px' }}
-                panelClassName="rounded-xl shadow-lg border-0"
+                panelClassName="rounded-md shadow-lg border-0"
               />
             </div>
             
@@ -392,7 +392,7 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
                 optionValue="value"
                 className="modern-dropdown"
                 style={{ minWidth: '100px' }}
-                panelClassName="rounded-xl shadow-lg border-0"
+                panelClassName="rounded-md shadow-lg border-0"
               />
             </div>
             
@@ -405,14 +405,14 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
                 onChange={e => setSelectedDateDiff(e.value)}
                 className="modern-dropdown"
                 style={{ minWidth: '70px' }}
-                panelClassName="rounded-xl shadow-lg border-0"
+                panelClassName="rounded-md shadow-lg border-0"
               />
             </div>
           </div>
 
           {/* LTV Specific Controls */}
           {selectedMetric === "LTV" && (
-            <div className="flex flex-wrap items-center gap-4 p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl border border-blue-200">
+            <div className="flex flex-wrap items-center gap-4 p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-md border border-blue-200">
               <div className="flex items-center space-x-2">
                 <FaCog className="text-blue-500" />
                 <span className="text-sm font-medium text-gray-700">Revenue Type:</span>
@@ -423,7 +423,7 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
                   maxSelectedLabels={2}
                   className="modern-multiselect"
                   style={{ minWidth: '120px' }}
-                  panelClassName="rounded-xl shadow-lg border-0"
+                  panelClassName="rounded-md shadow-lg border-0"
                   showSelectAll={false}
                   showClear={false}
                   pt={{ header: { style: { display: 'none' } } }}
@@ -441,7 +441,7 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
                     maxSelectedLabels={2}
                     className="modern-multiselect"
                     style={{ minWidth: '120px' }}
-                    panelClassName="rounded-xl shadow-lg border-0"
+                    panelClassName="rounded-md shadow-lg border-0"
                     showSelectAll={false}
                     showClear={false}
                     pt={{ header: { style: { display: 'none' } } }}
@@ -454,7 +454,7 @@ function CohortMetricChart({ refreshCount, filtersLoaded, localKey }) {
         </div>
 
         {/* Chart */}
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="bg-white rounded-md border border-gray-200 p-4">
           <ReactECharts
             option={chartOptions}
             style={{ width: "100%", height: 420 }}

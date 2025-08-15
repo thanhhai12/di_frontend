@@ -17,6 +17,7 @@ import { HiOutlineRefresh } from "react-icons/hi";
 import { BiFullscreen } from "react-icons/bi";
 import OverviewPnLChartRaw from "./PnLChart";
 import CombinedMetricChartRaw from "./CombinedMetricChart";
+import { standardTooltipStyle, formatTooltipValue } from '../Exploration/DynamicTable/shared/tooltipUtils';
 import "./overview-dashboard.css";
 
 // Memoize chart components to avoid unnecessary re-renders
@@ -62,6 +63,15 @@ function Overview() {
   const [error, setError] = useState(null);
   const [fetchingFilters, setFetchingFilters] = useState(false);
   const [filters, setFilters] = useState({});
+
+  // Sunburst breakdown controls
+  const sunburstBreakdownOptions = useMemo(() => [
+    { label: 'App Name', value: 'app_full_name' },
+    { label: 'Channel', value: 'channel_id' },
+    { label: 'Country', value: 'country' },
+  ], []);
+
+  const [selectedSunburstBreakdown, setSelectedSunburstBreakdown] = useState(['app_full_name', 'channel_id', 'country']);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -115,6 +125,25 @@ function Overview() {
     setOpenFilterBoard(false);
     if (e.status === "CANCEL") return;
     setRefreshCount((c) => c + 1);
+  };
+
+  const handleSunburstBreakdownClick = (optionValue) => {
+    setSelectedSunburstBreakdown(prev => {
+      const currentIndex = prev.indexOf(optionValue);
+      
+      if (currentIndex !== -1) {
+        // Option is already selected, remove it and shift others down
+        return prev.filter(ring => ring !== optionValue);
+      } else {
+        // Option is not selected, add it (max 3 levels)
+        if (prev.length < 3) {
+          return [...prev, optionValue];
+        } else {
+          // Replace the last level if already at max
+          return [...prev.slice(0, 2), optionValue];
+        }
+      }
+    });
   };
 
   useEffect(() => {
@@ -202,215 +231,211 @@ function Overview() {
     hovermode: "x unified",
   };
 
-  // ECharts sunburst data transform
+  // ECharts sunburst data transform with dynamic breakdown
   const sunburstOption = useMemo(() => {
     const chartData2 = chartData?.sunburst_installs || [];
-    // Group by app_full_name > channel_id > country
-    const appMap = new Map();
-    for (const item of chartData2) {
-      if (!appMap.has(item.app_full_name))
-        appMap.set(item.app_full_name, new Map());
-      const channelMap = appMap.get(item.app_full_name);
-      if (!channelMap.has(item.channel_id)) channelMap.set(item.channel_id, []);
-      channelMap
-        .get(item.channel_id)
-        .push({ country: item.country, installs: item.installs });
+    
+    if (!chartData2.length || !selectedSunburstBreakdown.length) {
+      return {
+        series: [{ type: 'sunburst', data: [] }],
+        tooltip: { show: false }
+      };
     }
 
-    // Build ECharts sunburst data
-    const sunburstData = [];
-    appMap.forEach((channelMap, appName) => {
-      const appNode = { name: appName, children: [], value: 0 };
-      channelMap.forEach((countriesArr, channelId) => {
-        // Sort countries by installs desc, top 10 + 'Others'
-        countriesArr.sort((a, b) => b.installs - a.installs);
-        const topCountries = countriesArr.slice(0, 10);
-        const otherCountries =
-          countriesArr.length > 10 ? countriesArr.slice(10) : [];
-        const channelNode = { name: channelId, children: [], value: 0 };
-        let channelTotal = 0;
-        topCountries.forEach(({ country, installs }) => {
-          channelNode.children.push({ name: country, value: installs });
-          channelTotal += installs;
+    const ring1 = selectedSunburstBreakdown[0];
+    const ring2 = selectedSunburstBreakdown[1];
+    const ring3 = selectedSunburstBreakdown[2];
+
+    // Build hierarchy structure directly from raw data
+    const ring1Map = new Map();
+    
+    // First pass: collect all unique combinations and build structure
+    chartData2.forEach((item, index) => {
+      const r1 = item[ring1] ?? "Unknown";
+      const r2 = item[ring2] ?? "Unknown";
+      const r3 = item[ring3] ?? "Unknown";
+      
+      // Initialize level 1
+      if (!ring1Map.has(r1)) {
+        ring1Map.set(r1, { 
+          items: [], 
+          children: new Map(),
+          name: r1
         });
-        if (otherCountries.length > 0) {
-          const othersInstalls = otherCountries.reduce(
-            (sum, c) => sum + c.installs,
-            0
-          );
-          channelNode.children.push({ name: "Others", value: othersInstalls });
-          channelTotal += othersInstalls;
+      }
+      
+      // Only add item to the deepest level to avoid double counting
+      if (ring3) {
+        // If we have 3 levels, only add to level 3
+        if (!ring1Map.get(r1).children.has(r2)) {
+          ring1Map.get(r1).children.set(r2, { 
+            items: [], 
+            children: new Map(),
+            name: r2
+          });
         }
-        channelNode.value = channelTotal;
-        appNode.children.push(channelNode);
-        appNode.value += channelTotal;
-      });
-      sunburstData.push(appNode);
+        if (!ring1Map.get(r1).children.get(r2).children.has(r3)) {
+          ring1Map.get(r1).children.get(r2).children.set(r3, { 
+            items: [],
+            name: r3
+          });
+        }
+        ring1Map.get(r1).children.get(r2).children.get(r3).items.push(item);
+      } else if (ring2) {
+        // If we have 2 levels, only add to level 2
+        if (!ring1Map.get(r1).children.has(r2)) {
+          ring1Map.get(r1).children.set(r2, { 
+            items: [], 
+            children: new Map(),
+            name: r2
+          });
+        }
+        ring1Map.get(r1).children.get(r2).items.push(item);
+      } else {
+        // If we have only 1 level, add to level 1
+        ring1Map.get(r1).items.push(item);
+      }
+    });
+    
+    // Calculate aggregated installs for each level
+    const calculateInstallsForItems = (items) => {
+      if (!items || items.length === 0) return 0;
+      return items.reduce((sum, item) => sum + (item.installs || 0), 0);
+    };
+
+    // Build ECharts sunburst data with proper hierarchy
+    const sunburstData = [];
+    
+    ring1Map.forEach((r1Data, r1Name) => {
+      const r1Node = { 
+        name: r1Name, 
+        children: [],
+        value: 0
+      };
+      
+      if (ring2 && r1Data.children.size > 0) {
+        // Has level 2 children
+        r1Data.children.forEach((r2Data, r2Name) => {
+          const r2Node = { 
+            name: r2Name, 
+            children: [],
+            value: 0
+          };
+          
+          if (ring3 && r2Data.children.size > 0) {
+            // Has level 3 children - calculate from level 3 items
+            const sortedR3 = Array.from(r2Data.children.entries())
+              .map(([r3Name, r3Data]) => {
+                const installs = calculateInstallsForItems(r3Data.items);
+                return {
+                  name: r3Name,
+                  value: installs
+                };
+              })
+              .sort((a, b) => (b.value || 0) - (a.value || 0));
+            
+            // Top 10 + Others
+            const topR3 = sortedR3.slice(0, 10);
+            const otherR3 = sortedR3.slice(10);
+            
+            topR3.forEach(child => {
+              r2Node.children.push(child);
+              r2Node.value += child.value || 0;
+            });
+            
+            if (otherR3.length > 0) {
+              const othersValue = otherR3.reduce((sum, child) => sum + (child.value || 0), 0);
+              r2Node.children.push({ 
+                name: 'Others', 
+                value: othersValue 
+              });
+              r2Node.value += othersValue;
+            }
+          } else {
+            // No level 3, calculate installs for level 2 directly
+            r2Node.value = calculateInstallsForItems(r2Data.items);
+          }
+          
+          r1Node.children.push(r2Node);
+          r1Node.value += r2Node.value;
+        });
+      } else {
+        // No level 2 children, calculate installs for level 1 directly
+        r1Node.value = calculateInstallsForItems(r1Data.items);
+      }
+      
+      sunburstData.push(r1Node);
     });
 
     return {
       series: [
         {
-          type: "sunburst",
+          type: 'sunburst',
           data: sunburstData,
-          radius: [0, "95%"],
+          radius: [0, '100%'],
           sort: null,
-          highlightPolicy: "ancestor",
-          levels: [
-            {},
-            {
-              r0: 0,
-              r: 65,
-              label: {
-                rotate: 0,
-                fontSize: 12,
-                color: "#1f2937",
-                fontWeight: 600,
-                overflow: "truncate",
-                minAngle: 10,
-                align: "center",
-                fontFamily: "Inter, Arial",
-              },
-            },
-            {
-              r0: 65,
-              r: 130,
-              label: {
-                rotate: "tangential",
-                fontSize: 11,
-                fontWeight: 500,
-                overflow: "truncate",
-                minAngle: 8,
-                align: "center",
-                color: "#374151",
-                fontFamily: "Inter, Arial",
-              },
-            },
-            {
-              r0: 130,
-              r: 190,
-              label: {
-                rotate: "tangential",
-                fontSize: 10,
-                fontWeight: 400,
-                overflow: "truncate",
-                minAngle: 6,
-                align: "center",
-                show: true,
-                color: "#6b7280",
-                fontFamily: "Inter, Arial",
-              },
-            },
-          ],
+          highlightPolicy: 'ancestor',
+          levels: [],
           label: {
             show: true,
-            formatter: "{b}",
-            fontFamily: "Inter, Arial",
-            fontWeight: 500,
-            fontSize: 10,
-            overflow: "truncate",
+            formatter: '{b}',
+            fontFamily: 'Inter, Arial',
+            fontWeight: 400,
+            fontSize: 9,
+            overflow: 'truncate',
             minAngle: 6,
-            align: "center",
+            align: 'center',
           },
           itemStyle: {
-            borderWidth: 2,
-            borderColor: "#ffffff",
-            shadowBlur: 6,
-            shadowColor: "rgba(0, 0, 0, 0.1)",
+            borderWidth: 1,
+            borderColor: '#fff',
           },
           emphasis: {
-            focus: "ancestor",
+            focus: 'ancestor',
             itemStyle: {
-              shadowBlur: 15,
-              shadowColor: "rgba(0, 0, 0, 0.3)",
-              borderWidth: 3,
-              borderColor: "#ffffff",
-            },
-            label: {
-              fontSize: 13,
-              fontWeight: 700,
+              shadowBlur: 10,
+              shadowColor: 'rgba(0,0,0,0.2)',
             },
           },
         },
       ],
       tooltip: {
-        trigger: "item",
-        backgroundColor: "rgba(255, 255, 255, 0.95)",
-        borderColor: "#e5e7eb",
-        borderWidth: 1,
-        textStyle: {
-          color: "#1f2937",
-          fontFamily: "Inter, Arial",
-          fontSize: 13,
-          fontWeight: 500,
-        },
-        padding: 16,
-        extraCssText:
-          "box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); border-radius: 12px; backdrop-filter: blur(10px);",
+        trigger: 'item',
+        ...standardTooltipStyle,
         formatter: function (params) {
           const { data, treePathInfo } = params;
-          const path = treePathInfo
-            .map((x) => x.name)
-            .filter(Boolean)
-            .join(" → ");
-          let percent = "";
+          const path = treePathInfo.map(x => x.name).filter(Boolean).join(' → ');
+          let percent = '';
           if (treePathInfo.length > 1) {
             const parent = treePathInfo[treePathInfo.length - 2].value;
             if (parent && parent > 0) {
-              percent = ` (${((data.value / parent) * 100).toFixed(
-                1
-              )}% of parent)`;
+              percent = ` (${((data.value / parent) * 100).toFixed(1)}% of parent)`;
             }
           }
-          let percentRoot = "";
+          let percentRoot = '';
           const root = treePathInfo[0]?.value;
           if (root && root > 0) {
-            percentRoot = ` (${((data.value / root) * 100).toFixed(
-              1
-            )}% of total)`;
+            percentRoot = ` (${((data.value / root) * 100).toFixed(1)}% of total)`;
           }
-          // Format numbers beautifully
-          const valStr =
-            data.value != null ? Number(data.value).toLocaleString() : "0";
-          return `<div style="min-width:200px;max-width:340px;line-height:1.5;font-size:13px;">
-            <div style="color:#6b7280;margin-bottom:8px;font-weight:500;border-bottom:1px solid #e5e7eb;padding-bottom:4px;">${path}</div>
-            <div style="color:#1f2937;font-size:15px;margin-bottom:4px;">📊 Installs: <span style='font-weight:700;color:#059669;'>${valStr}</span></div>
-            <div style="color:#6b7280;font-size:12px;">${
-              percent ? "• " + percent : ""
-            }${percentRoot ? " • " + percentRoot : ""}</div>
+          
+          const valStr = formatTooltipValue(data.value);
+          
+          return `<div style="min-width:200px;max-width:320px;line-height:1.4;font-size:14px;">
+            <div style="color:#6b7280;margin-bottom:6px;font-size:13px;opacity:0.8;">${path}</div>
+            <div style="color:#1f2937;font-weight:600;margin-bottom:4px;font-size:15px;">📊 Installs: ${valStr}</div>
+            <div style="color:#6b7280;font-size:12px;margin-bottom:2px;">${percent}${percentRoot ? ' • ' + percentRoot : ''}</div>
           </div>`;
         },
       },
       color: [
-        "#6366f1",
-        "#8b5cf6",
-        "#ec4899",
-        "#f59e0b",
-        "#10b981",
-        "#3b82f6",
-        "#ef4444",
-        "#06b6d4",
-        "#84cc16",
-        "#f97316",
-        "#8b5a2b",
-        "#64748b",
-        "#dc2626",
-        "#7c3aed",
-        "#059669",
-        "#0ea5e9",
-        "#ca8a04",
-        "#dc2626",
-        "#7c2d12",
-        "#166534",
-        "#1e40af",
-        "#be185d",
+        '#636efa', '#ef553b', '#00cc96', '#ab63fa', '#19d3f3', '#e763fa', '#fecb52', '#ffa15a', '#ff6692', '#b6e880', '#ff97ff', '#fECB52', '#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf'
       ],
-      backgroundColor: "transparent",
+      backgroundColor: '#fff',
       animation: true,
-      animationDuration: 800,
-      animationEasing: "cubicOut",
+      animationDuration: 600,
+      animationEasing: 'cubicOut',
     };
-  }, [chartData, selectedGroupBy]);
+  }, [chartData, selectedSunburstBreakdown]);
 
   // Helper: Tooltip component
   const Tooltip = ({ text, children }) => (
@@ -451,12 +476,12 @@ function Overview() {
 
   return (
     <div className="overview-dashboard min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 overflow-x-hidden">
-      {/* Modern Header with gradient */}
-      <div className="bg-blue-500 text-white shadow-xl rounded-sm">
-        <div className="w-full max-w-full mx-auto px-2 sm:px-4 lg:px-6 py-4 sm:py-4">
+      {/* Modern Header with gradient
+      <div className="bg-blue-500 text-white shadow-xl rounded-md">
+        <div className="w-full max-w-full mx-auto px-2 sm:px-4 lg:px-4 py-4 sm:py-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center space-x-3 sm:space-x-4 min-w-0 flex-1">
-              <div className="bg-white/20 backdrop-blur-sm p-2 sm:p-3 rounded-xl flex-shrink-0">
+              <div className="bg-white/20 backdrop-blur-sm p-2 sm:p-3 rounded-md flex-shrink-0">
                 <IoAnalytics className="text-2xl sm:text-3xl text-white" />
               </div>
               <div className="min-w-0 flex-1">
@@ -470,11 +495,11 @@ function Overview() {
             </div>
           </div>
         </div>
-      </div>
+      </div> */}
 
-      <div className="w-full max-w-full mx-auto px-2 sm:px-4 lg:px-6 py-4 sm:py-6 space-y-4 sm:space-y-6">
+      <div className="w-full max-w-full mx-auto px-2 sm:px-4 lg:px-4 py-4 sm:py-4 space-y-4 sm:space-y-4">
         {/* Filters Section */}
-        <div className="bg-white/70 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-lg border border-white/20 p-3 sm:p-4 lg:p-6 overflow-hidden">
+        <div className="bg-white/70 backdrop-blur-sm rounded-md sm:rounded-md shadow-lg border border-white/20 p-3 sm:p-4 lg:p-4 overflow-hidden">
           <OverviewFilterPanel
             onClose={handleOnFilterBoardClose}
             localKey={savedKey}
@@ -531,10 +556,10 @@ function Overview() {
         )}
 
         {/* Main Charts Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-4">
           {/* PnL Chart - Takes 2 columns on XL screens, full width on smaller */}
           <div className="xl:col-span-2 min-w-0">
-            <div className="bg-white/70 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-lg border border-white/20 overflow-hidden">
+            <div className="bg-white/70 backdrop-blur-sm rounded-md sm:rounded-md shadow-lg border border-white/20 overflow-hidden">
               <OverviewPnLChart
                 refreshCount={refreshCount}
                 filtersLoaded={filtersLoaded}
@@ -545,12 +570,12 @@ function Overview() {
 
           {/* Sunburst Chart - Takes 1 column on XL, full width on smaller */}
           <div className="xl:col-span-1 min-w-0">
-            <div className="bg-white/70 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-lg border border-white/20 p-3 sm:p-4 lg:p-6 overflow-hidden">
+            <div className="bg-white/70 backdrop-blur-sm rounded-md sm:rounded-md shadow-lg border border-white/20 p-3 sm:p-4 lg:p-4 overflow-hidden">
               <div className="relative">
                 <InsetSpinner loading={fetchingChartData} />
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-3 sm:mb-4 gap-3">
                   <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                    <div className="bg-gradient-to-r from-indigo-500 to-purple-500 p-2 rounded-xl flex-shrink-0">
+                    <div className="bg-blue-500 p-2 rounded-md flex-shrink-0">
                       <IoStatsChart className="text-lg sm:text-xl text-white" />
                     </div>
                     <div className="min-w-0">
@@ -558,22 +583,46 @@ function Overview() {
                         <h3 className="text-base sm:text-lg font-semibold text-gray-800 truncate">
                           Install Distribution
                         </h3>
-                        <Tooltip text="Interactive sunburst chart showing install distribution across projects, channels, and countries.">
+                        <Tooltip text="Interactive sunburst chart showing install distribution. Use the breakdown controls to customize the view.">
                           <div className="p-0.5 rounded-full transition-colors cursor-help flex-shrink-0">
                             <i className="pi pi-info-circle text-gray-500 text-sm" />
                           </div>
                         </Tooltip>
                       </div>
                       <p className="text-xs sm:text-sm text-gray-500">
-                        By Project • Channel • Country
+                        Dynamic Breakdown
                       </p>
                     </div>
+                  </div>
+                  
+                  {/* Breakdown Controls - Top Right */}
+                  <div className="flex gap-1">
+                    {sunburstBreakdownOptions.slice(0, 3).map((option) => {
+                      const isSelected = selectedSunburstBreakdown.includes(option.value);
+                      
+                      return (
+                        <button
+                          key={option.value}
+                          onClick={() => handleSunburstBreakdownClick(option.value)}
+                          className={`
+                            px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 mt-5
+                            ${isSelected 
+                              ? 'bg-blue-100 text-blue-700 border border-blue-200' 
+                              : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
+                            }
+                          `}
+                          type="button"
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
                 <div className="relative w-full overflow-hidden">
                   <ReactECharts
                     option={sunburstOption}
-                    style={{ width: "100%", height: 500, minHeight: 500 }}
+                    style={{ width: "100%", height: 514 }}
                     notMerge={true}
                     lazyUpdate={true}
                     theme={undefined}
@@ -586,8 +635,8 @@ function Overview() {
         </div>
 
         {/* Secondary Charts Grid */}
-        <div className="grid grid-cols-1 gap-4 sm:gap-6">
-          <div className="bg-white/70 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-lg border border-white/20 overflow-hidden min-w-0">
+        <div className="grid grid-cols-1 gap-4 sm:gap-4">
+          <div className="bg-white/70 backdrop-blur-sm rounded-md sm:rounded-md shadow-lg border border-white/20 overflow-hidden min-w-0">
             <CombinedMetricChart
               refreshCount={refreshCount}
               filtersLoaded={filtersLoaded}

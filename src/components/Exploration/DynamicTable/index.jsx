@@ -153,16 +153,16 @@ function DynamicTable() {
   }, [isSunburstDisabled, chartType]);
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 overflow-x-hidden">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4">
-        <div className='flex items-center gap-4'>
+      <div className="bg-white border-b border-gray-200 px-4 sm:px-6 py-4">
+        <div className='flex flex-col sm:flex-row items-start sm:items-center gap-4'>
           <Button
             icon="pi pi-arrow-left"
             label='Back to Exploration'
             outlined
             size="small"
-            className="text-gray-600 border-gray-300 hover:bg-gray-50 transition-all duration-200"
+            className="text-gray-600 border-gray-300 hover:bg-gray-50 transition-all duration-200 text-sm"
             onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)}
           />
           <div className="flex items-center gap-3">
@@ -170,14 +170,14 @@ function DynamicTable() {
               <i className="pi pi-chart-line text-blue-600"></i>
             </div>
             <div>
-              <h1 className='text-xl font-semibold text-gray-900'>{ticketDetail.name}</h1>
+              <h1 className='text-lg sm:text-xl font-semibold text-gray-900 break-words'>{ticketDetail.name}</h1>
               {/* <p className="text-sm text-gray-500">Dynamic Table Analysis</p> */}
             </div>
           </div>
         </div>
       </div>
 
-      <div className="p-4">
+      <div className="p-4 max-w-full overflow-x-hidden">
         {/* Tabs */}
         <div className="mb-4">
           <MetricExplorationTabs
@@ -189,10 +189,10 @@ function DynamicTable() {
         </div>
 
         {/* Main Content */}
-        <div className='grid grid-cols-12 gap-4'>
+        <div className='flex flex-col xl:flex-row gap-4 max-w-full'>
           {/* Filter Panel */}
-          <div className='col-span-12 lg:col-span-4'>
-            <Card className="sticky top-1">
+          <div className='w-full xl:w-1/3 xl:max-w-md flex-shrink-0'>
+            <Card className="sticky top-1 overflow-hidden">
               <DynamicTableFilterPanel
                 ticketDetail={ticketDetail}
                 onRefresh={updateTicket}
@@ -201,12 +201,12 @@ function DynamicTable() {
           </div>
 
           {/* Results Panel */}
-          <div className='col-span-12 lg:col-span-8'>
+          <div className='flex-1 min-w-0'>
             <Card className='bg-white shadow-lg border-0 h-full '>
               <InsetSpinner loading={fetchingChartData} />
               
               {/* Chart Type Selector */}
-              <div className='flex items-center justify-between mb-2 mt-[-20px]'>
+              <div className='flex flex-col sm:flex-row sm:items-center justify-between mb-2 mt-[-20px] gap-4'>
                 <h2 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
                   <div className="p-2 bg-blue-50 rounded-lg">
                     <i className="pi pi-chart-line text-blue-600"></i>
@@ -239,7 +239,7 @@ function DynamicTable() {
                         </button>
                         {/* Tooltip for disabled sunburst */}
                         {isDisabled && (
-                          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-800 text-white text-sm rounded-md opacity-0 hover:opacity-100 transition-opacity duration-200 pointer-events-none z-50 whitespace-nowrap">
+                          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-800 text-white text-sm rounded-md opacity-0 hover:opacity-100 transition-opacity duration-200 pointer-events-none z-50 whitespace-nowrap hidden sm:block">
                             Sunburst chart is only available for Event occurrences and Users who triggered event calculations
                             <div className="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-800"></div>
                           </div>

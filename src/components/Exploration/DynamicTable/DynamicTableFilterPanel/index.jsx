@@ -387,9 +387,10 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
               Metrics Configuration
             </div>
             
-            <div className="flex items-center gap-4">
+            {/* Mobile-first responsive layout */}
+            <div className="flex flex-col lg:flex-row lg:items-center gap-4">
               {/* Left side - Fraction 1 */}
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <div className="fraction-container flex flex-col items-center">
                   {/* Numerator */}
                   <div className="w-full mb-2">
@@ -397,26 +398,32 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
                       {isRatioCalculation ? "Numerator" : "Numerator"}
                     </div>
                     {isRatioCalculation ? (
-                      <MyMultipleSelector
-                        options={numeratorOptions}
-                        value={selectedNumerator}
-                        onChange={e => setSelectedNumerator(e)}
-                        showSearch={false}
-                        className="w-full"
-                        pt={{
-                          panel: { style: { zIndex: 11000 } }
-                        }}
-                      />
+                      <div className="w-full">
+                        <MyMultipleSelector
+                          options={numeratorOptions}
+                          value={selectedNumerator}
+                          onChange={e => setSelectedNumerator(e)}
+                          showSearch={false}
+                          className="w-full"
+                          pt={{
+                            panel: { style: { zIndex: 11000 } }
+                          }}
+                        />
+                      </div>
                     ) : isSpecificNumeratorCalculation ? (
-                      <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm min-w-32 px-2">
-                        {selectedCalculation === "event_count_numerator" ? "Event occurrences" : "Users who triggered event"}
+                      <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm px-2 w-full">
+                        <span className="text-center truncate">
+                          {selectedCalculation === "event_count_numerator" ? "Event occurrences" : "Users who triggered event"}
+                        </span>
                       </div>
                     ) : (
-                      <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm min-w-32 px-2">
-                        {selectedCalculation === "cvr" ? "Users who triggered event" : 
-                         selectedCalculation === "event_count_numerator" ? "Event occurrences" :
-                         selectedCalculation === "user_count_numerator" ? "Users who triggered event" :
-                         "Event occurrences"}
+                      <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm px-2 w-full">
+                        <span className="text-center truncate">
+                          {selectedCalculation === "cvr" ? "Users who triggered event" : 
+                           selectedCalculation === "event_count_numerator" ? "Event occurrences" :
+                           selectedCalculation === "user_count_numerator" ? "Users who triggered event" :
+                           "Event occurrences"}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -433,19 +440,21 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
                         {isRatioCalculation ? "Denominator" : "Denominator"}
                       </div>
                       {isRatioCalculation ? (
-                        <MyMultipleSelector
-                          options={numeratorOptions}
-                          value={selectedDenominator}
-                          onChange={e => setSelectedDenominator(e)}
-                          showSearch={false}
-                          className="w-full"
-                          pt={{
-                            panel: { style: { zIndex: 11000 } }
-                          }}
-                        />
+                        <div className="w-full">
+                          <MyMultipleSelector
+                            options={numeratorOptions}
+                            value={selectedDenominator}
+                            onChange={e => setSelectedDenominator(e)}
+                            showSearch={false}
+                            className="w-full"
+                            pt={{
+                              panel: { style: { zIndex: 11000 } }
+                            }}
+                          />
+                        </div>
                       ) : (
-                        <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm min-w-32 px-2">
-                          Total users
+                        <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm px-2 w-full">
+                          <span className="text-center">Total users</span>
                         </div>
                       )}
                     </div>
@@ -454,12 +463,12 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
               </div>
 
               {/* Equals sign */}
-              <div className="flex items-center justify-center mt-2">
-                  <span className="text-3xl text-gray-500 font-bold">=</span>
-                </div>
+              <div className="flex items-center justify-center flex-shrink-0 lg:mt-2">
+                <span className="text-2xl lg:text-3xl text-gray-500 font-bold">=</span>
+              </div>
 
               {/* Right side - Fraction 2 (Events) */}
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <div className="fraction-container flex flex-col items-center">
                   {/* Numerator Event */}
                   <div className="w-full mb-2">
@@ -471,23 +480,25 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
                       onClick={() => setOpenParamSelector("numerator")}
                     >
                       {selectedMetric ? (
-                        <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1 whitespace-nowrap">
-                          {(() => {
-                            const metricLabel = eventOptions.find(x => x.value === selectedMetric)?.label || ""
-                            const paramCount = selectedParams.split(';').filter(Boolean).length
-                            return `${metricLabel}${paramCount > 0 ? ` +${paramCount} filters` : ""}`
-                          })()}
+                        <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1 max-w-full overflow-hidden">
+                          <span className="truncate">
+                            {(() => {
+                              const metricLabel = eventOptions.find(x => x.value === selectedMetric)?.label || ""
+                              const paramCount = selectedParams.split(';').filter(Boolean).length
+                              return `${metricLabel}${paramCount > 0 ? ` +${paramCount} filters` : ""}`
+                            })()}
+                          </span>
                           <button
                             type="button"
                             onClick={e => { e.stopPropagation(); setSelectedMetric(""); setSelectedParams(""); }}
-                            className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center"
+                            className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center flex-shrink-0"
                             style={{ minWidth: 'unset', minHeight: 'unset' }}
                           >
                             ╳
                           </button>
                         </div>
                       ) : (
-                        <span className="text-gray-400">Select event...</span>
+                        <span className="text-gray-400 truncate">Select event...</span>
                       )}
                       {/* <div className="ml-4 pi pi-chevron-down text-gray-400"></div> */}
                     </div>
@@ -510,29 +521,31 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
                           onClick={() => setOpenParamSelector("denominator")}
                         >
                           {selectedMetric2 ? (
-                            <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1 whitespace-nowrap">
-                              {(() => {
-                                const metricLabel = eventOptions.find(x => x.value === selectedMetric2)?.label || ""
-                                const paramCount = selectedParams2.split(';').filter(Boolean).length
-                                return `${metricLabel}${paramCount > 0 ? ` +${paramCount} filters` : ""}`
-                              })()}
+                            <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1 max-w-full overflow-hidden">
+                              <span className="truncate">
+                                {(() => {
+                                  const metricLabel = eventOptions.find(x => x.value === selectedMetric2)?.label || ""
+                                  const paramCount = selectedParams2.split(';').filter(Boolean).length
+                                  return `${metricLabel}${paramCount > 0 ? ` +${paramCount} filters` : ""}`
+                                })()}
+                              </span>
                               <button
                                 type="button"
                                 onClick={e => { e.stopPropagation(); setSelectedMetric2(""); setSelectedParams2(""); }}
-                                className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center"
+                                className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center flex-shrink-0"
                                 style={{ minWidth: 'unset', minHeight: 'unset' }}
                               >
                                 ╳
                               </button>
                             </div>
                           ) : (
-                            <span className="text-gray-400">Select event...</span>
+                            <span className="text-gray-400 truncate">Select event...</span>
                           )}
                           {/* <div className="ml-4 pi pi-chevron-down text-gray-400"></div> */}
                         </div>
                       ) : (
-                        <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm min-w-32 px-2">
-                          Total users
+                        <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm px-2 w-full">
+                          <span className="text-center">Total users</span>
                         </div>
                       )}
                     </div>

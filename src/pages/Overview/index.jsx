@@ -11,7 +11,7 @@ function OverviewPage() {
   return (
     <div className="flex w-full">
       {/* Content area */}
-      <div className="relative flex flex-col flex-1 p-6">
+      <div className="relative flex flex-col flex-1 p-4">
         {/* Content */}
         <Overview />
 

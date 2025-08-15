@@ -340,7 +340,7 @@ function OverviewActivityChart({ refreshCount, filtersLoaded, localKey }) {
         {/* Modern Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center space-x-4">
-            <div className="bg-gradient-to-r from-blue-500 to-indigo-500 p-3 rounded-xl">
+            <div className="bg-gradient-to-r from-blue-500 to-indigo-500 p-3 rounded-md">
               <FaChartBar className="text-2xl text-white" />
             </div>
             <div>
@@ -356,7 +356,7 @@ function OverviewActivityChart({ refreshCount, filtersLoaded, localKey }) {
         </div>
 
         {/* Controls */}
-        <div className="flex flex-wrap items-center gap-4 mb-6 p-4 bg-gray-50 rounded-xl">
+        <div className="flex flex-wrap items-center gap-4 mb-6 p-4 bg-gray-50 rounded-md">
           <div className="flex items-center space-x-2">
             <FaFilter className="text-indigo-500" />
             <span className="text-sm font-medium text-gray-700">Breakdown by:</span>
@@ -368,7 +368,7 @@ function OverviewActivityChart({ refreshCount, filtersLoaded, localKey }) {
               optionValue="value"
               className="modern-dropdown"
               style={{ minWidth: '120px' }}
-              panelClassName="rounded-xl shadow-lg border-0"
+              panelClassName="rounded-md shadow-lg border-0"
             />
           </div>
           
@@ -383,13 +383,13 @@ function OverviewActivityChart({ refreshCount, filtersLoaded, localKey }) {
               optionValue="value"
               className="modern-dropdown"
               style={{ minWidth: '140px' }}
-              panelClassName="rounded-xl shadow-lg border-0"
+              panelClassName="rounded-md shadow-lg border-0"
             />
           </div>
         </div>
 
         {/* Chart */}
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="bg-white rounded-md border border-gray-200 p-4">
           <ReactECharts
             option={chartOptions}
             style={{ width: '100%', height: 420 }}
