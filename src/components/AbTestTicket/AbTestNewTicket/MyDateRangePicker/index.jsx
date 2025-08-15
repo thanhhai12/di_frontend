@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { DateRange } from 'react-date-range';
 import { addDays, format } from 'date-fns';
 import { FaCalendarAlt, FaChevronDown } from 'react-icons/fa';
-import { createPortal } from 'react-dom';
 import 'react-date-range/dist/styles.css';
 import 'react-date-range/dist/theme/default.css';
 
@@ -28,9 +27,7 @@ const formatDisplay = (start, end) => {
 const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateChange, vertical }) => {
   const [show, setShow] = useState(false);
   const [range, setRange] = useState([{ startDate, endDate, key: 'selection' }]);
-  const [position, setPosition] = useState({ top: 0, left: 0 });
   const pickerRef = useRef();
-  const buttonRef = useRef();
 
   useEffect(() => {
     setRange([{ startDate, endDate, key: 'selection' }]);
@@ -38,48 +35,10 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
 
   useEffect(() => {
     const handleClick = (e) => {
-      if (pickerRef.current && !pickerRef.current.contains(e.target) && 
-          buttonRef.current && !buttonRef.current.contains(e.target)) {
-        setShow(false);
-      }
+      if (pickerRef.current && !pickerRef.current.contains(e.target)) setShow(false);
     };
-    if (show) {
-      document.addEventListener('mousedown', handleClick);
-    }
+    if (show) document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
-  }, [show]);
-
-  // Calculate position when showing the picker
-  useEffect(() => {
-    if (show && buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      
-      // Estimated picker dimensions
-      const pickerWidth = 700; // approximate width
-      const pickerHeight = 400; // approximate height
-      
-      // Start with position right below the button
-      let top = rect.bottom + 8;
-      let left = rect.left;
-      
-      // Adjust if picker would go off-screen horizontally
-      if (left + pickerWidth > window.innerWidth) {
-        left = window.innerWidth - pickerWidth - 20; // 20px margin
-      }
-      if (left < 20) left = 20; // minimum 20px from left edge
-      
-      // Adjust if picker would go off-screen vertically - show above button
-      if (top + pickerHeight > window.innerHeight) {
-        top = rect.top - pickerHeight - 8; // show above button
-      }
-      
-      // Ensure minimum distance from top
-      if (top < 20) {
-        top = 20;
-      }
-      
-      setPosition({ top, left });
-    }
   }, [show]);
 
   const handleRangeChange = (item) => {
@@ -94,13 +53,32 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
     setShow(false);
   };
 
-  // Determine picker direction based on vertical prop
-  const direction = vertical ? 'vertical' : 'horizontal';
+  // Determine picker direction based on available space
+  const [direction, setDirection] = useState('vertical');
+  const containerRef = useRef();
+
+  useEffect(() => {
+    if (!show) return;
+    const checkDirection = () => {
+      if (containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        const screenWidth = window.innerWidth;
+        // if (rect.left + 1500 < screenWidth) {
+        if (!vertical) {
+          setDirection('horizontal');
+        } else {
+          setDirection('vertical');
+        }
+      }
+    };
+    checkDirection();
+    window.addEventListener('resize', checkDirection);
+    return () => window.removeEventListener('resize', checkDirection);
+  }, [show]);
 
   return (
-    <div className="relative inline-block font-sans" style={{ zIndex: 1002 }}>
+    <div className="relative inline-block font-sans" ref={containerRef} style={{ zIndex: 1002 }}>
       <button
-        ref={buttonRef}
         className=" flex items-center gap-2 bg-white rounded-xl p-button p-button-outlined shadow border border-gray-300 hover:border-blue-400 transition min-w-[220px]"
         onClick={() => setShow((v) => !v)}
         aria-label="Select date range"
@@ -110,20 +88,11 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
         <span className="text-gray-800 font-medium text-sm">{formatDisplay(startDate, endDate)}</span>
         <FaChevronDown className="ml-auto text-gray-400" />
       </button>
-      {show && createPortal(
+      {show && (
         <div
           ref={pickerRef}
-          className="bg-white rounded-xl shadow-xl border border-gray-200 flex flex-col md:flex-row p-4 gap-4 date-picker-dropdown"
-          style={{ 
-            position: 'fixed',
-            top: `${position.top}px`,
-            left: `${position.left}px`,
-            zIndex: 99999,
-            maxWidth: '90vw',
-            maxHeight: '90vh',
-            overflow: 'auto',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
-          }}
+          className="absolute mt-2 left-0 bg-white rounded-xl shadow-xl border border-gray-200 flex flex-col md:flex-row p-4 gap-4 date-picker-dropdown"
+          style={{ zIndex: 25001 }}
         >
           <div className="flex flex-col gap-2 min-w-[140px]">
             <div className="font-semibold text-gray-700 mb-1 text-base">Quick Ranges</div>
@@ -138,13 +107,13 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
               </button>
             ))}
           </div>
-          <div className="overflow-auto">
+          <div>
             <DateRange
               editableDateInputs={true}
               onChange={handleRangeChange}
               moveRangeOnFirstSelection={false}
               ranges={range}
-              months={window.innerWidth < 768 ? 1 : 2}
+              months={2}
               direction={direction}
               showMonthAndYearPickers={true}
               showDateDisplay={false}
@@ -169,8 +138,7 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
               </button>
             </div>
           </div>
-        </div>,
-        document.body
+        </div>
       )}
     </div>
   );

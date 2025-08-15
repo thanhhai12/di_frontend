@@ -310,12 +310,12 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
 
         <div className="space-y-6">
           {/* Date Range Section */}
-          <div className="filter-section space-y-3">
+          <div className="filter-section space-y-3" style={{ position: "relative", zIndex: 1000 }}>
             <label className="text-sm font-semibold text-gray-800 flex items-center gap-2">
               <div className="w-2 h-2 bg-orange-500 rounded-full section-indicator"></div>
               Filters
             </label>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-4" style={{ position: "relative", zIndex: 1001 }}>
               <MyDateRangePicker
                 startDate={startDate}
                 endDate={endDate}

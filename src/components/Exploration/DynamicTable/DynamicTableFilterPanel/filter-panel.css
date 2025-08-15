@@ -28,8 +28,16 @@
   z-index: 9999 !important;
 }
 
-/* Date picker portal styles - no longer needed since using Portal */
-/* Keeping for backward compatibility */
+/* Fix for MyDateRangePicker dropdown */
+.filter-section .date-picker-dropdown {
+  z-index: 25000 !important;
+}
+
+/* Ensure date picker is always on top */
+.date-picker-dropdown {
+  z-index: 25000 !important;
+  position: absolute !important;
+}
 
 /* Override any conflicting z-index from parent containers */
 .filter-section {
