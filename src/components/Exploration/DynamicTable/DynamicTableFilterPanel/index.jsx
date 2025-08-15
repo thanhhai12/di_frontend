@@ -235,13 +235,17 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
       end_date: formatLocalDate(endDate)
     }
     
+    // group_by will be empty string when no breakdown dimensions are selected
+    // This is expected behavior - API will return single aggregated value
+    const groupByParam = selectedGroupBy.join(",")
+    
     onRefresh({
       general_filter: JSON.stringify(updatedGeneralFilters),
       event: selectedMetric,
       param: selectedParams,
       event2: selectedMetric2,
       param2: selectedParams2,
-      group_by: selectedGroupBy.join(","),
+      group_by: groupByParam,
       calculation: finalCalculation,
     })
   }
@@ -306,18 +310,18 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
 
         <div className="space-y-6">
           {/* Date Range Section */}
-          <div className="filter-section space-y-3" style={{ position: "relative", zIndex: 10000 }}>
+          <div className="filter-section space-y-3">
             <label className="text-sm font-semibold text-gray-800 flex items-center gap-2">
               <div className="w-2 h-2 bg-orange-500 rounded-full section-indicator"></div>
               Filters
             </label>
-            <div className="flex items-center gap-4" style={{ position: "relative", zIndex: 10001 }}>
+            <div className="flex items-center gap-4">
               <MyDateRangePicker
                 startDate={startDate}
                 endDate={endDate}
                 onStartDateChange={setStartDate}
                 onEndDateChange={setEndDate}
-                vertical={false}
+                vertical={true}
               />
               <Button
                 icon="pi pi-filter"
@@ -571,12 +575,19 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh }) {
                 showMaxLabels={1}
                 addEpAndUp={true}
                 className="w-full"
+                placeholder={selectedGroupBy.length === 0 ? "Leave empty for aggregated result" : "Select dimensions..."}
                 pt={{
                   root: { className: "border-gray-200 hover:border-purple-400 transition-colors duration-200" },
                   panel: { style: { zIndex: 9999 } }
                 }}
               />
             </div>
+            {selectedGroupBy.length === 0 && (
+              <div className="text-xs text-gray-500 flex items-center gap-1">
+                <i className="pi pi-info-circle"></i>
+                <span>No breakdown selected - will return a single aggregated value</span>
+              </div>
+            )}
           </div>
         </div>
 

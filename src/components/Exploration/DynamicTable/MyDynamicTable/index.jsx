@@ -297,27 +297,37 @@ function MyDynamicTable({ tableData, cellColumn, pivotColumn: initialPivotColumn
       {/* Data Table */}
       <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
         {pivotedTableData.length > 0 ? (
-          <div className="overflow-x-auto my-dynamic-table-container">
-            <DataTable
-              value={pivotedTableData}
-              size="small"
-              className='my-dynamic-table'
-              scrollable
-              scrollHeight="500px"
-              virtualScrollerOptions={{ itemSize: virtualScrollRowHeight }}
-              showGridlines
-              stripedRows
-              pt={{
-                root: { className: "border-0" },
-                header: { className: "bg-white" },
-                tbody: { className: "text-sm" },
-                bodyRow: { className: "hover:bg-gray-50 transition-colors" },
-                wrapper: { className: "max-w-full" }
-              }}
-            >
-              {columns}
-            </DataTable>
-          </div>
+          <>
+            {/* Show indicator when displaying aggregated result (single row with only calculation columns) */}
+            {pivotedTableData.length === 1 && 
+             Object.keys(pivotedTableData[0]).filter(col => !calculationList.includes(col)).length === 0 && (
+              <div className="bg-blue-50 border-b border-blue-200 px-4 py-2 text-sm text-blue-700 flex items-center gap-2">
+                <i className="pi pi-info-circle"></i>
+                <span>Showing aggregated result (no breakdown dimensions selected)</span>
+              </div>
+            )}
+            <div className="overflow-x-auto my-dynamic-table-container">
+              <DataTable
+                value={pivotedTableData}
+                size="small"
+                className='my-dynamic-table'
+                scrollable
+                scrollHeight="500px"
+                virtualScrollerOptions={{ itemSize: virtualScrollRowHeight }}
+                showGridlines
+                stripedRows
+                pt={{
+                  root: { className: "border-0" },
+                  header: { className: "bg-white" },
+                  tbody: { className: "text-sm" },
+                  bodyRow: { className: "hover:bg-gray-50 transition-colors" },
+                  wrapper: { className: "max-w-full" }
+                }}
+              >
+                {columns}
+              </DataTable>
+            </div>
+          </>
         ) : (
           <div className="text-center py-12 text-gray-500">
             <i className="pi pi-chart-bar text-4xl mb-4 block text-gray-300"></i>

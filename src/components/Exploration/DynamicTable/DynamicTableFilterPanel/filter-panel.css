@@ -28,6 +28,18 @@
   z-index: 9999 !important;
 }
 
+/* Date picker portal styles - no longer needed since using Portal */
+/* Keeping for backward compatibility */
+
+/* Override any conflicting z-index from parent containers */
+.filter-section {
+  overflow: visible !important;
+}
+
+.filter-panel-card {
+  overflow: visible !important;
+}
+
 /* Ensure buttons don't overlap dropdowns */
 .filter-panel-card .p-card-body {
   overflow: visible;
