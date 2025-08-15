@@ -94,11 +94,14 @@ function formatLocalDate(date) {
 function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
   const savedValues = useMemo(() => {
     try {
-      return JSON.parse(localStorage.getItem(localKey.filterValue));
+      const values = JSON.parse(localStorage.getItem(localKey.filterValue));
+      console.log("CombinedMetricChart: savedValues updated:", values, "RefreshCount:", refreshCount);
+      return values;
     } catch {
+      console.log("CombinedMetricChart: No saved values found, using empty object");
       return {};
     }
-  }, [localKey.filterValue]);
+  }, [localKey.filterValue, refreshCount]);
 
   const [chartData, setChartData] = useState(null);
   const [fetchingChartData, setFetchingChartData] = useState(false);
@@ -189,7 +192,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
             : "/api/overview/cohort-chart";
         const url_builder = `${base_url}${apiEndpoint}`;
         const payload = getFilterValues();
-        console.log("Fetching chart data with payload:", payload, "Category:", currentMetricCategory);
+        console.log("CombinedMetricChart: Fetching chart data with payload:", payload, "Category:", currentMetricCategory, "RefreshCount:", refreshCount);
         const token = localStorage.getItem("userToken");
 
         const response = await fetch(url_builder, {
@@ -230,6 +233,8 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
     refreshCount2,
     selectedMetric,
     selectedDateDiff,
+    selectedFormat,
+    selectedAdFormat,
     getFilterValues,
     currentMetricCategory,
   ]);

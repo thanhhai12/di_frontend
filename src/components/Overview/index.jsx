@@ -22,7 +22,14 @@ import "./overview-dashboard.css";
 
 // Memoize chart components to avoid unnecessary re-renders
 const OverviewPnLChart = React.memo(OverviewPnLChartRaw);
-const CombinedMetricChart = React.memo(CombinedMetricChartRaw);
+const CombinedMetricChart = React.memo(CombinedMetricChartRaw, (prevProps, nextProps) => {
+  // Custom comparison to ensure refresh works properly
+  return (
+    prevProps.refreshCount === nextProps.refreshCount &&
+    prevProps.filtersLoaded === nextProps.filtersLoaded &&
+    prevProps.localKey === nextProps.localKey
+  );
+});
 
 const savedKey = {
   filterValue: "overview__FilterValues",
