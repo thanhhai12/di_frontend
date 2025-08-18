@@ -4,9 +4,7 @@ import { NavLink } from "react-router-dom";
 // import ExperimentSelector from "./ExperimentSelector";
 // import TicketSelector from "./TicketSelector";
 import { useSelector } from "react-redux";
-import './tabs.css'
-
-
+import "./tabs.css";
 
 const Tabs = () => {
   const location = useLocation();
@@ -18,7 +16,6 @@ const Tabs = () => {
   const selectedGame = useSelector((state) => state.game.selectedGame); // Scroll handler for auto-hide functionality with throttling
   const userProfile = useSelector((state) => state.user.userProfile);
   const [navItems, setNavItems] = useState([]);
-
 
   const handleScroll = () => {
     if (!ticking.current) {
@@ -64,15 +61,29 @@ const Tabs = () => {
     let configItem = null;
     let settingsItem = null;
     const isAdmin = userProfile?.role == "Administrator";
-    const permissions = userProfile?.permissions || [];
-    if (permissions.includes("v_exploration") || isAdmin) {
+    const permissions = userProfile?.permissions || {};
+
+    // Helper function to check if user has access to a page
+    const hasPageAccess = (pageCode, requiredRole = "viewer") => {
+      const userRole = permissions[pageCode];
+      if (!userRole) return false;
+
+      // Role hierarchy (higher index = higher permission)
+      const roleHierarchy = ["guest", "viewer", "curate", "editor", "admin"];
+      const userRoleIndex = roleHierarchy.indexOf(userRole);
+      const requiredRoleIndex = roleHierarchy.indexOf(requiredRole);
+
+      return userRoleIndex >= requiredRoleIndex;
+    };
+
+    if (hasPageAccess("exploration") || isAdmin) {
       navItems.push({
         to: `/${selectedGame?.app_id}/exploration`,
         glow: "/exploration",
         label: "Exploration",
       });
     }
-    if (permissions.includes("v_user_persona") || isAdmin) {
+    if (hasPageAccess("user_persona") || isAdmin) {
       navItems.push({
         to: `/${selectedGame?.app_id}/user-persona`,
         glow: "/user-persona",
@@ -80,13 +91,13 @@ const Tabs = () => {
       });
     }
     const abTestSubItems = [];
-    if (permissions.includes("v_ab_experiments") || isAdmin) {
+    if (hasPageAccess("ab_experiments") || isAdmin) {
       abTestSubItems.push({
         to: `/${selectedGame?.app_id}/ab-test-experiments`,
         label: "Experiments",
       });
     }
-    if (permissions.includes("v_ab_custom") || isAdmin) {
+    if (hasPageAccess("ab_custom") || isAdmin) {
       abTestSubItems.push({
         to: `/${selectedGame?.app_id}/ab-test-advanced-analysis`,
         label: "Advanced analysis",
@@ -99,17 +110,15 @@ const Tabs = () => {
         subItems: abTestSubItems,
       });
     }
-    if (permissions.includes("v_project_mnmgt") || isAdmin) {
+    if (hasPageAccess("project_management") || isAdmin) {
       configItem = {
         glow: "/config",
         label: "Configuration",
         icon: "pi pi-sliders-h",
-        subItems: [
-          { to: `/${selectedGame?.app_id}/config-custom-events`, label: "Custom events" },
-        ],
+        subItems: [{ to: `/${selectedGame?.app_id}/config-custom-events`, label: "Custom events" }],
       };
     }
-    if (permissions.includes("v_settings") || isAdmin) {
+    if (hasPageAccess("settings") || isAdmin) {
       settingsItem = {
         to: `/${selectedGame?.app_id}/settings`,
         glow: "/settings",
@@ -120,14 +129,15 @@ const Tabs = () => {
     setNavItems([navItems, configItem, settingsItem].flat().filter(Boolean));
   }, [userProfile]);
 
-
   const visible = !["/login", "/invitation"].includes(pathname);
 
   if (!visible) return null;
   return (
     <>
       <div
-        className={`fixed top-16 left-0 right-0 z-30 bg-blue-500 shadow-sm transition-transform duration-300 ease-in-out ${isTabsVisible ? "translate-y-0" : "-translate-y-full"}`}
+        className={`fixed top-16 left-0 right-0 z-30 bg-blue-500 shadow-sm transition-transform duration-300 ease-in-out ${
+          isTabsVisible ? "translate-y-0" : "-translate-y-full"
+        }`}
       >
         <div className="flex items-center justify-between px-4">
           <div className="flex items-center space-x-0">
@@ -146,11 +156,14 @@ const Tabs = () => {
                     >
                       <NavLink to={item.to} className="block">
                         <div
-                          className={`px-6 ${pathname.includes(item.glow) ? "py-1.5" : "py-3"} text-sm font-medium transition-all duration-50 border-b-2 
-                ${pathname.includes(item.glow)
-                            ? "bg-white rounded-lg text-blue-500 border-white shadow"
-                            : "text-blue-100 hover:text-white border-transparent"
-                          }
+                          className={`px-6 ${
+                            pathname.includes(item.glow) ? "py-1.5" : "py-3"
+                          } text-sm font-medium transition-all duration-50 border-b-2 
+                ${
+                  pathname.includes(item.glow)
+                    ? "bg-white rounded-lg text-blue-500 border-white shadow"
+                    : "text-blue-100 hover:text-white border-transparent"
+                }
               `}
                         >
                           {item.label}
@@ -204,10 +217,13 @@ const Tabs = () => {
                 >
                   <NavLink to={item.to} className="block">
                     <div
-                      className={`px-6 ${pathname.includes(item.glow) ? "py-1.5" : "py-3"} text-sm font-medium transition-all duration-50 border-b-2 flex items-center gap-2
-                        ${pathname.includes(item.glow)
-                          ? "bg-white rounded-lg text-blue-500 border-white shadow"
-                          : "text-blue-100 hover:text-white border-transparent"
+                      className={`px-6 ${
+                        pathname.includes(item.glow) ? "py-1.5" : "py-3"
+                      } text-sm font-medium transition-all duration-50 border-b-2 flex items-center gap-2
+                        ${
+                          pathname.includes(item.glow)
+                            ? "bg-white rounded-lg text-blue-500 border-white shadow"
+                            : "text-blue-100 hover:text-white border-transparent"
                         }
                       `}
                     >

@@ -15,7 +15,7 @@ function DropdownProfile({ align }) {
   const dropdown = useRef(null);
   const userProfile = useSelector((state) => state.user.userProfile);
   const isAdmin = userProfile?.role == "Administrator"
-  const permissions = userProfile?.permissions || []
+  const permissions = Array.isArray(userProfile?.permissions) ? userProfile.permissions : []
 
 
   const logOut = () => {

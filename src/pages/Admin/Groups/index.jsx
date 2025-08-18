@@ -1,4 +1,4 @@
-import AdminGroupList from '../../../components/Admin/GroupList';
+import GroupManagement from '../../../components/Admin/components/GroupManagement';
 import { Outlet } from 'react-router-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -42,7 +42,7 @@ function UserGroupPage() {
 
             {/* Cards */}
             <div>
-              <AdminGroupList />
+              <GroupManagement />
             </div>
 
           </div>
