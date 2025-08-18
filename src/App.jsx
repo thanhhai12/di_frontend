@@ -55,7 +55,7 @@ function App() {
       try {
         dispatch(clearFilters());
         const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/filters/general-filter-with-custom-events`
+        let url_builder = `${base_url}/api/filters/general-filter-with-custom-events`;
         url_builder += `?project_id=${selectedGame?.id}`;
         const response = await fetch(url_builder);
         if (response.ok) {
@@ -71,10 +71,9 @@ function App() {
     };
 
     if (selectedGame) {
-      fetchFilterValues()
+      fetchFilterValues();
     }
   }, [selectedGame]);
-
 
   const onLaunchNotLoggedIn = () => {
     if (guestViews.includes(location.pathname)) {
@@ -103,9 +102,9 @@ function App() {
         const data = await response.json();
         if (response.ok) {
           dispatch(setUserProfile(data));
-          if (data.role == "Guest") {
-            navigate('/lack-permissions');
-          }
+          // if (data.role == "Guest") {
+          //   navigate('/lack-permissions');
+          // }
         } else {
           onLaunchNotLoggedIn();
         }
@@ -136,10 +135,7 @@ function App() {
 
           <Route exact path="overview" element={<OverviewPage />} />
 
-          <Route exact path="admin" element={<AdminPage />} />
-          <Route path="admin/people/groups" element={<UserGroupPage />}>
-            <Route path=":id" element={<AdminGroupDetailPage />} />
-          </Route>
+          <Route path="admin/*" element={<AdminPage />} />
           <Route exact path="project-list" element={<ProjectListPage />} />
           {/* Project Management Routes */}
           <Route path="projects/*" element={<ProjectManagementPage />} />
