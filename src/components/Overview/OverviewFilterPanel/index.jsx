@@ -229,7 +229,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
               onStartDateChange={setStartDate}
               onEndDateChange={setEndDate}
               className="text-sm"
-              vertical
+              vertical={true}
             />
           </div>
           <div className="flex items-center space-x-2">
