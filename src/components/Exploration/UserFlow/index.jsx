@@ -92,6 +92,7 @@ function UserFlowDetail2() {
 
     return nodesData
   }, [chartData, isLastStep]);
+
   const sankeyData = useMemo(() => {
     const nodes = {};
     const sankeyLinks = [];
@@ -199,7 +200,6 @@ function UserFlowDetail2() {
     });
   }
 
-
   const fetchChartData = async () => {
     try {
       setFetchingChartData(true)
@@ -233,6 +233,7 @@ function UserFlowDetail2() {
       setFetchingChartData(false)
     }
   };
+
   const fetchTicketDetail = async () => {
     try {
       setFetchingTicket(true);
@@ -262,6 +263,7 @@ function UserFlowDetail2() {
       setFetchingTicket(false);
     }
   };
+
   const updateTicket = async (newData) => {
     try {
       setFetchingTicket(true);
@@ -299,6 +301,7 @@ function UserFlowDetail2() {
       setFetchingTicket(false);
     }
   };
+
   useEffect(() => {
     fetchTicketDetail()
   }, []);
@@ -312,81 +315,73 @@ function UserFlowDetail2() {
     setChartData([...chartData])
   }
 
-  return (
-    <div className="px-3">
-      <div className='flex items-center gap-4 mb-4 justify-between'>
-        <div className='flex items-center gap-4'>
-          <Button
-            icon="pi pi-arrow-left"
-            label='Back'
-            outlined
-            onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)}
-          />
-          <div className='font-bold text-sm'>
-            {ticketDetail.name}
-          </div>
-        </div>
-        <div className="flex items-center gap-4">
-          {/* <Button
-            label='test'
-            onClick={test}
-          /> */}
-          <Button
-            icon="pi pi-filter"
-            label="More Filters"
-            outlined
-            className="hover:bg-gray-50"
-            onClick={() => moreFiltersActionRef.current && moreFiltersActionRef.current()}
-          />
-          <Button
-            label="Apply"
-            severity={hasUpdates ? 'danger' : ''}
-            icon="pi pi-refresh"
-            className="p-button-primary"
-            onClick={() => applyActionRef.current && applyActionRef.current()}
-          />
-        </div>
+ return (
+  <div className="px-3">
+    <div className="flex items-center gap-4 mb-4 justify-between">
+      <div className="flex items-center gap-4">
+        <Button
+          icon="pi pi-arrow-left"
+          label="Back"
+          outlined
+          onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)}
+        />
+        <div className="font-bold text-sm">{ticketDetail.name}</div>
       </div>
-
-      <div className="relative w-full max-w-full overflow-x-auto bg-white rounded-xl p-3">
-        <InsetSpinner loading={fetchingChartData} />
-
-        <div className='relative'>
-          {/* <InsetSpinner loading={fetchingTicket} /> */}
-          <UserFlowFilterPanel
-            ticketDetail={ticketDetail}
-            onRefresh={updateTicket}
-            onStartOver={onStartOver}
-            loading={fetchingTicket}
-            onHasUpdatesChange={setHasUpdates}
-            onMoreFiltersClick={(action) => { moreFiltersActionRef.current = action }}
-            onApplyClick={(action) => { applyActionRef.current = action }}
-          />
-        </div>
-
-        {(chartData.length > 0 || chartData2.length > 0) ? null : (
-          <div className='w-full text-center text-gray-500 py-4'>
-            Select events to explore the user flow
-          </div>
-        )}
-
-        {/* Sankey diagram */}
-        <div className={`min-w-[600px] ${(chartData.length > 0 || chartData2.length > 0) ? "" : "hidden"}`}>
-          <SankeyDiagram
-            data={isChartType2 ? sankeyData2 : sankeyData}
-            steps={isChartType2 ? type2MaxSteps : sankeySteps}
-            onNodeClick={handleOnNodeClick}
-            isLastStep={ticketDetail.filters?.select_first_or_last == "last"}
-          />
-        </div>
+      <div className="flex items-center gap-4">
+        {/* <Button label="test" onClick={test} /> */}
       </div>
-      <ErrorMessage
-        message={error}
-        onClose={() => setError(null)}
-        duration={10000}
-      />
     </div>
-  )
+
+    {/* Bố cục 2 cột: Trái = Primary's filters (panel), Phải = chart trong khung trắng */}
+    <div className="flex items-start gap-4">
+      {/* Sidebar trái */}
+      <div className="w-[420px] xl:w-[460px] shrink-0">
+        <UserFlowFilterPanel
+          ticketDetail={ticketDetail}
+          onRefresh={updateTicket}
+          onStartOver={onStartOver}
+          loading={fetchingTicket}
+          onHasUpdatesChange={setHasUpdates}
+          onMoreFiltersClick={(action) => { moreFiltersActionRef.current = action }}
+          onApplyClick={(action) => { applyActionRef.current = action }}
+        />
+      </div>
+
+      {/* Khu vẽ chart ở bên phải, KHUNG TRẮNG chỉ bọc phần chart */}
+      <div className="flex-1">
+        <div className="relative w-full max-w-full overflow-x-auto bg-white rounded-xl p-3">
+          <InsetSpinner loading={fetchingChartData} />
+
+          <div className="relative">
+            {/* <InsetSpinner loading={fetchingTicket} /> */}
+          </div>
+
+          {(chartData.length > 0 || chartData2.length > 0) ? null : (
+            <div className="w-full text-center text-gray-500 py-4">
+              Select events to explore the user flow
+            </div>
+          )}
+
+          {/* Sankey diagram */}
+          <div className={`min-w-[600px] ${(chartData.length > 0 || chartData2.length > 0) ? "" : "hidden"}`}>
+            <SankeyDiagram
+              data={isChartType2 ? sankeyData2 : sankeyData}
+              steps={isChartType2 ? type2MaxSteps : sankeySteps}
+              onNodeClick={handleOnNodeClick}
+              isLastStep={ticketDetail.filters?.select_first_or_last == "last"}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <ErrorMessage
+      message={error}
+      onClose={() => setError(null)}
+      duration={10000}
+    />
+  </div>
+);
 }
 
 export default UserFlowDetail2

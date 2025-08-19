@@ -580,3 +580,41 @@ td,
 .p-datepicker-panel {
   z-index: 9999 !important;
 }
+
+/* ===== Tree dropdown for Events (compact 12px, no bullets) ===== */
+.tree-group-header{
+  display:flex; align-items:center; gap:8px;
+  width:100%; font-size:13px; color:#374151; padding:2px 0;
+}
+.tree-toggle{
+  width:16px; height:16px; border:1px solid #E5E7EB; border-radius:3px;
+  display:flex; align-items:center; justify-content:center; font-size:11px; line-height:1;
+  color:#6B7280; background:#fff;
+}
+.tree-title{ font-weight:500; }
+.tree-count{ margin-left:4px; font-size:11px; color:#9CA3AF; }
+
+.tree-items{
+  margin-left:12px; padding-left:12px; border-left:1px solid #E5E7EB;
+}
+
+.tree-item{
+  position:relative; display:flex; align-items:center; gap:6px;
+  padding:4px 8px; margin:2px 0; border-radius:6px; cursor:pointer;
+  font-size:12px; /* <= nhỏ còn 12px */
+}
+.tree-item:hover{ background:#F9FAFB; }
+
+/* Nhánh ngang nối vào danh sách */
+.tree-item::before{
+  content:""; position:absolute; left:-12px; top:50%; width:12px;
+  border-top:1px solid #E5E7EB;
+}
+
+.tree-bullet{
+  display:none !important; width:0; height:0; margin:0; padding:0; border:0;
+}
+
+.tree-item--selected{
+  background:#EFF6FF; color:#1D4ED8; box-shadow:inset 0 0 0 1px #BFDBFE;
+}
