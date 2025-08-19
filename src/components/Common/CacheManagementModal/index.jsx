@@ -16,6 +16,7 @@ const CacheManagementModal = ({ isOpen, onClose }) => {
     server: {},
     total: 0
   });
+  const [hoveredButton, setHoveredButton] = useState(null);
 
   // Animation control
   useEffect(() => {
@@ -65,7 +66,7 @@ const CacheManagementModal = ({ isOpen, onClose }) => {
   const handleClearCache = async (cacheType) => {
     setIsClearing(true);
     setClearingProgress({
-      step: 'Bắt đầu xóa cache...',
+      step: 'Starting cache clear...',
       completed: 0,
       total: 100,
       details: []
@@ -78,7 +79,7 @@ const CacheManagementModal = ({ isOpen, onClose }) => {
         case 'all':
           setClearingProgress(prev => ({
             ...prev,
-            step: 'Xóa toàn bộ cache...',
+            step: 'Clearing all cache...',
             completed: 20
           }));
           result = await cacheManager.clearAllCache();
@@ -87,7 +88,7 @@ const CacheManagementModal = ({ isOpen, onClose }) => {
         case 'client':
           setClearingProgress(prev => ({
             ...prev,
-            step: 'Xóa Client Cache...',
+            step: 'Clearing client cache...',
             completed: 30
           }));
           result = await cacheManager.clearClientCache();
@@ -96,7 +97,7 @@ const CacheManagementModal = ({ isOpen, onClose }) => {
         case 'server':
           setClearingProgress(prev => ({
             ...prev,
-            step: 'Xóa Server Cache...',
+            step: 'Clearing server cache...',
             completed: 50
           }));
           result = await cacheManager.clearServerCache();
@@ -105,7 +106,7 @@ const CacheManagementModal = ({ isOpen, onClose }) => {
         case 'integration':
           setClearingProgress(prev => ({
             ...prev,
-            step: 'Xóa Integration Cache...',
+            step: 'Clearing integration cache...',
             completed: 40
           }));
           result = await cacheManager.clearIntegrationCache();
@@ -117,7 +118,7 @@ const CacheManagementModal = ({ isOpen, onClose }) => {
 
       setClearingProgress(prev => ({
         ...prev,
-        step: 'Hoàn tất!',
+        step: 'Completed!',
         completed: 100,
         details: result.details || []
       }));
@@ -141,7 +142,7 @@ const CacheManagementModal = ({ isOpen, onClose }) => {
       console.error('Error clearing cache:', error);
       setClearingProgress(prev => ({
         ...prev,
-        step: 'Lỗi: ' + error.message,
+        step: 'Error: ' + error.message,
         completed: 0
       }));
     } finally {
@@ -170,6 +171,8 @@ const CacheManagementModal = ({ isOpen, onClose }) => {
       bottom: 0 !important;
       z-index: 999999 !important;
       pointer-events: auto !important;
+      backdrop-filter: blur(4px) !important;
+      -webkit-backdrop-filter: blur(4px) !important;
     }
     .cache-modal-content {
       position: relative !important;
@@ -182,123 +185,164 @@ const CacheManagementModal = ({ isOpen, onClose }) => {
     <div>
       <style>{modalStyles}</style>
       <div 
-        className={`cache-modal-overlay transition-opacity duration-300 flex items-center justify-center p-4 ${
-          isAnimating ? 'bg-opacity-25' : 'bg-opacity-0'
+        className={`cache-modal-overlay transition-all duration-300 ease-out flex items-center justify-center p-4 ${
+          isAnimating ? 'bg-black/40' : 'bg-black/0'
         }`}
-        style={{ 
-          backdropFilter: 'blur(4px)'
-        }}
         onClick={handleBackdropClick}
       >
         <div 
-          className={`cache-modal-content bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-2xl w-full max-h-[95vh] overflow-hidden flex flex-col transform transition-all duration-300 ${
+          className={`cache-modal-content bg-white dark:bg-gray-900 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col transform transition-all duration-300 ease-out ${
             isAnimating ? 'scale-100 opacity-100 translate-y-0' : 'scale-95 opacity-0 translate-y-4'
           }`}
-          style={{
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
-          }}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center">
-              <span className="text-2xl mr-2">🗑️</span>
-              Quản lý Cache
-            </h2>
+          <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
+            <div className="flex items-center space-x-3">
+              <div className="w-8 h-8 rounded-lg bg-blue-500 flex items-center justify-center">
+                <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  Cache Management
+                </h2>
+                <p className="text-sm text-gray-500 dark:text-gray-400">System performance optimization</p>
+              </div>
+            </div>
             <button
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-200 transform hover:scale-110"
+              className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200"
               disabled={isClearing}
-              style={{ zIndex: 1000001 }}
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
           </div>
 
           {/* Content */}
-          <div className="flex-1 overflow-y-auto p-6">
+          <div className="flex-1 overflow-y-auto p-6 space-y-6">
             {/* Cache Info */}
-            <div className="mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">📊 Thông tin Cache</h3>
-              <div className="text-sm text-gray-600 dark:text-gray-300">
-                <div>📱 Client Cache: {cacheInfo.client?.localStorage?.cache || 0} items</div>
-                <div>🖥️ Server Cache: {cacheInfo.server?.cache_backend || 'Unknown'}</div>
-                <div>🔧 Integration Cache: {cacheInfo.server?.integration_cache?.total_cached_queries || 0} queries</div>
+            <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-medium text-gray-900 dark:text-white">
+                  Cache Information
+                </h3>
+                <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="text-center">
+                  <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">Client</div>
+                  <div className="text-lg font-semibold text-gray-900 dark:text-white">
+                    {cacheInfo.client?.localStorage?.cache || 0}
+                  </div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">items</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">Server</div>
+                  <div className="text-lg font-semibold text-gray-900 dark:text-white">
+                    {cacheInfo.server?.cache_backend || 'Redis'}
+                  </div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">backend</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">Integration</div>
+                  <div className="text-lg font-semibold text-gray-900 dark:text-white">
+                    {cacheInfo.server?.integration_cache?.total_cached_queries || 0}
+                  </div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">queries</div>
+                </div>
               </div>
             </div>
 
             {/* Clear All Cache */}
-            <div className="mb-6 p-4 border border-red-200 dark:border-red-700 rounded-lg">
-              <h3 className="text-lg font-semibold text-red-800 dark:text-red-300 mb-2">🚫 Xóa Toàn Bộ Cache</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
-                Xóa tất cả cache bao gồm: Client Storage, Server Cache, Integration Cache
+            <div className="border border-red-200 dark:border-red-800 rounded-lg p-4">
+              <div className="flex items-center mb-3">
+                <svg className="w-5 h-5 text-red-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 15.5c-.77.833.192 2.5 1.732 2.5z" />
+                </svg>
+                <h3 className="text-sm font-medium text-red-800 dark:text-red-300">Clear All Cache</h3>
+              </div>
+              <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
+                Remove all cached data including client storage, server cache, and integration cache.
               </p>
               <button
                 onClick={() => handleClearCache('all')}
                 disabled={isClearing}
-                className="w-full px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-gray-400 text-white rounded-lg font-medium transition-all duration-200"
+                className="w-full px-4 py-2 bg-red-500 hover:bg-red-600 disabled:bg-gray-400 text-white rounded-md text-sm font-medium transition-colors duration-200 flex items-center justify-center"
               >
-                {isClearing ? 'Đang xóa...' : '🗑️ Xóa Toàn Bộ Cache'}
+                {isClearing ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2"></div>
+                    Clearing...
+                  </>
+                ) : (
+                  'Clear All Cache'
+                )}
               </button>
             </div>
 
             {/* Selective Cache Clear */}
-            <div className="mb-6 p-4 border border-blue-200 dark:border-blue-700 rounded-lg">
-              <h3 className="text-lg font-semibold text-blue-800 dark:text-blue-300 mb-2">🎯 Xóa Cache Chọn Lọc</h3>
-              
-              <div className="mb-3">
-                <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">
-                  Chọn loại cache cụ thể để xóa:
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 mb-4">
+            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+              <h3 className="text-sm font-medium text-gray-900 dark:text-white mb-3">Selective Clear</h3>
+              <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
+                Choose specific cache types to clear:
+              </p>
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={() => handleClearCache('client')}
                   disabled={isClearing}
-                  className="px-3 py-2 bg-yellow-500 hover:bg-yellow-600 disabled:bg-gray-400 text-white rounded text-sm font-medium transition-all duration-200"
+                  className="px-3 py-2 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 text-white rounded-md text-xs font-medium transition-colors duration-200"
                 >
-                  📱 Client Cache
+                  Client
                 </button>
                 <button
                   onClick={() => handleClearCache('server')}
                   disabled={isClearing}
-                  className="px-3 py-2 bg-green-500 hover:bg-green-600 disabled:bg-gray-400 text-white rounded text-sm font-medium transition-all duration-200"
+                  className="px-3 py-2 bg-green-500 hover:bg-green-600 disabled:bg-gray-400 text-white rounded-md text-xs font-medium transition-colors duration-200"
                 >
-                  🖥️ Server Cache
+                  Server
                 </button>
                 <button
                   onClick={() => handleClearCache('integration')}
                   disabled={isClearing}
-                  className="px-3 py-2 bg-purple-500 hover:bg-purple-600 disabled:bg-gray-400 text-white rounded text-sm font-medium transition-all duration-200 col-span-2"
+                  className="px-3 py-2 bg-purple-500 hover:bg-purple-600 disabled:bg-gray-400 text-white rounded-md text-xs font-medium transition-colors duration-200 col-span-2"
                 >
-                  🔧 Integration Cache
+                  Integration
                 </button>
               </div>
             </div>
 
             {/* Progress */}
             {(isClearing || clearingProgress.step) && (
-              <div className="mb-6 p-4 border border-blue-200 dark:border-blue-700 rounded-lg bg-blue-50 dark:bg-blue-900">
-                <h3 className="text-lg font-semibold text-blue-800 dark:text-blue-300 mb-2">⏳ Tiến trình</h3>
-                <div className="mb-2">
-                  <div className="flex justify-between text-sm text-blue-700 dark:text-blue-300 mb-1">
+              <div className="border border-blue-200 dark:border-blue-700 rounded-lg p-4 bg-blue-50 dark:bg-blue-900/50">
+                <div className="flex items-center mb-3">
+                  <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mr-2"></div>
+                  <h3 className="text-sm font-medium text-blue-800 dark:text-blue-300">Progress</h3>
+                </div>
+                <div className="mb-3">
+                  <div className="flex justify-between text-xs text-blue-700 dark:text-blue-300 mb-1">
                     <span>{clearingProgress.step}</span>
                     <span>{clearingProgress.completed}%</span>
                   </div>
                   <div className="w-full bg-blue-200 dark:bg-blue-800 rounded-full h-2">
                     <div 
-                      className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                      className="bg-blue-500 h-2 rounded-full transition-all duration-300"
                       style={{ width: `${clearingProgress.completed}%` }}
-                    ></div>
+                    />
                   </div>
                 </div>
                 {clearingProgress.details.length > 0 && (
-                  <div className="text-xs text-blue-600 dark:text-blue-400">
+                  <div className="space-y-1">
                     {clearingProgress.details.map((detail, index) => (
-                      <div key={index}>✓ {detail}</div>
+                      <div key={index} className="flex items-center text-xs text-blue-600 dark:text-blue-400">
+                        <svg className="w-3 h-3 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                        </svg>
+                        {detail}
+                      </div>
                     ))}
                   </div>
                 )}
@@ -306,13 +350,18 @@ const CacheManagementModal = ({ isOpen, onClose }) => {
             )}
 
             {/* Warning */}
-            <div className="p-4 bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-700 rounded-lg">
-              <div className="text-sm">
-                <p className="text-yellow-800 dark:text-yellow-200 font-medium">Lưu ý:</p>
-                <p className="text-yellow-700 dark:text-yellow-300">
-                  Sau khi xóa cache, trang sẽ tự động reload để áp dụng thay đổi.
-                  Token đăng nhập và settings cá nhân sẽ được bảo toàn.
-                </p>
+            <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-4">
+              <div className="flex items-start">
+                <svg className="w-4 h-4 text-amber-500 mr-2 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <div>
+                  <p className="text-xs font-medium text-amber-800 dark:text-amber-200 mb-1">Important Note</p>
+                  <p className="text-xs text-amber-700 dark:text-amber-300">
+                    The page will automatically reload after clearing cache. 
+                    Login tokens and personal settings will be preserved.
+                  </p>
+                </div>
               </div>
             </div>
           </div>

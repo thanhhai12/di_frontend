@@ -132,7 +132,7 @@ function DropdownProfile({ align }) {
               <li>
                 <Link
                   className="font-medium text-sm text-violet-500 hover:text-violet-600 dark:hover:text-violet-400 flex items-center py-1 px-3"
-                  to="/admin"
+                  to="/admin/users"
                   onClick={() => setDropdownOpen(!dropdownOpen)}
                 >
                   Admin Page
@@ -155,7 +155,7 @@ function DropdownProfile({ align }) {
                   className="font-medium text-sm text-red-500 hover:text-red-600 dark:hover:text-red-400 flex items-center py-1 px-3 w-full text-left"
                   onClick={handleClearCache}
                 >
-                  🗑️ Cache Management
+                  Cache Management 🗑️
                 </button>
               </li>
             }
@@ -166,7 +166,7 @@ function DropdownProfile({ align }) {
                   className="font-medium text-sm text-orange-500 hover:text-orange-600 dark:hover:text-orange-400 flex items-center py-1 px-3 w-full text-left"
                   onClick={handleLegacyClearCache}
                 >
-                  ⚡ Quick Clear
+                  Quick Clear ⚡
                 </button>
               </li>
             }

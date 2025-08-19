@@ -86,7 +86,7 @@ function UserList() {
         if (response.ok) {
           const data = await response.json();
           setUsers(data.results);
-          setTotalUsers(data.total);
+          setTotalUsers(data.count);
         } else {
           const errorData = await response.json();
           setError(errorData);
@@ -344,18 +344,6 @@ function UserList() {
             header="Groups"
             body={groupsBadge}
             editor={groupsEditor}
-            style={{ minWidth: '200px' }}
-          />
-          <Column
-            field="role"
-            header="Role"
-            body={(rowData) => (
-              <span className="capitalize font-medium text-gray-700">
-                {roleLabel(rowData)}
-              </span>
-            )}
-            editor={roleEditor}
-            style={{ width: '120px' }}
           />
           <Column
             field="last_login"
@@ -369,7 +357,6 @@ function UserList() {
               </span>
             )}
             header="Status"
-            style={{ width: '100px' }}
           />
           <Column
             header="Actions"
