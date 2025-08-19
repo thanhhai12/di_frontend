@@ -2,22 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
-import { Dropdown } from 'primereact/dropdown';
+import { MultiSelect } from 'primereact/multiselect';
 
 function InviteUserForm({ visible, onHide, onSubmit, loading = false }) {
   const [inviteForm, setInviteForm] = useState({
     email: "",
-    role: null,
-    group: null
+    group: []
   });
   const [groups, setGroups] = useState([]);
-
-  const roleOptions = [
-    { label: "Guest", value: "guest" },
-    { label: "Viewer", value: "viewer" },
-    { label: "Editor", value: "editor" },
-    { label: "Administrator", value: "admin" },
-  ];
 
   // Fetch groups when component mounts
   useEffect(() => {
@@ -58,14 +50,13 @@ function InviteUserForm({ visible, onHide, onSubmit, loading = false }) {
     if (!visible) {
       setInviteForm({
         email: "",
-        role: null,
-        group: null
+        group: []
       });
     }
   }, [visible]);
 
   const handleSubmit = async () => {
-    if (!inviteForm.email || !inviteForm.role) {
+    if (!inviteForm.email) {
       return;
     }
 
@@ -77,7 +68,7 @@ function InviteUserForm({ visible, onHide, onSubmit, loading = false }) {
     }
   };
 
-  const isFormValid = inviteForm.email && inviteForm.role;
+  const isFormValid = inviteForm.email;
 
   return (
     <Dialog
@@ -125,34 +116,20 @@ function InviteUserForm({ visible, onHide, onSubmit, loading = false }) {
         </div>
 
         <div className="field">
-          <label htmlFor="invite-role" className="block text-sm font-medium text-gray-700 mb-2">
-            Role *
-          </label>
-          <Dropdown
-            id="invite-role"
-            value={inviteForm.role}
-            options={roleOptions}
-            placeholder="Select a role"
-            onChange={(e) =>
-              setInviteForm({ ...inviteForm, role: e.value })
-            }
-            className="w-full"
-          />
-        </div>
-
-        <div className="field">
           <label htmlFor="invite-group" className="block text-sm font-medium text-gray-700 mb-2">
-            Group (Optional)
+            Groups (Optional)
           </label>
-          <Dropdown
+          <MultiSelect
             id="invite-group"
             value={inviteForm.group}
             options={Array.isArray(groups) ? groups.map(item => ({ value: item.id, label: item.name })) : []}
-            placeholder="Select a group"
+            placeholder="Select groups"
             onChange={(e) =>
               setInviteForm({ ...inviteForm, group: e.value })
             }
             className="w-full"
+            maxSelectedLabels={3}
+            selectedItemsLabel="{0} groups selected"
           />
         </div>
       </div>
