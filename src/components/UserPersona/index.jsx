@@ -109,10 +109,16 @@ function UserPersonaUserList() {
   const getFilterValues = useCallback(() => {
     const savedValues = JSON.parse(localStorage.getItem(saveFilterKey.filterValue));
     const filterId = JSON.parse(localStorage.getItem(saveFilterKey.filterId));
+    
+    // For UserPersona, we use Install Date as primary, so we need to check both startDate and installStartDate
+    // Priority: installStartDate/installEndDate > startDate/endDate (for backward compatibility)
+    const primaryStartDate = savedValues?.installStartDate || savedValues?.startDate || new Date();
+    const primaryEndDate = savedValues?.installEndDate || savedValues?.endDate || new Date();
+    
     return [{
       project: selectedGame?.id,
-      start_date: formatLocalDate(savedValues?.startDate || new Date()),
-      end_date: formatLocalDate(savedValues?.endDate || new Date()),
+      start_date: formatLocalDate(primaryStartDate),
+      end_date: formatLocalDate(primaryEndDate),
       date_diff: (savedValues?.dateDiff || []).join(","),
       session: (savedValues?.session || []).join(","),
       ab_test: savedValues?.experiment,
@@ -221,28 +227,52 @@ function UserPersonaUserList() {
     if (!savedValues) {
       const getDefaultDates = () => {
         const end = new Date();
-        end.setDate(end.getDate() - 0); // yesterday
+        end.setDate(end.getDate() - 0); // today
         const start = new Date(end);
-        start.setDate(start.getDate() - 1); // 7 days before yesterday
-        return { startDate: start, endDate: end };
+        start.setDate(start.getDate() - 1); // yesterday
+        // For UserPersona, set installStartDate/installEndDate as primary
+        return { 
+          installStartDate: start, 
+          installEndDate: end,
+          dateFilterType: "install" // explicitly set install as default
+        };
       };
       const init = getDefaultDates();
       localStorage.setItem(saveFilterKey.filterValue, JSON.stringify(init))
+    } else {
+      // Migration: if savedValues has startDate but no installStartDate, migrate the data
+      if (savedValues.startDate && !savedValues.installStartDate) {
+        const migratedValues = {
+          ...savedValues,
+          installStartDate: savedValues.startDate,
+          installEndDate: savedValues.endDate,
+          dateFilterType: "install",
+          // Keep original startDate/endDate as null for Activity Date
+          startDate: null,
+          endDate: null
+        };
+        localStorage.setItem(saveFilterKey.filterValue, JSON.stringify(migratedValues));
+      }
     }
   }, []);
   // Get startDate and endDate from localStorage or use yesterday
   const getInstalledAtRange = useCallback(() => {
-    let startDateObj = savedValues?.startDate ? new Date(savedValues.startDate) : new Date();
-    let endDateObj = savedValues?.endDate ? new Date(savedValues.endDate) : new Date();
+    // For UserPersona, we use Install Date as primary, check both installStartDate and startDate for backward compatibility
+    const primaryStartDate = savedValues?.installStartDate || savedValues?.startDate;
+    const primaryEndDate = savedValues?.installEndDate || savedValues?.endDate;
+    
+    let startDateObj = primaryStartDate ? new Date(primaryStartDate) : new Date();
+    let endDateObj = primaryEndDate ? new Date(primaryEndDate) : new Date();
+    
     // Format yyyy-mm-dd
-    const start = savedValues?.startDate
-      ? formatLocalDate(savedValues.startDate)
+    const start = primaryStartDate
+      ? formatLocalDate(primaryStartDate)
       : formatLocalDate(startDateObj);
-    const end = savedValues?.endDate
-      ? formatLocalDate(savedValues.endDate)
+    const end = primaryEndDate
+      ? formatLocalDate(primaryEndDate)
       : formatLocalDate(endDateObj);
     return start === end ? start : `${start} - ${end}`;
-  }, [savedValues]);
+  }, [savedValues, formatLocalDate]);
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
@@ -285,6 +315,8 @@ function UserPersonaUserList() {
           onClose={closeFilterBoard}
           filters={filters}
           fetchingFilters={fetchingFilters}
+          keyDateFilterType="install"
+          showSecondaryDateFilter={false}
         />
       }
 

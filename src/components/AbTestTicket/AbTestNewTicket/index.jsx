@@ -1449,36 +1449,6 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
     return { startDate: start, endDate: end };
   }, []);
 
-  // Memoize tabs và tabFilterGroups để tránh recreate
-  const tabs = useMemo(() => ["General filters", "MKT filters", "User segment", "Calculation properties"], []);
-  
-  const tabFilterGroups = useMemo(() => [
-    [
-      { key: "dateDiff", label: "Date diff", icon: <FaCalendarAlt className="text-blue-400" /> },
-      { key: "session", label: "Session", icon: <FaCalendarAlt className="text-blue-400" /> },
-      { key: "experiment", type: "single", label: "Exp.", icon: <FaFilter className="text-blue-400" /> },
-      { key: "variant", label: "Variant", icon: <FaFilter className="text-green-400" /> },
-      { key: "version", label: "Version", icon: <FaFilter className="text-purple-400" /> },
-      { key: "country", label: "Country", icon: <FaFilter className="text-yellow-400" /> }
-    ],
-    [
-      { key: "channel", label: "Channel", icon: <FaFilter className="text-pink-400" /> },
-      { key: "campaign", label: "Campaign", icon: <FaFilter className="text-blue-400" /> },
-      { key: "adgroup", label: "Adgroup", icon: <FaFilter className="text-teal-400" /> },
-      { key: "creative", label: "Creative", icon: <FaFilter className="text-orange-400" /> }
-    ],
-    [
-      { key: "includeSegment", label: "Include event", icon: <MdOutlineSegment className="text-blue-400" /> },
-      { key: "excludeSegment", label: "Exclude event", icon: <MdOutlineSegment className="text-red-400" /> },
-      { key: "segmentDateDiff", type: "number", label: "Segment date diff", icon: <FaCalendarAlt className="text-gray-400" /> }
-    ],
-    [
-      { key: "metricClass", type: "single", label: "Metric class", icon: <MdOutlineSegment className="text-blue-400" /> },
-      { key: "baseline", type: "single", label: "Baseline", icon: <MdOutlineSegment className="text-red-400" /> },
-      { key: "significantInterval", type: "number", label: "Significant interval", icon: <MdOutlineSegment className="text-gray-400" /> }
-    ]
-  ], []);
-
 
   // State for each filter value - Memoized initialization
   const [filterValues, setFilterValues] = useState(() => {
@@ -1679,8 +1649,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
                 fetchingFilters={fetchingFilters}
                 fullscreen={true}
                 showDatePicker={true}
-                tabs_={tabs}
-                tabFilterGroups_={tabFilterGroups}
+                showCalculationProperties={true}
                 localKey={null}
               />
             )}

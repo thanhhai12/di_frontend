@@ -1,9 +1,8 @@
 import { Button } from "primereact/button";
 import { useSelector } from "react-redux";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import MyFilterBoard from "../../../MyFilterBoard";
-import { MdOutlineSegment } from "react-icons/md";
-import { FaCalendarAlt, FaFilter, FaRoute, FaProjectDiagram } from "react-icons/fa";
+import SingleFilterSelector from "../../../Common/ComparativeFilterSelector/SingleFilterSelector";
+import { FaRoute, FaProjectDiagram } from "react-icons/fa";
 import { formatLocalDate } from "../../../../utils/datetime";
 
 const chartTypeOptions = [
@@ -405,8 +404,22 @@ function UserFlowFilterPanel({
   const [chartType, setChartType] = useState("");
   const [events, setEvents] = useState(""); // CSV (Chart settings)
   const [generalFilters, setGeneralFilters] = useState(""); // JSON string từ More filters
-  const [openGeneralFilters, setOpenGeneralFilters] = useState(false);
   const [hasUpdates, setHasUpdates] = useState(false);
+
+  // Create a mock ticket structure for SingleFilterSelector
+  const mockTicketDetail = useMemo(() => ({
+    general_filter: generalFilters
+  }), [generalFilters]);
+
+  const [ticketNewData, setTicketNewData] = useState({});
+
+  // Callback for SingleFilterSelector updates
+  const handleFilterUpdate = useCallback((data) => {
+    if (data.general_filter) {
+      setGeneralFilters(data.general_filter);
+      setHasUpdates(true);
+    }
+  }, []);
 
   // Init 1 lần từ ticketFilters; lần sau chỉ cập nhật generalFilters để không reset Chart settings
   const didInit = useRef(false);
@@ -456,10 +469,6 @@ function UserFlowFilterPanel({
   }, []);
 
   useEffect(() => {
-    if (onMoreFiltersClick) onMoreFiltersClick(() => setOpenGeneralFilters(true));
-  }, [onMoreFiltersClick]);
-
-  useEffect(() => {
     if (onApplyClick) onApplyClick(() => refresh());
   }, [onApplyClick]);
 
@@ -475,85 +484,6 @@ function UserFlowFilterPanel({
     });
     setHasUpdates(false);
   };
-
-  // --------- Giá trị đã lưu trong More filters để hiển thị dưới Primary ----------
-  const savedFilterValues = useMemo(() => {
-    const current = JSON.parse(generalFilters || "{}");
-    const split = (s) => (s || "").split(",").filter(Boolean);
-
-    return {
-      startDate: current?.start_date ? new Date(current.start_date) : null,
-      endDate: current?.end_date ? new Date(current.end_date) : null,
-
-      // Các filter tổng quát
-      dateDiff: split(current?.date_diff),
-      session: split(current?.session),
-      experiment: current?.ab_test || "",
-      variant: split(current?.variant),
-      version: split(current?.version),
-
-      // MKT filters
-      country: split(current?.country),
-      channel: split(current?.channel),
-      campaign: split(current?.campaign),
-      adgroup: split(current?.adgroup),
-      creative: split(current?.creative),
-
-      // Segment filters
-      includeSegment: split(current?.include_segment),
-      excludeSegment: split(current?.exclude_segment),
-      segmentDateDiff: current?.segment_date_diff || "",
-
-      // Events CHỈ từ More filters (không lấy từ Chart settings)
-      event: split(current?.event),
-    };
-  }, [generalFilters]);
-
-  // Gom tất cả pill về mảng phẳng & giới hạn hiển thị 5
-  const primaryPills = useMemo(() => {
-    const pills = [];
-
-    // Date (gộp 1 pill)
-    if (savedFilterValues.startDate && savedFilterValues.endDate) {
-      pills.push({
-        key: `date-${savedFilterValues.startDate?.toISOString?.() || ""}-${savedFilterValues.endDate?.toISOString?.() || ""}`,
-        type: "date",
-        content: `${formatLocalDate(savedFilterValues.startDate)} — ${formatLocalDate(savedFilterValues.endDate)}`,
-      });
-    }
-
-    const addGroup = (title, arr) => {
-      (arr || []).forEach((v, idx) =>
-        pills.push({ key: `${title}-${v}-${idx}`, type: "text", content: `${title} ${v}` })
-      );
-    };
-
-    // Các nhóm mảng
-    addGroup("Country", savedFilterValues.country);
-    addGroup("Channel", savedFilterValues.channel);
-    addGroup("Campaign", savedFilterValues.campaign);
-    addGroup("Adgroup", savedFilterValues.adgroup);
-    addGroup("Creative", savedFilterValues.creative);
-    addGroup("Version", savedFilterValues.version);
-    addGroup("Variant", savedFilterValues.variant);
-    addGroup("Session", savedFilterValues.session);
-    addGroup("Date diff", savedFilterValues.dateDiff);
-    addGroup("Include segment", savedFilterValues.includeSegment);
-    addGroup("Exclude segment", savedFilterValues.excludeSegment);
-
-    // Đơn trị
-    if (savedFilterValues.experiment) {
-      pills.push({ key: `experiment-${savedFilterValues.experiment}`, type: "text", content: `Experiment ${savedFilterValues.experiment}` });
-    }
-    if (savedFilterValues.segmentDateDiff) {
-      pills.push({ key: `segdiff-${savedFilterValues.segmentDateDiff}`, type: "text", content: `Segment date diff ${savedFilterValues.segmentDateDiff}` });
-    }
-
-    // Events (từ More filters)
-    addGroup("Event", savedFilterValues.event);
-
-    return pills;
-  }, [savedFilterValues]);
 
   // --------- Dùng cho hiển thị chip dưới Chart settings (không ảnh hưởng Primary) ----------
   const selectedEventsArr = useMemo(() => (events || "").split(",").filter(Boolean), [events]);
@@ -575,56 +505,17 @@ function UserFlowFilterPanel({
   return (
     <div className="space-y-4">
       {/* === Primary's filters === */}
-      <div className="bg-white rounded-xl shadow p-4 border border-gray-200">
-        <div className="flex items-center justify-between mb-3">
-          <div className="font-semibold text-gray-700">Primary&apos;s filters</div>
-          <Button
-            icon="pi pi-filter"
-            label="More filters"
-            outlined
-            className="p-button-outlined p-button-sm !h-7 !py-0 !px-2 text-xs"
-            onClick={() => setOpenGeneralFilters(true)}
-            disabled={loading}
-          />
-        </div>
-
-        <div className="flex flex-wrap gap-2 min-h-[44px]">
-          {(() => {
-            const MAX_PILLS = 5;
-            const visible = primaryPills.slice(0, MAX_PILLS);
-            const hidden = primaryPills.length - visible.length;
-
-            return (
-              <>
-                {visible.map((p) =>
-                  p.type === "date" ? (
-                    <div
-                      key={p.key}
-                      className="flex items-center gap-2 px-3 py-1 rounded-lg border border-gray-200 bg-gray-50"
-                    >
-                      <FaCalendarAlt className="text-blue-500 text-[12px]" />
-                      <span className="text-xs text-gray-700">{p.content}</span>
-                    </div>
-                  ) : (
-                    <div
-                      key={p.key}
-                      className="px-3 py-1 rounded-lg border border-gray-200 bg-gray-50 text-xs text-gray-700"
-                    >
-                      {p.content}
-                    </div>
-                  )
-                )}
-
-                {hidden > 0 && (
-                  <div className="px-3 py-1 rounded-lg border border-gray-200 bg-blue-50 text-xs text-blue-700">
-                    +{hidden}
-                  </div>
-                )}
-              </>
-            );
-          })()}
-        </div>
-      </div>
+      <SingleFilterSelector
+        ticketDetail={mockTicketDetail}
+        ticketNewData={ticketNewData}
+        filterkey="general_filter"
+        isSecondary={false}
+        callbackUpdate={handleFilterUpdate}
+        filters={filters}
+        fetchingFilters={fetchingFilters}
+        keyDateFilterType="activity"
+        showUserValidations={false}
+      />
 
       {/* === Chart settings === */}
       <div className="bg-white rounded-xl shadow p-4 border border-gray-200">
@@ -717,56 +608,6 @@ function UserFlowFilterPanel({
           />
         </div>
       </div>
-
-      {/* Filter board */}
-      {openGeneralFilters && (
-        <MyFilterBoard
-          filters={filters}
-          fetchingFilters={fetchingFilters}
-          savedFilterValues_={{
-            startDate: savedFilterValues.startDate,
-            endDate: savedFilterValues.endDate,
-            dateDiff: savedFilterValues.dateDiff,
-            session: savedFilterValues.session,
-            experiment: savedFilterValues.experiment,
-            variant: savedFilterValues.variant,
-            version: savedFilterValues.version,
-            country: savedFilterValues.country,
-            channel: savedFilterValues.channel,
-            campaign: savedFilterValues.campaign,
-            adgroup: savedFilterValues.adgroup,
-            creative: savedFilterValues.creative,
-            includeSegment: savedFilterValues.includeSegment,
-            excludeSegment: savedFilterValues.excludeSegment,
-            segmentDateDiff: savedFilterValues.segmentDateDiff,
-            event: savedFilterValues.event,
-          }}
-          onClose={onFilterBoardClose}
-          tabs_={["General filters", "MKT filters", "User segment"]}
-          tabFilterGroups_={[
-            [
-              { key: "dateDiff", label: "Date diff", icon: <FaCalendarAlt className="text-blue-400" /> },
-              { key: "session", label: "Session", icon: <FaCalendarAlt className="text-blue-400" /> },
-              { key: "experiment", type: "single", label: "Exp.", icon: <FaFilter className="text-blue-400" /> },
-              { key: "variant", label: "Variant", icon: <FaFilter className="text-green-400" /> },
-              { key: "version", label: "Version", icon: <FaFilter className="text-purple-400" /> },
-              { key: "country", label: "Country", icon: <FaFilter className="text-yellow-400" /> },
-            ],
-            [
-              { key: "channel", label: "Channel", icon: <FaFilter className="text-pink-400" /> },
-              { key: "campaign", label: "Campaign", icon: <FaFilter className="text-indigo-400" /> },
-              { key: "adgroup", label: "Adgroup", icon: <FaFilter className="text-teal-400" /> },
-              { key: "creative", label: "Creative", icon: <FaFilter className="text-orange-400" /> },
-            ],
-            [
-              { key: "includeSegment", label: "Include event", icon: <MdOutlineSegment className="text-blue-400" /> },
-              { key: "excludeSegment", label: "Exclude event", icon: <MdOutlineSegment className="text-red-400" /> },
-              { key: "segmentDateDiff", label: "Segment date diff", icon: <FaCalendarAlt className="text-gray-400" /> },
-            ],
-            [{ key: "event", label: "Events", icon: <MdOutlineSegment className="text-gray-400" /> }],
-          ]}
-        />
-      )}
     </div>
   );
 }

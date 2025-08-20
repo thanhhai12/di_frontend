@@ -134,13 +134,13 @@ function ExperimentTicketPage() {
   return (
     <>
       <Toast ref={toast} />
-      <div className="min-h-screen p-2 sm:p-4 bg-gray-50 flex flex-col items-center justify-start py-2 w-full">
+      <div className="min-h-screen p-4 sm:p-4 bg-gray-50 flex flex-col items-center justify-start py-2 w-full">
         <div className="w-full max-w-full">
           {/* Only render the experiment list/table if not in detail or create view */}
           {!isDetailView && (
             <div>
               {/* Header */}
-              <div className="m-2 px-2">
+              <div className="m-2 px-4">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 w-full">
                   <div className="flex flex-col">
                     <h1 className="text-xl font-bold text-gray-900">A/B Testing</h1>

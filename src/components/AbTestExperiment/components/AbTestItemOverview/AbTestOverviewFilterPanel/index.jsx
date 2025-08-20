@@ -33,13 +33,20 @@ function getDefaultDateRange() {
  * @param {AbTestOverviewFilterPanelProps} props - Component props
  * @returns {JSX.Element} AbTestOverviewFilterPanel component
  */
-function AbTestOverviewFilterPanel({ onClose, filtersLoaded, localKey, filters, fetchingFilters }) {
+function AbTestOverviewFilterPanel({
+  onClose,
+  localKey,
+  filters,
+  fetchingFilters,
+}) {
   const navigate = useNavigate();
   const [filterPanelLoadCount, setFilterPanelLoadCount] = useState(0);
 
   // Create mock ticket data structure for SingleFilterSelector
   const createTicketData = () => {
-    const savedFilterValues = JSON.parse(localStorage.getItem(localKey.filterValue) || "{}");
+    const savedFilterValues = JSON.parse(
+      localStorage.getItem(localKey.filterValue) || "{}"
+    );
     const defaultRange = getDefaultDateRange();
 
     // Helper function to safely convert values to comma-separated strings
@@ -55,11 +62,15 @@ function AbTestOverviewFilterPanel({ onClose, filtersLoaded, localKey, filters, 
 
     return {
       [localKey.filterValue]: JSON.stringify({
-        start_date: savedFilterValues?.startDate || savedFilterValues?.start_date || defaultRange.start.toISOString(),
-        end_date: savedFilterValues?.endDate || savedFilterValues?.end_date || defaultRange.end.toISOString(),
-        date_diff: safeJoin(savedFilterValues?.dateDiff || savedFilterValues?.date_diff),
+        start_date:
+          savedFilterValues?.startDate ||
+          defaultRange.start.toISOString(),
+        end_date:
+          savedFilterValues?.endDate ||
+          defaultRange.end.toISOString(),
+        date_diff: safeJoin(savedFilterValues?.dateDiff),
         session: safeJoin(savedFilterValues?.session),
-        ab_test: savedFilterValues?.ab_test || null,
+        ab_test: savedFilterValues?.abTest || null,
         variant: safeJoin(savedFilterValues?.variant),
         version: safeJoin(savedFilterValues?.version),
         country: safeJoin(savedFilterValues?.country),
@@ -67,9 +78,17 @@ function AbTestOverviewFilterPanel({ onClose, filtersLoaded, localKey, filters, 
         campaign: safeJoin(savedFilterValues?.campaign),
         adgroup: safeJoin(savedFilterValues?.adgroup),
         creative: safeJoin(savedFilterValues?.creative),
-        include_segment: safeJoin(savedFilterValues?.includeSegment || savedFilterValues?.include_segment),
-        exclude_segment: safeJoin(savedFilterValues?.excludeSegment || savedFilterValues?.exclude_segment),
-        segment_date_diff: savedFilterValues?.segmentDateDiff || savedFilterValues?.segment_date_diff,
+        include_segment: safeJoin(
+          savedFilterValues?.includeSegment ||
+            savedFilterValues?.include_segment
+        ),
+        exclude_segment: safeJoin(
+          savedFilterValues?.excludeSegment ||
+            savedFilterValues?.exclude_segment
+        ),
+        segment_date_diff:
+          savedFilterValues?.segmentDateDiff ||
+          savedFilterValues?.segment_date_diff,
       }),
     };
   };
@@ -123,6 +142,8 @@ function AbTestOverviewFilterPanel({ onClose, filtersLoaded, localKey, filters, 
             filters={filters}
             fetchingFilters={fetchingFilters}
             filterPanelLoadCount={filterPanelLoadCount}
+            keyDateFilterType="install"
+            showUserValidations={true}
           />
         </div>
 
