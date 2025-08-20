@@ -188,7 +188,6 @@ function AbTestItemOverview() {
     try {
       const rawData = localStorage.getItem(savedKey.filterValue);
       if (rawData) {
-        // Try to parse as JSON string first (SingleFilterSelector format)
         try {
           currentSavedValues = JSON.parse(rawData);
         } catch {
@@ -262,6 +261,10 @@ function AbTestItemOverview() {
         : currentSavedValues?.exclude_segment || "",
 
       segment_date_diff: currentSavedValues?.segmentDateDiff || currentSavedValues?.segment_date_diff || undefined,
+
+      exclude_invalid_users: Array.isArray(currentSavedValues?.excludeInvalidUsers)
+        ? currentSavedValues.excludeInvalidUsers.join(",")
+        : currentSavedValues?.exclude_invalid_users || "",
     };
 
     return values;
