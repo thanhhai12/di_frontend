@@ -298,7 +298,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
                 (game) => game.app_bundle_id === rowData.app_bundle_id
               );
               const iconSrc = project?.project?.icon_url;
-              const url = project?.app_id ? `/${project?.app_id}` : null;
+              const url = project?.app_id ? `/${project?.app_id}/exploration` : null;
               return (
                 <div className="flex items-center space-x-3 py-1">
                   {iconSrc && (

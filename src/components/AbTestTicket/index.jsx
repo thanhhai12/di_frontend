@@ -1,20 +1,24 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
 import { useSelector } from 'react-redux';
 import AbTestNewTicket from './AbTestNewTicket';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import ErrorMessage from '../ErrorMessage';
 import { Paginator } from 'primereact/paginator';
 import InsetSpinner from '../InsetSpinner';
 import { InputText } from 'primereact/inputtext';
+import { Dialog } from 'primereact/dialog';
 
 
 function AbTestTicket() {
+  const { id } = useParams();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const selectedGame = useSelector(state => state.game.selectedGame);
   const prevGameIdRef = useRef();
+  
   const [ticketList, setTicketList] = useState([]);
   const [totalTickets, setTotalTickets] = useState(0);
   const [error, setError] = useState(null);
@@ -22,11 +26,17 @@ function AbTestTicket() {
   const [refreshCount, setRefreshCount] = useState(0);
   const [first, setFirst] = useState(0);
   const [page, setPage] = useState(1);
-  const [rows, setRows] = useState(10);
-  const [createNew, setCreateNew] = useState(false);
-  const [globalFilter, setGlobalFilter] = useState('');
+  const [rows, setRows] = useState(50);
+  const [selectedRows, setSelectedRows] = useState([]);
+  
+  const [formData, setFormData] = useState(null);
+  const [creating, setCreating] = useState(false);
+  const editing = formData?.id;
+  
+  const [searchTerm, setSearchTerm] = useState('');
   const filters = useSelector(state => state.filter.filters) || {};
   const fetchingFilters = !filters;
+  const isDetailView = pathname.includes('/ab-test-advanced-analysis/');
 
   // Helper
   const gameId = selectedGame?.id || null;
@@ -62,21 +72,27 @@ function AbTestTicket() {
         setLoading(false);
       }
     };
-    fetchTickets();
+    
+    if (selectedGame) {
+      fetchTickets();
+    }
+  }, [page, rows, selectedGame, refreshCount]);
+
+  useEffect(() => {
     if (selectedGame?.id !== prevGameIdRef.current) {
       if (selectedGame?.id && prevGameIdRef.current) {
         navigate(`/${selectedGame.app_id}/ab-test-advanced-analysis`);
       }
       prevGameIdRef.current = selectedGame?.id;
     }
-  }, [page, rows, selectedGame, refreshCount]);
+  }, [selectedGame, navigate]);
 
   // Pagination
-  const onPageChange = e => {
+  const onPageChange = useCallback((e) => {
     setFirst(e.first);
     setPage(e.page + 1);
     setRows(e.rows);
-  };
+  }, []);
 
   // Actions
   const handleDelete = async rowData => {
@@ -101,6 +117,33 @@ function AbTestTicket() {
       }
     } catch {
       setError('Delete failed');
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (!selectedRows || selectedRows.length === 0) return;
+    if (!window.confirm(`Are you sure you want to delete ${selectedRows.length} selected ticket(s)?`)) return;
+    try {
+      const base_url = window.env.API_URL;
+      const token = localStorage.getItem('userToken');
+      
+      // Delete each selected ticket
+      for (const ticket of selectedRows) {
+        await fetch(`${base_url}/api/ab-test/custom-report-ticket/${ticket.id}`, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Token ${token}`,
+          },
+        });
+      }
+      
+      setSelectedRows([]);
+      setPage(1);
+      setFirst(0);
+      setRefreshCount(c => c + 1);
+    } catch (err) {
+      setError('Bulk delete failed');
     }
   };
 
@@ -129,88 +172,296 @@ function AbTestTicket() {
     }
   };
 
-  // Search
-  const filteredTickets = Array.isArray(ticketList)
-    ? ticketList.filter(ticket => {
-        if (!ticket) return false;
-        const search = globalFilter.toLowerCase();
-        return (
-          (ticket.id + '').toLowerCase().includes(search) ||
-          (ticket.name || '').toLowerCase().includes(search) ||
-          (ticket.experiment || '').toLowerCase().includes(search) ||
-          (ticket.created_at || '').toLowerCase().includes(search)
-        );
-      })
-    : [];
+  // Search and filtering
+  const filteredTickets = useMemo(() => {
+    if (!searchTerm) return ticketList;
+    const term = searchTerm.toLowerCase();
+    return Array.isArray(ticketList)
+      ? ticketList.filter(ticket => {
+          if (!ticket) return false;
+          return (
+            (ticket.id + '').toLowerCase().includes(term) ||
+            (ticket.name || '').toLowerCase().includes(term) ||
+            (ticket.experiment || '').toLowerCase().includes(term) ||
+            (ticket.created_at || '').toLowerCase().includes(term)
+          );
+        })
+      : [];
+  }, [ticketList, searchTerm]);
 
-  // Create/Edit
-  const onCreateNewClose = result => {
-    setCreateNew(false);
-    if (result?.status === 'CREATED') {
-      setPage(1);
-      setFirst(0);
-      setRefreshCount(c => c + 1);
-    } else if (result?.status === 'EDITED') {
-      setRefreshCount(c => c + 1);
+  // Form validation and submission
+  const [formErrors, setFormErrors] = useState({ name: false, experiment: false, message: "" });
+
+  const validateForm = () => {
+    const errors = {
+      name: !formData?.name,
+      experiment: !formData?.experiment,
+      message: "",
+    };
+    if (errors.name || errors.experiment) {
+      errors.message = "Please fill in all required fields.";
+      setFormErrors(errors);
+      return false;
+    }
+    setFormErrors({ name: false, experiment: false, message: "" });
+    return true;
+  };
+
+  const handleCreate = async () => {
+    if (!validateForm()) return;
+    setCreating(true);
+    try {
+      const base_url = window.env.API_URL;
+      const token = localStorage.getItem('userToken');
+      const response = await fetch(`${base_url}/api/ab-test/custom-report-ticket/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Token ${token}`,
+        },
+        body: JSON.stringify({
+          name: formData.name,
+          experiment: formData.experiment,
+          project_id: gameId,
+        }),
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setFormData(null);
+        setPage(1);
+        setFirst(0);
+        setRefreshCount(c => c + 1);
+        navigate(`/${selectedGame.app_id}/ab-test-advanced-analysis/${data.id}`);
+      } else {
+        const errorData = await response.json();
+        setError(errorData?.detail || 'Create failed');
+      }
+    } catch (err) {
+      setError('Create failed');
+    } finally {
+      setCreating(false);
     }
   };
 
-  // Row click
-  const onRowSelect = e => {
-    navigate(`/${selectedGame.app_id}/ab-test-advanced-analysis/${e.value.id}`);
+  const handleEdit = async () => {
+    if (!validateForm()) return;
+    setCreating(true);
+    try {
+      const base_url = window.env.API_URL;
+      const token = localStorage.getItem('userToken');
+      const response = await fetch(`${base_url}/api/ab-test/custom-report-ticket/${formData.id}/`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Token ${token}`,
+        },
+        body: JSON.stringify({
+          name: formData.name,
+          experiment: formData.experiment,
+        }),
+      });
+      
+      if (response.ok) {
+        setFormData(null);
+        setRefreshCount(c => c + 1);
+      } else {
+        const errorData = await response.json();
+        setError(errorData?.detail || 'Edit failed');
+      }
+    } catch (err) {
+      setError('Edit failed');
+    } finally {
+      setCreating(false);
+    }
   };
 
-  return (
-    <div>
-      {createNew && (
-        <AbTestNewTicket
-          onClose={onCreateNewClose}
-          filters={filters}
-          fetchingFilters={fetchingFilters}
-        />
-      )}
+  const removeFormData = () => {
+    setFormData(null);
+    setFormErrors({ name: false, experiment: false, message: "" });
+  };
 
-      <div className="flex flex-wrap gap-4 items-center mb-4 justify-between">
-        <div className="flex gap-4">
-          <Button
-            label="Add ticket"
-            icon="pi pi-plus"
-            onClick={() => setCreateNew(true)}
-            outlined
-          />
-        </div>
-        <div className="flex justify-start">
-          <span className="p-input-icon-right">
-            <i className="pi pi-search ml-4" />
+  // Memoized column body renderers
+  const createdAtBody = useCallback((rowData) => (
+    <span className='text-sm text-gray-500'>{rowData.created_at}</span>
+  ), []);
+
+  const updatedAtBody = useCallback((rowData) => (
+    <span className='text-sm text-gray-500'>{rowData.updated_at}</span>
+  ), []);
+
+  const actionsBody = useCallback((rowData) => (
+    <div className="flex justify-center">
+      <Button
+        icon="pi pi-pencil"
+        className="p-button-text p-button-sm"
+        tooltip="Edit name"
+        tooltipOptions={{ position: 'top' }}
+        onClick={(e) => { 
+          e.stopPropagation(); 
+          setFormData({ name: rowData.name, experiment: rowData.experiment, id: rowData.id }); 
+        }}
+      />
+      <Button
+        icon="pi pi-copy"
+        className="p-button-text p-button-sm"
+        tooltip="Duplicate"
+        tooltipOptions={{ position: 'top' }}
+        onClick={(e) => { e.stopPropagation(); handleDuplicate(rowData); }}
+      />
+      <Button
+        icon="pi pi-trash"
+        className="p-button-text p-button-sm p-button-danger"
+        tooltip="Delete"
+        tooltipOptions={{ position: 'top' }}
+        onClick={(e) => { e.stopPropagation(); handleDelete(rowData); }}
+      />
+    </div>
+  ), []);
+
+  const rowClassName = useCallback(rowData => (String(rowData?.id) === id ? 'bg-blue-50' : ''), [id]);
+
+  // Row click
+  const onRowSelect = e => {
+    // If user has selected rows (bulk mode), don't navigate on click
+    if (!selectedRows || selectedRows.length === 0) {
+      navigate(`/${selectedGame.app_id}/ab-test-advanced-analysis/${e.value.id}`);
+    }
+  };
+
+  if (isDetailView) return null;
+
+  return (
+    <div className="w-full px-4 mx-auto">
+      <Dialog
+        dismissableMask
+        header={
+          <div className="flex items-center gap-2">
+            <span className="text-xl font-semibold">
+              {editing ? "Edit AB Test Ticket" : "Create New AB Test Ticket"}
+            </span>
+            {editing && (
+              <span className="px-2 py-1 text-xs rounded bg-blue-100 text-blue-700 ml-2">
+                #{formData?.id}
+              </span>
+            )}
+          </div>
+        }
+        visible={!!formData}
+        style={{ width: '700px', maxWidth: '95vw' }}
+        onHide={removeFormData}
+        className="modern-dialog"
+        footer={
+          <div className="flex justify-between items-center gap-2">
+            <span className="text-sm text-gray-500">
+              {editing ? "Update your ticket details." : "Fill in all required fields to create a new AB test ticket."}
+            </span>
+            <div className="flex gap-2">
+              <Button label="Cancel" onClick={removeFormData} className="p-button-text" />
+              <Button
+                label={creating ? "Loading..." : editing ? "Save Changes" : "Create"}
+                onClick={editing ? handleEdit : handleCreate}
+                disabled={creating}
+                className="p-button-primary"
+              />
+            </div>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-6">
+          {formErrors.message && (
+            <div className="text-red-500 font-medium flex items-center gap-2">
+              <i className="pi pi-exclamation-triangle" />
+              {formErrors.message}
+            </div>
+          )}
+          <div>
+            <label className="block mb-1 font-semibold text-sm">
+              Name <span className='text-red-500'>*</span>
+            </label>
             <InputText
-              value={globalFilter}
-              onChange={e => setGlobalFilter(e.target.value)}
-              placeholder="Search..."
-              className="rounded-lg border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 shadow-sm"
-              style={{ minWidth: 220, paddingLeft: 40, height: 38 }}
+              value={formData?.name || ''}
+              onChange={e => setFormData({ ...formData, name: e.target.value })}
+              className={`w-full ${formErrors.name ? "ring-1 ring-red-500" : ""}`}
+              placeholder="AB Test ticket name"
+              autoFocus
+              maxLength={64}
             />
-          </span>
+            <div className="text-xs text-gray-400 mt-1">
+              Give your AB test ticket a clear, memorable name.
+            </div>
+          </div>
+          <div>
+            <label className="block mb-1 font-semibold text-sm">
+              Experiment <span className='text-red-500'>*</span>
+            </label>
+            <InputText
+              value={formData?.experiment || ''}
+              onChange={e => setFormData({ ...formData, experiment: e.target.value })}
+              className={`w-full ${formErrors.experiment ? "ring-1 ring-red-500" : ""}`}
+              placeholder="Experiment identifier"
+              maxLength={128}
+            />
+            <div className="text-xs text-gray-400 mt-1">
+              Specify the experiment name or identifier for this test.
+            </div>
+          </div>
+        </div>
+      </Dialog>
+
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2">
+        <div className="text-2xl font-bold text-gray-800">A/B Testing Advanced Analysis</div>
+        <div className="flex gap-2 items-center">
+          {selectedRows && selectedRows.length > 0 && (
+            <Button
+              icon="pi pi-trash"
+              label={`Delete (${selectedRows.length})`}
+              className="p-button-danger p-button-sm"
+              onClick={handleBulkDelete}
+            />
+          )}
+          <Button
+            icon="pi pi-plus"
+            label="Add ticket"
+            outlined
+            className="p-button-primary p-button-sm"
+            onClick={() => setFormData({ name: "", experiment: "" })}
+          />
         </div>
       </div>
 
-      <div className="relative rounded-xl overflow-hidden shadow-lg bg-white dark:bg-gray-900">
+      <div className="bg-white rounded-xl shadow ring-1 ring-gray-200 mb-6 relative overflow-hidden">
         <InsetSpinner loading={loading} />
+        <div className="flex flex-wrap items-center justify-between px-4 py-2 border-b border-gray-100 bg-gray-50">
+          <div className="w-full sm:w-auto">
+            <input
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              placeholder="Search by ticket name..."
+              className="w-full max-w-md px-2 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+            />
+          </div>
+        </div>
         <DataTable
           value={filteredTickets}
-          selectionMode="single"
-          onSelectionChange={onRowSelect}
-          className="p-datatable-sm modern-table text-gray-800 dark:text-gray-100 p-10"
-          stripedRows
-          responsiveLayout="scroll"
-          emptyMessage="No tickets found."
+          selection={selectedRows}
+          onSelectionChange={(e) => setSelectedRows(e.value)}
+          selectionMode="multiple"
+          dataKey="id"
+          size="medium"
+          className="p-datatable-sm"
           scrollable
-          scrollHeight="700px"
-          style={{ minWidth: 700 }}
+          scrollHeight="60vh"
+          emptyMessage="No AB test tickets found."
+          rowClassName={rowClassName}
+          onRowDoubleClick={(e) => navigate(`/${selectedGame.app_id}/ab-test-advanced-analysis/${e.data.id}`)}
+          onRowClick={onRowSelect}
         >
+          <Column selectionMode="multiple" style={{ width: '3rem' }} />
           <Column
             field="id"
             header="#ID"
-            style={{ width: 80, justifyItems: 'center' }}
+            style={{ width: 80 }}
             body={rowData => (
               <span className="text-sm flex justify-center">{rowData.id}</span>
             )}
@@ -224,68 +475,29 @@ function AbTestTicket() {
             )}
           />
           <Column field="experiment" header="Experiment" style={{ minWidth: 250 }} />
-          <Column
-            field="created_at"
-            header="Created At"
-            style={{ minWidth: 100 }}
-            body={rowData => (
-              <span className="text-xs text-gray-500">{rowData.created_at}</span>
-            )}
-          />
-          <Column
-            field="last_modified"
-            header="Last Modified"
-            style={{ minWidth: 100 }}
-            body={rowData => (
-              <span className="text-xs text-gray-500">{rowData.updated_at}</span>
-            )}
-          />
-          <Column
-            header="Actions"
-            body={rowData => (
-              <div className="flex gap-2 justify-center">
-                <Button
-                  icon="pi pi-copy"
-                  className="p-button-sm p-button-text text-red-600 hover:bg-red-50"
-                  tooltip="Duplicate ticket"
-                  onClick={e => {
-                    e.stopPropagation();
-                    handleDuplicate(rowData);
-                  }}
-                  rounded
-                />
-                <Button
-                  icon="pi pi-trash"
-                  className="p-button-sm p-button-text text-red-600 hover:bg-red-50"
-                  tooltip="Delete"
-                  onClick={e => {
-                    e.stopPropagation();
-                    handleDelete(rowData);
-                  }}
-                  rounded
-                />
-              </div>
-            )}
-            style={{ minWidth: 110 }}
-          />
+          <Column field="created_at" header="Created At" body={createdAtBody} />
+          <Column field="updated_at" header="Last Modified" body={updatedAtBody} />
+          <Column header="Actions" style={{ width: 1 }} body={actionsBody} />
         </DataTable>
-        <Paginator
-          first={first}
-          rows={rows}
-          totalRecords={totalTickets}
-          rowsPerPageOptions={[10, 20, 30]}
-          onPageChange={onPageChange}
-          className="rounded-b-xl bg-gray-50 dark:bg-gray-800"
-        />
+
+        <div className="px-4 py-2 bg-gray-50 border-t border-gray-100">
+          <Paginator
+            first={first}
+            rows={rows}
+            totalRecords={totalTickets}
+            rowsPerPageOptions={[20, 50, 100]}
+            onPageChange={onPageChange}
+            template="RowsPerPageDropdown FirstPageLink PrevPageLink CurrentPageReport NextPageLink LastPageLink"
+            currentPageReportTemplate="{first} to {last} of {totalRecords}"
+          />
+        </div>
       </div>
 
-      {error && (
-        <ErrorMessage
-          message={error}
-          onClose={() => setError(null)}
-          duration={10000}
-        />
-      )}
+      <ErrorMessage
+        message={error}
+        onClose={() => setError(null)}
+        duration={10000}
+      />
     </div>
   );
 }

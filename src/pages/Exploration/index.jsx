@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import ExplorationTicketList from '../../components/Exploration';
+import ExplorationTicketList from '../../components/Exploration/index.jsx';
 import { Outlet } from 'react-router-dom';
 
 function ExplorationListPage() {
