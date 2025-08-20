@@ -123,6 +123,25 @@ function AbTestTicketDetail() {
     return finalString;
   }
 
+  const displayInvalidUsers = (value) => {
+    if (!value) return ""
+    const invalidUserOptions = [
+      { value: "user_contain_first_open", label: "Users without first_open event" },
+      { value: "user_multi_ab_experiment", label: "Multiple AB Experiments" },
+      { value: "user_multi_variant", label: "Multiple Variants" },
+      { value: "user_success_config", label: "Users without Successful Config Load" },
+      { value: "non_multi_user_id", label: "Multi User ID" },
+      { value: "valid_country_user", label: "Invalid Country Users" },
+    ];
+    const filterNames = value.split(',')
+    const take = filterNames.slice(0, 3)
+    const finalString = take.map(item => {
+      const found = invalidUserOptions.find(opt => opt.value === item);
+      return found ? found.label : item;
+    }).join(', ') + (filterNames.length > 3 ? ',...' : '');
+    return finalString;
+  }
+
   return (
     <div className="min-h-screen w-full bg-slate-50 dark:bg-slate-900 p-4">
       <div className="w-full space-y-6">
@@ -186,6 +205,7 @@ function AbTestTicketDetail() {
                 { label: "Include event", value: displayEvents(ticketInfo.include_segment), icon: "pi-filter" },
                 { label: "Exclude event", value: displayEvents(ticketInfo.exclude_segment), icon: "pi-filter" },
                 { label: "Segment date diff", value: ticketInfo.segment_date_diff, icon: "pi-filter" },
+                { label: "Exclude invalid users", value: displayInvalidUsers(ticketInfo.exclude_invalid_users), icon: "pi-user-minus" },
                 { label: "Baseline", value: ticketInfo.baseline || "0", icon: "pi-compass" },
                 { label: "Significance", value: `${ticketInfo.significant_interval}%`, icon: "pi-chart-pie" }
               ].filter(item => item.value).map(item => (
