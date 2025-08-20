@@ -29,7 +29,7 @@ const CustomEventMngmtPage = () => {
 
       <div className="w-full">
         {/* Header */}
-        <div className="m-2 p-4 mb-2">
+        <div className="p-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
             <div className="mb-2 sm:mb-0">
               <h1 className="text-xl font-bold text-gray-900 dark:text-white">Custom Events</h1>
@@ -44,7 +44,6 @@ const CustomEventMngmtPage = () => {
             </div>
           </div>
         </div>
-
         <CustomEventList ref={customEventListRef} />
       </div>
     </div>

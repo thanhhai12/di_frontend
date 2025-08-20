@@ -3,10 +3,10 @@ import AbTestItemOverview from "../../../components/AbTestExperiment/components/
 
 function AbTestItemOverviewPage() {
   return (
-    <div className="flex w-full min-h-screen bg-gray-50 dark:bg-gray-950 flex-col items-center justify-start">
+    <div className="flex w-full min-h-screen dark:bg-gray-950 flex-col items-center justify-start">
       <div className="w-full">
         {/* Header */}
-        <div className="p-6">
+        <div className="p-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h1 className="text-xl font-bold text-gray-900 dark:text-white">A/B Test Experiment</h1>

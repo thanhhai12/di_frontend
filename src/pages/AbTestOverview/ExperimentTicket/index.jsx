@@ -134,7 +134,7 @@ function ExperimentTicketPage() {
   return (
     <>
       <Toast ref={toast} />
-      <div className="min-h-screen p-4 sm:p-4 bg-gray-50 flex flex-col items-center justify-start py-2 w-full">
+      <div className="min-h-screen p-4 flex flex-col items-center justify-start w-full">
         <div className="w-full max-w-full">
           {/* Only render the experiment list/table if not in detail or create view */}
           {!isDetailView && (

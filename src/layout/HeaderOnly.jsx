@@ -16,7 +16,7 @@ function HeaderOnly() {
         showProjectSelector={false}
       sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
       {showProjectTabs && <ProjectTabs />}
-      <div className={`main-content ${showProjectTabs ? "pt-[112px]" : "pt-16"}`}>
+      <div className={`main-content ${showProjectTabs ? "pt-[100px]" : "pt-16"}`}>
         <Outlet />
       </div>
     </>
