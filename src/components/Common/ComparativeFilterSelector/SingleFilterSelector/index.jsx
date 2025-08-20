@@ -5,7 +5,6 @@ import MyFilterBoard, {
   VALID_USERS_OPTIONS,
   DEFAULT_DATE_OPTIONS,
   METRIC_CLASS_OPTIONS,
-  DATE_FILTER_OPTIONS,
 } from "@/components/MyFilterBoard";
 import { formatLocalDate } from "@/utils/datetime";
 

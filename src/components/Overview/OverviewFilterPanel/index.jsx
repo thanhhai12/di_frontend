@@ -1,5 +1,6 @@
 import React from "react";
 import MyDateRangePicker from "../../AbTestTicket/AbTestNewTicket/MyDateRangePicker";
+import MyFilterBoard from "../../MyFilterBoard";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Dropdown } from "primereact/dropdown";
 import { Button } from "primereact/button";
@@ -47,6 +48,8 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
   localKey,
   appliedAdvancedFilterCount,
   projectList,
+  filters,
+  fetchingFilters,
 }) {
   const savedFilterValues = useMemo(() => {
     try {
@@ -61,6 +64,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
   const [selectedProjects, setSelectedProjects] = useState([]);
   const [groupBy, setGroupBy] = useState(defaultGroupBy);
   const [sortedProjectList, setSortedProjectList] = useState([]);
+  const [openFilterBoard, setOpenFilterBoard] = useState(false);
   
   // Ref for the table container to detect clicks outside
   const tableRef = useRef(null);
@@ -88,6 +92,9 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
   // Handle click outside table to trigger sorting
   useEffect(() => {
     const handleClickOutside = (event) => {
+      // Don't handle clicks when MyFilterBoard modal is open
+      if (openFilterBoard) return;
+      
       if (tableRef.current && !tableRef.current.contains(event.target)) {
         // Re-sort the list when clicking outside
         setSortedProjectList(sortProjectsBySelection(projectList, selectedProjects));
@@ -98,7 +105,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [projectList, selectedProjects]);
+  }, [projectList, selectedProjects, openFilterBoard]);
 
   useEffect(() => {
     const defaultRange = getDefaultDateRange();
@@ -200,6 +207,14 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
     onClose({ status: "SAVED" });
   };
 
+  const handleOnFilterBoardClose = (e) => {
+    setOpenFilterBoard(false);
+    if (e.status === "SAVED") {
+      // Trigger refresh of the main overview data
+      onClose({ status: "SAVED" });
+    }
+  };
+
   return (
     <div className="space-y-2">
       {/* Header */}
@@ -235,7 +250,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
             <Button
               icon="pi pi-filter"
               label="Filters"
-              onClick={() => onClose({ status: "MORE_FILTERS" })}
+              onClick={() => setOpenFilterBoard(true)}
               outlined
             />
             {appliedAdvancedFilterCount > 0 && (
@@ -505,6 +520,23 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
           />
         </DataTable>
       </div>
+
+      {/* Filter Board Modal */}
+      {openFilterBoard && (
+        <MyFilterBoard
+          onClose={handleOnFilterBoardClose}
+          filters={filters}
+          fetchingFilters={fetchingFilters}
+          localKey={localKey}
+          keepFilterKeys={["startDate", "endDate", "appBundleIds", "groupBy"]}
+          tabs_={{
+            "General filters": ["country"],
+            "MKT filters": ["channel", "campaign", "adgroup", "creative"]
+          }}
+          hideTabs_={["User segment"]}
+          keyDateFilterType={null}
+        />
+      )}
     </div>
   );
 });

@@ -66,6 +66,7 @@ import ErrorMessage from "@/components/ErrorMessage";
  * @property {boolean} [fetchingFilters] - Whether filters are being fetched
  * @property {boolean} [fullscreen] - Whether to display in fullscreen modal
  * @property {Object} [tabs_] - Custom tabs configuration (auto-merges with defaults and auto-detects features)
+ * @property {string[]} [hideTabs_] - Array of tab names to hide from the interface
  * @property {"activity"|"install"} [keyDateFilterType] - Primary date filter type
  */
 
@@ -138,11 +139,6 @@ export { DEFAULT_DATE_OPTIONS };
  * Export METRIC_CLASS_OPTIONS for metricClass filter
  */
 export { METRIC_CLASS_OPTIONS };
-
-/**
- * Export DATE_FILTER_OPTIONS for date filter type selection
- */
-export { DATE_FILTER_OPTIONS };
 
 // Filter key to label and icon mapping config
 const FILTER_CONFIG_DATA = {
@@ -405,6 +401,7 @@ ExcludeInvalidUsersItem.displayName = "ExcludeInvalidUsersItem";
  *
  * Features:
  * - Tabbed filter organization with customizable tabs (auto-merges with defaults)
+ * - Tab visibility control: hide specific tabs using hideTabs_ prop
  * - Auto-detection of features from tabs_ configuration:
  *   - Secondary date filters: enabled if any tab contains "optDateFilters"
  *   - User validations: enabled if any tab contains "excludeInvalidUsers"
@@ -446,11 +443,12 @@ const MyFilterBoard = memo(function MyFilterBoard({
     "MKT filters": ["channel", "campaign", "adgroup", "creative"],
     "User segment": ["includeSegment", "excludeSegment", "segmentDateDiff"],
   },
+  hideTabs_ = [],
   keyDateFilterType = "activity",
 }) {
   // Memoize filter config to prevent recreation on every render (HMR-compatible)
   const filterConfigMemo = useMemo(() => getFilterConfig(), []);
-  
+
   // Default tabs configuration
   const defaultTabs = useMemo(
     () => ({
@@ -464,11 +462,7 @@ const MyFilterBoard = memo(function MyFilterBoard({
         "optDateFilters",
       ],
       "MKT filters": ["channel", "campaign", "adgroup", "creative"],
-      "User segment": [
-        "includeSegment",
-        "excludeSegment",
-        "segmentDateDiff",
-      ],
+      "User segment": ["includeSegment", "excludeSegment", "segmentDateDiff"],
     }),
     []
   );
@@ -512,7 +506,10 @@ const MyFilterBoard = memo(function MyFilterBoard({
     custom: true,
   });
 
-  const tabs = useMemo(() => Object.keys(mergedTabs), [mergedTabs]);
+  const tabs = useMemo(() => {
+    const allTabs = Object.keys(mergedTabs);
+    return allTabs.filter(tabName => !hideTabs_.includes(tabName));
+  }, [mergedTabs, hideTabs_]);
 
   // State for each filter value - moved before tabFilterGroups to avoid circular dependency
   const [filterValues, setFilterValues] = useState(() => {
@@ -540,8 +537,11 @@ const MyFilterBoard = memo(function MyFilterBoard({
       : null;
 
     // keyDateFilterType only affects labels, not data storage
+    // Handle null case properly
     initialValues.keyDateFilterType =
-      savedFilterValues?.keyDateFilterType || keyDateFilterType;
+      savedFilterValues?.keyDateFilterType !== undefined
+        ? savedFilterValues.keyDateFilterType
+        : keyDateFilterType;
     return initialValues;
   });
 
@@ -581,9 +581,14 @@ const MyFilterBoard = memo(function MyFilterBoard({
       return group;
     };
 
-    // Build tab groups from the merged tabs configuration
+    // Build tab groups from the merged tabs configuration, excluding hidden tabs
     const tabGroups = [];
     for (const [tabName, filterKeys] of Object.entries(mergedTabs)) {
+      // Skip hidden tabs
+      if (hideTabs_.includes(tabName)) {
+        continue;
+      }
+
       const tabGroup = [];
 
       for (const key of filterKeys) {
@@ -611,6 +616,7 @@ const MyFilterBoard = memo(function MyFilterBoard({
     keyDateFilterType,
     showSecondaryDateFilter,
     showUserValidations,
+    hideTabs_,
   ]);
 
   // State for selected filter group in each tab
@@ -864,7 +870,10 @@ const MyFilterBoard = memo(function MyFilterBoard({
       endDate,
       optStartDate: null, // Optional dates always get cleared
       optEndDate: null,
-      keyDateFilterType: filterValues.keyDateFilterType || keyDateFilterType,
+      keyDateFilterType:
+        filterValues.keyDateFilterType !== undefined
+          ? filterValues.keyDateFilterType
+          : keyDateFilterType,
     });
 
     setSearchMap({});
@@ -1735,30 +1744,33 @@ const MyFilterBoard = memo(function MyFilterBoard({
               })}
             </div>
 
-            {/* Primary Date Range Filter */}
-            <div className="flex items-center px-4 flex-shrink-0">
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-700 truncate whitespace-nowrap">
-                  {(filterValues.keyDateFilterType || keyDateFilterType) ===
-                  "activity"
-                    ? "Activity Date"
-                    : "Install Date"}
-                  :
-                </span>
-                <MyDateRangePicker
-                  startDate={filterValues.startDate}
-                  endDate={filterValues.endDate}
-                  onStartDateChange={(date) => {
-                    // Always update startDate regardless of keyDateFilterType
-                    handleValueChange("startDate", date);
-                  }}
-                  onEndDateChange={(date) => {
-                    // Always update endDate regardless of keyDateFilterType
-                    handleValueChange("endDate", date);
-                  }}
-                />
+            {/* Primary Date Range Filter - Only show if keyDateFilterType is not null */}
+            {keyDateFilterType !== null && (
+              <div className="flex items-center px-4 flex-shrink-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-gray-700 truncate whitespace-nowrap">
+                    {(filterValues.keyDateFilterType !== undefined
+                      ? filterValues.keyDateFilterType
+                      : keyDateFilterType) === "activity"
+                      ? "Activity Date"
+                      : "Install Date"}
+                    :
+                  </span>
+                  <MyDateRangePicker
+                    startDate={filterValues.startDate}
+                    endDate={filterValues.endDate}
+                    onStartDateChange={(date) => {
+                      // Always update startDate regardless of keyDateFilterType
+                      handleValueChange("startDate", date);
+                    }}
+                    onEndDateChange={(date) => {
+                      // Always update endDate regardless of keyDateFilterType
+                      handleValueChange("endDate", date);
+                    }}
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </div>
           <div className="p-4 h-full min-h-[400px] max-h-[450px] relative">
             {/* Responsive Selectors */}
