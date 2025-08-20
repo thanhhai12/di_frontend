@@ -1,10 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { DataTable } from "primereact/datatable";
-import { Column } from "primereact/column";
-import { Button } from "primereact/button";
-import { InputText } from "primereact/inputtext";
 import { Tag } from "primereact/tag";
 import { Tooltip } from "primereact/tooltip";
 import { Toolbar } from "primereact/toolbar";
@@ -16,20 +12,21 @@ import PlatformDetails from "../Platform/PlatformDetails";
 import { projectApi } from "../../api";
 import { useProjectPlatforms } from "../../../../context/ProjectPlatformsContext";
 import ConfirmDialog from "../../../Common/ConfirmDialog";
+import ReusableDataTable from "../../../Common/ReusableDataTable";
+import { PageHeader, PageContainer, ContentCard } from "../../../Common/Layout";
+import { useLoading } from "../../../../hooks/useLoading";
 
 const ProjectListTable = () => {
   const [projects, setProjects] = useState([]);
   const { projectPlatforms: platforms, loading: platformsLoading, error: platformsError } = useProjectPlatforms();
-  const [loading, setLoading] = useState(true);
+  const { loading, startLoading, stopLoading } = useLoading(true);
   const [error, setError] = useState(null);
   const [expandedRows, setExpandedRows] = useState(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showUpdateForm, setShowUpdateForm] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
-  const [globalFilter, setGlobalFilter] = useState("");
   const [successMessage, setSuccessMessage] = useState(null);
   const toast = useRef(null);
-  const dt = useRef(null);
   const userProfile = useSelector((state) => state.user.userProfile);
   const navigate = useNavigate();
   const [syncing, setSyncing] = useState(false);
@@ -58,14 +55,14 @@ const ProjectListTable = () => {
 
   const fetchData = async () => {
     try {
-      setLoading(true);
+      startLoading();
       const projectsData = await projectApi.getAll();
       setProjects(projectsData);
       // platforms are now provided by context
     } catch (error) {
       setError(error.message);
     } finally {
-      setLoading(false);
+      stopLoading();
     }
   };
   // Helper function to get platforms for a project

@@ -1,6 +1,7 @@
 import React from "react";
 import { useState, useEffect, useMemo, useRef } from "react";
 import ReactECharts from "echarts-for-react";
+import { formatLocalDate, getDefaultDateRange } from "../../utils/datetime";
 import InsetSpinner from "../InsetSpinner";
 import OverviewFilterPanel from "./OverviewFilterPanel";
 import ErrorMessage from "../ErrorMessage";
@@ -36,23 +37,6 @@ const savedKey = {
   filterId: "overview__FilterId",
   chartData: "overview__ChartData",
 };
-
-const formatLocalDate = (date) => {
-  const d = new Date(date);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
-    2,
-    "0"
-  )}-${String(d.getDate()).padStart(2, "0")}`;
-};
-
-function getDefaultDateRange() {
-  const today = new Date();
-  const end = new Date(today);
-  end.setDate(end.getDate() - 1);
-  const start = new Date(end);
-  start.setDate(start.getDate() - 6);
-  return { start, end };
-}
 
 function Overview() {
   const [chartData, setChartData] = useState(() => {

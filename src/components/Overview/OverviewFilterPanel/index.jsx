@@ -186,7 +186,6 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
       onClose({ status: "SAVED" });
       return;
     }
-    // console.log('data:', data);
     localStorage.setItem(localKey.filterValue, JSON.stringify(data.ticket));
     const timestamp = JSON.stringify(Date.now());
     localStorage.setItem(localKey.filterId, timestamp);

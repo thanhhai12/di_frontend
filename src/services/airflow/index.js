@@ -64,7 +64,9 @@ class AirflowService {
         throw new Error("Token is empty");
       }
 
-      console.log("✅ Airflow token retrieved successfully");
+      if (import.meta.env.DEV) {
+        console.log("✅ Airflow token retrieved successfully");
+      }
       return airflowToken;
     } catch (error) {
       console.error("❌ Error getting Airflow token:", error);
@@ -113,13 +115,17 @@ class AirflowService {
       }
 
       const data = await response.json();
-      console.log(`✅ DAG ${dagId} triggered successfully:`, data.dag_run_id);
+      if (import.meta.env.DEV) {
+        console.log(`✅ DAG ${dagId} triggered successfully:`, data.dag_run_id);
+      }
       return data;
     } catch (error) {
       throw new Error(`Failed to trigger DAG ${dagId}: ${error.message}`);
     }
   }
 
+  // TODO: The following methods are placeholders for future backend implementation
+  
   /**
    * Get DAG information
    * Note: This endpoint is not implemented in the backend yet
@@ -127,10 +133,12 @@ class AirflowService {
    * @param {string} token - Airflow authentication token
    * @returns {Promise<Object>} DAG information
    */
+  /* 
   async getDag(dagId, token = null) {
     // TODO: Implement this endpoint in the backend
     throw new Error("getDag endpoint not implemented in backend yet");
   }
+  */
 
   /**
    * Get DAG run status
@@ -140,10 +148,12 @@ class AirflowService {
    * @param {string} token - Airflow authentication token
    * @returns {Promise<Object>} DAG run status
    */
+  /*
   async getDagRunStatus(dagId, dagRunId, token = null) {
     // TODO: Implement this endpoint in the backend
     throw new Error("getDagRunStatus endpoint not implemented in backend yet");
   }
+  */
 
   /**
    * Get all DAG runs for a specific DAG
@@ -153,10 +163,12 @@ class AirflowService {
    * @param {string} token - Airflow authentication token
    * @returns {Promise<Object>} DAG runs list
    */
+  /*
   async getDagRuns(dagId, params = {}, token = null) {
     // TODO: Implement this endpoint in the backend
     throw new Error("getDagRuns endpoint not implemented in backend yet");
   }
+  */
 }
 
 // Create a default instance

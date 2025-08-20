@@ -1,4 +1,3 @@
-import React from 'react';
 import { Button } from 'primereact/button';
 
 const GOOGLE_CLIENT_ID = window.env.OAUTH_GOOGLE_CLIENT_ID; // Replace with your client ID
