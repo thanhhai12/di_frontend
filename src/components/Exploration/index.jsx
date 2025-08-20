@@ -32,6 +32,7 @@ function ExplorationTicketList() {
   const [first, setFirst] = useState(0);
   const [page, setPage] = useState(1);
   const [ticketPerPage, setTicketPerPage] = useState(50);
+  const [selectedRows, setSelectedRows] = useState([]);
 
   const [formData, setFormData] = useState(null);
   const [creating, setCreating] = useState(false);
@@ -322,6 +323,66 @@ function ExplorationTicketList() {
     }
   }
 
+  const handleBulkDelete = async () => {
+    if (!selectedRows || selectedRows.length === 0) return;
+    if (!window.confirm(`Are you sure you want to delete ${selectedRows.length} selected report(s)?`)) return;
+    try {
+      const base_url = window.env.API_URL;
+      const token = localStorage.getItem('userToken');
+      const deletes = selectedRows.map(r => fetch(`${base_url}/api/exploration/reports/${r.id}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+      }).then(async res => ({ ok: res.ok, id: r.id, body: res.ok ? null : await res.json() })));
+
+      const results = await Promise.all(deletes);
+      const failed = results.filter(r => !r.ok);
+      if (failed.length > 0) {
+        setError(`Failed to delete ${failed.length} report(s).`);
+      } else {
+        setRefreshCount(c => c + 1);
+        setSelectedRows([]);
+      }
+    } catch (err) {
+      setError('Bulk delete failed');
+    }
+  }
+
+  const handleDuplicate = async (rowData) => {
+    try {
+      const base_url = window.env.API_URL;
+      const token = localStorage.getItem('userToken');
+      const payload = {
+        name: `${rowData?.name} (copy)`,
+        project_id: selectedGame.id,
+        report_type: rowData?.report_type,
+        filters: rowData?.filters || defaultFiltersValue(rowData?.report_type)
+      };
+
+      const response = await fetch(`${base_url}/api/exploration/reports`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (response.ok) {
+  const data = await response.json();
+  setRefreshCount(c => c + 1);
+  // Do not navigate to the duplicated report — stay on the list view
+      } else {
+        const errorData = await response.json();
+        setError(errorData?.detail || 'Duplicate failed');
+      }
+    } catch (err) {
+      setError('Duplicate failed');
+    }
+  }
+
   const removeFormData = () => {
     setFormData(null);
     setFormErrors({ name: false, reportType: false, message: "" });
@@ -354,14 +415,21 @@ function ExplorationTicketList() {
         className="p-button-text p-button-sm"
         tooltip="Edit name"
         tooltipOptions={{ position: 'top' }}
-        onClick={() => setFormData({ name: rowData.name, id: rowData.id })}
+  onClick={(e) => { e.stopPropagation(); setFormData({ name: rowData.name, id: rowData.id }); }}
+      />
+      <Button
+        icon="pi pi-copy"
+        className="p-button-text p-button-sm"
+        tooltip="Duplicate"
+        tooltipOptions={{ position: 'top' }}
+        onClick={(e) => { e.stopPropagation(); handleDuplicate(rowData); }}
       />
       <Button
         icon="pi pi-trash"
         className="p-button-text p-button-sm p-button-danger"
         tooltip="Delete"
         tooltipOptions={{ position: 'top' }}
-        onClick={() => handleDelete(rowData)}
+        onClick={(e) => { e.stopPropagation(); handleDelete(rowData); }}
       />
     </div>
   ), []);
@@ -478,7 +546,15 @@ function ExplorationTicketList() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2">
         <div className="text-2xl font-bold text-gray-800">Exploration tools</div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
+          {selectedRows && selectedRows.length > 0 && (
+            <Button
+              icon="pi pi-trash"
+              label={`Delete (${selectedRows.length})`}
+              className="p-button-danger p-button-sm"
+              onClick={handleBulkDelete}
+            />
+          )}
           <Button
             icon="pi pi-plus"
             label="Add new exploration"
@@ -503,16 +579,25 @@ function ExplorationTicketList() {
         </div>
         <DataTable
           value={filteredItemList}
-          selectionMode="single"
-          onSelectionChange={e => navigateTo(e.value)}
+          selection={selectedRows}
+          onSelectionChange={(e) => setSelectedRows(e.value)}
+          selectionMode="multiple"
+          dataKey="id"
           size="medium"
           className="p-datatable-sm"
           scrollable
           scrollHeight="60vh"
           emptyMessage="No embed dashboard found."
           rowClassName={rowClassName}
+          onRowDoubleClick={(e) => navigateTo(e.data)}
+          onRowClick={(e) => {
+            // If user has selected rows (bulk mode), don't navigate on click
+            if (!selectedRows || selectedRows.length === 0) {
+              navigateTo(e.data);
+            }
+          }}
         >
-          <Column field="id" header="#" />
+          <Column selectionMode="multiple" style={{ width: '3rem' }} />
           <Column field="name" header="Name" />
           <Column field="report_type" header="Report Type" body={reportTypeBody} />
           <Column field="created_by" header="Created by" body={createdByBody} />

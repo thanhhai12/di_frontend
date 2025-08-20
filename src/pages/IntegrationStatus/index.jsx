@@ -90,7 +90,9 @@ const IntegrationStatusPage = () => {
 
   const handleGlobalConfigApply = async (config) => {
     // Apply configuration changes globally to all platforms
-    console.log('Applying global config:', config);
+    if (process.env.NODE_ENV === 'development') {
+      console.log('Applying global config:', config);
+    }
     // You can implement the actual API call here to apply config to all platforms
     // await platformApi.updateGlobalIntegrationConfig(config);
     

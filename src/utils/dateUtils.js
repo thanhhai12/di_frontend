@@ -55,7 +55,9 @@ export const formatDateLabel = (dateInput, format = DATE_FORMATS.DD_MMM_YYYY) =>
         return `${day}-${month}-${year}`;
     }
   } catch (error) {
-    console.warn("Date formatting error:", error);
+    if (process.env.NODE_ENV === 'development') {
+      console.warn("Date formatting error:", error);
+    }
     return dateInput; // Return original string if formatting fails
   }
 };

@@ -34,7 +34,6 @@ const ProjectsWithApiHook = () => {
 
   // SRP: Single responsibility handlers
   const handleEditProject = (project) => {
-    console.log('Edit project:', project);
     // Navigate to edit form or open modal
   };
 
@@ -54,7 +53,9 @@ const ProjectsWithApiHook = () => {
   const handleViewMetrics = async (project) => {
     try {
       const metrics = await getProjectMetrics(project.id);
-      console.log('Project metrics:', metrics);
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Project metrics:', metrics);
+      }
       // Show metrics modal or navigate to metrics page
     } catch (error) {
       console.error('Failed to load metrics:', error);
@@ -140,7 +141,7 @@ const ProjectsWithApiHook = () => {
             message="Get started by creating your first project"
             action={
               <button 
-                onClick={() => console.log('Create project')}
+                onClick={() => {/* Create project logic */}}
                 className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
               >
                 Create Project

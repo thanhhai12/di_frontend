@@ -26,7 +26,9 @@ class ProjectService extends BaseService {
 
   afterCreate(projectData, response) {
     // Log successful creation
-    console.log(`Project "${response.app_project_name}" created successfully`);
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`Project "${response.app_project_name}" created successfully`);
+    }
     return response;
   }
 
@@ -38,12 +40,16 @@ class ProjectService extends BaseService {
 
   beforeDelete(id) {
     // Add any pre-deletion validation
-    console.log(`Preparing to delete project ${id}`);
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`Preparing to delete project ${id}`);
+    }
   }
 
   afterDelete(id) {
     // Clean up related data or cache
-    console.log(`Project ${id} deleted successfully`);
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`Project ${id} deleted successfully`);
+    }
   }
 
   // Project-specific methods

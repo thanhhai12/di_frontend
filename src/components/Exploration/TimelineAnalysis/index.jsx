@@ -372,8 +372,8 @@ export default function TimelineAnalysisChart() {
             </span>
             {chartDataWithTimeComparative &&
               <>
-                <span className='text-xl font-bold text-red-600'>
-                  <i className="pi pi-chart-line text-red-500 mr-3"></i>
+                <span className='text-xl font-bold text-green-600'>
+                  <i className="pi pi-chart-line text-green-500 mr-3"></i>
                   Comparative Cohort
                 </span>
               </>
@@ -502,10 +502,10 @@ export default function TimelineAnalysisChart() {
                     <div key={mins} className="w-full flex flex-col items-start mb-2">
                       {/* Event + Active User (Comparative) */}
                       <div className="flex flex-row items-center mb-1">
-                        <div className="flex items-center bg-white rounded-lg px-4 py-1 ring-1 ring-red-200 shadow-sm text-red-700 font-medium gap-2">
-                          <span className="font-semibold text-red-600">Active:</span>
+                        <div className="flex items-center bg-white rounded-lg px-4 py-1 ring-1 ring-green-200 shadow-sm text-green-700 font-medium gap-2">
+                          <span className="font-semibold text-green-600">Active:</span>
                           <span>{chartDataComparativeByMin[mins][0].active_users}</span>
-                          <span className="text-xs text-red-400">
+                          <span className="text-xs text-green-400">
                             ({(chartDataComparativeByMin[mins][0].pct_active_users * 100).toFixed(2)}%)
                           </span>
                         </div>
@@ -569,8 +569,8 @@ export default function TimelineAnalysisChart() {
                               <>
                                 <div className="flex justify-start gap-0 pointer-events-none mt-1 md:mt-0" style={{ zIndex: 1 }}>
                                   <div className="w-[300px] flex justify-start items-center pl-0 md:pl-4 pointer-events-auto">
-                                    <div className="relative h-[18px] bg-gradient-to-l from-red-400 to-red-600 rounded-lg shadow-inner" style={{ width: `${(chartDataComparativeByMin[mins][idx]?.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
-                                      <div className="absolute right-[103%] ml-2 text-xs font-semibold text-red-700 drop-shadow">
+                                    <div className="relative h-[18px] bg-gradient-to-l from-green-400 to-green-600 rounded-lg shadow-inner" style={{ width: `${(chartDataComparativeByMin[mins][idx]?.user_rate * 100).toFixed(2)}%`, minWidth: 8 }}>
+                                      <div className="absolute right-[103%] ml-2 text-xs font-semibold text-green-700 drop-shadow">
                                         {(chartDataComparativeByMin[mins][idx]?.user_rate * 100).toFixed(2)}%
                                       </div>
                                     </div>
