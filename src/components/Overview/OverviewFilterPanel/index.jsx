@@ -202,7 +202,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-2">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
@@ -210,10 +210,10 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
             <FaFilter className="text-lg sm:text-xl text-white" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-gray-800">
+            <h2 className="text-md font-bold text-gray-800">
               Project Overview
             </h2>
-            <p className="text-sm text-gray-500">
+            <p className="text-xs text-gray-500">
               Configure filters and explore project metrics
             </p>
           </div>

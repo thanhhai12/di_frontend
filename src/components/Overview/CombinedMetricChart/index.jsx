@@ -95,10 +95,17 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
   const savedValues = useMemo(() => {
     try {
       const values = JSON.parse(localStorage.getItem(localKey.filterValue));
-      console.log("CombinedMetricChart: savedValues updated:", values, "RefreshCount:", refreshCount);
+      console.log(
+        "CombinedMetricChart: savedValues updated:",
+        values,
+        "RefreshCount:",
+        refreshCount
+      );
       return values;
     } catch {
-      console.log("CombinedMetricChart: No saved values found, using empty object");
+      console.log(
+        "CombinedMetricChart: No saved values found, using empty object"
+      );
       return {};
     }
   }, [localKey.filterValue, refreshCount]);
@@ -192,7 +199,14 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
             : "/api/overview/cohort-chart";
         const url_builder = `${base_url}${apiEndpoint}`;
         const payload = getFilterValues();
-        console.log("CombinedMetricChart: Fetching chart data with payload:", payload, "Category:", currentMetricCategory, "RefreshCount:", refreshCount);
+        console.log(
+          "CombinedMetricChart: Fetching chart data with payload:",
+          payload,
+          "Category:",
+          currentMetricCategory,
+          "RefreshCount:",
+          refreshCount
+        );
         const token = localStorage.getItem("userToken");
 
         const response = await fetch(url_builder, {
@@ -458,7 +472,8 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
           fontWeight: 500,
           margin: 16,
           formatter: function (value) {
-            if (selectedMetric === "pay_rate") return Number(value).toFixed(2) + "%";
+            if (selectedMetric === "pay_rate")
+              return Number(value).toFixed(2) + "%";
             else if (
               [
                 "revenue",
@@ -535,16 +550,14 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
       <div className="relative">
         <InsetSpinner loading={fetchingChartData} />
 
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center mb-2 gap-6">
           <div className="flex items-center space-x-4">
-            <div
-              className={`bg-blue-500 to-indigo-500 p-3 rounded-md`}
-            >
-              <FaChartBar className="text-lg text-white" />
+            <div className={`bg-blue-500 to-indigo-500 p-3 rounded-md`}>
+              <FaChartBar className="text-sm text-white" />
             </div>
             <div>
-              <div className="flex items-center space-x-2 mb-1">
-                <h3 className="text-xl font-bold text-gray-800">
+              <div className="flex items-center space-x-2">
+                <h3 className="text-md font-bold text-gray-800">
                   Performance Metrics
                 </h3>
                 <Tooltip text="Analyze various metrics like LTV, retention, revenue, cost, profit across different dimensions like projects, channels, countries, etc.">
@@ -553,110 +566,111 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
                   </div>
                 </Tooltip>
               </div>
-              <p className="text-sm text-gray-500">
-                Performance trends across dimensions for both Activity and
-                Cohort metrics
+              <p className="text-xs text-gray-500 w-auto">
+                For both Activity & Cohort metrics
               </p>
             </div>
           </div>
-        </div>
-
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-4 p-4 bg-gray-50 rounded-md">
-            <div className="flex items-center space-x-2">
-              <FaFilter className="text-blue-500" />
-              <span className="text-sm font-medium text-gray-700">
-                Breakdown by:
-              </span>
-              <Dropdown
-                value={selectedGroupBy}
-                options={
-                  currentMetricCategory === "activity"
-                    ? groupByOptions
-                    : cohortGroupByOptions
-                }
-                onChange={handleDropdownChange(setSelectedGroupBy)}
-                optionLabel="label"
-                optionValue="value"
-                className="modern-dropdown"
-                style={{ minWidth: "120px" }}
-                panelClassName="rounded-md shadow-lg border-0"
-                placeholder="Select breakdown..."
-              />
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <IoAnalytics className="text-blue-500" />
-              <span className="text-sm font-medium text-gray-700">Metric:</span>
-              <Dropdown
-                value={selectedMetric}
-                options={allMetricOptions}
-                onChange={handleDropdownChange(setSelectedMetric)}
-                optionLabel="label"
-                optionValue="value"
-                className="modern-dropdown"
-                style={{ minWidth: "140px" }}
-                panelClassName="rounded-md shadow-lg border-0"
-              />
-            </div>
-
-            {currentMetricCategory === "cohort" && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-4 p-2 bg-gray-50 rounded-md">
               <div className="flex items-center space-x-2">
-                <FaCalendarDay className="text-blue-500" />
-                <span className="text-sm font-medium text-gray-700">Days:</span>
+                <FaFilter className="text-blue-500" />
+                <span className="text-sm font-medium text-gray-700">
+                  Breakdown by:
+                </span>
                 <Dropdown
-                  value={selectedDateDiff}
-                  options={dateDiffOptions}
-                  onChange={handleDropdownChange(setSelectedDateDiff)}
+                  value={selectedGroupBy}
+                  options={
+                    currentMetricCategory === "activity"
+                      ? groupByOptions
+                      : cohortGroupByOptions
+                  }
+                  onChange={handleDropdownChange(setSelectedGroupBy)}
+                  optionLabel="label"
+                  optionValue="value"
                   className="modern-dropdown"
-                  style={{ minWidth: "70px" }}
-                  panelClassName="rounded-lg shadow-sm border border-gray-200"
-                />
-              </div>
-            )}
-
-            {selectedMetric === "LTV" && (
-              <div className="flex items-center space-x-2">
-                <FaCog className="text-blue-500" />
-                <span className="text-sm font-medium text-gray-700">
-                  Revenue Type:
-                </span>
-                <MultiSelect
-                  value={selectedFormat}
-                  options={formatOptions}
-                  onChange={handleMultiSelectChange(setSelectedFormat)}
-                  maxSelectedLabels={2}
-                  className="modern-multiselect"
                   style={{ minWidth: "120px" }}
-                  panelClassName="rounded-lg shadow-sm border border-gray-200"
-                  showSelectAll={false}
-                  showClear={false}
-                  pt={{ header: { style: { display: "none" } } }}
-                  onHide={handleMultiSelectHide}
+                  panelClassName="rounded-md shadow-lg border-0"
+                  placeholder="Select breakdown..."
                 />
               </div>
-            )}
-
-            {selectedMetric === "LTV" && selectedFormat.includes("IAA") && (
               <div className="flex items-center space-x-2">
+                <IoAnalytics className="text-blue-500" />
                 <span className="text-sm font-medium text-gray-700">
-                  Ad Format:
+                  Metric:
                 </span>
-                <MultiSelect
-                  value={selectedAdFormat}
-                  options={adFormatOptions}
-                  onChange={handleMultiSelectChange(setSelectedAdFormat)}
-                  maxSelectedLabels={2}
-                  className="modern-multiselect"
-                  style={{ minWidth: "120px" }}
-                  panelClassName="rounded-lg shadow-sm border border-gray-200"
-                  showSelectAll={false}
-                  showClear={false}
-                  pt={{ header: { style: { display: "none" } } }}
-                  onHide={handleMultiSelectHide}
+                <Dropdown
+                  value={selectedMetric}
+                  options={allMetricOptions}
+                  onChange={handleDropdownChange(setSelectedMetric)}
+                  optionLabel="label"
+                  optionValue="value"
+                  className="modern-dropdown"
+                  style={{ minWidth: "140px" }}
+                  panelClassName="rounded-md shadow-lg border-0"
                 />
               </div>
-            )}
+
+              {currentMetricCategory === "cohort" && (
+                <div className="flex items-center space-x-2">
+                  <FaCalendarDay className="text-blue-500" />
+                  <span className="text-sm font-medium text-gray-700">
+                    Days:
+                  </span>
+                  <Dropdown
+                    value={selectedDateDiff}
+                    options={dateDiffOptions}
+                    onChange={handleDropdownChange(setSelectedDateDiff)}
+                    className="modern-dropdown"
+                    style={{ minWidth: "70px" }}
+                    panelClassName="rounded-lg shadow-sm border border-gray-200"
+                  />
+                </div>
+              )}
+
+              {selectedMetric === "LTV" && (
+                <div className="flex items-center space-x-2">
+                  <FaCog className="text-blue-500" />
+                  <span className="text-sm font-medium text-gray-700">
+                    Revenue Type:
+                  </span>
+                  <MultiSelect
+                    value={selectedFormat}
+                    options={formatOptions}
+                    onChange={handleMultiSelectChange(setSelectedFormat)}
+                    maxSelectedLabels={2}
+                    className="modern-multiselect"
+                    style={{ minWidth: "120px" }}
+                    panelClassName="rounded-lg shadow-sm border border-gray-200"
+                    showSelectAll={false}
+                    showClear={false}
+                    pt={{ header: { style: { display: "none" } } }}
+                    onHide={handleMultiSelectHide}
+                  />
+                </div>
+              )}
+
+              {selectedMetric === "LTV" && selectedFormat.includes("IAA") && (
+                <div className="flex items-center space-x-2">
+                  <span className="text-sm font-medium text-gray-700">
+                    Ad Format:
+                  </span>
+                  <MultiSelect
+                    value={selectedAdFormat}
+                    options={adFormatOptions}
+                    onChange={handleMultiSelectChange(setSelectedAdFormat)}
+                    maxSelectedLabels={2}
+                    className="modern-multiselect"
+                    style={{ minWidth: "120px" }}
+                    panelClassName="rounded-lg shadow-sm border border-gray-200"
+                    showSelectAll={false}
+                    showClear={false}
+                    pt={{ header: { style: { display: "none" } } }}
+                    onHide={handleMultiSelectHide}
+                  />
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -668,7 +682,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
                 ...chartOptions.grid,
                 bottom: 0, // giảm bottom để trục x sát mép dưới hơn
                 left: 10, // tăng left để trục y không bị che bởi legend
-              }
+              },
             }}
             style={{ width: "100%", height: 420 }}
             notMerge={true}

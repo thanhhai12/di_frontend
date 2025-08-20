@@ -580,14 +580,14 @@ function Overview() {
             <div className="bg-white/70 backdrop-blur-sm rounded-md sm:rounded-md shadow-lg border border-white/20 p-3 sm:p-4 lg:p-4 overflow-hidden">
               <div className="relative">
                 <InsetSpinner loading={fetchingChartData} />
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-3 sm:mb-4 gap-3">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-4 gap-3">
                   <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                    <div className="bg-blue-500 p-2 rounded-md flex-shrink-0">
-                      <IoStatsChart className="text-lg sm:text-xl text-white" />
+                    <div className="bg-blue-500 to-emerald-500 p-3 rounded-lg">
+                      <IoStatsChart className="text-sm text-white"/>
                     </div>
                     <div className="min-w-0">
-                      <div className="flex items-center space-x-2 mb-1">
-                        <h3 className="text-base sm:text-lg font-semibold text-gray-800 truncate">
+                      <div className="flex items-center space-x-2">
+                        <h3 className="text-base text-md font-semibold text-gray-800 truncate">
                           Install Distribution
                         </h3>
                         <Tooltip text="Interactive sunburst chart showing install distribution. Use the breakdown controls to customize the view.">
@@ -596,7 +596,7 @@ function Overview() {
                           </div>
                         </Tooltip>
                       </div>
-                      <p className="text-xs sm:text-sm text-gray-500">
+                      <p className="text-xs text-gray-500">
                         Dynamic Breakdown
                       </p>
                     </div>
@@ -626,10 +626,10 @@ function Overview() {
                     })}
                   </div>
                 </div>
-                <div className="relative w-full overflow-hidden">
+                <div className="relative w-full overflow-hidden bg-white rounded-md border border-gray-200">
                   <ReactECharts
                     option={sunburstOption}
-                    style={{ width: "100%", height: 514 }}
+                    style={{ width: "100%", height: 480 }}
                     notMerge={true}
                     lazyUpdate={true}
                     theme={undefined}

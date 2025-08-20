@@ -367,22 +367,22 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
   );
 
   return (
-    <div className="p-6">
+    <div className="p-4">
       <div className="relative">
         <InsetSpinner loading={fetchingChartData} />
 
         {/* Header with KPI Cards in one row */}
-        <div className="flex flex-col lg:flex-row lg:items-center gap-4 mb-4">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-4 mb-1">
           {/* Left side: Icon + Title */}
           <div className="flex items-center space-x-4">
             <div className="bg-blue-500 to-emerald-500 p-3 rounded-lg">
-              <FaChartLine className="text-lg text-white" />
+              <FaChartLine className="text-sm text-white" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-gray-800">
+              <h3 className="text-md font-bold text-gray-800">
                 Profit & Loss Analysis
               </h3>
-              <p className="text-sm text-gray-500">
+              <p className="text-xs text-gray-500">
                 Revenue vs Cost trends over time
               </p>
             </div>
