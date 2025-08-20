@@ -34,60 +34,238 @@ import { motion, AnimatePresence } from "framer-motion";
 import InsetSpinner from "@/components/InsetSpinner";
 import ErrorMessage from "@/components/ErrorMessage";
 
-// Constants
+/**
+ * @typedef {Object} FilterOption
+ * @property {string} value - The option value
+ * @property {string} label - The option display label
+ * @property {string} [type] - Optional type categorization
+ * @property {boolean} [isCustom] - Whether this is a custom option
+ */
+
+/**
+ * @typedef {Object} FilterGroup
+ * @property {string} key - Unique identifier for the filter group
+ * @property {string} label - Display label for the filter group
+ * @property {JSX.Element} icon - React icon component
+ * @property {string} [type] - Filter type (single, number, dateRange)
+ */
+
+/**
+ * @typedef {Object} LocalKey
+ * @property {string} filterValue - Key for filter values in localStorage
+ * @property {string} filterId - Key for filter ID in localStorage
+ */
+
+/**
+ * @typedef {Object} MyFilterBoardProps
+ * @property {Object} [savedFilterValues_] - Pre-saved filter values
+ * @property {string[]} [keepFilterKeys] - Filter keys to preserve during operations
+ * @property {function} onClose - Callback function when board is closed
+ * @property {LocalKey} [localKey] - Keys for localStorage operations
+ * @property {Object} filters - Available filter options from API
+ * @property {boolean} [fetchingFilters] - Whether filters are being fetched
+ * @property {boolean} [fullscreen] - Whether to display in fullscreen modal
+ * @property {Object} [tabs_] - Custom tabs configuration (auto-merges with defaults and auto-detects features)
+ * @property {"activity"|"install"} [keyDateFilterType] - Primary date filter type
+ */
+
+// Constants for filter options
+/** @type {FilterOption[]} */
 const DEFAULT_DATE_OPTIONS = [...Array(30)].map((_, idx) => ({
   value: String(idx),
   label: String(idx),
 }));
 
+/** @type {FilterOption[]} */
 const METRIC_CLASS_OPTIONS = [
   { value: "mean", label: "Mean" },
   { value: "median", label: "Median" },
 ];
 
+/** @type {FilterOption[]} */
 const DATE_FILTER_OPTIONS = [
   { value: "activity", label: "Activity Date" },
   { value: "install", label: "Install Date" },
 ];
 
+/** @type {FilterOption[]} */
 const VALID_USERS_OPTIONS = [
   {
-    value: "user_wo_first_open",
+    value: "user_contain_first_open",
     label: "Users without first_open event",
-    description:
-      "Exclude users who don't have a recorded first_open event",
+    description: "Exclude users who don't have a recorded first_open event",
   },
   {
-    value: "user_in_multi_ab_experiments",
+    value: "user_multi_ab_experiment",
     label: "Multiple AB Experiments",
-    description:
-      "Exclude users participating in multiple A/B tests",
+    description: "Exclude users participating in multiple A/B tests",
   },
   {
-    value: "user_in_multi_variants",
+    value: "user_multi_variant",
     label: "Multiple Variants",
     description:
       "Exclude users exposed to multiple variants but in same experiment",
   },
   {
-    value: "user_load_failed_config",
+    value: "user_success_config",
     label: "Users without Successful Config Load",
-    description:
-      "Exclude users who successfully loaded remote config",
+    description: "Exclude users who successfully loaded remote config",
   },
   {
-    value: "user_w_multi_ids",
+    value: "non_multi_user_id",
     label: "Multi User ID",
     description: "Select how to handle users with duplicate or shared user IDs",
   },
   {
-    value: "user_wo_valid_countries",
+    value: "valid_country_user",
     label: "Invalid Country Users",
     description: "Select how to handle users with valid country information",
   },
 ];
 
-// Utility function for debouncing
+/**
+ * Export VALID_USERS_OPTIONS for use in other components
+ * This ensures consistency between MyFilterBoard and SingleFilterSelector
+ */
+export { VALID_USERS_OPTIONS };
+
+/**
+ * Export DEFAULT_DATE_OPTIONS for dateDiff and session filters
+ */
+export { DEFAULT_DATE_OPTIONS };
+
+/**
+ * Export METRIC_CLASS_OPTIONS for metricClass filter
+ */
+export { METRIC_CLASS_OPTIONS };
+
+/**
+ * Export DATE_FILTER_OPTIONS for date filter type selection
+ */
+export { DATE_FILTER_OPTIONS };
+
+// Filter key to label and icon mapping config
+const FILTER_CONFIG_DATA = {
+  dateDiff: {
+    label: "Date Diff",
+    iconComponent: FaSortNumericUp,
+    iconClass: "text-blue-400",
+  },
+  session: {
+    label: "Session",
+    iconComponent: FaClock,
+    iconClass: "text-green-400",
+  },
+  experiment: {
+    label: "Exp.",
+    iconComponent: FaPlay,
+    iconClass: "text-orange-400",
+    type: "single",
+  },
+  variant: {
+    label: "Variant",
+    iconComponent: FaCode,
+    iconClass: "text-purple-400",
+  },
+  version: {
+    label: "Version",
+    iconComponent: FaHashtag,
+    iconClass: "text-indigo-400",
+  },
+  country: {
+    label: "Country",
+    iconComponent: FaGlobe,
+    iconClass: "text-yellow-400",
+  },
+  channel: {
+    label: "Channel",
+    iconComponent: FaBullhorn,
+    iconClass: "text-pink-400",
+  },
+  campaign: {
+    label: "Campaign",
+    iconComponent: FaChartLine,
+    iconClass: "text-indigo-400",
+  },
+  adgroup: {
+    label: "Adgroup",
+    iconComponent: FaImages,
+    iconClass: "text-teal-400",
+  },
+  creative: {
+    label: "Creative",
+    iconComponent: FaImage,
+    iconClass: "text-orange-400",
+  },
+  includeSegment: {
+    label: "Include event",
+    iconComponent: FaBraille,
+    iconClass: "text-blue-400",
+  },
+  excludeSegment: {
+    label: "Exclude event",
+    iconComponent: FaBraille,
+    iconClass: "text-red-400",
+  },
+  segmentDateDiff: {
+    label: "Date diff",
+    iconComponent: FaCalendarAlt,
+    iconClass: "text-gray-400",
+    type: "number",
+  },
+  excludeInvalidUsers: {
+    label: "Exclude invalid users",
+    iconComponent: FaUserMinus,
+    iconClass: "text-blue-400",
+  },
+  optDateFilters: {
+    label: "Optional Date Range",
+    iconComponent: FaCalendarAlt,
+    iconClass: "text-purple-400",
+    type: "dateRange",
+  },
+  metricClass: {
+    label: "Metric class",
+    iconComponent: FaCalculator,
+    iconClass: "text-blue-400",
+    type: "single",
+  },
+  baseline: {
+    label: "Baseline",
+    iconComponent: FaBalanceScale,
+    iconClass: "text-red-400",
+    type: "single",
+  },
+  significantInterval: {
+    label: "Significant interval",
+    iconComponent: FaRuler,
+    iconClass: "text-gray-400",
+    type: "number",
+  },
+};
+
+/**
+ * Get filter configuration with React icons (HMR-compatible)
+ * @returns {Object<string, FilterGroup>} Filter configuration object
+ */
+export const getFilterConfig = () => {
+  const config = {};
+  Object.entries(FILTER_CONFIG_DATA).forEach(([key, value]) => {
+    const { iconComponent: IconComponent, iconClass, ...rest } = value;
+    config[key] = {
+      ...rest,
+      icon: <IconComponent className={iconClass} />,
+    };
+  });
+  return config;
+};
+
+/**
+ * Custom hook for debouncing values to improve performance
+ * @param {any} value - Value to debounce
+ * @param {number} delay - Delay in milliseconds
+ * @returns {any} Debounced value
+ */
 const useDebounce = (value, delay) => {
   const [debouncedValue, setDebouncedValue] = useState(value);
 
@@ -104,7 +282,10 @@ const useDebounce = (value, delay) => {
   return debouncedValue;
 };
 
-// Helper to get yesterday and 7 days before
+/**
+ * Helper function to get default date range (yesterday and 7 days before)
+ * @returns {{startDate: Date, endDate: Date}} Default date range object
+ */
 const getDefaultDates = () => {
   const end = new Date();
   end.setDate(end.getDate() - 1); // yesterday
@@ -180,7 +361,7 @@ const GroupHeader = memo(({ item, onToggle, expanded }) => (
 GroupHeader.displayName = "GroupHeader";
 
 // Enhanced ValidUsers component with simplified design
-const ValidUsersItem = memo(
+const ExcludeInvalidUsersItem = memo(
   ({ option, value, onValidUsersChange, disabled }) => {
     // Check if this validation rule is enabled (excluded)
     const isExcluded = Array.isArray(value) && value.includes(option.value);
@@ -213,7 +394,36 @@ const ValidUsersItem = memo(
   }
 );
 
-ValidUsersItem.displayName = "ValidUsersItem";
+ExcludeInvalidUsersItem.displayName = "ExcludeInvalidUsersItem";
+
+/**
+ * MyFilterBoard Component
+ *
+ * A comprehensive filter management component that provides a tabbed interface
+ * for configuring various data filters. Automatically detects required features
+ * from the tabs configuration for intelligent behavior.
+ *
+ * Features:
+ * - Tabbed filter organization with customizable tabs (auto-merges with defaults)
+ * - Auto-detection of features from tabs_ configuration:
+ *   - Secondary date filters: enabled if any tab contains "optDateFilters"
+ *   - User validations: enabled if any tab contains "excludeInvalidUsers"
+ * - Smart tab merging: custom tabs override defaults, missing tabs use defaults
+ * - Multiple filter types: single select, multi-select, date ranges, numeric inputs
+ * - Real-time search and filtering of options
+ * - Custom value addition support
+ * - User validation filters with detailed descriptions
+ * - Primary and secondary date range support
+ * - Local storage integration for filter persistence
+ * - Full responsive design with mobile support
+ * - Accessibility features and keyboard navigation
+ * - Animation support with framer-motion
+ *
+ * @component
+ * @param {MyFilterBoardProps} props - Component properties
+ * @returns {JSX.Element} The MyFilterBoard component
+ *
+ */
 
 const MyFilterBoard = memo(function MyFilterBoard({
   savedFilterValues_,
@@ -223,13 +433,63 @@ const MyFilterBoard = memo(function MyFilterBoard({
   filters,
   fetchingFilters,
   fullscreen = true,
-  tabs_,
-  tabFilterGroups_,
+  tabs_ = {
+    "General filters": [
+      "dateDiff",
+      "session",
+      "experiment",
+      "variant",
+      "version",
+      "country",
+      "optDateFilters",
+    ],
+    "MKT filters": ["channel", "campaign", "adgroup", "creative"],
+    "User segment": ["includeSegment", "excludeSegment", "segmentDateDiff"],
+  },
   keyDateFilterType = "activity",
-  showSecondaryDateFilter = true,
-  showUserValidations = false,
-  showCalculationProperties = false,
 }) {
+  // Memoize filter config to prevent recreation on every render (HMR-compatible)
+  const filterConfigMemo = useMemo(() => getFilterConfig(), []);
+  
+  // Default tabs configuration
+  const defaultTabs = useMemo(
+    () => ({
+      "General filters": [
+        "dateDiff",
+        "session",
+        "experiment",
+        "variant",
+        "version",
+        "country",
+        "optDateFilters",
+      ],
+      "MKT filters": ["channel", "campaign", "adgroup", "creative"],
+      "User segment": [
+        "includeSegment",
+        "excludeSegment",
+        "segmentDateDiff",
+      ],
+    }),
+    []
+  );
+
+  // Merge custom tabs with defaults (custom tabs override defaults)
+  const mergedTabs = useMemo(() => {
+    return { ...defaultTabs, ...tabs_ };
+  }, [defaultTabs, tabs_]);
+
+  // Auto-detect features from merged tabs configuration
+  const showSecondaryDateFilter = useMemo(() => {
+    return Object.values(mergedTabs).some((filterKeys) =>
+      filterKeys.includes("optDateFilters")
+    );
+  }, [mergedTabs]);
+
+  const showUserValidations = useMemo(() => {
+    return Object.values(mergedTabs).some((filterKeys) =>
+      filterKeys.includes("excludeInvalidUsers")
+    );
+  }, [mergedTabs]);
   // Store search value per filter key with debouncing
   const [searchMap, setSearchMap] = useState({});
   const debouncedSearchMap = useDebounce(searchMap, 300);
@@ -252,18 +512,7 @@ const MyFilterBoard = memo(function MyFilterBoard({
     custom: true,
   });
 
-  const tabs = useMemo(
-    () => {
-      if (tabs_) return tabs_;
-      
-      const baseTabs = ["General filters", "MKT filters", "User segment"];
-      if (showCalculationProperties) {
-        baseTabs.push("Calculation properties");
-      }
-      return baseTabs;
-    },
-    [tabs_, showCalculationProperties]
-  );
+  const tabs = useMemo(() => Object.keys(mergedTabs), [mergedTabs]);
 
   // State for each filter value - moved before tabFilterGroups to avoid circular dependency
   const [filterValues, setFilterValues] = useState(() => {
@@ -298,147 +547,70 @@ const MyFilterBoard = memo(function MyFilterBoard({
 
   // Define filter groups for each tab
   const tabFilterGroups = useMemo(() => {
-    if (tabFilterGroups_) return tabFilterGroups_;
-
-    // Get the current date filter type
     const currentKeyDateFilterType =
       filterValues.keyDateFilterType || keyDateFilterType;
 
-    // Determine the label for the optional date range filter
-    const optionalDateRangeLabel =
-      currentKeyDateFilterType === "activity"
-        ? "Install Date"
-        : "Activity Date";
+    // Helper function to create filter group from key
+    const createFilterGroup = (key) => {
+      const config = filterConfigMemo[key];
+      if (!config) {
+        console.warn(`Filter config not found for key: ${key}`);
+        return null;
+      }
 
-    const baseGroups = [
-      [
-        {
-          key: "dateDiff",
-          label: "Date Diff",
-          icon: <FaSortNumericUp className="text-blue-400" />,
-        },
-        {
-          key: "session",
-          label: "Session",
-          icon: <FaClock className="text-green-400" />,
-        },
-        {
-          key: "experiment",
-          type: "single",
-          label: "Exp.",
-          icon: <FaPlay className="text-orange-400" />,
-        },
-        {
-          key: "variant",
-          label: "Variant",
-          icon: <FaCode className="text-purple-400" />,
-        },
-        {
-          key: "version",
-          label: "Version",
-          icon: <FaHashtag className="text-indigo-400" />,
-        },
-        {
-          key: "country",
-          label: "Country",
-          icon: <FaGlobe className="text-yellow-400" />,
-        },
-        // Conditionally include secondary date filter
-        ...(showSecondaryDateFilter
-          ? [
-              {
-                key: "optDateFilters",
-                label: optionalDateRangeLabel,
-                icon: <FaCalendarAlt className="text-purple-400" />,
-                type: "dateRange",
-              },
-            ]
-          : []),
-      ],
-      [
-        {
-          key: "channel",
-          label: "Channel",
-          icon: <FaBullhorn className="text-pink-400" />,
-        },
-        {
-          key: "campaign",
-          label: "Campaign",
-          icon: <FaChartLine className="text-indigo-400" />,
-        },
-        {
-          key: "adgroup",
-          label: "Adgroup",
-          icon: <FaImages className="text-teal-400" />,
-        },
-        {
-          key: "creative",
-          label: "Creative",
-          icon: <FaImage className="text-orange-400" />,
-        },
-      ],
-      [
-        {
-          key: "includeSegment",
-          label: "Include event",
-          icon: <FaBraille className="text-blue-400" />,
-        },
-        {
-          key: "excludeSegment",
-          label: "Exclude event",
-          icon: <FaBraille className="text-red-400" />,
-        },
-        {
-          key: "segmentDateDiff",
-          type: "number",
-          label: "Date diff",
-          icon: <FaCalendarAlt className="text-gray-400" />,
-        },
-        // Conditionally include Exclude invalid users filter
-        ...(showUserValidations
-          ? [
-              {
-                key: "excludeInvalidUsers",
-                label: "Exclude invalid users",
-                icon: <FaUserMinus className="text-blue-400" />,
-              },
-            ]
-          : []),
-      ],
-    ];
+      let group = {
+        key,
+        label: config.label,
+        icon: config.icon,
+      };
 
-    // Add calculation properties tab if enabled
-    if (showCalculationProperties) {
-      baseGroups.push([
-        {
-          key: "metricClass",
-          type: "single",
-          label: "Metric class",
-          icon: <FaCalculator className="text-blue-400" />,
-        },
-        {
-          key: "baseline",
-          type: "single",
-          label: "Baseline",
-          icon: <FaBalanceScale className="text-red-400" />,
-        },
-        {
-          key: "significantInterval",
-          type: "number",
-          label: "Significant interval",
-          icon: <FaRuler className="text-gray-400" />,
-        },
-      ]);
+      if (config.type) {
+        group.type = config.type;
+      }
+
+      // Handle special cases
+      if (key === "optDateFilters") {
+        // Determine the label for the optional date range filter
+        const optionalDateRangeLabel =
+          currentKeyDateFilterType === "activity"
+            ? "Install Date"
+            : "Activity Date";
+        group.label = optionalDateRangeLabel;
+      }
+
+      return group;
+    };
+
+    // Build tab groups from the merged tabs configuration
+    const tabGroups = [];
+    for (const [tabName, filterKeys] of Object.entries(mergedTabs)) {
+      const tabGroup = [];
+
+      for (const key of filterKeys) {
+        // Handle conditional filters
+        if (key === "optDateFilters" && !showSecondaryDateFilter) {
+          continue;
+        }
+        if (key === "excludeInvalidUsers" && !showUserValidations) {
+          continue;
+        }
+
+        const group = createFilterGroup(key);
+        if (group) {
+          tabGroup.push(group);
+        }
+      }
+
+      tabGroups.push(tabGroup);
     }
 
-    return baseGroups;
+    return tabGroups;
   }, [
-    tabFilterGroups_,
+    mergedTabs,
     filterValues.keyDateFilterType,
     keyDateFilterType,
     showSecondaryDateFilter,
     showUserValidations,
-    showCalculationProperties,
   ]);
 
   // State for selected filter group in each tab
@@ -876,7 +1048,7 @@ const MyFilterBoard = memo(function MyFilterBoard({
                     />
                     {(filterValues.optStartDate || filterValues.optEndDate) && (
                       <Button
-                        icon="pi pi-times"
+                        icon="pi pi-trash"
                         className="p-button-text p-button-sm text-gray-500 hover:text-red-500"
                         onClick={() => {
                           // Always clear optional date range (optStartDate/optEndDate)
@@ -998,7 +1170,7 @@ const MyFilterBoard = memo(function MyFilterBoard({
                 </span>
               </label>
               {VALID_USERS_OPTIONS.map((option) => (
-                <ValidUsersItem
+                <ExcludeInvalidUsersItem
                   key={option.value}
                   option={option}
                   value={value}
@@ -1505,16 +1677,38 @@ const MyFilterBoard = memo(function MyFilterBoard({
                 let selectedCount = 0;
                 if (filterGroups) {
                   selectedCount = filterGroups.reduce((acc, group) => {
-                    const value = filterValues[group.key];
+                    const key = group.key;
+                    const value = filterValues[key];
+
+                    // Special handling for dateRange type filters
+                    if (group.type === "dateRange") {
+                      let hasDateRange = false;
+
+                      if (key === "dateFilters") {
+                        // Primary date filter - always uses startDate/endDate
+                        hasDateRange = !!(
+                          filterValues.startDate && filterValues.endDate
+                        );
+                      } else if (key === "optDateFilters") {
+                        // Optional date filter - uses optStartDate/optEndDate
+                        hasDateRange = !!(
+                          filterValues.optStartDate && filterValues.optEndDate
+                        );
+                      }
+
+                      return acc + (hasDateRange ? 1 : 0);
+                    }
+
+                    // Handle array values
                     if (Array.isArray(value)) {
                       return acc + (value.length > 0 ? 1 : 0);
-                    } else if (
-                      value !== undefined &&
-                      value !== null &&
-                      value !== ""
-                    ) {
+                    }
+
+                    // Handle single values
+                    if (value !== undefined && value !== null && value !== "") {
                       return acc + 1;
                     }
+
                     return acc;
                   }, 0);
                 }
