@@ -126,7 +126,7 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
     <div className="inline-block font-sans" style={{ zIndex: 1002 }}>
       <button
         ref={anchorRef}
-        className="flex items-center gap-2 bg-white rounded-xl p-button p-button-outlined shadow border border-gray-300 hover:border-blue-400 transition min-w-[220px]"
+        className="flex items-center gap-2 min-w-[200px] bg-white rounded-xlg p-button p-button-outlined shadow border border-gray-300 hover:border-blue-400 transition"
         onClick={() => setShow((v) => !v)}
         aria-label="Select date range"
         type="button"
