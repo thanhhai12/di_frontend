@@ -135,7 +135,7 @@ function UserFlowDetail2() {
 
   const sankeyData2 = useMemo(() => {
     const sankeyData = chartData2 || [];
-    const nodesMap = new Map(); // Use Map to track unique nodes
+    const nodesMap = new Map();
     const sankeyLinks = [];
     let maxStep = 0
 
@@ -144,11 +144,9 @@ function UserFlowDetail2() {
       const step = link.step_num - 1;
       if (link.step_num > type2MaxSteps) continue
 
-      // Create unique IDs for source and target nodes
       const sourceId = `${step}-${link.start_node}`;
       let targetId = `${link.step_num}-${link.end_node}`;
 
-      // Add source node if not exists
       if (!nodesMap.has(sourceId)) {
         nodesMap.set(sourceId, {
           id: sourceId,
@@ -157,7 +155,6 @@ function UserFlowDetail2() {
         });
       }
 
-      // Add target node if not exists
       if (!nodesMap.has(targetId)) {
         nodesMap.set(targetId, {
           id: targetId,
@@ -166,7 +163,6 @@ function UserFlowDetail2() {
         });
       }
 
-      // Add link
       sankeyLinks.push({
         source: sourceId,
         target: targetId,
@@ -191,10 +187,8 @@ function UserFlowDetail2() {
     }
     setExpandedNodes(prev => {
       if (prev.includes(nodeId)) {
-        // Remove clicked node and its children
         return prev.filter(id => !id.startsWith(nodeId));
       } else {
-        // Add new node
         return [...prev, nodeId];
       }
     });
@@ -220,7 +214,7 @@ function UserFlowDetail2() {
         const data = await response.json();
         setChartData(data.sankey_data || [])
         setChartData2(data.sankey_data_type_2 || [])
-        setExpandedNodes(["0"]) // won't work if placed in finally block
+        setExpandedNodes(["0"])
         setType2MaxSteps(1)
       } else {
         const errorData = await response.json();
@@ -315,55 +309,51 @@ function UserFlowDetail2() {
     setChartData([...chartData])
   }
 
- return (
-  <div className="px-3">
-    <div className="flex items-center gap-4 mb-4 justify-between">
-      <div className="flex items-center gap-4">
-        <Button
-          icon="pi pi-arrow-left"
-          label="Back"
-          outlined
-          onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)}
-        />
-        <div className="font-bold text-sm">{ticketDetail.name}</div>
-      </div>
-      <div className="flex items-center gap-4">
-        {/* <Button label="test" onClick={test} /> */}
-      </div>
-    </div>
-
-    {/* Bố cục 2 cột: Trái = Primary's filters (panel), Phải = chart trong khung trắng */}
-    <div className="flex items-start gap-4">
-      {/* Sidebar trái */}
-      <div className="w-[420px] xl:w-[460px] shrink-0">
-        <UserFlowFilterPanel
-          ticketDetail={ticketDetail}
-          onRefresh={updateTicket}
-          onStartOver={onStartOver}
-          loading={fetchingTicket}
-          onHasUpdatesChange={setHasUpdates}
-          onMoreFiltersClick={(action) => { moreFiltersActionRef.current = action }}
-          onApplyClick={(action) => { applyActionRef.current = action }}
-        />
+  return (
+    <div className="px-3">
+      <div className="flex items-center gap-4 mb-4 justify-between">
+        <div className="flex items-center gap-4">
+          <Button
+            icon="pi pi-arrow-left"
+            label="Back"
+            outlined
+            onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)}
+          />
+          <div className="font-bold text-sm">{ticketDetail.name}</div>
+        </div>
+        <div className="flex items-center gap-4">
+          {/* <Button label="test" onClick={test} /> */}
+        </div>
       </div>
 
-      {/* Khu vẽ chart ở bên phải, KHUNG TRẮNG chỉ bọc phần chart */}
-      <div className="flex-1">
-        <div className="relative w-full max-w-full overflow-x-auto bg-white rounded-xl p-3">
-          <InsetSpinner loading={fetchingChartData} />
+      {/* Bố cục 2 cột: Trái = Primary's filters (panel), Phải = chart trong khung trắng */}
+      <div className="flex items-start gap-4">
+        {/* Sidebar trái */}
+        <div className="w-[420px] xl:w-[460px] shrink-0">
+          <UserFlowFilterPanel
+            ticketDetail={ticketDetail}
+            onRefresh={updateTicket}
+            onStartOver={onStartOver}
+            loading={fetchingTicket}
+            onHasUpdatesChange={setHasUpdates}
+            onMoreFiltersClick={(action) => { moreFiltersActionRef.current = action }}
+            onApplyClick={(action) => { applyActionRef.current = action }}
+          />
+        </div>
 
-          <div className="relative">
-            {/* <InsetSpinner loading={fetchingTicket} /> */}
-          </div>
+        {/* Khu vẽ chart ở bên phải, KHUNG TRẮNG chỉ bọc phần chart */}
+        <div className="flex-1 min-w-0">
+          {/* CHANGED: bỏ scroll ngang ở đây để khung không bị co; giao quyền scroll cho SankeyDiagram */}
+           <div className="relative w-full min-w-0 overflow-hidden bg-white rounded-xl p-3">
+            <InsetSpinner loading={fetchingChartData} />
 
-          {(chartData.length > 0 || chartData2.length > 0) ? null : (
-            <div className="w-full text-center text-gray-500 py-4">
-              Select events to explore the user flow
-            </div>
-          )}
+            {(chartData.length > 0 || chartData2.length > 0) ? null : (
+              <div className="w-full text-center text-gray-500 py-4">
+                Select events to explore the user flow
+              </div>
+            )}
 
-          {/* Sankey diagram */}
-          <div className={`min-w-[600px] ${(chartData.length > 0 || chartData2.length > 0) ? "" : "hidden"}`}>
+            {/* CHANGED: bỏ wrapper min-w để không ép co/giãn, trả Sankey trực tiếp */}
             <SankeyDiagram
               data={isChartType2 ? sankeyData2 : sankeyData}
               steps={isChartType2 ? type2MaxSteps : sankeySteps}
@@ -373,15 +363,14 @@ function UserFlowDetail2() {
           </div>
         </div>
       </div>
-    </div>
 
-    <ErrorMessage
-      message={error}
-      onClose={() => setError(null)}
-      duration={10000}
-    />
-  </div>
-);
+      <ErrorMessage
+        message={error}
+        onClose={() => setError(null)}
+        duration={10000}
+      />
+    </div>
+  );
 }
 
-export default UserFlowDetail2
+export default UserFlowDetail2;

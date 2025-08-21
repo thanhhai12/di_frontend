@@ -593,10 +593,13 @@ td,
   width:100%; font-size:13px; color:#374151; padding:2px 0;
 }
 .tree-toggle{
-  width:16px; height:16px; border:1px solid #E5E7EB; border-radius:3px;
-  display:flex; align-items:center; justify-content:center; font-size:11px; line-height:1;
-  color:#6B7280; background:#fff;
+  width:16px; height:16px;
+  border:1px solid #E5E7EB; border-radius:3px; background:#fff;
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:0; box-sizing:border-box;
 }
+.tree-toggle svg{ display:block; }
+
 .tree-title{ font-weight:500; }
 .tree-count{ margin-left:4px; font-size:11px; color:#9CA3AF; }
 

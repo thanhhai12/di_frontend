@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { DateRange } from 'react-date-range';
 import { addDays, format } from 'date-fns';
 import { FaCalendarAlt, FaChevronDown } from 'react-icons/fa';
@@ -11,10 +12,13 @@ const PRESETS = [
   { label: 'Last 7 days', range: [addDays(new Date(), -6), new Date()] },
   { label: 'Last 30 days', range: [addDays(new Date(), -29), new Date()] },
   { label: 'This Month', range: [new Date(new Date().getFullYear(), new Date().getMonth(), 1), new Date()] },
-  { label: 'Last Month', range: [
-    new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1),
-    new Date(new Date().getFullYear(), new Date().getMonth(), 0)
-  ]},
+  {
+    label: 'Last Month',
+    range: [
+      new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1),
+      new Date(new Date().getFullYear(), new Date().getMonth(), 0),
+    ],
+  },
 ];
 
 const formatDisplay = (start, end) => {
@@ -27,19 +31,16 @@ const formatDisplay = (start, end) => {
 const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateChange, vertical }) => {
   const [show, setShow] = useState(false);
   const [range, setRange] = useState([{ startDate, endDate, key: 'selection' }]);
-  const pickerRef = useRef();
+  const [ready, setReady] = useState(false); // ẩn panel cho tới khi đặt xong vị trí
+  const [pos, setPos] = useState({ top: -9999, left: -9999 }); // toạ độ trang (absolute)
+  const [direction, setDirection] = useState('horizontal');
+
+  const anchorRef = useRef(null);
+  const dropdownRef = useRef(null);
 
   useEffect(() => {
     setRange([{ startDate, endDate, key: 'selection' }]);
   }, [startDate, endDate]);
-
-  useEffect(() => {
-    const handleClick = (e) => {
-      if (pickerRef.current && !pickerRef.current.contains(e.target)) setShow(false);
-    };
-    if (show) document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [show]);
 
   const handleRangeChange = (item) => {
     setRange([item.selection]);
@@ -53,33 +54,79 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
     setShow(false);
   };
 
-  // Determine picker direction based on available space
-  const [direction, setDirection] = useState('vertical');
-  const containerRef = useRef();
+  const resolveDirection = () => {
+    if (vertical === true) return 'vertical';
+    if (vertical === false) return 'horizontal';
+    // Auto: thiếu chỗ ngang thì vertical
+    const pad = 8;
+    const vw = window.innerWidth;
+    const rect = anchorRef.current?.getBoundingClientRect();
+    const estimatedHorizontal = 820; // 2 calendar + cột preset
+    if (rect && rect.left + estimatedHorizontal + pad > vw) return 'vertical';
+    return 'horizontal';
+  };
 
-  useEffect(() => {
+  // Đặt vị trí ban đầu theo toạ độ trang, kẹp mép viewport tại thời điểm mở
+  const placeInitial = () => {
+    if (!anchorRef.current || !dropdownRef.current) return;
+    const pad = 8;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const sx = window.scrollX || window.pageXOffset;
+    const sy = window.scrollY || window.pageYOffset;
+
+    const rect = anchorRef.current.getBoundingClientRect();
+    const dw = dropdownRef.current.offsetWidth || 760;
+    const dh = dropdownRef.current.offsetHeight || 420;
+
+    let left = rect.left + sx;
+    let top = rect.bottom + 8 + sy;
+
+    // kẹp phải
+    const maxLeft = sx + vw - dw - pad;
+    if (left > maxLeft) left = Math.max(sx + pad, maxLeft);
+
+    // nếu thiếu chỗ dưới thì mở lên
+    const maxBottom = sy + vh;
+    if (top + dh > maxBottom) {
+      top = Math.max(sy + pad, rect.top + sy - dh - 8);
+    }
+
+    setPos({ top, left });
+  };
+
+  useLayoutEffect(() => {
     if (!show) return;
-    const checkDirection = () => {
-      if (containerRef.current) {
-        const rect = containerRef.current.getBoundingClientRect();
-        const screenWidth = window.innerWidth;
-        // if (rect.left + 1500 < screenWidth) {
-        if (!vertical) {
-          setDirection('horizontal');
-        } else {
-          setDirection('vertical');
-        }
-      }
+    setReady(false);
+    setDirection(resolveDirection());
+
+    const raf = requestAnimationFrame(() => {
+      placeInitial();
+      requestAnimationFrame(() => setReady(true));
+    });
+
+    const onDocClick = (e) => {
+      const t = e.target;
+      if (!dropdownRef.current || !anchorRef.current) return;
+      const inside = dropdownRef.current.contains(t);
+      const onAnchor = anchorRef.current.contains(t);
+      if (!inside && !onAnchor) setShow(false);
     };
-    checkDirection();
-    window.addEventListener('resize', checkDirection);
-    return () => window.removeEventListener('resize', checkDirection);
-  }, [show]);
+
+    document.addEventListener('mousedown', onDocClick);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('mousedown', onDocClick);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show, vertical]);
 
   return (
-    <div className="relative inline-block font-sans" ref={containerRef} style={{ zIndex: 1002 }}>
+    <div className="inline-block font-sans" style={{ zIndex: 1002 }}>
       <button
-        className=" flex items-center gap-2 bg-white rounded-xl p-button p-button-outlined shadow border border-gray-300 hover:border-blue-400 transition min-w-[220px]"
+        ref={anchorRef}
+        className="flex items-center gap-2 bg-white rounded-xl p-button p-button-outlined shadow border border-gray-300 hover:border-blue-400 transition min-w-[220px]"
         onClick={() => setShow((v) => !v)}
         aria-label="Select date range"
         type="button"
@@ -88,58 +135,68 @@ const MyDateRangePicker = ({ startDate, endDate, onStartDateChange, onEndDateCha
         <span className="text-gray-800 font-medium text-sm">{formatDisplay(startDate, endDate)}</span>
         <FaChevronDown className="ml-auto text-gray-400" />
       </button>
-      {show && (
-        <div
-          ref={pickerRef}
-          className="absolute mt-2 left-0 bg-white rounded-xl shadow-xl border border-gray-200 flex flex-col md:flex-row p-4 gap-4 date-picker-dropdown"
-          style={{ zIndex: 25001 }}
-        >
-          <div className="flex flex-col gap-2 min-w-[140px]">
-            <div className="font-semibold text-gray-700 mb-1 text-base">Quick Ranges</div>
-            {PRESETS.map((preset) => (
-              <button
-                key={preset.label}
-                className="text-left px-3 py-2 rounded hover:bg-blue-50 text-gray-700 transition text-sm"
-                onClick={() => handlePreset(preset)}
-                type="button"
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
-          <div>
-            <DateRange
-              editableDateInputs={true}
-              onChange={handleRangeChange}
-              moveRangeOnFirstSelection={false}
-              ranges={range}
-              months={2}
-              direction={direction}
-              showMonthAndYearPickers={true}
-              showDateDisplay={false}
-              rangeColors={['#2563eb']}
-              minDate={new Date(2000, 0, 1)}
-              maxDate={addDays(new Date(), 365)}
-            />
-            <div className="flex justify-end gap-2 mt-2">
-              <button
-                className="px-3 py-1 rounded bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm"
-                onClick={() => setShow(false)}
-                type="button"
-              >
-                Cancel
-              </button>
-              <button
-                className="px-3 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-sm"
-                onClick={() => setShow(false)}
-                type="button"
-              >
-                Apply
-              </button>
+
+      {show &&
+        createPortal(
+          <div
+            ref={dropdownRef}
+            className="bg-white rounded-xl shadow-xl border border-gray-200 flex flex-col md:flex-row p-4 gap-4 date-picker-dropdown"
+            style={{
+              position: 'absolute',      // cố định theo toạ độ trang
+              top: pos.top,
+              left: pos.left,
+              zIndex: 25001,
+              visibility: ready ? 'visible' : 'hidden',
+            }}
+          >
+            <div className="flex flex-col gap-2 min-w-[160px]">
+              <div className="font-semibold text-gray-700 mb-1 text-base">Quick Ranges</div>
+              {PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  className="text-left px-3 py-2 rounded hover:bg-blue-50 text-gray-700 transition text-sm"
+                  onClick={() => handlePreset(preset)}
+                  type="button"
+                >
+                  {preset.label}
+                </button>
+              ))}
             </div>
-          </div>
-        </div>
-      )}
+
+            <div>
+              <DateRange
+                editableDateInputs={true}
+                onChange={handleRangeChange}
+                moveRangeOnFirstSelection={false}
+                ranges={range}
+                months={2}
+                direction={direction}
+                showMonthAndYearPickers={true}
+                showDateDisplay={false}
+                rangeColors={['#2563eb']}
+                minDate={new Date(2000, 0, 1)}
+                maxDate={addDays(new Date(), 365)}
+              />
+              <div className="flex justify-end gap-2 mt-2">
+                <button
+                  className="px-3 py-1 rounded bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm"
+                  onClick={() => setShow(false)}
+                  type="button"
+                >
+                  Cancel
+                </button>
+                <button
+                  className="px-3 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-sm"
+                  onClick={() => setShow(false)}
+                  type="button"
+                >
+                  Apply
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

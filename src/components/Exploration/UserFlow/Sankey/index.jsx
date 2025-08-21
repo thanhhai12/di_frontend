@@ -29,6 +29,10 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
   useEffect(() => {
     if (!data || data.nodes.length === 0) return;
 
+    const DEFAULT_NODE_COLOR = 'steelblue';
+    const DEFAULT_LINK_COLOR = '#4682b4';
+    const HIGHLIGHT_COLOR = '#f59e0b'; // orange-500
+
     const svg = d3.select(svgRef.current);
     svg.selectAll('*').remove();
 
@@ -123,7 +127,6 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
 
     function positionTooltip(event) {
       const rect = containerRef.current.getBoundingClientRect();
-      // tạm để đo
       tooltip.style("left", "-9999px").style("top", "-9999px");
       const tw = tooltip.node().offsetWidth || 240;
       const th = tooltip.node().offsetHeight || 80;
@@ -137,7 +140,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
       tooltip.style("left", `${x}px`).style("top", `${y}px`);
     }
 
-    // Helpers to compose HTML
+    // Helpers
     function getLinksForStep(node, step, dir = "out") {
       return dir === "out"
         ? (node.sourceLinks || []).filter(l => l.target.step === step)
@@ -203,6 +206,44 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
       return html;
     }
 
+    // ===== Upstream highlight helpers =====
+    function collectUpstream(node) {
+      const nodeIds = new Set();
+      const links = new Set();
+      function dfs(n) {
+        if (nodeIds.has(n.id)) return;
+        nodeIds.add(n.id);
+        (n.targetLinks || []).forEach(l => {
+          // chỉ đi ngược về các step trước
+          if (l.source && l.source.step < n.step) {
+            links.add(l);
+            dfs(l.source);
+          }
+        });
+      }
+      dfs(node);
+      return { nodeIds, links };
+    }
+    function applyHighlight(node) {
+      const { nodeIds, links } = collectUpstream(node);
+      // nodes
+      svg.selectAll('[data-sankey-node="1"] rect')
+        .attr('fill', d => nodeIds.has(d.id) ? HIGHLIGHT_COLOR : DEFAULT_NODE_COLOR)
+        .style('filter', d => nodeIds.has(d.id) ? 'url(#glow)' : null);
+      // links
+      svg.selectAll('.sankey-link')
+        .attr('stroke', d => links.has(d) ? HIGHLIGHT_COLOR : DEFAULT_LINK_COLOR)
+        .attr('stroke-opacity', d => links.has(d) ? 0.8 : 0.2);
+    }
+    function clearHighlight() {
+      svg.selectAll('[data-sankey-node="1"] rect')
+        .style('filter', null)
+        .attr('fill', DEFAULT_NODE_COLOR);
+      svg.selectAll('.sankey-link')
+        .attr('stroke', DEFAULT_LINK_COLOR)
+        .attr('stroke-opacity', 0.2);
+    }
+
     // --- Links ---
     svg.append("g")
       .attr("fill", "none")
@@ -212,7 +253,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
       .join("path")
       .attr("class", "sankey-link")
       .attr("d", sankeyLinkHorizontal())
-      .attr("stroke", "#4682b4")
+      .attr("stroke", DEFAULT_LINK_COLOR)
       .attr("stroke-width", d => Math.max(1, d.width))
       .attr("cursor", "pointer")
       .each(function (d) {
@@ -226,7 +267,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
             });
         }
       })
-      // chỉ dùng mousemove
+      // vẫn chỉ xử lý tooltip cho link nếu cần, highlight chỉ khi hover node
       .on("mousemove", function (event, d) {
         let html = `
           <div><strong>${d.target.name}</strong><br/>Value: ${d.target.value}<br/></div>
@@ -249,9 +290,8 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
       .attr("data-sankey-node", "1")
       .attr("transform", d => `translate(${d.x0},${d.y0})`)
       .on("click", (_event, d) => { setActiveNodeId(d.id); onNodeClick && onNodeClick(d); })
-      // chỉ dùng mousemove
       .on("mousemove", (event, d) => {
-        d3.select(event.currentTarget).select("rect").style("filter", "url(#glow)").attr("fill", "#5a9bd4");
+        applyHighlight(d);
         let html = `<div><strong>${d.name}</strong><br/>Value: ${d.value}<br/></div>`;
         html += calcRelationsHtml(d);
         html += stepLinksHtml(d);
@@ -266,7 +306,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
     node.append("rect")
       .attr("height", d => d.y1 - d.y0)
       .attr("width", d => d.x1 - d.x0)
-      .attr("fill", "steelblue");
+      .attr("fill", DEFAULT_NODE_COLOR);
 
     node.append("text")
       .attr("x", d => isLastStep ? -6 : 6 + sankey.nodeWidth())
@@ -280,17 +320,15 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
       .attr("y", 18).attr("dy", "0.35em").attr("font-size", "11px").attr("font-weight", "bold")
       .text(d => d.value);
 
-    // Ẩn tooltip khi chuột không còn trên node/link (chỉ dùng mousemove của container)
+    // Ẩn tooltip & clear highlight khi chuột không còn trên node/link
     d3.select(containerRef.current).on("mousemove.hideTooltip", (event) => {
       const t = event.target;
       const onNode = t.closest && t.closest('[data-sankey-node="1"]');
       const onLink = t.closest && t.closest('.sankey-link');
       if (!onNode && !onLink) {
         tooltip.style("opacity", 0);
-        // reset glow nhanh
-        svg.selectAll('[data-sankey-node="1"] rect').style("filter", null).attr("fill", "steelblue");
+        clearHighlight();
       }
-      // vẫn giữ position cập nhật mượt khi di ngoài
       positionTooltip(event);
     });
 
@@ -310,8 +348,8 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
         overflowX: 'auto',
         overflowY: 'auto',
         padding: 4,
-        position: 'relative',           // cần cho tooltip absolute
-        overscrollBehavior: 'contain',  // tránh scroll chaining
+        position: 'relative',
+        overscrollBehavior: 'contain',
       }}
     >
       {/* Step headers */}

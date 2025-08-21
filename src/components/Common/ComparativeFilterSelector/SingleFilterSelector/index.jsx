@@ -1,7 +1,57 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useLayoutEffect, useRef } from "react";
 import { Button } from "primereact/button";
 import MyFilterBoard from "@/components/MyFilterBoard";
 import { formatLocalDate } from "@/utils/datetime";
+
+/** Hiển thị children (chip) tối đa 2 dòng, phần dư -> +N */
+function ClampTwoRows({ items, className = "" }) {
+  const boxRef = useRef(null);
+  const [visibleCount, setVisibleCount] = useState(null);
+
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!box) {
+      setVisibleCount(items.length);
+      return;
+    }
+    const children = Array.from(box.children);
+    if (children.length === 0) {
+      setVisibleCount(0);
+      return;
+    }
+
+    const rowTops = [];
+    let count = 0;
+
+    for (const el of children) {
+      const top = el.offsetTop;
+      if (rowTops.length === 0 || Math.abs(top - rowTops[rowTops.length - 1]) > 2) {
+        rowTops.push(top);
+      }
+      if (rowTops.length <= 2) count++;
+      else break;
+    }
+    setVisibleCount(count);
+  }, [items.length]);
+
+  const total = items.length;
+  const shown = visibleCount ?? total;
+  const hidden = Math.max(0, total - shown);
+
+  return (
+    <div
+      ref={boxRef}
+      className={`flex flex-wrap gap-2 min-h-[87px] max-h-[87px] overflow-hidden rounded-lg ${className}`}
+    >
+      {items.slice(0, shown)}
+      {hidden > 0 && (
+        <div className="inline-flex h-7 items-center px-2 rounded-full border border-gray-200 bg-blue-50 text-[12px] text-blue-700">
+          +{hidden}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function SingleFilterSelector({
   ticketDetail,
@@ -15,6 +65,7 @@ function SingleFilterSelector({
   showUserValidations = false,
 }) {
   const [openFilterBoard, setOpenFilterBoard] = useState(false);
+
   const savedFilterValues = useMemo(() => {
     const current = JSON.parse(
       ticketNewData[filterkey] || ticketDetail[filterkey] || "{}"
@@ -23,7 +74,7 @@ function SingleFilterSelector({
       // Key Date Range filters
       startDate: current?.start_date ? new Date(current.start_date) : null,
       endDate: current?.end_date ? new Date(current.end_date) : null,
-      
+
       dateDiff: (current?.date_diff || "").split(",").filter((x) => x != ""),
       session: (current?.session || "").split(",").filter((x) => x != ""),
 
@@ -82,7 +133,7 @@ function SingleFilterSelector({
         exclude_segment: (saved?.excludeSegment || []).join(","),
         segment_date_diff: saved?.segmentDateDiff,
 
-        // Add the new optional date range filters
+        // optional date range
         opt_start_date: saved?.optStartDate
           ? formatLocalDate(saved.optStartDate)
           : null,
@@ -90,7 +141,7 @@ function SingleFilterSelector({
           ? formatLocalDate(saved.optEndDate)
           : null,
 
-        // Add user validation filters
+        // user validations
         valid_users: (saved?.excludeInvalidUsers || []).join(","),
       };
       callbackUpdate({ [filterkey]: JSON.stringify(dataFormatted) });
@@ -121,32 +172,13 @@ function SingleFilterSelector({
       }));
     } else if (key == "segmentDateDiff") options = [];
     else if (key === "excludeInvalidUsers") {
-      // Handle excludeInvalidUsers options using the same structure as MyFilterBoard
       options = [
-        {
-          value: "user_contain_first_open",
-          label: "Users without first_open event",
-        },
-        {
-          value: "user_multi_ab_experiment",
-          label: "Multiple AB Experiments",
-        },
-        {
-          value: "user_multi_variant",
-          label: "Multiple Variants",
-        },
-        {
-          value: "user_success_config",
-          label: "Users without Successful Config Load",
-        },
-        {
-          value: "non_multi_user_id",
-          label: "Multi User ID",
-        },
-        {
-          value: "valid_country_user",
-          label: "Invalid Country Users",
-        },
+        { value: "user_contain_first_open", label: "Users without first_open event" },
+        { value: "user_multi_ab_experiment", label: "Multiple AB Experiments" },
+        { value: "user_multi_variant", label: "Multiple Variants" },
+        { value: "user_success_config", label: "Users without Successful Config Load" },
+        { value: "non_multi_user_id", label: "Multi User ID" },
+        { value: "valid_country_user", label: "Invalid Country Users" },
       ];
     } else {
       options = (filters[key] || []).map((item) => ({
@@ -179,7 +211,7 @@ function SingleFilterSelector({
               </span>
             ) : (
               <span className="flex items-center gap-2">
-                <i className="pi pi-chart-bar text-blue-500"></i>
+                <i className="pi pi-filter text-blue-500"></i>
                 Primary's filters
               </span>
             )}
@@ -192,7 +224,6 @@ function SingleFilterSelector({
               tooltipOptions={{ position: "left" }}
               onClick={() => setOpenFilterBoard(true)}
             />
-            {/* Close button removed as per instructions */}
           </div>
         </div>
 
@@ -214,143 +245,143 @@ function SingleFilterSelector({
             />
           </>
         ) : (
-          <div className="flex flex-wrap gap-2 p-2 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-xs min-h-[44px]">
-            {(() => {
-              if (!savedFilterValues) {
-                return (
-                  <span className="text-gray-400 italic">
-                    No filters applied
+          (() => {
+            // --- Build toàn bộ chip vào mảng items ---
+            const items = [];
+
+            const hasKeyDateRange =
+              savedFilterValues.startDate && savedFilterValues.endDate;
+
+            const hasOptionalDateRange =
+              savedFilterValues.optStartDate &&
+              savedFilterValues.optEndDate &&
+              savedFilterValues.optStartDate.getTime() > 0 &&
+              savedFilterValues.optEndDate.getTime() > 0;
+
+            const shouldShowOptionalDateRange = hasOptionalDateRange;
+
+            if (hasKeyDateRange) {
+              items.push(
+                <div
+                  key="key_date_range"
+                  className="group inline-flex h-7 items-center gap-1.5
+                             bg-gradient-to-r from-blue-50 to-blue-100
+                             px-2 rounded-full border border-blue-200 shadow-sm"
+                >
+                  <i className="pi pi-calendar text-blue-500 text-xs"></i>
+                  <span className="font-semibold text-blue-700 dark:text-blue-200 text-[12px]">
+                    {keyDateFilterType === "install" ? "Install Date" : "Activity Date"}
                   </span>
-                );
+                  <span className="text-gray-700 dark:text-gray-200 font-medium text-[12px]">
+                    {formatLocalDate(savedFilterValues.startDate)}
+                    <span className="mx-1 text-gray-400">→</span>
+                    {formatLocalDate(savedFilterValues.endDate)}
+                  </span>
+                </div>
+              );
+            }
+
+            if (shouldShowOptionalDateRange) {
+              items.push(
+                <div
+                  key="opt_date_range"
+                  className="group inline-flex h-7 items-center gap-1.5
+                             bg-gradient-to-r from-purple-50 to-purple-100
+                             px-2 rounded-full border border-purple-200 shadow-sm"
+                >
+                  <i className="pi pi-calendar text-purple-500 text-xs"></i>
+                  <span className="font-semibold text-purple-700 dark:text-purple-200 text-[12px]">
+                    {keyDateFilterType === "activity" ? "Install Date" : "Activity Date"}
+                  </span>
+                  <span className="text-gray-700 dark:text-gray-200 font-medium text-[12px]">
+                    {formatLocalDate(savedFilterValues.optStartDate)}
+                    <span className="mx-1 text-gray-400">→</span>
+                    {formatLocalDate(savedFilterValues.optEndDate)}
+                  </span>
+                </div>
+              );
+            }
+
+            const entries = Object.entries(savedFilterValues).filter(
+              ([key, value]) => {
+                if (key === "endDate") return false; // handled with startDate
+                if (Array.isArray(value)) return value.length > 0;
+                return value !== undefined && value !== null && value !== "";
+              }
+            );
+
+            entries.forEach(([key, value]) => {
+              if (["startDate", "endDate", "optStartDate", "optEndDate"].includes(key))
+                return;
+
+              const iconMap = {
+                country: "pi pi-globe",
+                platform: "pi pi-desktop",
+                os: "pi pi-tablet",
+                version: "pi pi-cog",
+                gender: "pi pi-user",
+                age: "pi pi-calendar",
+                excludeInvalidUsers: "pi pi-user-check",
+                experiment: "pi pi-play",
+                variant: "pi pi-code",
+              };
+              const icon = iconMap[key] || "pi pi-filter";
+
+              let displayVal = value;
+              if (Array.isArray(value)) {
+                displayVal = getOptionsLabelValue(key)
+                  .filter((x) => value.includes(x.value))
+                  .map((item) => item.label);
               }
 
-              // Prepare entries, group start_date and end_date
-              const entries = Object.entries(savedFilterValues).filter(
-                ([key, value]) => {
-                  if (key === "endDate") return false; // handled with startDate
-                  if (Array.isArray(value)) return value.length > 0;
-                  return value !== undefined && value !== null && value !== "";
-                }
+              items.push(
+                <div
+                  key={key}
+                  className="group inline-flex h-7 items-center gap-1.5
+                             bg-white dark:bg-gray-800
+                             px-2 rounded-full border border-gray-200 dark:border-gray-700
+                             shadow-sm cursor-pointer"
+                  tabIndex={0}
+                  title={`${key.replace(/_/g, " ")}: ${
+                    Array.isArray(displayVal) ? displayVal.join(", ") : displayVal
+                  }`}
+                >
+                  <i className={`${icon} text-gray-400 group-hover:text-blue-500 text-xs`}></i>
+                  <span className="capitalize text-gray-600 dark:text-gray-300 font-medium text-[12px]">
+                    {key.replace(/_/g, " ")}
+                  </span>
+                  <span className="font-semibold text-gray-900 dark:text-gray-100 truncate max-w-[120px] group-hover:text-blue-700 text-[12px]">
+                    {Array.isArray(displayVal)
+                      ? displayVal.length > 2
+                        ? displayVal.slice(0, 2).join(", ") + ` +${displayVal.length - 2}`
+                        : displayVal.join(", ")
+                      : displayVal}
+                  </span>
+                </div>
               );
-              
-              // Primary date range (always startDate/endDate)
-              const hasKeyDateRange = savedFilterValues.startDate && savedFilterValues.endDate;
-              
-              // Secondary date range (always optStartDate/optEndDate)
-              const hasOptionalDateRange = savedFilterValues.optStartDate &&
-                savedFilterValues.optEndDate &&
-                savedFilterValues.optStartDate.getTime() > 0 &&
-                savedFilterValues.optEndDate.getTime() > 0;
+            });
 
-              // Only show secondary date range if it exists
-              const shouldShowOptionalDateRange = hasOptionalDateRange;
-
+            // Không có chip nào -> vẫn giữ chiều cao cố định, hiển thị placeholder
+            if (
+              items.length === 0 &&
+              !hasKeyDateRange &&
+              !shouldShowOptionalDateRange
+            ) {
               return (
-                <>
-                  {hasKeyDateRange && (
-                    <div
-                      key="key_date_range"
-                      className="group flex items-center gap-2 bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900 dark:to-blue-800 px-3 py-1 rounded-full border border-blue-200 dark:border-blue-700 shadow-sm hover:shadow-md transition-all"
-                    >
-                      <i className="pi pi-calendar text-blue-500"></i>
-                      <span className="font-semibold text-blue-700 dark:text-blue-200 text-sm">
-                        {keyDateFilterType === "install"
-                          ? "Install Date"
-                          : "Activity Date"}
-                      </span>
-                      <span className="text-gray-700 dark:text-gray-200 font-medium text-sm">
-                        {formatLocalDate(savedFilterValues.startDate)}
-                        <span className="mx-1 text-gray-400">→</span>
-                        {formatLocalDate(savedFilterValues.endDate)}
-                      </span>
-                    </div>
-                  )}
-                  {shouldShowOptionalDateRange && (
-                    <div
-                      key="opt_date_range"
-                      className="group flex items-center gap-2 bg-gradient-to-r from-purple-50 to-purple-100 dark:from-purple-900 dark:to-purple-800 px-3 py-1 rounded-full border border-purple-200 dark:border-purple-700 shadow-sm hover:shadow-md transition-all"
-                    >
-                      <i className="pi pi-calendar text-purple-500"></i>
-                      <span className="font-semibold text-purple-700 dark:text-purple-200 text-sm">
-                        {keyDateFilterType === "activity"
-                          ? "Install Date"
-                          : "Activity Date"}
-                      </span>
-                      <span className="text-gray-700 dark:text-gray-200 font-medium text-sm">
-                        {formatLocalDate(savedFilterValues.optStartDate)}
-                        <span className="mx-1 text-gray-400">→</span>
-                        {formatLocalDate(savedFilterValues.optEndDate)}
-                      </span>
-                    </div>
-                  )}
-                  {entries.map(([key, value]) => {
-                    if (
-                      [
-                        "startDate",
-                        "endDate",
-                        "optStartDate",
-                        "optEndDate",
-                      ].includes(key)
-                    )
-                      return null;
-                    // Icon mapping for some common filters
-                    const iconMap = {
-                      country: "pi pi-globe",
-                      platform: "pi pi-desktop",
-                      os: "pi pi-tablet",
-                      version: "pi pi-cog",
-                      gender: "pi pi-user",
-                      age: "pi pi-calendar",
-                      excludeInvalidUsers: "pi pi-user-check",
-                      experiment: "pi pi-play",
-                      variant: "pi pi-code",
-                    };
-                    const icon = iconMap[key] || "pi pi-filter";
-
-                    // display label instead of value
-                    if (Array.isArray(value)) {
-                      value = getOptionsLabelValue(key)
-                        .filter((x) => value.includes(x.value))
-                        .map((item) => item.label);
-                    }
-
-                    return (
-                      <div
-                        key={key}
-                        className="group flex items-center gap-2 bg-white dark:bg-gray-800 px-3 py-1 rounded-full border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-all cursor-pointer"
-                        tabIndex={0}
-                        title={`${key.replace(/_/g, " ")}: ${
-                          Array.isArray(value) ? value.join(", ") : value
-                        }`}
-                      >
-                        <i
-                          className={`${icon} text-gray-400 group-hover:text-blue-500`}
-                        ></i>
-                        <span className="capitalize text-gray-600 dark:text-gray-300 font-medium">
-                          {key.replace(/_/g, " ")}
-                        </span>
-                        <span className="font-semibold text-gray-900 dark:text-gray-100 truncate max-w-[120px] group-hover:text-blue-700">
-                          {Array.isArray(value)
-                            ? value.length > 2
-                              ? value.slice(0, 2).join(", ") +
-                                ` +${value.length - 2}`
-                              : value.join(", ")
-                            : value}
-                        </span>
-                      </div>
-                    );
-                  })}
-                  {entries.length === 0 &&
-                    !hasKeyDateRange &&
-                    !shouldShowOptionalDateRange && (
-                      <span className="text-gray-400 italic">
-                        No filters applied
-                      </span>
-                    )}
-                </>
+                <div className="p-2 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-xs min-h-[87px] max-h-[87px] flex items-center">
+                  <span className="text-gray-400 italic">No filters applied</span>
+                </div>
               );
-            })()}
-          </div>
+            }
+
+            // Có chip -> clamp 2 dòng, phần dư +N
+            return (
+              <ClampTwoRows
+                items={items}
+                className="p-2 bg-gray-50 dark:bg-gray-700/50 text-xs"
+              />
+            );
+          })()
         )}
       </div>
     </div>
