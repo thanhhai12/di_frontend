@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback } from "react";
 import { Button } from "primereact/button";
 import MyFilterBoard, {
   getFilterConfig,
@@ -7,56 +7,6 @@ import MyFilterBoard, {
   METRIC_CLASS_OPTIONS,
 } from "@/components/MyFilterBoard";
 import { formatLocalDate } from "@/utils/datetime";
-
-/** Hiển thị children (chip) tối đa 2 dòng, phần dư -> +N */
-function ClampTwoRows({ items, className = "" }) {
-  const boxRef = useRef(null);
-  const [visibleCount, setVisibleCount] = useState(null);
-
-  useLayoutEffect(() => {
-    const box = boxRef.current;
-    if (!box) {
-      setVisibleCount(items.length);
-      return;
-    }
-    const children = Array.from(box.children);
-    if (children.length === 0) {
-      setVisibleCount(0);
-      return;
-    }
-
-    const rowTops = [];
-    let count = 0;
-
-    for (const el of children) {
-      const top = el.offsetTop;
-      if (rowTops.length === 0 || Math.abs(top - rowTops[rowTops.length - 1]) > 2) {
-        rowTops.push(top);
-      }
-      if (rowTops.length <= 2) count++;
-      else break;
-    }
-    setVisibleCount(count);
-  }, [items.length]);
-
-  const total = items.length;
-  const shown = visibleCount ?? total;
-  const hidden = Math.max(0, total - shown);
-
-  return (
-    <div
-      ref={boxRef}
-      className={`flex flex-wrap gap-2 min-h-[87px] max-h-[87px] overflow-hidden rounded-lg ${className}`}
-    >
-      {items.slice(0, shown)}
-      {hidden > 0 && (
-        <div className="inline-flex h-7 items-center px-2 rounded-full border border-gray-200 bg-blue-50 text-[12px] text-blue-700">
-          +{hidden}
-        </div>
-      )}
-    </div>
-  );
-}
 
 /** Hiển thị children (chip) tối đa 2 dòng, phần dư -> +N */
 function ClampTwoRows({ items, className = "" }) {
@@ -538,7 +488,7 @@ function SingleFilterSelector({
     }
   };
 
-  const getOptionsLabelValue = (key) => {
+  const getOptionsLabelValue = useCallback((key) => {
     let options = [];
     if (["includeSegment", "excludeSegment", "event"].includes(key)) {
       const events = (filters.event_metric || []).map((item) => ({
@@ -594,7 +544,9 @@ function SingleFilterSelector({
         value: item,
         label: item,
       }));
-    };
+    }
+
+    return options;
   }, [filters]);
 
   // Memoized filter board toggle handler
