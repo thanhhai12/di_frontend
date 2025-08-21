@@ -1,6 +1,7 @@
 import React from "react";
 import { useState, useEffect, useMemo, useRef } from "react";
 import ReactECharts from "echarts-for-react";
+import { formatLocalDate, getDefaultDateRange } from "../../utils/datetime";
 import InsetSpinner from "../InsetSpinner";
 import OverviewFilterPanel from "./OverviewFilterPanel";
 import ErrorMessage from "../ErrorMessage";
@@ -37,23 +38,6 @@ const savedKey = {
   chartData: "overview__ChartData",
 };
 
-const formatLocalDate = (date) => {
-  const d = new Date(date);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
-    2,
-    "0"
-  )}-${String(d.getDate()).padStart(2, "0")}`;
-};
-
-function getDefaultDateRange() {
-  const today = new Date();
-  const end = new Date(today);
-  end.setDate(end.getDate() - 1);
-  const start = new Date(end);
-  start.setDate(start.getDate() - 6);
-  return { start, end };
-}
-
 function Overview() {
   const [chartData, setChartData] = useState(() => {
     try {
@@ -64,7 +48,6 @@ function Overview() {
   });
   const [filtersLoaded, setFiltersLoaded] = useState(false);
   const [fetchingChartData, setFetchingChartData] = useState(false);
-  const [openFilterBoard, setOpenFilterBoard] = useState(false);
   const [compareMode, setCompareMode] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const [error, setError] = useState(null);
@@ -125,11 +108,6 @@ function Overview() {
     });
   }, [savedValues, selectedGroupBy]);
   const handleOnFilterBoardClose = (e) => {
-    if (e.status === "MORE_FILTERS") {
-      setOpenFilterBoard(true);
-      return;
-    }
-    setOpenFilterBoard(false);
     if (e.status === "CANCEL") return;
     setRefreshCount((c) => c + 1);
   };
@@ -515,52 +493,10 @@ function Overview() {
             projectList={chartData?.project_list || []}
             filtersLoaded={filtersLoaded}
             fetchingChartData={fetchingChartData}
-          />
-        </div>
-
-        {/* Filter Board Modal */}
-        {openFilterBoard && (
-          <MyFilterBoard
-            onClose={handleOnFilterBoardClose}
             filters={filters}
             fetchingFilters={fetchingFilters}
-            localKey={savedKey}
-            showDatePicker={false}
-            keepFilterKeys={["startDate", "endDate", "appBundleIds", "groupBy"]}
-            tabs_={["General filters", "MKT filters"]}
-            tabFilterGroups_={[
-              [
-                {
-                  key: "country",
-                  label: "Country",
-                  icon: <FaFilter className="text-yellow-400" />,
-                },
-              ],
-              [
-                {
-                  key: "channel",
-                  label: "Channel",
-                  icon: <FaFilter className="text-pink-400" />,
-                },
-                {
-                  key: "campaign",
-                  label: "Campaign",
-                  icon: <FaFilter className="text-indigo-400" />,
-                },
-                {
-                  key: "adgroup",
-                  label: "Adgroup",
-                  icon: <FaFilter className="text-teal-400" />,
-                },
-                {
-                  key: "creative",
-                  label: "Creative",
-                  icon: <FaFilter className="text-orange-400" />,
-                },
-              ],
-            ]}
           />
-        )}
+        </div>
 
         {/* Main Charts Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-4">

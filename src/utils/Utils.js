@@ -14,18 +14,9 @@ export const getCssVariable = (variable) => {
   return getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
 };
 
-const adjustHexOpacity = (hexColor, opacity) => {
-  // Remove the '#' if it exists
-  hexColor = hexColor.replace('#', '');
-
-  // Convert hex to RGB
-  const r = parseInt(hexColor.substring(0, 2), 16);
-  const g = parseInt(hexColor.substring(2, 4), 16);
-  const b = parseInt(hexColor.substring(4, 6), 16);
-
-  // Return RGBA string
-  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-};
+// Moved to colorUtils/index.js to avoid duplication
+import hexToRgba from './colorUtils/index.js';
+const adjustHexOpacity = hexToRgba;
 
 const adjustHSLOpacity = (hslColor, opacity) => {
   // Convert HSL to HSLA

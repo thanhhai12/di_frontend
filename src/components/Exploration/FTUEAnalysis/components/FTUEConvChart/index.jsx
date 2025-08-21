@@ -27,7 +27,7 @@ const MAX_EVENT_NAME_LENGTH = 60;
  * @param {FTUEChartProps} props - Component props
  * @returns {JSX.Element} FTUEConvChart component
  */
-const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false, className = "", compareMode = "user_rate", disableTooltip = false }) => {
+const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false, className = "", compareMode = "user_rate", disableTooltip = false, onCompareModeChange = () => {} }) => {
   // Truncate event names to prevent them from being too long
   const truncateEventName = (eventName) => {
     if (!eventName || eventName.length <= MAX_EVENT_NAME_LENGTH) {
@@ -113,7 +113,7 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
     // Add primary data series if available
     if (processedPrimaryData.x.length > 0) {
       data.push({
-        name: compareMode === "time_intervals" ? "Primary Time Intervals" : "Primary Cohort",
+        name: compareMode === "time_intervals" ? "Primary Time Intervals" : "Primary",
         x: processedPrimaryData.x,
         y: processedPrimaryData.y,
         // Custom properties for area fill - color will be auto-generated from line color
@@ -138,19 +138,19 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
     // Add comparative data series if available
     if (processedComparativeData.x.length > 0) {
       data.push({
-        name: compareMode === "time_intervals" ? "Comparative Time Intervals" : "Comparative Cohort",
+        name: compareMode === "time_intervals" ? "Comparative Time Intervals" : "Comparative",
         x: processedComparativeData.x,
         y: processedComparativeData.y,
         customSeriesConfig: {
           areaStyle: {}, // Empty object - color will be auto-generated
           lineStyle: {
             width: 3,
-            color: '#EF4444'
+            color: '#059669ff'
           },
           symbol: 'circle',
           symbolSize: 8,
           itemStyle: {
-            color: '#EF4444',
+            color: '#059669ff',
             borderColor: '#FFFFFF',
             borderWidth: 2
           }
@@ -162,13 +162,14 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
   }, [primaryData, comparativeData, compareMode]);
 
   // Custom colors to match the original design
-  const customColors = ["#3B82F6", "#EF4444"];
+  const customColors = ["#3B82F6", "#059669ff"];
 
   // Custom tooltip formatter for percentage values - optimized version
   const customTooltipFormatter = (params) => {
     if (!params || params.length === 0) return "";
 
-    let result = `<div style="font-weight: 600; margin-bottom: 8px;">${params[0].axisValue}</div>`;
+  // Header uses dark text for white background
+  let result = `<div style="font-weight: 600; margin-bottom: 8px; color: #111827;">${params[0].axisValue}</div>`;
 
     params.forEach((param) => {
       // Find the corresponding data item using optimized lookup
@@ -199,10 +200,10 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
 
       // Build the tooltip content with additional info
       result += `
-        <div style="margin: 8px 0; padding: 4px 0; border-bottom: 1px solid #374151;">
+        <div style="margin: 8px 0; padding: 4px 0; border-bottom: 1px solid #e5e7eb;">
           <div style="display: flex; align-items: center; margin-bottom: 4px;">
             <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background-color: ${param.color}; margin-right: 8px;"></span>
-            <span style="font-weight: 500; color: #e5e7eb;">${param.seriesName}:</span>
+            <span style="font-weight: 500; color: #111827;">${param.seriesName}:</span>
             <span style="margin-left: 8px; font-weight: 600;">${value}</span>
           </div>
       `;
@@ -215,7 +216,7 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
             Math.round(dataItem.user_triggered / 1000) + "K" : 
             dataItem.user_triggered.toString();
           result += `
-            <div style="margin-left: 20px; font-size: 12px; color: #9ca3af;">
+            <div style="margin-left: 20px; font-size: 12px; color: #6b7280;">
               User Count: ${userCount}
             </div>
           `;
@@ -227,7 +228,7 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
             Math.round(dataItem.total_users / 1000) + "K" : 
             dataItem.total_users.toString();
           result += `
-            <div style="margin-left: 20px; font-size: 12px; color: #9ca3af;">
+            <div style="margin-left: 20px; font-size: 12px; color: #6b7280;">
               Total Users: ${totalUsers}
             </div>
           `;
@@ -236,13 +237,13 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
         // Time Intervals - handle null/undefined safely
         if (typeof dataItem.time_intervals === "number" && !isNaN(dataItem.time_intervals)) {
           result += `
-            <div style="margin-left: 20px; font-size: 12px; color: #9ca3af;">
+            <div style="margin-left: 20px; font-size: 12px; color: #6b7280;">
               Time Intervals: ${dataItem.time_intervals.toFixed(1)}s
             </div>
           `;
         } else if (dataItem.time_intervals === null || dataItem.time_intervals === undefined) {
           result += `
-            <div style="margin-left: 20px; font-size: 12px; color: #9ca3af;">
+            <div style="margin-left: 20px; font-size: 12px; color: #6b7280;">
               Time Intervals: N/A
             </div>
           `;
@@ -287,7 +288,7 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
                   (dataItem[field] > 999 ? Math.round(dataItem[field] / 1000) + "K" : dataItem[field].toString()) : 
                   dataItem[field];
                 result += `
-                  <div style="margin-left: 20px; font-size: 12px; color: #9ca3af;">
+                  <div style="margin-left: 20px; font-size: 12px; color: #6b7280;">
                     ${formattedField}: ${value}
                   </div>
                 `;
@@ -324,7 +325,7 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
   // Custom X-axis configuration for better label handling
   const xAxisConfig = {
     axisLabel: {
-      rotate: -45, // Rotate labels for better readability
+      rotate: -10, // Rotate labels for better readability
       interval: 0, // Show all labels (instead of auto-skipping)
       margin: 15,
       overflow: 'truncate', // Use ECharts built-in truncation
@@ -340,18 +341,54 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
   };
 
   return (
-    <div className={className}>
+    <div className={`${className} relative`}>
+
+      {/* Top-right segmented toggle for compare mode (User Rates / Time Intervals) */}
+      <div className="absolute top-3 right-3 z-20">
+        <div className="inline-flex bg-white rounded-lg shadow-sm overflow-hidden border border-gray-200">
+          <button
+            type="button"
+            className={`min-w-28 px-3 py-1 text-sm font-medium transition-colors ${compareMode === 'user_rate' ? 'bg-blue-500 text-white' : 'text-gray-700 hover:bg-gray-50'}`}
+            onClick={() => onCompareModeChange('user_rate')}
+          >
+            Retention rate
+          </button>
+          <button
+            type="button"
+            className={`min-w-28 px-3 py-1 text-sm font-medium transition-colors ${compareMode === 'time_intervals' ? 'bg-blue-500 text-white' : 'text-gray-700 hover:bg-gray-50'}`}
+            onClick={() => onCompareModeChange('time_intervals')}
+          >
+            Time interval
+          </button>
+        </div>
+      </div>
+
       <LineChart
         title={compareMode === "time_intervals" ? "FTUE Time Intervals Chart" : "FTUE Chart"}
         subtitle={compareMode === "time_intervals" ? "Time intervals for each event in the funnel" : "First Time User Experience Analysis"}
         chartData={chartData}
-        height={380}
+        height={400}
         loading={loading}
         yAxis={{ name: compareMode === "time_intervals" ? "Time (seconds)" : "User Rate", ...yAxisConfig }}
         xAxis={{ ...xAxisConfig }}
+        gridMargins={{ bottom: '0%' }}
         tooltipText={compareMode === "time_intervals" ? "Shows time intervals for each event" : "Hover over points to see detailed information about user rates for each event"}
         customColors={customColors}
-        tooltip={disableTooltip ? { show: false } : { trigger: "axis", formatter: customTooltipFormatter }}
+        tooltip={
+          disableTooltip ? { show: false } : {
+            trigger: "axis",
+            formatter: customTooltipFormatter,
+            backgroundColor: '#ffffff',
+            borderColor: '#e5e7eb',
+            borderWidth: 1,
+            textStyle: {
+              color: '#111827',
+              fontSize: 13,
+            },
+            extraCssText: 'box-shadow: 0 6px 18px rgba(16,24,40,0.08); border-radius: 8px; padding: 8px 12px;',
+            confine: true,
+          }
+        }
         smoothLines={true}
         showGrid={true}
         enableExport={true}

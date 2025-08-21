@@ -35,7 +35,7 @@ const FTUELineChart = ({
   className = "",
   chartType = "activity",
   title,
-  maxEvents = 10
+  maxEvents = 15
 }) => {
   // Truncate event names to prevent them from being too long
   const truncateEventName = (eventName) => {
@@ -138,13 +138,13 @@ const FTUELineChart = ({
 
     // X-axis value header
     if (param.axisValue !== undefined) {
-      result += `<div style="font-weight: 600; margin-bottom: 8px; color: #ffffff;">${param.axisValue}</div>`;
+      result += `<div style="font-weight: 600; margin-bottom: 8px; color: #111827;">${param.axisValue}</div>`;
     }
 
     // Total users below X-axis value
     const totalUsers = chartType === "activity" ? dataItem.DAU : dataItem.total_users;
     if (totalUsers !== undefined && totalUsers !== null) {
-      result += `<div style="font-weight: 500; margin-bottom: 5px; color: #d1d5db; font-size: 13px;">Total Users: ${totalUsers.toLocaleString()}</div>`;
+      result += `<div style="font-weight: 500; margin-bottom: 5px; color: #6b7280; font-size: 13px;">Total Users: ${totalUsers.toLocaleString()}</div>`;
     }
 
     // Event information
@@ -154,16 +154,16 @@ const FTUELineChart = ({
       <div style="margin: 5px 0; padding: 5px 0;">
         <div style="display: flex; align-items: center; margin-bottom: 6px;">
           <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background-color: ${param.color || '#ccc'}; margin-right: 8px;"></span>
-          <span style="font-weight: 500; color: #e5e7eb;">${param.seriesName || 'Unknown Event'}</span>
+          <span style="font-weight: 500; color: #374151;">${param.seriesName || 'Unknown Event'}</span>
         </div>
         <div style="margin-left: 20px;">
-          <div style="color: #ffffff; font-weight: 600; margin-bottom: 4px;">Rate: ${value}</div>
+          <div style="color: #111827; font-weight: 600; margin-bottom: 4px;">Rate: ${value}</div>
     `;
 
     // User triggered count
     if (dataItem.user_triggered !== undefined && dataItem.user_triggered !== null) {
       result += `
-          <div style="color: #9ca3af; font-size: 12px;">
+          <div style="color: #6b7280; font-size: 12px;">
             Users Triggered: ${dataItem.user_triggered.toLocaleString()}
           </div>
       `;
@@ -206,7 +206,7 @@ const FTUELineChart = ({
             const formattedField = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
             const value = typeof dataItem[field] === 'number' ? dataItem[field].toLocaleString() : dataItem[field];
             result += `
-              <div style="color: #9ca3af; font-size: 12px;">
+              <div style="color: #6b7280; font-size: 12px;">
                 ${formattedField}: ${value}
               </div>
             `;
@@ -218,7 +218,7 @@ const FTUELineChart = ({
     // Time Intervals (if available)
     if (dataItem.time_intervals !== undefined && dataItem.time_intervals !== null) {
       result += `
-          <div style="color: #9ca3af; font-size: 12px;">
+          <div style="color: #6b7280; font-size: 12px;">
             Time Intervals: ${dataItem.time_intervals.toFixed(1)}s
           </div>
       `;
@@ -253,8 +253,8 @@ const FTUELineChart = ({
         if (chartType === "activity") {
           try {
             const date = new Date(value);
+            // Shorten to month (short) and day only, e.g. "Jul 15"
             return date.toLocaleDateString('en-US', {
-              year: 'numeric',
               month: 'short',
               day: 'numeric'
             });
@@ -264,7 +264,7 @@ const FTUELineChart = ({
         } else {
           return value; // Raw number format
         }
-      }
+      },
     },
     axisTick: {
       alignWithLabel: true,
@@ -273,9 +273,9 @@ const FTUELineChart = ({
 
   // Default titles based on chart type
   const defaultTitle = title || (chartType === "activity" 
-    ? "Metrics by Date - All Events"
-    : "Cumulative Metrics by Date Diff - All Events");
-    
+    ? "Activity Metrics"
+    : "Cohort Cumulative Metrics");
+
   const tooltipText = chartType === "activity"
     ? "Hover over points to see daily metrics for each event"
     : "Hover over points to see cumulative metrics by days since first event";
@@ -301,11 +301,11 @@ const FTUELineChart = ({
         tooltip={{
           trigger: "item",
           formatter: customTooltipFormatter,
-          backgroundColor: "rgba(17, 24, 39, 0.95)",
-          borderColor: "#374151",
+          backgroundColor: "#ffffff",
+          borderColor: "#e5e7eb",
           borderWidth: 1,
           textStyle: {
-            color: "#ffffff",
+            color: "#374151",
             fontSize: 14,
             fontWeight: 500,
           },

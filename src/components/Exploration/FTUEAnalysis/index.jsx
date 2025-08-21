@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from "react";
 import InsetSpinner from "@/components/InsetSpinner";
 import ErrorMessage from "@/components/ErrorMessage";
 import { Button } from "primereact/button";
-import { SelectButton } from "primereact/selectbutton";
 import { useNavigate, useParams } from "react-router-dom";
 import ComparativeFilterSelector from "@/components/Common/ComparativeFilterSelector";
 import UserPathEventSelector from "@/components/Common/UserPathEventSelector";
@@ -37,14 +36,24 @@ export default function FTUEAnalysisChart() {
 
   // Memoized data for charts to ensure proper re-rendering
   const activityChartData = useMemo(() => {
-    const data = comparativePeriod === "secondary" ? comparativeActivityData : primaryActivityData;
-    console.log(`activityChartData - period: ${comparativePeriod}, data length: ${data.length}`);
+    const data =
+      comparativePeriod === "secondary"
+        ? comparativeActivityData
+        : primaryActivityData;
+    console.log(
+      `activityChartData - period: ${comparativePeriod}, data length: ${data.length}`
+    );
     return data;
   }, [comparativePeriod, primaryActivityData, comparativeActivityData]);
 
   const cohortChartData = useMemo(() => {
-    const data = comparativePeriod === "secondary" ? comparativeCohortData : primaryCohortData;
-    console.log(`cohortChartData - period: ${comparativePeriod}, data length: ${data.length}`);
+    const data =
+      comparativePeriod === "secondary"
+        ? comparativeCohortData
+        : primaryCohortData;
+    console.log(
+      `cohortChartData - period: ${comparativePeriod}, data length: ${data.length}`
+    );
     return data;
   }, [comparativePeriod, primaryCohortData, comparativeCohortData]);
 
@@ -182,16 +191,23 @@ export default function FTUEAnalysisChart() {
 
   return (
     <div className="w-full max-w-full overflow-hidden space-y-4">
-      <div className="flex items-center gap-4">
+      {/* Header Section - Clean and simple */}
+      <div className="flex items-center gap-4 p-4 bg-white border border-gray-200 rounded-lg">
         <Button
           icon="pi pi-arrow-left"
           label="Back"
           outlined
-          onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)}
+          size="small"
+          onClick={() =>
+            navigate(`/${ticketDetail?.project?.app_id}/exploration`)
+          }
         />
-        <div className="font-bold text-sm">{ticketDetail.name}</div>
+        <div className="font-medium text-lg text-gray-800">
+          {ticketDetail.name}
+        </div>
       </div>
 
+      {/* Filter Sections - Simplified styling */}
       <ComparativeFilterSelector
         ticketDetail={ticketDetail}
         ticketNewData={ticketNewData}
@@ -207,7 +223,7 @@ export default function FTUEAnalysisChart() {
       <div className="flex justify-end">
         <Button
           label="Apply"
-          severity={hasUpdates ? "danger" : ""}
+          severity={hasUpdates ? "info" : ""}
           icon="pi pi-refresh"
           onClick={() => setRefreshCount(refreshCount + 1)}
           disabled={fetchingTicket || fetchingChartData}
@@ -215,31 +231,18 @@ export default function FTUEAnalysisChart() {
       </div>
 
       {/* FTUE Analysis Collapsible Panel */}
-      <CollapsiblePanel title="FTUE Analysis" initiallyCollapsed={false} className="shadow-sm">
+      <CollapsiblePanel
+        title="FTUE Analysis"
+        initiallyCollapsed={false}
+        className="shadow-sm"
+      >
         <div className="space-y-0">
           <InsetSpinner loading={fetchingChartData} />
 
-          {/* Time Interval Mode */}
-          <div className="flex items-center justify-end mb-6 p-4 bg-gray-50 rounded-lg">
-            <SelectButton
-              value={compareMode}
-              options={[
-                { label: "User Rates", value: "user_rate" },
-                { label: "Time Intervals", value: "time_intervals" },
-              ]}
-              onChange={(e) => setCompareMode(e.value)}
-              className="scale-90"
-              pt={{
-                root: { className: "overflow-hidden rounded-lg !border-0" },
-                button: { 
-                  className: "!rounded-none !border-r-0 !border-l !border-t !border-b last:!border-r focus:!shadow-none focus:!ring-0 focus:!outline-none active:!shadow-none" 
-                }
-              }}
-            />
-          </div>
+          {/* Time Interval Mode - moved into chart as a compact top-right toggle */}
 
           {/* Main Content Grid */}
-          <div className="grid grid-cols-1 xl:grid-cols-6 gap-4 items-stretch" style={{ minHeight: "500px" }}>
+          <div className="grid grid-cols-1 xl:grid-cols-6 gap-4 items-stretch">
             {/* FTUE Metrics Table */}
             <div className="xl:col-span-2 flex flex-col">
               <FTUEMetricsTable
@@ -257,6 +260,7 @@ export default function FTUEAnalysisChart() {
                 comparativeData={chartDataComparative}
                 loading={fetchingChartData}
                 compareMode={compareMode}
+                onCompareModeChange={(mode) => setCompareMode(mode)}
                 className="flex-1 h-full"
               />
             </div>
@@ -265,40 +269,48 @@ export default function FTUEAnalysisChart() {
       </CollapsiblePanel>
 
       {/* Metrics By Date Collapsible Panel */}
-      <CollapsiblePanel title="Metrics By Date" initiallyCollapsed={false} className="shadow-sm">
+      <CollapsiblePanel
+        title="Metrics By Date"
+        initiallyCollapsed={false}
+        className="shadow-sm"
+      >
         <div className="space-y-0">
           <InsetSpinner loading={fetchingChartData} />
 
-          {/* Data Toggle Controls */}
-          <div className="flex items-center justify-end mb-6 p-4 bg-gray-50 rounded-lg">
-            <div className="flex items-center gap-4">
-              <SelectButton
-                value={comparativePeriod}
-                options={[
-                  { label: "Primary Period", value: "primary" },
-                  { label: "Secondary Period", value: "secondary" },
-                ]}
-                onChange={(e) => setComparativePeriod(e.value)}
-                className="scale-90"
-                pt={{
-                  root: { className: "overflow-hidden rounded-lg" },
-                  button: { 
-                    className: "!rounded-none !border-r-0 !border-l !border-t !border-b last:!border-r focus:!shadow-none focus:!ring-0 focus:!outline-none active:!shadow-none" 
+          {/* Data Toggle Controls - Clean, simple tabs */}
+          <div className="mb-4">
+            <div className="flex items-center border-b border-gray-200">
+              {[
+                { label: "Primary Period", value: "primary" },
+                { label: "Secondary Period", value: "secondary" },
+              ].map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  onClick={() => setComparativePeriod(tab.value)}
+                  aria-pressed={comparativePeriod === tab.value}
+                  className={
+                    `px-4 py-3 text-sm font-medium border-b-2 transition-colors duration-150 ` +
+                    (comparativePeriod === tab.value
+                      ? "text-blue-600 border-blue-600"
+                      : "text-gray-500 border-transparent hover:text-gray-700")
                   }
-                }}
-              />
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Charts Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Charts Grid - Simplified, clean layout */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Metrics by Date Chart */}
             <FTUELineChart
               key={`activity-${comparativePeriod}-${activityChartData.length}`}
               data={activityChartData}
               loading={fetchingChartData}
               chartType="activity"
-              title="Metrics by Date"
+              title="Activity Metrics"
             />
 
             {/* Metrics by Date Diff Chart */}
@@ -307,13 +319,17 @@ export default function FTUEAnalysisChart() {
               data={cohortChartData}
               loading={fetchingChartData}
               chartType="cohort"
-              title="Cumulative Metrics by Date Diff"
+              title="Cohort Cumulative Metrics"
             />
           </div>
         </div>
       </CollapsiblePanel>
 
-      <ErrorMessage message={error} onClose={() => setError(null)} duration={10000} />
+      <ErrorMessage
+        message={error}
+        onClose={() => setError(null)}
+        duration={10000}
+      />
     </div>
   );
 }

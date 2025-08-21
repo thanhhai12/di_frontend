@@ -1,13 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Button } from 'primereact/button';
 import MyFilterBoard from "../../MyFilterBoard";
-
-const formatLocalDate = (date) => {
-  const d = new Date(date);
-  return d.getFullYear() + '-' +
-    String(d.getMonth() + 1).padStart(2, '0') + '-' +
-    String(d.getDate()).padStart(2, '0');
-};
+import { formatLocalDate } from '../../../utils/datetime';
 
 function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters, filterPanelLoadCount }) {
   const [openFilterBoard, setOpenFilterBoard] = useState(false)

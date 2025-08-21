@@ -32,6 +32,7 @@ function GameList() {
 
   const { projectPlatforms, loading, error } = useProjectPlatforms();
   const [searchText, setSearchText] = React.useState("");
+  const [platformFilter, setPlatformFilter] = React.useState("all"); // "all", "android", "ios"
 
   const selectAGame = (game) => {
     dispatch(selectApp(game));
@@ -53,10 +54,16 @@ function GameList() {
     });
   } catch { }
 
-  // Filter by searchText
+  // Filter by searchText and platform
   const filteredProjectPlatforms = sortedProjectPlatforms.filter((projectPlatform) => {
     const name = projectPlatform.app_full_name || "";
-    return name.toLowerCase().includes(searchText.toLowerCase());
+    const matchesSearch = name.toLowerCase().includes(searchText.toLowerCase());
+    
+    if (platformFilter === "all") return matchesSearch;
+    if (platformFilter === "android") return matchesSearch && projectPlatform.platform?.toLowerCase() === "android";
+    if (platformFilter === "ios") return matchesSearch && projectPlatform.platform?.toLowerCase() === "ios";
+    
+    return matchesSearch;
   });
 
 
@@ -79,18 +86,8 @@ function GameList() {
     if (platform?.toLowerCase() === "android") {
       return (
         <span title="Android" className="inline-block align-middle mr-1">
-          <svg width="24" height="24" viewBox="0 0 512 512" fill="none">
-            <circle cx="256" cy="256" r="208" fill="#8BC34A" />
-            <g>
-              <path
-                d="M337.6 176.7l38.7-66.9c2.1-3.6.8-8.2-2.8-10.3-3.6-2.1-8.2-.8-10.3 2.8l-39.1 67.6c-21.1-8.2-44.3-12.8-68.1-12.8s-47 4.6-68.1 12.8l-39.1-67.6c-2.1-3.6-6.7-4.9-10.3-2.8-3.6 2.1-4.9 6.7-2.8 10.3l38.7 66.9C120.2 210.7 104 236.7 104 266.7V352c0 44.2 35.8 80 80 80h144c44.2 0 80-35.8 80-80v-85.3c0-30-16.2-56-41.3-70.7zM192 224c8.8 0 16 7.2 16 16s-7.2 16-16 16-16-7.2-16-16 7.2-16 16-16zm128 0c8.8 0 16 7.2 16 16s-7.2 16-16 16-16-7.2-16-16 7.2-16 16-16z"
-                fill="#fff"
-              />
-            </g>
-            <g>
-              <circle cx="180" cy="140" r="10" fill="#fff" />
-              <circle cx="332" cy="140" r="10" fill="#fff" />
-            </g>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M17.523 15.341c-.48 0-.865-.387-.865-.864s.385-.864.865-.864.865.387.865.864-.385.864-.865.864zm-11.046 0c-.48 0-.865-.387-.865-.864s.385-.864.865-.864.865.387.865.864-.385.864-.865.864zm11.405-6.02L19.914 6.5c.134-.237.043-.543-.196-.676-.238-.133-.544-.042-.677.196l-2.044 2.863C15.902 8.388 14.498 8.15 13 8.15s-2.902.238-3.997.733L6.958 6.02c-.133-.238-.44-.329-.677-.196-.239.133-.33.44-.196.676l2.032 2.821C6.505 10.146 5.5 11.7 5.5 13.5v5.5c0 .55.45 1 1 1h11c.55 0 1-.45 1-1v-5.5c0-1.8-1.005-3.354-2.617-4.179z" fill="#3DDC84"/>
           </svg>
         </span>
       );
@@ -98,8 +95,8 @@ function GameList() {
     if (platform?.toLowerCase() === "ios") {
       return (
         <span title="iOS" className="inline-block align-middle mr-1">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="#000">
-            <path d="M17.05 20.28c-.98.95-2.05.88-3.08.41-1.09-.47-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.41C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.19 2.31-.89 3.51-.84 1.54.07 2.7.61 3.44 1.57-3.14 1.88-2.29 5.13.22 6.41-.65 1.29-1.52 2.58-2.25 4.03zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" fill="#007AFF"/>
           </svg>
         </span>
       );
@@ -128,19 +125,138 @@ function GameList() {
 
 
   return (
-    <div className="relative p-2">
+    <div className="min-h-screen bg-slate-50 ">
       <InsetSpinner loading={loading} />
-      {/* Search box */}
-      <div className="mb-10 flex justify-left">
-        <input
-          type="text"
-          className="w-1/5 max-w-md px-2 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
-          placeholder="Search project name..."
-          value={searchText}
-          onChange={e => setSearchText(e.target.value)}
-        />
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-8">
+
+      <div className="max-w-5/6 mx-auto px-2 py-4">
+        {/* Statistics Overview */}
+        <div className="mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <div 
+              className={`bg-white rounded-xl shadow-sm border p-6 cursor-pointer transition-all duration-200 hover:shadow-md ${
+                platformFilter === "all" ? "border-blue-500 ring-2 ring-blue-200" : "border-gray-100"
+              }`}
+              onClick={() => setPlatformFilter("all")}
+            >
+              <div className="flex items-center">
+                <div className="p-3 bg-blue-100 rounded-full">
+                  <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                  </svg>
+                </div>
+                <div className="ml-4">
+                  <p className="text-sm font-medium text-gray-600">All Projects</p>
+                  <p className="text-2xl font-bold text-gray-900">{projectPlatforms.length}</p>
+                </div>
+              </div>
+            </div>
+            
+            <div 
+              className={`bg-white rounded-xl shadow-sm border p-6 cursor-pointer transition-all duration-200 hover:shadow-md ${
+                platformFilter === "android" ? "border-green-500 ring-2 ring-green-200" : "border-gray-100"
+              }`}
+              onClick={() => setPlatformFilter("android")}
+            >
+              <div className="flex items-center">
+                <div className="p-3 bg-green-100 rounded-full">
+                  <svg className="w-6 h-6 text-green-600" fill="none" viewBox="0 0 24 24">
+                    <path d="M17.523 15.341c-.48 0-.865-.387-.865-.864s.385-.864.865-.864.865.387.865.864-.385.864-.865.864zm-11.046 0c-.48 0-.865-.387-.865-.864s.385-.864.865-.864.865.387.865.864-.385.864-.865.864zm11.405-6.02L19.914 6.5c.134-.237.043-.543-.196-.676-.238-.133-.544-.042-.677.196l-2.044 2.863C15.902 8.388 14.498 8.15 13 8.15s-2.902.238-3.997.733L6.958 6.02c-.133-.238-.44-.329-.677-.196-.239.133-.33.44-.196.676l2.032 2.821C6.505 10.146 5.5 11.7 5.5 13.5v5.5c0 .55.45 1 1 1h11c.55 0 1-.45 1-1v-5.5c0-1.8-1.005-3.354-2.617-4.179z" fill="#3DDC84"/>
+                  </svg>
+                </div>
+                <div className="ml-4">
+                  <p className="text-sm font-medium text-gray-600">Android Apps</p>
+                  <p className="text-2xl font-bold text-gray-900">
+                    {projectPlatforms.filter(p => p.platform?.toLowerCase() === 'android').length}
+                  </p>
+                </div>
+              </div>
+            </div>
+            
+            <div 
+              className={`bg-white rounded-xl shadow-sm border p-6 cursor-pointer transition-all duration-200 hover:shadow-md ${
+                platformFilter === "ios" ? "border-blue-500 ring-2 ring-blue-200" : "border-gray-100"
+              }`}
+              onClick={() => setPlatformFilter("ios")}
+            >
+              <div className="flex items-center">
+                <div className="p-3 bg-blue-100 rounded-full">
+                  <svg className="w-6 h-6 text-blue-600" fill="none" viewBox="0 0 24 24">
+                    <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" fill="#007AFF"/>
+                  </svg>
+                </div>
+                <div className="ml-4">
+                  <p className="text-sm font-medium text-gray-600">iOS Apps</p>
+                  <p className="text-2xl font-bold text-gray-900">
+                    {projectPlatforms.filter(p => p.platform?.toLowerCase() === 'ios').length}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Search and Filter Section */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex-1">
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                </div>
+                <input
+                  id="search"
+                  type="text"
+                  className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  placeholder="Search by project name..."
+                  value={searchText}
+                  onChange={e => setSearchText(e.target.value)}
+                />
+                {searchText && (
+                  <button
+                    onClick={() => setSearchText("")}
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                  >
+                    <svg className="h-5 w-5 text-gray-400 hover:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+            </div>
+            
+            <div className="flex flex-col justify-end gap-2">
+              <div className="text-sm text-gray-500 bg-gray-50 px-3 py-3 rounded-lg">
+                {filteredProjectPlatforms.length} of {projectPlatforms.length} projects
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Projects Grid */}
+        {filteredProjectPlatforms.length === 0 ? (
+          <div className="text-center py-16">
+            <div className="mx-auto h-24 w-24 text-gray-300 mb-4">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" className="w-full h-full">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">No projects found</h3>
+            <p className="text-gray-500 mb-6">
+              {searchText ? `No projects match your search "${searchText}"` : "Get started by creating your first project"}
+            </p>
+            {searchText && (
+              <button
+                onClick={() => setSearchText("")}
+                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              >
+                Clear search
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
         {filteredProjectPlatforms.map((projectPlatform) => {
           const isSelected = selectedGame?.app_full_name === projectPlatform.app_full_name;
           const { platform, app_bundle_id: bundleId, project, app_id, app_full_name } = projectPlatform;
@@ -277,6 +393,8 @@ function GameList() {
             </div>
           );
         })}
+        </div>
+        )}
       </div>
     </div>
   );
