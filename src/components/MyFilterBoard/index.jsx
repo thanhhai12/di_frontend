@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, memo } from "react";
+import { createPortal } from "react-dom";
 import { Checkbox } from "primereact/checkbox";
 import { InputNumber } from "primereact/inputnumber";
 import { Button } from "primereact/button";
@@ -8,26 +9,10 @@ import MyDateRangePicker from "../AbTestTicket/AbTestNewTicket/MyDateRangePicker
 import {
   FaCheckCircle,
   FaFilter,
-  FaCalendarAlt,
-  FaImages,
-  FaGlobe,
-  FaCode,
-  FaPlay,
-  FaHashtag,
-  FaChartLine,
-  FaBraille,
-  FaClock,
-  FaBullhorn,
-  FaImage,
-  FaSortNumericUp,
   FaUserMinus,
   FaInfoCircle,
   FaTimes,
-  FaCalculator,
-  FaRuler,
-  FaBalanceScale,
 } from "react-icons/fa";
-import { MdOutlineSegment } from "react-icons/md";
 import { InputText } from "primereact/inputtext";
 import { VirtualScroller } from "primereact/virtualscroller";
 import { motion, AnimatePresence } from "framer-motion";
@@ -70,191 +55,14 @@ import ErrorMessage from "@/components/ErrorMessage";
  * @property {"activity"|"install"} [keyDateFilterType] - Primary date filter type
  */
 
-// Constants for filter options
-/** @type {FilterOption[]} */
-const DEFAULT_DATE_OPTIONS = [...Array(30)].map((_, idx) => ({
-  value: String(idx),
-  label: String(idx),
-}));
-
-/** @type {FilterOption[]} */
-const METRIC_CLASS_OPTIONS = [
-  { value: "mean", label: "Mean" },
-  { value: "median", label: "Median" },
-];
-
-/** @type {FilterOption[]} */
-const DATE_FILTER_OPTIONS = [
-  { value: "activity", label: "Activity Date" },
-  { value: "install", label: "Install Date" },
-];
-
-/** @type {FilterOption[]} */
-const VALID_USERS_OPTIONS = [
-  {
-    value: "user_contain_first_open",
-    label: "Users without first_open event",
-    description: "Exclude users who don't have a recorded first_open event",
-  },
-  {
-    value: "user_multi_ab_experiment",
-    label: "Multiple AB Experiments",
-    description: "Exclude users participating in multiple A/B tests",
-  },
-  {
-    value: "user_multi_variant",
-    label: "Multiple Variants",
-    description:
-      "Exclude users exposed to multiple variants but in same experiment",
-  },
-  {
-    value: "user_success_config",
-    label: "Users without Successful Config Load",
-    description: "Exclude users who successfully loaded remote config",
-  },
-  {
-    value: "non_multi_user_id",
-    label: "Multi User ID",
-    description: "Select how to handle users with duplicate or shared user IDs",
-  },
-  {
-    value: "valid_country_user",
-    label: "Invalid Country Users",
-    description: "Select how to handle users with valid country information",
-  },
-];
-
-/**
- * Export VALID_USERS_OPTIONS for use in other components
- * This ensures consistency between MyFilterBoard and SingleFilterSelector
- */
-export { VALID_USERS_OPTIONS };
-
-/**
- * Export DEFAULT_DATE_OPTIONS for dateDiff and session filters
- */
-export { DEFAULT_DATE_OPTIONS };
-
-/**
- * Export METRIC_CLASS_OPTIONS for metricClass filter
- */
-export { METRIC_CLASS_OPTIONS };
-
-// Filter key to label and icon mapping config
-const FILTER_CONFIG_DATA = {
-  dateDiff: {
-    label: "Date Diff",
-    iconComponent: FaSortNumericUp,
-    iconClass: "text-blue-400",
-  },
-  session: {
-    label: "Session",
-    iconComponent: FaClock,
-    iconClass: "text-green-400",
-  },
-  experiment: {
-    label: "Exp.",
-    iconComponent: FaPlay,
-    iconClass: "text-orange-400",
-    type: "single",
-  },
-  variant: {
-    label: "Variant",
-    iconComponent: FaCode,
-    iconClass: "text-purple-400",
-  },
-  version: {
-    label: "Version",
-    iconComponent: FaHashtag,
-    iconClass: "text-indigo-400",
-  },
-  country: {
-    label: "Country",
-    iconComponent: FaGlobe,
-    iconClass: "text-yellow-400",
-  },
-  channel: {
-    label: "Channel",
-    iconComponent: FaBullhorn,
-    iconClass: "text-pink-400",
-  },
-  campaign: {
-    label: "Campaign",
-    iconComponent: FaChartLine,
-    iconClass: "text-indigo-400",
-  },
-  adgroup: {
-    label: "Adgroup",
-    iconComponent: FaImages,
-    iconClass: "text-teal-400",
-  },
-  creative: {
-    label: "Creative",
-    iconComponent: FaImage,
-    iconClass: "text-orange-400",
-  },
-  includeSegment: {
-    label: "Include event",
-    iconComponent: FaBraille,
-    iconClass: "text-blue-400",
-  },
-  excludeSegment: {
-    label: "Exclude event",
-    iconComponent: FaBraille,
-    iconClass: "text-red-400",
-  },
-  segmentDateDiff: {
-    label: "Date diff",
-    iconComponent: FaCalendarAlt,
-    iconClass: "text-gray-400",
-    type: "number",
-  },
-  excludeInvalidUsers: {
-    label: "Exclude invalid users",
-    iconComponent: FaUserMinus,
-    iconClass: "text-blue-400",
-  },
-  optDateFilters: {
-    label: "Optional Date Range",
-    iconComponent: FaCalendarAlt,
-    iconClass: "text-purple-400",
-    type: "dateRange",
-  },
-  metricClass: {
-    label: "Metric class",
-    iconComponent: FaCalculator,
-    iconClass: "text-blue-400",
-    type: "single",
-  },
-  baseline: {
-    label: "Baseline",
-    iconComponent: FaBalanceScale,
-    iconClass: "text-red-400",
-    type: "single",
-  },
-  significantInterval: {
-    label: "Significant interval",
-    iconComponent: FaRuler,
-    iconClass: "text-gray-400",
-    type: "number",
-  },
-};
-
-/**
- * Get filter configuration with React icons (HMR-compatible)
- * @returns {Object<string, FilterGroup>} Filter configuration object
- */
-export const getFilterConfig = () => {
-  const config = {};
-  Object.entries(FILTER_CONFIG_DATA).forEach(([key, value]) => {
-    const { iconComponent: IconComponent, iconClass, ...rest } = value;
-    config[key] = {
-      ...rest,
-      icon: <IconComponent className={iconClass} />,
-    };
-  });
-  return config;
-};
+// Import constants and getFilterConfig from separate files for HMR compatibility
+import {
+  DEFAULT_DATE_OPTIONS,
+  METRIC_CLASS_OPTIONS,
+  DATE_FILTER_OPTIONS,
+  VALID_USERS_OPTIONS,
+} from "./constants";
+import { getFilterConfig } from "./filterConfig.jsx";
 
 /**
  * Custom hook for debouncing values to improve performance
@@ -508,7 +316,7 @@ const MyFilterBoard = memo(function MyFilterBoard({
 
   const tabs = useMemo(() => {
     const allTabs = Object.keys(mergedTabs);
-    return allTabs.filter(tabName => !hideTabs_.includes(tabName));
+    return allTabs.filter((tabName) => !hideTabs_.includes(tabName));
   }, [mergedTabs, hideTabs_]);
 
   // State for each filter value - moved before tabFilterGroups to avoid circular dependency
@@ -1824,28 +1632,30 @@ const MyFilterBoard = memo(function MyFilterBoard({
   );
 
   if (fullscreen) {
-    return (
-      <>
-        <AnimatePresence>
-          {/* // 1. The container for the entire modal (overlay + content)
-          // It's a `motion.div` to animate its properties. */}
-          <motion.div
-            className="fixed inset-0 bg-gray-900/50 z-[9998] flex items-center justify-center"
-            {...overlayVariants}
-          >
-            {/* This clickable background closes the modal */}
-            <div
-              className="absolute z-[-1] w-full h-full"
-              onClick={() => onClose({ status: "CANCEL" })}
-            ></div>
+    // Render modal and overlay using React portal
+    return createPortal(
+      <AnimatePresence>
+        {/* // 1. The container for the entire modal (overlay + content)
+        // It's a `motion.div` to animate its properties. */}
+        <motion.div
+          className="fixed inset-0 bg-gray-600/50 z-[9998] flex items-center justify-center"
+          {...overlayVariants}
+        >
+          {/* This clickable background closes the modal */}
+          <div
+            className="absolute z-[-1] w-full h-full"
+            onClick={() => onClose({ status: "CANCEL" })}
+          ></div>
 
-            {/* 2. The pop-up content container, also a `motion.div` */}
-            <motion.div className="w-[990px]" {...modalVariants}>
-              {filterBoard}
-            </motion.div>
+          {/* 2. The pop-up content container, also a `motion.div` */}
+          <motion.div className="w-[990px]" {...modalVariants}>
+            {filterBoard}
           </motion.div>
-        </AnimatePresence>
-      </>
+        </motion.div>
+      </AnimatePresence>,
+      typeof window !== "undefined" && window.document && window.document.body
+        ? window.document.body
+        : document.body
     );
   } else {
     return filterBoard;
