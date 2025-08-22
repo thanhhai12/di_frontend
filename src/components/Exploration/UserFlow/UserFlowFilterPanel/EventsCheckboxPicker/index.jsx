@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 
 /**
  * TreeEventPicker / EventsCheckboxPicker
- * - Panel dropdown render bằng portal (document.body) + position: fixed
- * - Tự tính toạ độ/ maxHeight theo viewport => luôn hiển thị scrollbar khi vượt quá
- * - Không bị ancestor overflow che, không cần appendTo
+ * - Panel dropdown render qua portal
+ * - KHÔNG đuổi theo khi scroll (lock-to-document-position-on-open)
+ * - Z-index mặc định 25, có thể cấu hình qua prop
  */
 function TreeEventPicker({
   mode = "multi",
@@ -21,8 +21,8 @@ function TreeEventPicker({
   /** Khống chế bề ngang panel dropdown */
   panelMin = 300,
   panelMax = 420,
-  /** Z-index của dropdown (để vượt qua canvas/chart) */
-  dropdownZIndex = 10000,
+  /** Z-index của dropdown (để bạn tự cấu hình che/phủ) */
+  dropdownZIndex = 25,
 }) {
   const isSingle = mode === "single";
   const [open, setOpen] = useState(false);
@@ -272,7 +272,7 @@ function TreeEventPicker({
     return () => window.removeEventListener("resize", updatePanelW);
   }, [panelMin, panelMax, minWidth, maxWidth]);
 
-  // ====== TÍNH TỌA ĐỘ PANEL (FIXED + PORTAL) ======
+  // ====== VỊ TRÍ PANEL (ABSOLUTE + PORTAL) — LOCK KHI MỞ ======
   const [panelPos, setPanelPos] = useState({
     left: 0,
     top: 0,
@@ -280,19 +280,21 @@ function TreeEventPicker({
     placeAbove: false,
   });
 
-  const recomputePanelPos = useCallback(() => {
+  const placeOnceAbsolute = useCallback(() => {
     const MARGIN = 6;
-    const MIN_PANEL_H = 200; // để khi nhiều group header, vẫn đủ điều kiện tạo scrollbar
-    if (!rootRef.current) return;
+    const MIN_PANEL_H = 200;
+    if (!rootRef.current || !panelRef.current) return;
+
     const rect = rootRef.current.getBoundingClientRect();
+    const dw = panelW; // width dự kiến
     const vw = window.innerWidth || document.documentElement.clientWidth;
     const vh = window.innerHeight || document.documentElement.clientHeight;
 
-    // clamp chiều ngang trong viewport
-    const width = Math.min(panelW, panelMax);
-    const left = Math.max(8, Math.min(rect.left, vw - width - 8));
+    // clamp theo viewport TẠI THỜI ĐIỂM MỞ
+    let leftPx = Math.max(8, Math.min(rect.left, vw - dw - 8));
+    let topPx = rect.bottom + MARGIN;
 
-    // tính không gian trên/dưới
+    // không gian trên/dưới của viewport tại thời điểm mở
     const spaceBelow = vh - rect.bottom - MARGIN;
     const spaceAbove = rect.top - MARGIN;
 
@@ -300,32 +302,36 @@ function TreeEventPicker({
     let maxH;
     if (spaceBelow >= MIN_PANEL_H) {
       placeAbove = false;
-      maxH = Math.max(MIN_PANEL_H, Math.min(420, spaceBelow)); // 420 ~ 26.25rem
+      maxH = Math.max(MIN_PANEL_H, Math.min(420, spaceBelow));
     } else if (spaceAbove >= MIN_PANEL_H) {
       placeAbove = true;
       maxH = Math.max(MIN_PANEL_H, Math.min(420, spaceAbove));
     } else {
-      // không gian hai bên đều ít -> lấy cái lớn hơn để vẫn tạo scrollbar
       placeAbove = spaceAbove > spaceBelow;
       maxH = Math.max(160, Math.max(spaceAbove, spaceBelow));
     }
 
-    const top = placeAbove ? rect.top - MARGIN : rect.bottom + MARGIN;
+    // CHUYỂN sang hệ toạ độ document (để không đuổi theo khi scroll)
+    leftPx = leftPx + window.scrollX;
+    topPx = (placeAbove ? rect.top - MARGIN : rect.bottom + MARGIN) + window.scrollY;
 
-    setPanelPos({ left, top, maxH, placeAbove });
-  }, [panelW, panelMax]);
+    setPanelPos({ left: leftPx, top: topPx, maxH, placeAbove });
+  }, [panelW]);
 
-  useEffect(() => {
+  // Khi mở: tính vị trí MỘT LẦN; không nghe scroll -> không đuổi theo
+  useLayoutEffect(() => {
     if (!open) return;
-    recomputePanelPos();
-    const onWin = () => recomputePanelPos();
-    window.addEventListener("resize", onWin);
-    window.addEventListener("scroll", onWin, true); // capture scroll ở mọi container
+
+    // đợi DOM mount panelRef để đo chính xác
+    const rAF = requestAnimationFrame(() => placeOnceAbsolute());
+    const onResize = () => placeOnceAbsolute(); // tuỳ chọn: cập nhật nếu user thay đổi kích thước cửa sổ
+    window.addEventListener("resize", onResize);
+
     return () => {
-      window.removeEventListener("resize", onWin);
-      window.removeEventListener("scroll", onWin, true);
+      cancelAnimationFrame(rAF);
+      window.removeEventListener("resize", onResize);
     };
-  }, [open, recomputePanelPos]);
+  }, [open, placeOnceAbsolute]);
 
   // views con
   const GroupHeader = ({ isOpen, toggle, title, count }) => (
@@ -371,14 +377,13 @@ function TreeEventPicker({
         role="listbox"
         className="bg-white border rounded-md shadow-lg p-2 overflow-auto"
         style={{
-          position: "fixed",
+          position: "absolute",                 // bám document, cuộn theo trang
           left: `${panelPos.left}px`,
-          // Nếu đặt lên trên, top là mép trên (panel sẽ mở ngược lên); nếu đặt dưới, top là mép dưới trigger
           top: `${panelPos.top}px`,
           transform: panelPos.placeAbove ? "translateY(-100%)" : "none",
           width: `${panelW}px`,
           maxHeight: `${panelPos.maxH}px`,
-          zIndex: dropdownZIndex,
+          zIndex: dropdownZIndex,               // bạn đã set 25 là hợp lý
           overscrollBehavior: "contain",
         }}
         onWheel={(e) => {
@@ -461,15 +466,15 @@ function TreeEventPicker({
     );
 
   return (
-    <div 
-      ref={rootRef} 
-      className={`relative inline-block ${className}`} 
-      style={{ 
-        width: "100%",                  
-        minWidth: `${minWidth}px`,       
-        maxWidth: `${maxWidth}px`,      
-        boxSizing: "border-box", 
-      }} 
+    <div
+      ref={rootRef}
+      className={`relative inline-block ${className}`}
+      style={{
+        width: "100%",
+        minWidth: `${minWidth}px`,
+        maxWidth: `${maxWidth}px`,
+        boxSizing: "border-box",
+      }}
     >
       <button
         type="button"

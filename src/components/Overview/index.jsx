@@ -54,6 +54,10 @@ function Overview() {
   const [fetchingFilters, setFetchingFilters] = useState(false);
   const [filters, setFilters] = useState({});
 
+  // ===== expose open state of FilterBoard từ Panel con =====
+  // Ta cần biết khi FilterBoard mở để bật KEY FIXER.
+  const [isFilterBoardOpen, setIsFilterBoardOpen] = useState(false);
+
   // Sunburst breakdown controls
   const sunburstBreakdownOptions = useMemo(() => [
     { label: 'App Name', value: 'app_full_name' },
@@ -108,6 +112,7 @@ function Overview() {
     });
   }, [savedValues, selectedGroupBy]);
   const handleOnFilterBoardClose = (e) => {
+    setIsFilterBoardOpen(false); // <== đóng board
     if (e.status === "CANCEL") return;
     setRefreshCount((c) => c + 1);
   };
@@ -215,6 +220,99 @@ function Overview() {
     paper_bgcolor: "#f9fafb",
     hovermode: "x unified",
   };
+
+  // ======================== KEY FIXER for inputs when FilterBoard open ========================
+  useEffect(() => {
+    if (!isFilterBoardOpen) return;
+
+    const isEditable = (el) =>
+      el &&
+      (el.tagName === "INPUT" ||
+        el.tagName === "TEXTAREA" ||
+        el.isContentEditable);
+
+    const insertText = (el, text) => {
+      if (el.tagName === "TEXTAREA" || el.tagName === "INPUT") {
+        const start = el.selectionStart ?? el.value.length;
+        const end = el.selectionEnd ?? el.value.length;
+        const before = el.value.slice(0, start);
+        const after = el.value.slice(end);
+        el.value = before + text + after;
+        const caret = start + text.length;
+        el.setSelectionRange(caret, caret);
+        el.dispatchEvent(new InputEvent("input", { bubbles: true, data: text, inputType: "insertText" }));
+      } else if (el.isContentEditable) {
+        // đơn giản: append; nếu cần chuẩn caret có thể dùng Range/Selection
+        document.execCommand("insertText", false, text);
+      }
+    };
+
+    const deleteByKey = (el, key) => {
+      if (el.tagName === "TEXTAREA" || el.tagName === "INPUT") {
+        let start = el.selectionStart ?? 0;
+        let end = el.selectionEnd ?? 0;
+        if (start !== end) {
+          // xoá đoạn bôi đậm
+        } else if (key === "Backspace" && start > 0) {
+          start = start - 1;
+        } else if (key === "Delete" && end < el.value.length) {
+          end = end + 1;
+        } else {
+          return;
+        }
+        const before = el.value.slice(0, start);
+        const after = el.value.slice(end);
+        el.value = before + after;
+        el.setSelectionRange(start, start);
+        el.dispatchEvent(new InputEvent("input", { bubbles: true, data: null, inputType: "deleteContentBackward" }));
+      } else if (el.isContentEditable) {
+        document.execCommand(key === "Backspace" ? "delete" : "forwardDelete");
+      }
+    };
+
+    const printable = (e) => {
+      // loại trừ modifier
+      if (e.ctrlKey || e.metaKey || e.altKey) return false;
+      // e.key dài 1 ký tự (hoặc Space)
+      if (e.key === " " || (e.key && e.key.length === 1)) return true;
+      return false;
+    };
+
+    const handler = (e) => {
+      const t = e.target;
+      if (!isEditable(t)) return;
+
+      // Nếu là ký tự gõ được -> tự chèn
+      if (printable(e)) {
+        insertText(t, e.key === " " ? " " : e.key);
+        if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+        e.stopPropagation();
+        e.preventDefault();
+        return;
+      }
+
+      // Xử lý Backspace/Delete
+      if (e.key === "Backspace" || e.key === "Delete") {
+        deleteByKey(t, e.key);
+        if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+        e.stopPropagation();
+        e.preventDefault();
+        return;
+      }
+
+      // Cho các phím điều hướng (Arrow/Home/End/PageUp/Down) đi qua bình thường
+      // Nhưng chặn Esc chỉ khi đang trong input để tránh đóng modal ngoài ý muốn
+      if (e.key === "Escape") {
+        if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+        e.stopPropagation();
+        // KHÔNG preventDefault -> để blur/clear nếu bạn muốn tuỳ UI; nếu không muốn thì thêm e.preventDefault()
+      }
+    };
+
+    document.addEventListener("keydown", handler, true); // capture
+    return () => document.removeEventListener("keydown", handler, true);
+  }, [isFilterBoardOpen]);
+  // ============================================================================================
 
   // ECharts sunburst data transform with dynamic breakdown
   const sunburstOption = useMemo(() => {
@@ -461,27 +559,6 @@ function Overview() {
 
   return (
     <div className="overview-dashboard min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 overflow-x-hidden">
-      {/* Modern Header with gradient
-      <div className="bg-blue-500 text-white shadow-xl rounded-md">
-        <div className="w-full max-w-full mx-auto px-2 sm:px-4 lg:px-4 py-4 sm:py-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-center space-x-3 sm:space-x-4 min-w-0 flex-1">
-              <div className="bg-white/20 backdrop-blur-sm p-2 sm:p-3 rounded-md flex-shrink-0">
-                <IoAnalytics className="text-2xl sm:text-3xl text-white" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight truncate">
-                  Project Overview
-                </h1>
-                <p className="text-blue-100 text-xs sm:text-sm">
-                  Performance tracking metrics
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div> */}
-
       <div className="w-full max-w-full mx-auto px-2 sm:px-4 lg:px-4 py-4 sm:py-4 space-y-4 sm:space-y-4">
         {/* Filters Section */}
         <div className="bg-white/70 backdrop-blur-sm rounded-md sm:rounded-md shadow-lg border border-white/20 p-3 sm:p-4 lg:p-4 overflow-hidden">
@@ -495,6 +572,10 @@ function Overview() {
             fetchingChartData={fetchingChartData}
             filters={filters}
             fetchingFilters={fetchingFilters}
+            // ===== nhận biết board mở/đóng để bật KEY FIXER =====
+            // Mẹo: MyFilterBoard được toggle ở trong Panel; ta nhận trạng thái
+            // qua callback "onOpenChange" (thêm prop này trong Panel và pass từ Panel -> Overview)
+            onFilterBoardOpenChange={(open) => setIsFilterBoardOpen(open)}
           />
         </div>
 

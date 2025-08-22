@@ -1,14 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import * as d3 from 'd3';
 import { sankey as d3Sankey, sankeyLinkHorizontal } from 'd3-sankey';
 
 const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = false }) => {
   const svgRef = useRef(null);
+
+  // Hai panel cho 2 chiều scroll
+  const ltrContainerRef = useRef(null); // first event -> scroll sang phải
+  const rtlContainerRef = useRef(null); // last event  -> scroll sang trái (direction: rtl)
+  const containerRef = isLastStep ? rtlContainerRef : ltrContainerRef;
+
   const stepWidth = 180;
   const width = stepWidth * steps;
   const height = 600;
-  const containerRef = useRef(null);
   const [activeNodeId, setActiveNodeId] = useState(null);
+
+  const totalWidth = width + 200;    // giữ nguyên logic width đang dùng cho header + svg
+  const totalHeight = height + 600;  // giữ nguyên như code gốc
 
   const tooltipStyles = `
   .sankey-tooltip {
@@ -27,7 +35,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
 `;
 
   useEffect(() => {
-    if (!data || data.nodes.length === 0) return;
+    if (!data || !data.nodes || data.nodes.length === 0) return;
 
     const DEFAULT_NODE_COLOR = 'steelblue';
     const DEFAULT_LINK_COLOR = '#4682b4';
@@ -52,7 +60,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
     const sankey = d3Sankey().nodeWidth(15).nodePadding(0).extent([[0, 0], [width, height]]);
 
     // Validate links
-    const validLinks = data.links.filter(l =>
+    const validLinks = (data.links || []).filter(l =>
       data.nodes.some(n => n.id === l.source) && data.nodes.some(n => n.id === l.target)
     );
     const graph = { nodes: [...data.nodes], links: validLinks };
@@ -113,8 +121,9 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
     graph.links.forEach(l => { l.width = l.width / heightRatio; });
     sankey.update(graph);
 
-    // Tooltip
-    const tooltip = d3.select(containerRef.current)
+    // Tooltip: gắn vào đúng container đang active (LTR hoặc RTL)
+    const host = containerRef.current;
+    const tooltip = d3.select(host)
       .append("div").attr("class", "sankey-tooltip")
       .style("opacity", 0).style("position", "absolute");
 
@@ -126,7 +135,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
     }
 
     function positionTooltip(event) {
-      const rect = containerRef.current.getBoundingClientRect();
+      const rect = host.getBoundingClientRect();
       tooltip.style("left", "-9999px").style("top", "-9999px");
       const tw = tooltip.node().offsetWidth || 240;
       const th = tooltip.node().offsetHeight || 80;
@@ -214,7 +223,6 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
         if (nodeIds.has(n.id)) return;
         nodeIds.add(n.id);
         (n.targetLinks || []).forEach(l => {
-          // chỉ đi ngược về các step trước
           if (l.source && l.source.step < n.step) {
             links.add(l);
             dfs(l.source);
@@ -226,11 +234,9 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
     }
     function applyHighlight(node) {
       const { nodeIds, links } = collectUpstream(node);
-      // nodes
       svg.selectAll('[data-sankey-node="1"] rect')
         .attr('fill', d => nodeIds.has(d.id) ? HIGHLIGHT_COLOR : DEFAULT_NODE_COLOR)
         .style('filter', d => nodeIds.has(d.id) ? 'url(#glow)' : null);
-      // links
       svg.selectAll('.sankey-link')
         .attr('stroke', d => links.has(d) ? HIGHLIGHT_COLOR : DEFAULT_LINK_COLOR)
         .attr('stroke-opacity', d => links.has(d) ? 0.8 : 0.2);
@@ -267,7 +273,6 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
             });
         }
       })
-      // vẫn chỉ xử lý tooltip cho link nếu cần, highlight chỉ khi hover node
       .on("mousemove", function (event, d) {
         let html = `
           <div><strong>${d.target.name}</strong><br/>Value: ${d.target.value}<br/></div>
@@ -321,7 +326,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
       .text(d => d.value);
 
     // Ẩn tooltip & clear highlight khi chuột không còn trên node/link
-    d3.select(containerRef.current).on("mousemove.hideTooltip", (event) => {
+    d3.select(host).on("mousemove.hideTooltip", (event) => {
       const t = event.target;
       const onNode = t.closest && t.closest('[data-sankey-node="1"]');
       const onLink = t.closest && t.closest('.sankey-link');
@@ -333,83 +338,150 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
     });
 
     return () => {
-      d3.selectAll(".sankey-tooltip").remove();
-      d3.select(containerRef.current).on("mousemove.hideTooltip", null);
+      d3.select(host).on("mousemove.hideTooltip", null);
+      d3.select(host).selectAll(".sankey-tooltip").remove();
       svg.selectAll('*').remove();
     };
-  }, [data, isLastStep]);
+  }, [data, steps, isLastStep, activeNodeId]);
 
-  return (
-    <div
-      ref={containerRef}
-      style={{
-        width: '100%',
-        height: '650px',
-        overflowX: 'auto',
-        overflowY: 'auto',
-        padding: 4,
-        position: 'relative',
-        overscrollBehavior: 'contain',
-      }}
-    >
-      {/* Step headers */}
-      <div style={{ display: 'flex', justifyContent: isLastStep ? 'flex-end' : 'flex-start' }}>
+  // Header Steps (giữ nguyên cách vẽ, nhưng bọc theo panel tương ứng)
+  const StepHeaders = () => {
+    const headers = [...Array(steps)].map((_, index) => {
+      const displayStep = index + 1;
+      return (
         <div
+          key={index}
           style={{
+            minWidth: stepWidth,
+            padding: '8px 0',
+            borderRight: index !== steps - 1 ? '1px solid #e5e7eb' : 'none',
             display: 'flex',
-            width: width + 200,
-            top: 0,
-            zIndex: 2,
-            background: 'linear-gradient(90deg, #f8fafc 0%, #eaf1fb 100%)',
-            borderRadius: 8,
-            marginBottom: 8,
-            boxShadow: '0 1px 0 0 #e5e7eb',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: 'rgba(90,155,212,0.07)',
+            borderRadius: 6,
           }}
         >
-          {(() => {
-            const headers = [...Array(steps)].map((_, index) => {
-              const displayStep = index + 1;
-              return (
-                <div
-                  key={index}
-                  style={{
-                    minWidth: stepWidth,
-                    padding: '8px 0',
-                    borderRight: index !== steps - 1 ? '1px solid #e5e7eb' : 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    background: 'rgba(90,155,212,0.07)',
-                    borderRadius: 6,
-                  }}
-                >
-                  <span style={{ fontSize: 13, color: '#4682b4', fontWeight: 600, letterSpacing: 0.2 }}>
-                    Step {displayStep}
-                  </span>
-                </div>
-              );
-            });
-            const ordered = isLastStep ? headers.reverse() : headers;
-            return isLastStep ? [<div key="spacer" style={{ minWidth: stepWidth }} />, ...ordered] : ordered;
-          })()}
+          <span style={{ fontSize: 13, color: '#4682b4', fontWeight: 600, letterSpacing: 0.2 }}>
+            Step {displayStep}
+          </span>
         </div>
-      </div>
+      );
+    });
+    const ordered = isLastStep ? headers.reverse() : headers;
+    return isLastStep ? [<div key="spacer" style={{ minWidth: stepWidth }} />, ...ordered] : ordered;
+  };
 
-      <div style={{ display: 'flex', justifyContent: isLastStep ? 'flex-end' : 'flex-start' }}>
-        <div style={{ width: width + 200, height: height + 600, position: 'relative' }}>
-          <svg
-            ref={svgRef}
-            width={width + 200}
-            height={height + 600}
-            style={{
-              font: '11px "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif',
-              background: 'transparent',
-              borderRadius: 8,
-              display: 'block',
-            }}
-          />
+  return (
+    <div style={{ width: '100%', position: 'relative' }}>
+      {/* PANEL LTR (first event → phải) */}
+      {!isLastStep && (
+        <div
+          ref={ltrContainerRef}
+          style={{
+            width: '100%',
+            height: '650px',
+            overflowX: 'auto',
+            overflowY: 'auto',
+            padding: 4,
+            position: 'relative',
+            overscrollBehavior: 'contain',
+            direction: 'ltr',
+            // panel riêng cho hướng LTR
+            borderRadius: 8,
+          }}
+        >
+          {/* Step headers */}
+          <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+            <div
+              style={{
+                display: 'flex',
+                width: totalWidth,
+                top: 0,
+                zIndex: 2,
+                background: 'linear-gradient(90deg, #f8fafc 0%, #eaf1fb 100%)',
+                borderRadius: 8,
+                marginBottom: 8,
+                boxShadow: '0 1px 0 0 #e5e7eb',
+              }}
+            >
+              <StepHeaders />
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+            <div style={{ width: totalWidth, height: totalHeight, position: 'relative' }}>
+              <svg
+                ref={svgRef}
+                width={totalWidth}
+                height={totalHeight}
+                style={{
+                  font: '11px "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif',
+                  background: 'transparent',
+                  borderRadius: 8,
+                  display: 'block',
+                }}
+              />
+            </div>
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* PANEL RTL (last event → trái) */}
+      {isLastStep && (
+        <div
+          ref={rtlContainerRef}
+          style={{
+            width: '100%',
+            height: '650px',
+            overflowX: 'auto',
+            overflowY: 'auto',
+            padding: 4,
+            position: 'relative',
+            overscrollBehavior: 'contain',
+            // Quan trọng: lật hướng scroll sang trái
+            direction: 'rtl',
+            borderRadius: 8,
+          }}
+        >
+          {/* Gói nội dung bên trong để trả lại hiển thị chuẩn (ltr) */}
+          <div style={{ display: 'inline-block', direction: 'ltr', minWidth: totalWidth }}>
+            {/* Step headers */}
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  width: totalWidth,
+                  top: 0,
+                  zIndex: 2,
+                  background: 'linear-gradient(90deg, #f8fafc 0%, #eaf1fb 100%)',
+                  borderRadius: 8,
+                  marginBottom: 8,
+                  boxShadow: '0 1px 0 0 #e5e7eb',
+                }}
+              >
+                <StepHeaders />
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <div style={{ width: totalWidth, height: totalHeight, position: 'relative' }}>
+                <svg
+                  ref={svgRef}
+                  width={totalWidth}
+                  height={totalHeight}
+                  style={{
+                    font: '11px "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif',
+                    background: 'transparent',
+                    borderRadius: 8,
+                    display: 'block',
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,3 +1,4 @@
+// MyDateRangePicker — “lock-on-open”, bám trang (absolute), không đuổi theo
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { DateRange } from 'react-date-range';
@@ -22,7 +23,7 @@ const PRESETS = [
 ];
 
 const fmt = (s, e) => {
-  if (!s || !e) return '';
+  if (!s || !e) return 'Select date';
   const a = format(s, 'yyyy-MM-dd');
   const b = format(e, 'yyyy-MM-dd');
   return a === b ? a : `${a} → ${b}`;
@@ -33,7 +34,9 @@ export default function MyDateRangePicker({
   endDate,
   onStartDateChange,
   onEndDateChange,
-  vertical, // optional: force vertical/horizontal
+  vertical,             // optional
+  portalWithin = null,  // optional: DOM node để portal (mặc định: document.body)
+  zIndex = 1000,        // để header dễ che (đảm bảo header > zIndex này)
 }) {
   const [open, setOpen] = useState(false);
   const [range, setRange] = useState([{ startDate, endDate, key: 'selection' }]);
@@ -43,8 +46,6 @@ export default function MyDateRangePicker({
 
   const anchorRef = useRef(null);
   const dropdownRef = useRef(null);
-  const roRef = useRef(null);
-  const rafRef = useRef(0);
 
   useEffect(() => {
     setRange([{ startDate, endDate, key: 'selection' }]);
@@ -66,40 +67,37 @@ export default function MyDateRangePicker({
   const resolveDirection = () => {
     if (vertical === true) return 'vertical';
     if (vertical === false) return 'horizontal';
-    const pad = 8;
     const vw = window.innerWidth;
-    const rect = anchorRef.current?.getBoundingClientRect();
+    const r = anchorRef.current?.getBoundingClientRect();
     const estimatedHorizontal = 820; // 2 calendars + preset
-    if (rect && rect.left + estimatedHorizontal + pad > vw) return 'vertical';
+    if (r && r.left + estimatedHorizontal + 8 > vw) return 'vertical';
     return 'horizontal';
   };
 
-  // Định vị dưới anchor theo viewport (position: fixed)
-  const place = () => {
+  // Đặt vị trí tuyệt đối (so với document) MỘT LẦN khi mở
+  const placeOnceAbsolute = () => {
     if (!anchorRef.current || !dropdownRef.current) return;
     const pad = 8;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-
     const r = anchorRef.current.getBoundingClientRect();
     const dw = dropdownRef.current.offsetWidth || 760;
     const dh = dropdownRef.current.offsetHeight || 420;
 
-    let left = r.left;
-    let top = r.bottom + pad;
+    let left = r.left + window.scrollX;   // chuyển sang hệ tọa độ document
+    let top  = r.bottom + window.scrollY + pad;
 
-    // kẹp biên
-    if (left + dw + pad > vw) left = Math.max(pad, vw - dw - pad);
-
-    // flip lên nếu thiếu chỗ phía dưới
-    if (top + dh + pad > vh) {
-      top = r.top - dh - pad;
-      if (top < pad) top = Math.max(pad, r.bottom + pad);
+    // Kẹp biên theo chiều ngang của viewport hiện tại (để khỏi “tràn” khi vừa mở)
+    const vw = window.innerWidth;
+    if (r.left + dw + pad > vw) {
+      left = Math.max(window.scrollX + pad, window.scrollX + vw - dw - pad);
+    }
+    // Nếu thiếu chỗ bên dưới tại thời điểm mở, lật lên trên (vẫn tuyệt đối theo document)
+    const vh = window.innerHeight;
+    if (r.bottom + dh + pad > vh) {
+      const flipped = r.top + window.scrollY - dh - pad;
+      if (flipped > window.scrollY + pad) top = flipped;
     }
 
-    setPos((prev) =>
-      Math.abs(prev.top - top) > 0.5 || Math.abs(prev.left - left) > 0.5 ? { top, left } : prev
-    );
+    setPos({ top, left });
   };
 
   useLayoutEffect(() => {
@@ -108,30 +106,12 @@ export default function MyDateRangePicker({
     setReady(false);
     setDirection(resolveDirection());
 
-    rafRef.current = requestAnimationFrame(() => {
-      place();
+    requestAnimationFrame(() => {
+      placeOnceAbsolute();
       requestAnimationFrame(() => setReady(true));
     });
 
-    // Theo dõi BẤT KỲ cuộn nào (capture) để bám anchor khi bạn cuộn panel/trang
-    const onScrollAny = () => {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = requestAnimationFrame(place);
-    };
-    document.addEventListener('scroll', onScrollAny, true);
-
-    // Resize viewport
-    const onResize = () => {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = requestAnimationFrame(place);
-    };
-    window.addEventListener('resize', onResize);
-
-    // Theo dõi anchor thay đổi kích thước/vị trí
-    roRef.current = new ResizeObserver(() => place());
-    anchorRef.current && roRef.current.observe(anchorRef.current);
-
-    // Click outside để đóng
+    // Không theo dõi scroll => không đuổi theo nút
     const onDocClick = (e) => {
       const t = e.target;
       if (!dropdownRef.current || !anchorRef.current) return;
@@ -141,21 +121,26 @@ export default function MyDateRangePicker({
     };
     document.addEventListener('mousedown', onDocClick);
 
+    // Tuỳ chọn: cập nhật nếu resize để tránh vỡ layout sau khi user thay đổi kích thước
+    const onResize = () => {
+      placeOnceAbsolute();
+    };
+    window.addEventListener('resize', onResize);
+
     return () => {
-      cancelAnimationFrame(rafRef.current);
-      document.removeEventListener('scroll', onScrollAny, true);
-      window.removeEventListener('resize', onResize);
-      roRef.current?.disconnect();
       document.removeEventListener('mousedown', onDocClick);
+      window.removeEventListener('resize', onResize);
     };
   }, [open, vertical]);
 
+  const portalTarget = portalWithin || document.body;
+
   return (
-    <div className="inline-block" style={{ zIndex: 1002 }}>
+    <div className="inline-block">
       <button
         ref={anchorRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(v => !v)}
         className="flex items-center gap-2 bg-white rounded-xl p-button p-button-outlined shadow border border-gray-300 hover:border-blue-400 transition min-w-[220px]"
         aria-label="Select date range"
       >
@@ -164,71 +149,66 @@ export default function MyDateRangePicker({
         <FaChevronDown className="ml-auto text-gray-400" />
       </button>
 
-      {open &&
-        createPortal(
-          <div
-            ref={dropdownRef}
-            className="bg-white rounded-xl shadow-xl border border-gray-200 flex flex-col md:flex-row p-4 gap-4"
-            style={{
-              position: 'fixed',      // bám viewport
-              top: pos.top,
-              left: pos.left,
-              zIndex: 25001,
-              visibility: ready ? 'visible' : 'hidden',
-              // KHÔNG khóa trang; cho phép scroll bình thường
-              // (có thể bật contain nếu muốn chặn scroll-chaining riêng dropdown)
-              // overscrollBehavior: 'contain',
-              willChange: 'transform, top, left',
-            }}
-          >
-            <div className="flex flex-col gap-2 min-w-[160px]">
-              <div className="font-semibold text-gray-700 mb-1 text-base">Quick Ranges</div>
-              {PRESETS.map((p) => (
-                <button
-                  key={p.label}
-                  type="button"
-                  className="text-left px-3 py-2 rounded hover:bg-blue-50 text-gray-700 transition text-sm"
-                  onClick={() => onPreset(p)}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
+      {open && createPortal(
+        <div
+          ref={dropdownRef}
+          className="bg-white rounded-xl shadow-xl border border-gray-200 flex flex-col md:flex-row p-4 gap-4"
+          style={{
+            position: 'absolute', // bám document (cuộn theo trang)
+            top: pos.top,
+            left: pos.left,
+            zIndex: 25,
+            visibility: ready ? 'visible' : 'hidden',
+          }}
+        >
+          <div className="flex flex-col gap-2 min-w-[160px]">
+            <div className="font-semibold text-gray-700 mb-1 text-base">Quick Ranges</div>
+            {PRESETS.map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                className="text-left px-3 py-2 rounded hover:bg-blue-50 text-gray-700 transition text-sm"
+                onClick={() => onPreset(p)}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
 
-            <div>
-              <DateRange
-                editableDateInputs
-                onChange={onChangeRange}
-                moveRangeOnFirstSelection={false}
-                ranges={range}
-                months={2}
-                direction={direction}
-                showMonthAndYearPickers
-                showDateDisplay={false}
-                rangeColors={['#2563eb']}
-                minDate={new Date(2000, 0, 1)}
-                maxDate={addDays(new Date(), 365)}
-              />
-              <div className="flex justify-end gap-2 mt-2">
-                <button
-                  type="button"
-                  className="px-3 py-1 rounded bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm"
-                  onClick={() => setOpen(false)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="px-3 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-sm"
-                  onClick={() => setOpen(false)}
-                >
-                  Apply
-                </button>
-              </div>
+          <div>
+            <DateRange
+              editableDateInputs
+              onChange={onChangeRange}
+              moveRangeOnFirstSelection={false}
+              ranges={range}
+              months={2}
+              direction={direction}
+              showMonthAndYearPickers
+              showDateDisplay={false}
+              rangeColors={['#2563eb']}
+              minDate={new Date(2000, 0, 1)}
+              maxDate={addDays(new Date(), 365)}
+            />
+            <div className="flex justify-end gap-2 mt-2">
+              <button
+                type="button"
+                className="px-3 py-1 rounded bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm"
+                onClick={() => setOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="px-3 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-sm"
+                onClick={() => setOpen(false)}
+              >
+                Apply
+              </button>
             </div>
-          </div>,
-          document.body
-        )}
+          </div>
+        </div>,
+        portalTarget
+      )}
     </div>
   );
 }
