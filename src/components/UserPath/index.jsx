@@ -1,21 +1,21 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import ErrorMessage from '../ErrorMessage';
 import { Button } from "primereact/button";
 import './user-path.css'
 import UserPathSelector from './UserPathSelector';
 import InsetSpinner from '../InsetSpinner'
-import { useSelector, useDispatch } from "react-redux";
+import { useSelector } from "react-redux";
 import Plot from "react-plotly.js";
 import UserPathEventSelector from './EventSelector';
 import { Card } from 'primereact/card';
 import { Divider } from 'primereact/divider';
 import { Tooltip } from 'primereact/tooltip';
 import { Badge } from 'primereact/badge';
-import { ProgressBar } from 'primereact/progressbar';
 import { InputNumber } from 'primereact/inputnumber';
 import TimelineSelector from './TimelineSelector';
 import { useNavigate } from 'react-router-dom';
-
+// ⬇️ Dùng picker UI thống nhất cho Highlight
+import { EventsCheckboxPicker } from "@/components/Exploration/UserFlow/UserFlowFilterPanel/EventsCheckboxPicker";
 
 const saveHasCompare = "userPath__HasCompare"
 const saveFilterKeyPrimary = {
@@ -31,12 +31,11 @@ const saveCustomEventsKey = "userPath__savedCEvents"
 const saveTimelineKey = "userPath__savedTimeline"
 const saveChartData = "userPath__ChartData"
 
-
 function UserPath() {
   const navigate = useNavigate();
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const prevGameIdRef = useRef();
-  
+
   const filters = useSelector((state) => state.filter.filters) || {}
   const fetchingFilters = !filters
 
@@ -52,10 +51,7 @@ function UserPath() {
   const [chartDataPrimary, setChartDataPrimary] = useState(savedChartData?.Primary);
   const [chartDataComparative, setChartDataComparative] = useState(savedChartData?.Comparative);
 
-
   const [refreshCount, setRefreshCount] = useState(0);
-  const isFirstRun = useRef(true);
-
   const [filtersLoaded, setFiltersLoaded] = useState(false);
   const [filterPanelLoadCount, setFilterPanelLoadCount] = useState(0);
 
@@ -82,46 +78,47 @@ function UserPath() {
     return o;
   }, {});
 
+  // ===== Highlight events: gom thành 1 list phẳng dùng EventsCheckboxPicker
   const allEventNames = Array.from(new Set([
     ...Object.values(chartDataPrimaryByMin).flat().map(e => e.event_name),
     ...Object.values(chartDataComparativeByMin).flat().map(e => e.event_name)
-  ]))
-    .filter(Boolean);
-  const highlightOptions = allEventNames.map(ev => ({ label: ev, value: ev }));
+  ])).filter(Boolean);
 
-  const [highlightedEvents, setHighlightedEvents] = useState([]);
-  const [highlightDropdownOpen, setHighlightDropdownOpen] = useState(false);
-  const [highlightSearch, setHighlightSearch] = useState("");
-  const highlightFilteredOptions = highlightOptions.filter(opt =>
-    opt.label.toLowerCase().includes(highlightSearch.toLowerCase())
+  const highlightOptions = useMemo(
+    () => allEventNames.map(name => ({
+      value: String(name),
+      label: String(name),
+      group: "Default Events", // tất cả vào 1 nhóm
+    })),
+    [allEventNames]
   );
-  const highlightAllChecked = highlightedEvents.length === highlightOptions.length && highlightOptions.length > 0;
-  const highlightIndeterminate = highlightedEvents.length > 0 && highlightedEvents.length < highlightOptions.length;
-  const handleHighlightAll = () => {
-    if (highlightAllChecked) setHighlightedEvents([]);
-    else setHighlightedEvents(highlightOptions.map(opt => opt.value));
-  };
-  const handleHighlightChange = (val) => {
-    if (highlightedEvents.includes(val)) {
-      setHighlightedEvents(highlightedEvents.filter(e => e !== val));
-    } else {
-      setHighlightedEvents([...highlightedEvents, val]);
-    }
-  };
+
+  // Dùng CSV + mảng để feed picker & render highlight
+  const [highlightedEventsCsv, setHighlightedEventsCsv] = useState("");
+  const [highlightedEvents, setHighlightedEvents] = useState([]);
+
+  // Khi danh sách event thay đổi, lọc lại selection cho hợp lệ (có guard, tránh loop)
   useEffect(() => {
-    const close = (e) => {
-      if (!e.target.closest('.custom-highlight-dropdown')) setHighlightDropdownOpen(false);
-    };
-    if (highlightDropdownOpen) document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [highlightDropdownOpen]);
+    const currArr = (highlightedEventsCsv || "").split(",").filter(Boolean);
+    const nextArr = currArr.filter(v => allEventNames.includes(v));
+    const currCsv = currArr.join(",");
+    const nextCsv = nextArr.join(",");
+    if (currCsv !== nextCsv) {
+      setHighlightedEventsCsv(nextCsv);
+      setHighlightedEvents(nextArr);
+    } else {
+      // đảm bảo state mảng khớp csv
+      const hCsv = (highlightedEvents || []).join(",");
+      if (hCsv !== currCsv) setHighlightedEvents(currArr);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allEventNames]);
 
   const MAX_VISIBLE_VALUES = 30;
 
   const sortEventsByPrimaryData = (data, primaryData) => {
     if (!primaryData || !data) return data;
 
-    // Create index map for primary event names
     const primaryEventOrder = {};
     primaryData.forEach((item, index) => {
       if (item.event_name) {
@@ -129,7 +126,6 @@ function UserPath() {
       }
     });
 
-    // Sort data array based on event_name ordering
     return data.sort((a, b) => {
       const indexA = primaryEventOrder[a.event_name] ?? Number.MAX_SAFE_INTEGER;
       const indexB = primaryEventOrder[b.event_name] ?? Number.MAX_SAFE_INTEGER;
@@ -149,11 +145,8 @@ function UserPath() {
       };
     }
 
-    // Split data into visible and hidden parts
     const visibleData = data.slice(0, MAX_VISIBLE_VALUES - 1);
     const hiddenData = data.slice(MAX_VISIBLE_VALUES - 1);
-
-    // Calculate average for hidden data
     const hiddenAverage = hiddenData.reduce((sum, item) => sum + item.user_rate, 0) / hiddenData.length;
 
     return {
@@ -171,19 +164,8 @@ function UserPath() {
     name: "Primary Cohort",
     type: 'scatter',
     mode: 'lines+markers',
-    line: {
-      width: 3,
-      color: '#3B82F6',
-      shape: 'spline',
-    },
-    marker: {
-      size: 8,
-      color: '#3B82F6',
-      line: {
-        width: 2,
-        color: '#FFFFFF'
-      }
-    },
+    line: { width: 3, color: '#3B82F6', shape: 'spline' },
+    marker: { size: 8, color: '#3B82F6', line: { width: 2, color: '#FFFFFF' } },
     fill: 'tonexty',
     fillcolor: 'rgba(59, 130, 246, 0.1)',
     hovertemplate:
@@ -199,19 +181,8 @@ function UserPath() {
     name: "Comparative Cohort",
     type: 'scatter',
     mode: 'lines+markers',
-    line: {
-      width: 3,
-      color: '#EF4444',
-      shape: 'spline',
-    },
-    marker: {
-      size: 8,
-      color: '#EF4444',
-      line: {
-        width: 2,
-        color: '#FFFFFF'
-      }
-    },
+    line: { width: 3, color: '#EF4444', shape: 'spline' },
+    marker: { size: 8, color: '#EF4444', line: { width: 2, color: '#FFFFFF' } },
     fill: 'tonexty',
     fillcolor: 'rgba(239, 68, 68, 0.1)',
     hovertemplate:
@@ -226,75 +197,33 @@ function UserPath() {
     hovermode: "x unified",
     hoverlabel: {
       bgcolor: '#FFFFFF',
-      font: {
-        family: 'Inter, sans-serif',
-        size: 13
-      },
+      font: { family: 'Inter, sans-serif', size: 13 },
       bordercolor: '#E5E7EB'
     },
     xaxis: {
-      // title: {
-      //   text: 'Events',
-      //   font: {
-      //     size: 14,
-      //     family: 'Inter, sans-serif',
-      //     color: '#4B5563'
-      //   }
-      // },
       tickangle: -45,
-      tickfont: {
-        family: 'Inter, sans-serif',
-        size: 12,
-        color: '#6B7280'
-      },
+      tickfont: { family: 'Inter, sans-serif', size: 12, color: '#6B7280' },
       gridcolor: '#E5E7EB',
       zerolinecolor: '#E5E7EB'
     },
     yaxis: {
-      title: {
-        text: 'User Rate',
-        font: {
-          size: 14,
-          family: 'Inter, sans-serif',
-          color: '#4B5563'
-        }
-      },
+      title: { text: 'User Rate', font: { size: 14, family: 'Inter, sans-serif', color: '#4B5563' } },
       tickformat: '.0%',
-      tickfont: {
-        family: 'Inter, sans-serif',
-        size: 12,
-        color: '#6B7280'
-      },
+      tickfont: { family: 'Inter, sans-serif', size: 12, color: '#6B7280' },
       gridcolor: '#E5E7EB',
       zerolinecolor: '#E5E7EB'
     },
     legend: {
-      orientation: 'h',
-      yanchor: 'top',
-      y: 1.02,
-      xanchor: 'right',
-      x: 1,
-      font: {
-        family: 'Inter, sans-serif',
-        size: 12,
-        color: '#4B5563'
-      }
+      orientation: 'h', yanchor: 'top', y: 1.02, xanchor: 'right', x: 1,
+      font: { family: 'Inter, sans-serif', size: 12, color: '#4B5563' }
     },
     plot_bgcolor: '#FFFFFF',
     paper_bgcolor: '#FFFFFF',
     showlegend: true,
     annotations: [{
       text: 'Hover over points to see detailed information',
-      showarrow: false,
-      xref: 'paper',
-      yref: 'paper',
-      x: 0,
-      y: 1.05,
-      font: {
-        family: 'Inter, sans-serif',
-        size: 12,
-        color: '#6B7280'
-      }
+      showarrow: false, xref: 'paper', yref: 'paper', x: 0, y: 1.05,
+      font: { family: 'Inter, sans-serif', size: 12, color: '#6B7280' }
     }]
   };
 
@@ -390,7 +319,7 @@ function UserPath() {
         setChartDataWithTimeComparative(null)
         setChartDataPrimary(null)
         setChartDataComparative(null)
-        setFilterPanelLoadCount(filterPanelLoadCount + 1)
+        setFilterPanelLoadCount(v => v + 1)
       }
       prevGameIdRef.current = selectedGame?.id;
     }
@@ -516,12 +445,7 @@ function UserPath() {
         fetchUserPathChart(getFilterValuesPrimary);
       }
     }
-  }, [refreshCount]);
-
-  const test = () => {
-    console.log("heree");
-
-  }
+  }, [refreshCount, filtersLoaded, additionalCohort]); // deps đầy đủ
 
   const addComparativeCohort = () => {
     setAdditionalCohort(true)
@@ -613,7 +537,6 @@ function UserPath() {
     </Card>
   );
 
-
   const renderEventSelector = () => (
     <Card className="mb-6 shadow-2">
       <div className="flex items-center gap-2 mb-4">
@@ -665,9 +588,7 @@ function UserPath() {
           <Badge value="Detailed" severity="warning" className="ml-2" />
           <div className="flex flex-col sm:flex-row gap-2 md:gap-4 w-full md:w-auto mt-2 md:mt-0 ml-0 md:ml-5">
             <div className="flex items-center gap-1 w-full sm:w-auto">
-              <TimelineSelector
-                saveKey={saveTimelineKey}
-              />
+              <TimelineSelector saveKey={saveTimelineKey} />
               <span className="text-gray-700 text-sm whitespace-nowrap ml-3">Top Action:</span>
               <InputNumber
                 min={1}
@@ -693,78 +614,37 @@ function UserPath() {
                 className="custom-inputnumber-no-bg"
               />
             </div>
-            <div className="flex items-center gap-1 w-full sm:w-auto ml-10">
+
+            {/* ===== Highlight: dùng EventsCheckboxPicker, list phẳng, z-index cao ===== */}
+            <div className="flex items-center gap-2 w-full sm:w-auto ml-0 md:ml-10">
               <span className='mr-3'>|</span>
               <span className="text-gray-700 text-sm whitespace-nowrap">Highlight:</span>
-              <div className="relative sm:w-56 md:w-72">
-                <button
-                  type="button"
-                  className={`w-full flex items-center justify-between border border-gray-300 rounded-lg px-3 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-400 transition shadow-sm ${highlightDropdownOpen ? 'ring-2 ring-blue-400' : ''}`}
-                  onClick={() => setHighlightDropdownOpen(v => !v)}
-                  style={{ boxShadow: '0 1px 4px 0 rgba(0,0,0,0.04)' }}
-                >
-                  <div className="flex flex-wrap gap-1 items-center min-h-[22px]">
-                    {highlightedEvents.length === 0 ? (
-                      <span className="text-gray-400 text-sm">Select events</span>
-                    ) : (
-                      highlightedEvents.slice(0, 2).map(ev => (
-                        <span key={ev} className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded text-xs font-medium truncate max-w-[100px]">{ev}</span>
-                      ))
-                    )}
-                    {highlightedEvents.length > 2 && (
-                      <span className="bg-gray-200 text-gray-700 px-2 py-0.5 rounded text-xs font-medium">+{highlightedEvents.length - 2}</span>
-                    )}
-                  </div>
-                  <svg className="w-4 h-4 ml-2 text-gray-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
-                </button>
-                {highlightDropdownOpen && (
-                  <div className="custom-highlight-dropdown absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg max-h-80 overflow-y-auto animate-fade-in shadow-lg" style={{ minWidth: 200 }}>
-                    <div className="flex items-center gap-2 px-3 py-2 border-b border-gray-100 sticky top-0 bg-white z-10">
-                      <input
-                        type="checkbox"
-                        checked={highlightAllChecked}
-                        ref={el => { if (el) el.indeterminate = highlightIndeterminate; }}
-                        onChange={handleHighlightAll}
-                        className="accent-blue-500 w-4 h-4 cursor-pointer border-gray-300 rounded focus:ring-1 focus:ring-blue-400"
-                        style={{ margin: 0 }}
-                        aria-label="Select all"
-                      />
-                      <input
-                        type="text"
-                        className="flex-1 border border-gray-200 rounded px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-blue-300 bg-gray-50"
-                        placeholder="Search events"
-                        value={highlightSearch}
-                        onChange={e => setHighlightSearch(e.target.value)}
-                        autoFocus
-                        style={{ minWidth: 0 }}
-                      />
-                      <button className="ml-1 text-gray-400 hover:text-blue-500 p-1 rounded focus:outline-none focus:bg-gray-100" onClick={() => setHighlightDropdownOpen(false)} aria-label="Close">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                      </button>
-                    </div>
-                    <div className="max-h-64 overflow-y-auto">
-                      {highlightFilteredOptions.length === 0 && (
-                        <div className="px-4 py-2 text-gray-400 text-sm">No events found</div>
-                      )}
-                      {highlightFilteredOptions.map(opt => (
-                        <label
-                          key={opt.value}
-                          className={`flex items-center px-4 py-2 cursor-pointer hover:bg-blue-50 transition ${highlightedEvents.includes(opt.value) ? 'bg-blue-50' : ''}`}
-                          style={{ userSelect: 'none', fontSize: 14 }}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={highlightedEvents.includes(opt.value)}
-                            onChange={() => handleHighlightChange(opt.value)}
-                            className="accent-blue-500 w-4 h-4 mr-2 border-gray-300 rounded focus:ring-1 focus:ring-blue-400"
-                            style={{ margin: 0 }}
-                          />
-                          <span className="truncate text-gray-700 text-sm ml-2">{opt.label}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                )}
+
+              {/* CSS cục bộ: ẩn header group + nâng z-index panel */}
+              <style>{`
+                .flat-highlight-picker { position: relative; z-index: 1000; }
+                .flat-highlight-picker .absolute.z-30 { z-index: 100000 !important; }
+                .flat-highlight-picker .tree-group .tree-group-header { display: none !important; }
+                .flat-highlight-picker .tree-group.mt-2 { display: none !important; } /* phòng trường hợp phát sinh group 2 */
+              `}</style>
+
+              <div className="flat-highlight-picker">
+                <EventsCheckboxPicker
+                  options={highlightOptions}
+                  valueCsv={highlightedEventsCsv}
+                  onChange={(csv) => {
+                    const nextCsv = csv || "";
+                    if (nextCsv !== highlightedEventsCsv) {
+                      setHighlightedEventsCsv(nextCsv);
+                      setHighlightedEvents(nextCsv.split(",").filter(Boolean));
+                    }
+                  }}
+                  placeholder="Select events"
+                  minWidth={220}
+                  maxWidth={300}
+                  panelMin={300}
+                  panelMax={420}
+                />
               </div>
             </div>
           </div>
@@ -791,7 +671,7 @@ function UserPath() {
           <div className="flex flex-row gap-4 items-stretch justify-center">
             {/* Primary Cohort Column (Left) */}
             <div className="flex flex-col items-end pr-0 md:pr-2">
-              {Object.keys(chartDataPrimaryByMin).map((mins, i) => (
+              {Object.keys(chartDataPrimaryByMin).map((mins) => (
                 <div key={mins} className="flex flex-col items-end mb-2">
                   {/* Event + Active User (Primary) */}
                   <div className="relative flex flex-row items-center mb-1">
@@ -802,12 +682,9 @@ function UserPath() {
                         ({(chartDataPrimaryByMin[mins][0].pct_active_users * 100).toFixed(2)}%)
                       </span>
                     </div>
-                    {/* <div className='absolute right-[-125px] bg-white z-2 shadow rounded p-1'>
-                      {i}min
-                    </div> */}
                   </div>
                   {[...Array(topActionCount)]
-                    .map((event, idx) => (
+                    .map((_, idx) => (
                       <div
                         key={idx}
                         className={`h-[50px] relative flex flex-col md:flex-row justify-end items-center hover:bg-gray-50 rounded-lg w-full transition ${highlightedEvents.includes(chartDataPrimaryByMin[mins][idx]?.event_name) ? 'ring-2 ring-yellow-400 bg-yellow-50' : ''}`}
@@ -841,9 +718,8 @@ function UserPath() {
             </div>
             {/* Timeline (Center) */}
             <div className="w-full md:w-1/11 flex flex-col items-center gap-2 relative min-w-[60px] md:min-w-[80px]">
-              {/* Solid vertical line */}
               <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1.5, background: '#4DA8DA', zIndex: 0, transform: 'translateX(-50%)' }}></div>
-              {Object.keys(chartDataPrimaryByMin).map((mins, i) => (
+              {Object.keys(chartDataPrimaryByMin).map((mins) => (
                 <div key={mins} className="z-1" style={{ height: `${50 * topActionCount + 36}px` }}>
                   <span className="block text-center px-1 py-1 rounded bg-gray-100 text-gray-700 border border-gray-200 shadow-sm text-xs md:text-base"
                     style={{ minWidth: 40, background: '#fff', position: 'relative', zIndex: 2 }}>
@@ -855,9 +731,8 @@ function UserPath() {
             {/* Comparative Cohort Column (Right) */}
             {chartDataWithTimeComparative && (
               <div className="w-full flex flex-col items-start pl-2">
-                {Object.keys(chartDataComparativeByMin).map((mins, i) => (
+                {Object.keys(chartDataComparativeByMin).map((mins) => (
                   <div key={mins} className="w-full flex flex-col items-start mb-2">
-                    {/* Event + Active User (Comparative) */}
                     <div className="flex flex-row items-center mb-1">
                       <div className="flex items-center bg-white rounded-lg px-4 py-1 ring-1 ring-red-200 shadow-sm text-red-700 font-medium gap-2">
                         <span className="font-semibold text-red-600">Active:</span>
@@ -868,7 +743,7 @@ function UserPath() {
                       </div>
                     </div>
                     {[...Array(topActionCount)]
-                      .map((event, idx) => (
+                      .map((_, idx) => (
                         <div
                           key={idx}
                           className={`h-[50px] flex justify-start items-center hover:bg-gray-50 rounded-lg transition ${highlightedEvents.includes(chartDataComparativeByMin[mins][idx]?.event_name) ? 'ring-2 ring-yellow-400 bg-yellow-50' : ''}`}
@@ -916,7 +791,7 @@ function UserPath() {
         <Button
           icon="pi pi-refresh"
           label="Refresh"
-          onClick={() => setRefreshCount(refreshCount + 1)}
+          onClick={() => setRefreshCount(v => v + 1)}
           className="p-button-outlined p-button-sm"
         />
         <Button

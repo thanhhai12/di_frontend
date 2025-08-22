@@ -5,10 +5,9 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { Dropdown } from "primereact/dropdown";
 import { Button } from "primereact/button";
 import { MultiSelect } from "primereact/multiselect";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
-import { Link } from "react-router-dom";
 import { Card } from "primereact/card";
 import InsetSpinner from "../../InsetSpinner";
 import {
@@ -50,6 +49,9 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
   projectList,
   filters,
   fetchingFilters,
+
+  // ===== NEW: callback báo trạng thái mở/đóng FilterBoard cho Overview.jsx =====
+  onFilterBoardOpenChange,
 }) {
   const savedFilterValues = useMemo(() => {
     try {
@@ -65,22 +67,27 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
   const [groupBy, setGroupBy] = useState(defaultGroupBy);
   const [sortedProjectList, setSortedProjectList] = useState([]);
   const [openFilterBoard, setOpenFilterBoard] = useState(false);
-  
+
+  // báo ra ngoài mỗi khi trạng thái open thay đổi
+  useEffect(() => {
+    onFilterBoardOpenChange?.(openFilterBoard);
+  }, [openFilterBoard, onFilterBoardOpenChange]);
+
   // Ref for the table container to detect clicks outside
   const tableRef = useRef(null);
 
   // Sort project list to move selected items to top
   const sortProjectsBySelection = (projects, selected) => {
     if (!projects || !Array.isArray(projects)) return [];
-    
-    const selectedIds = selected.map(item => item.app_bundle_id);
-    const selectedProjects = projects.filter(project => 
+
+    const selectedIds = selected.map((item) => item.app_bundle_id);
+    const selectedProjects = projects.filter((project) =>
       selectedIds.includes(project.app_bundle_id)
     );
-    const unselectedProjects = projects.filter(project => 
-      !selectedIds.includes(project.app_bundle_id)
+    const unselectedProjects = projects.filter(
+      (project) => !selectedIds.includes(project.app_bundle_id)
     );
-    
+
     return [...selectedProjects, ...unselectedProjects];
   };
 
@@ -94,18 +101,50 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
     const handleClickOutside = (event) => {
       // Don't handle clicks when MyFilterBoard modal is open
       if (openFilterBoard) return;
-      
+
       if (tableRef.current && !tableRef.current.contains(event.target)) {
         // Re-sort the list when clicking outside
-        setSortedProjectList(sortProjectsBySelection(projectList, selectedProjects));
+        setSortedProjectList(
+          sortProjectsBySelection(projectList, selectedProjects)
+        );
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [projectList, selectedProjects, openFilterBoard]);
+
+  // ========== INPUT KEY SHIELD when FilterBoard is open ==========
+  // Mục tiêu: tránh handler bên ngoài "nuốt phím" khi đang gõ trong INPUT/TEXTAREA
+  useEffect(() => {
+    if (!openFilterBoard) return;
+
+    const keyShield = (e) => {
+      const t = e.target;
+      const tag = t?.tagName;
+      const isEditable =
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        (t && t.isContentEditable);
+
+      // Chỉ chắn khi đang gõ trong vùng nhập liệu
+      if (isEditable) {
+        if (typeof e.stopImmediatePropagation === "function") {
+          e.stopImmediatePropagation();
+        } else {
+          e.stopPropagation();
+        }
+        // KHÔNG preventDefault -> để input vẫn nhận và hiển thị ký tự
+      }
+    };
+
+    // capture=true để chắn sớm trước khi bubble tới bất kỳ handler nào khác
+    document.addEventListener("keydown", keyShield, true);
+    return () => document.removeEventListener("keydown", keyShield, true);
+  }, [openFilterBoard]);
+  // ===============================================================
 
   useEffect(() => {
     const defaultRange = getDefaultDateRange();
@@ -209,6 +248,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
 
   const handleOnFilterBoardClose = (e) => {
     setOpenFilterBoard(false);
+    onFilterBoardOpenChange?.(false); // báo ra ngoài
     if (e.status === "SAVED") {
       // Trigger refresh of the main overview data
       onClose({ status: "SAVED" });
@@ -224,15 +264,13 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
             <FaFilter className="text-lg sm:text-xl text-white" />
           </div>
           <div>
-            <h2 className="text-md font-bold text-gray-800">
-              Project Overview
-            </h2>
+            <h2 className="text-md font-bold text-gray-800">Project Overview</h2>
             <p className="text-xs text-gray-500">
               Configure filters and explore project metrics
             </p>
           </div>
         </div>
-        
+
         {/* Filter Controls moved to top right */}
         <div className="flex items-center space-x-3">
           <div className="flex items-center space-x-2 py-2 rounded-md">
@@ -250,7 +288,10 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
             <Button
               icon="pi pi-filter"
               label="Filters"
-              onClick={() => setOpenFilterBoard(true)}
+              onClick={() => {
+                setOpenFilterBoard(true);
+                onFilterBoardOpenChange?.(true); // báo ra ngoài ngay khi mở
+              }}
               outlined
             />
             {appliedAdvancedFilterCount > 0 && (
@@ -298,7 +339,9 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
                 (game) => game.app_bundle_id === rowData.app_bundle_id
               );
               const iconSrc = project?.project?.icon_url;
-              const url = project?.app_id ? `/${project?.app_id}/exploration` : null;
+              const url = project?.app_id
+                ? `/${project?.app_id}/exploration`
+                : null;
               return (
                 <div className="flex items-center space-x-3 py-1">
                   {iconSrc && (
@@ -531,7 +574,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
           keepFilterKeys={["startDate", "endDate", "appBundleIds", "groupBy"]}
           tabs_={{
             "General filters": ["country"],
-            "MKT filters": ["channel", "campaign", "adgroup", "creative"]
+            "MKT filters": ["channel", "campaign", "adgroup", "creative"],
           }}
           hideTabs_={["User segment"]}
           keyDateFilterType={null}
@@ -542,8 +585,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
 });
 
 // Add compact row style
-// You can move this to a CSS/SCSS file if preferred
-const style = document.createElement('style');
+const style = document.createElement("style");
 style.innerHTML = `
 .compact-table-rows .p-datatable-tbody > tr > td, .compact-table-rows .p-datatable-thead > tr > th {
   padding-top: 2px !important;
@@ -552,8 +594,11 @@ style.innerHTML = `
   min-height: 8px !important;
 }
 `;
-if (typeof window !== 'undefined' && !document.getElementById('compact-table-rows-style')) {
-  style.id = 'compact-table-rows-style';
+if (
+  typeof window !== "undefined" &&
+  !document.getElementById("compact-table-rows-style")
+) {
+  style.id = "compact-table-rows-style";
   document.head.appendChild(style);
 }
 

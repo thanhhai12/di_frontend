@@ -1,90 +1,120 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback, useLayoutEffect } from "react";
+import { createPortal } from "react-dom";
 
+/**
+ * TreeEventPicker / EventsCheckboxPicker
+ * - Panel dropdown render qua portal
+ * - KHÔNG đuổi theo khi scroll (lock-to-document-position-on-open)
+ * - Z-index mặc định 25, có thể cấu hình qua prop
+ */
 function TreeEventPicker({
   mode = "multi",
   options = [],
-  value = "",      // single
-  valueCsv = "",   // multi
+  value = "",        // single
+  valueCsv = "",     // multi (CSV)
   onChange,
   placeholder = "Select events",
   className = "",
-  /** NEW: tùy chọn bề ngang trigger */
+  /** Bề ngang trigger */
   minWidth = 220,
   maxWidth = 300,
-  /** NEW: khống chế bề ngang panel dropdown */
+  /** Khống chế bề ngang panel dropdown */
   panelMin = 300,
   panelMax = 420,
+  /** Z-index của dropdown (để bạn tự cấu hình che/phủ) */
+  dropdownZIndex = 25,
 }) {
   const isSingle = mode === "single";
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const [openDefault, setOpenDefault] = useState(true);
-  const [openCustom, setOpenCustom] = useState(true);
   const rootRef = useRef(null);
+  const panelRef = useRef(null);
+
   const [panelW, setPanelW] = useState(panelMin);
 
-  // NEW: các event người dùng tự thêm (không có trong options), newest first
+  // các value người dùng tự thêm (không có trong options), newest first
   const [addedTop, setAddedTop] = useState([]);
 
   const ToggleIcon = ({ open }) => (
     <span className="tree-toggle" aria-hidden="true">
       <svg viewBox="0 0 12 12" width="12" height="12">
-        {/* thanh ngang (dấu trừ) */}
         <rect x="1" y="5" width="10" height="2" rx="1" fill="#6B7280" />
-        {/* thanh dọc chỉ hiện khi đang đóng -> dấu + */}
         {!open && <rect x="5" y="1" width="2" height="10" rx="1" fill="#6B7280" />}
       </svg>
     </span>
   );
 
-  // ==== map và tập value có trong options
+  // map và tập value có trong options
   const optionMap = useMemo(() => {
     const m = new Map();
-    (options || []).forEach(o => m.set(String(o.value), o.label));
+    (options || []).forEach((o) => m.set(String(o.value), o.label));
     return m;
   }, [options]);
+
   const optionVals = useMemo(
-    () => new Set((options || []).map(o => String(o.value))),
+    () => new Set((options || []).map((o) => String(o.value))),
     [options]
   );
 
-  // ==== nhóm Default / Custom
-  const [defaultOpts, customOpts] = useMemo(() => {
-    const def = [], cus = [];
-    (options || []).forEach(o => {
-      const g = (o.group || "").toLowerCase();
-      if (g.includes("default")) def.push(o);
-      else cus.push(o);
+  // ===== Nhóm động theo o.group (KHÔNG còn Default/Custom cứng)
+  const groupOrder = useMemo(() => {
+    const seen = new Set();
+    const order = [];
+    (options || []).forEach((o) => {
+      const g = o.group || "Ungrouped";
+      if (!seen.has(g)) {
+        seen.add(g);
+        order.push(g);
+      }
     });
-    return [def, cus];
+    if (order.length === 0) order.push("Ungrouped");
+    return order;
   }, [options]);
 
-  // ==== lọc theo search
+  const groupsMap = useMemo(() => {
+    const m = new Map();
+    groupOrder.forEach((g) => m.set(g, []));
+    (options || []).forEach((o) => {
+      const g = o.group || "Ungrouped";
+      if (!m.has(g)) m.set(g, []);
+      m.get(g).push(o);
+    });
+    return m;
+  }, [options, groupOrder]);
+
+  // Trạng thái mở/đóng theo từng nhóm
+  const [openGroups, setOpenGroups] = useState({});
+  useEffect(() => {
+    setOpenGroups((prev) => {
+      const next = {};
+      groupOrder.forEach((g) => {
+        next[g] = typeof prev[g] === "boolean" ? prev[g] : true; // mặc định mở
+      });
+      return next;
+    });
+  }, [groupOrder]);
+
+  // lọc theo search
   const matches = useCallback(
     (label) => String(label || "").toLowerCase().includes(q.trim().toLowerCase()),
     [q]
   );
-  const filteredDefault = useMemo(
-    () => defaultOpts.filter(o => matches(o.label)),
-    [defaultOpts, matches]
-  );
-  const filteredCustomFromOptions = useMemo(
-    () => customOpts.filter(o => matches(o.label)),
-    [customOpts, matches]
-  );
 
-  // ==== selections hiện tại
-  const selectedVal = isSingle ? String(value || "") : null;
+  // selections hiện tại
+  const selectedVal = isSingle ? String(value || "") : "";
   const selectedSet = useMemo(
-    () => (isSingle ? null : new Set((valueCsv || "").split(",").filter(Boolean).map(String))),
+    () =>
+      isSingle
+        ? null
+        : new Set((valueCsv || "").split(",").filter(Boolean).map(String)),
     [isSingle, valueCsv]
   );
 
-  // ==== snapshot selections dùng để sort "sau khi mở lại"
+  // snapshot selections dùng để sort "sau khi mở lại"
   const [snapshotSingle, setSnapshotSingle] = useState("");
   const [snapshotMulti, setSnapshotMulti] = useState(new Set());
 
-  // Khi dropdown mở, chụp snapshot của selections hiện tại
+  // Khi dropdown mở, chụp snapshot selections
   useEffect(() => {
     if (open) {
       if (isSingle) setSnapshotSingle(selectedVal || "");
@@ -93,16 +123,19 @@ function TreeEventPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // ==== các value đã chọn nhưng không nằm trong options (user gõ thêm)
+  // value đã chọn nhưng không nằm trong options (user gõ thêm)
   const typedSelectedSingle = useMemo(() => {
     if (!isSingle) return [];
-    return selectedVal && !optionVals.has(selectedVal) && matches(selectedVal) ? [selectedVal] : [];
+    return selectedVal && !optionVals.has(selectedVal) && matches(selectedVal)
+      ? [selectedVal]
+      : [];
   }, [isSingle, selectedVal, optionVals, matches]);
 
-  // multi: raw -> sort theo addedTop (mới nhất lên đầu)
   const typedSelectedMultiRaw = useMemo(() => {
     if (isSingle) return [];
-    return [...(selectedSet || new Set())].filter(v => !optionVals.has(v) && matches(v));
+    return [...(selectedSet || new Set())].filter(
+      (v) => !optionVals.has(v) && matches(v)
+    );
   }, [isSingle, selectedSet, optionVals, matches]);
 
   const typedSelectedMulti = useMemo(() => {
@@ -115,7 +148,7 @@ function TreeEventPicker({
     });
   }, [isSingle, typedSelectedMultiRaw, addedTop]);
 
-  // ==== sắp xếp: đẩy mục đã-chọn-lúc-mở lên đầu (dựa trên snapshot)
+  // sắp xếp: đẩy mục đã-chọn-lúc-mở lên đầu (dựa trên snapshot)
   const sortSelectedFirst = useCallback(
     (arr) => {
       if (isSingle) {
@@ -138,77 +171,86 @@ function TreeEventPicker({
     [isSingle, snapshotSingle, snapshotMulti]
   );
 
-  const listDefault = useMemo(
-    () => sortSelectedFirst(filteredDefault),
-    [filteredDefault, sortSelectedFirst]
-  );
-  const listCustomFromOptions = useMemo(
-    () => sortSelectedFirst(filteredCustomFromOptions),
-    [filteredCustomFromOptions, sortSelectedFirst]
-  );
+  // danh sách hiển thị theo nhóm (đã filter & sort)
+  const viewGroups = useMemo(() => {
+    return groupOrder.map((g) => {
+      const raw = groupsMap.get(g) || [];
+      const filtered = q.trim() ? raw.filter((o) => matches(o.label)) : raw;
+      const sorted = sortSelectedFirst(filtered);
+      return { key: g, title: g, items: sorted };
+    });
+  }, [groupOrder, groupsMap, q, matches, sortSelectedFirst]);
 
-  // ==== chọn
-  const pickSingle = (val) => { onChange?.(String(val || "")); setOpen(false); };
+  // chọn
+  const pickSingle = (val) => {
+    onChange?.(String(val || ""));
+    setOpen(false);
+  };
   const toggleMulti = (val) => {
     const s = new Set(selectedSet);
-    if (s.has(val)) s.delete(val); else s.add(val);
+    if (s.has(val)) s.delete(val);
+    else s.add(val);
     onChange?.(Array.from(s).join(","));
   };
 
-  // ==== bulk
+  // bulk
   const selectAll = () => {
     if (isSingle) return;
     const query = q.trim();
-    const baseList = query ? [...listDefault, ...listCustomFromOptions] : (options || []);
-    onChange?.(baseList.map(o => String(o.value)).join(","));
+    const baseList = query ? viewGroups.flatMap((g) => g.items) : options || [];
+    onChange?.(baseList.map((o) => String(o.value)).join(","));
   };
   const clearAll = () => onChange?.("");
 
-  // ==== click outside => close
+  // click outside => close (kể cả khi panel render qua portal)
   useEffect(() => {
     if (!open) return;
     const onDocMouseDown = (e) => {
-      if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
+      const inTrigger = rootRef.current && rootRef.current.contains(e.target);
+      const inPanel = panelRef.current && panelRef.current.contains(e.target);
+      if (!inTrigger && !inPanel) setOpen(false);
     };
     document.addEventListener("mousedown", onDocMouseDown);
     return () => document.removeEventListener("mousedown", onDocMouseDown);
   }, [open]);
 
-  // ==== đang search thì auto expand
+  // đang search thì auto expand tất cả nhóm
   useEffect(() => {
-    if (q.trim()) { setOpenDefault(true); setOpenCustom(true); }
+    if (q.trim()) {
+      setOpenGroups((prev) => {
+        const next = {};
+        const keys = Object.keys(prev);
+        keys.forEach((k) => (next[k] = true));
+        return next;
+      });
+    }
   }, [q]);
 
-  // ==== Enter để thêm event mới nếu chưa có
+  // Enter để thêm value chưa có
   const handleSearchKeyDown = (e) => {
     if (e.key !== "Enter") return;
     const v = q.trim();
     if (!v) return;
-
-    const existed = (options || []).find(o => String(o.label) === v) ||
-                    (options || []).find(o => String(o.value) === v);
+    const existed =
+      (options || []).find((o) => String(o.label) === v) ||
+      (options || []).find((o) => String(o.value) === v);
     const toAdd = existed ? String(existed.value) : v;
 
     if (isSingle) {
-      // single: vẫn ghi nhận addedTop để lần mở lại hiển thị đúng
-      if (!existed) {
-        setAddedTop(prev => [toAdd, ...prev.filter(x => x !== toAdd)]);
-        setOpenDefault(true);
-      }
+      if (!existed)
+        setAddedTop((prev) => [toAdd, ...prev.filter((x) => x !== toAdd)]);
       pickSingle(toAdd);
     } else {
       const s = new Set(selectedSet);
       s.add(toAdd);
       onChange?.(Array.from(s).join(","));
-      if (!existed) {
-        setAddedTop(prev => [toAdd, ...prev.filter(x => x !== toAdd)]);
-        setOpenDefault(true); // mở Default để thấy ngay
-      }
+      if (!existed)
+        setAddedTop((prev) => [toAdd, ...prev.filter((x) => x !== toAdd)]);
     }
     setQ("");
   };
 
-  // ==== label trigger
+  // label trigger
   const triggerLabel = useMemo(() => {
     if (isSingle) {
       const lbl = optionMap.get(selectedVal) || selectedVal;
@@ -218,34 +260,97 @@ function TreeEventPicker({
     return count > 0 ? `${count} selected` : placeholder;
   }, [isSingle, selectedVal, optionMap, selectedSet, placeholder]);
 
-  // ==== đo width trigger để set width panel hợp lý
+  // đo width trigger để set width panel hợp lý
   useEffect(() => {
     const updatePanelW = () => {
       if (!rootRef.current) return;
       const w = rootRef.current.offsetWidth || panelMin;
-      setPanelW(Math.max(panelMin, Math.min(panelMax, w))); // panel không nở quá lớn
+      setPanelW(Math.max(panelMin, Math.min(panelMax, w)));
     };
     updatePanelW();
     window.addEventListener("resize", updatePanelW);
     return () => window.removeEventListener("resize", updatePanelW);
   }, [panelMin, panelMax, minWidth, maxWidth]);
 
-  // ==== views
-  const GroupHeader = ({ open, setOpen, title, count }) => (
+  // ====== VỊ TRÍ PANEL (ABSOLUTE + PORTAL) — LOCK KHI MỞ ======
+  const [panelPos, setPanelPos] = useState({
+    left: 0,
+    top: 0,
+    maxH: 320,
+    placeAbove: false,
+  });
+
+  const placeOnceAbsolute = useCallback(() => {
+    const MARGIN = 6;
+    const MIN_PANEL_H = 200;
+    if (!rootRef.current || !panelRef.current) return;
+
+    const rect = rootRef.current.getBoundingClientRect();
+    const dw = panelW; // width dự kiến
+    const vw = window.innerWidth || document.documentElement.clientWidth;
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+
+    // clamp theo viewport TẠI THỜI ĐIỂM MỞ
+    let leftPx = Math.max(8, Math.min(rect.left, vw - dw - 8));
+    let topPx = rect.bottom + MARGIN;
+
+    // không gian trên/dưới của viewport tại thời điểm mở
+    const spaceBelow = vh - rect.bottom - MARGIN;
+    const spaceAbove = rect.top - MARGIN;
+
+    let placeAbove = false;
+    let maxH;
+    if (spaceBelow >= MIN_PANEL_H) {
+      placeAbove = false;
+      maxH = Math.max(MIN_PANEL_H, Math.min(420, spaceBelow));
+    } else if (spaceAbove >= MIN_PANEL_H) {
+      placeAbove = true;
+      maxH = Math.max(MIN_PANEL_H, Math.min(420, spaceAbove));
+    } else {
+      placeAbove = spaceAbove > spaceBelow;
+      maxH = Math.max(160, Math.max(spaceAbove, spaceBelow));
+    }
+
+    // CHUYỂN sang hệ toạ độ document (để không đuổi theo khi scroll)
+    leftPx = leftPx + window.scrollX;
+    topPx = (placeAbove ? rect.top - MARGIN : rect.bottom + MARGIN) + window.scrollY;
+
+    setPanelPos({ left: leftPx, top: topPx, maxH, placeAbove });
+  }, [panelW]);
+
+  // Khi mở: tính vị trí MỘT LẦN; không nghe scroll -> không đuổi theo
+  useLayoutEffect(() => {
+    if (!open) return;
+
+    // đợi DOM mount panelRef để đo chính xác
+    const rAF = requestAnimationFrame(() => placeOnceAbsolute());
+    const onResize = () => placeOnceAbsolute(); // tuỳ chọn: cập nhật nếu user thay đổi kích thước cửa sổ
+    window.addEventListener("resize", onResize);
+
+    return () => {
+      cancelAnimationFrame(rAF);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [open, placeOnceAbsolute]);
+
+  // views con
+  const GroupHeader = ({ isOpen, toggle, title, count }) => (
     <button
       type="button"
-      onClick={() => setOpen(o => !o)}
-      aria-expanded={open}
+      onClick={toggle}
+      aria-expanded={isOpen}
       className="tree-group-header"
     >
-      <ToggleIcon open={open} />
+      <ToggleIcon open={isOpen} />
       <span className="tree-title">{title}</span>
       <span className="tree-count">({count})</span>
     </button>
   );
 
   const ItemRow = ({ val, label }) => {
-    const selected = isSingle ? selectedVal === val : (selectedSet || new Set()).has(val);
+    const selected = isSingle
+      ? selectedVal === val
+      : (selectedSet || new Set()).has(val);
     const handleClick = () => (isSingle ? pickSingle(val) : toggleMulti(val));
     return (
       <div
@@ -259,92 +364,138 @@ function TreeEventPicker({
     );
   };
 
-  // NEW: danh sách "event mới" để hiển thị TRÊN CÙNG của Default
-  const typedForDefault = isSingle ? typedSelectedSingle : typedSelectedMulti;
+  // danh sách "value mới" gắn vào NHÓM ĐẦU
+  const typedForTop = isSingle ? typedSelectedSingle : typedSelectedMulti;
+  const firstGroupKey = viewGroups[0]?.key;
+
+  // Panel dropdown (portal)
+  const panelEl =
+    open &&
+    createPortal(
+      <div
+        ref={panelRef}
+        role="listbox"
+        className="bg-white border rounded-md shadow-lg p-2 overflow-auto"
+        style={{
+          position: "absolute",                 // bám document, cuộn theo trang
+          left: `${panelPos.left}px`,
+          top: `${panelPos.top}px`,
+          transform: panelPos.placeAbove ? "translateY(-100%)" : "none",
+          width: `${panelW}px`,
+          maxHeight: `${panelPos.maxH}px`,
+          zIndex: dropdownZIndex,               // bạn đã set 25 là hợp lý
+          overscrollBehavior: "contain",
+        }}
+        onWheel={(e) => {
+          // ngăn cuộn nền khi lăn chuột trong panel
+          e.stopPropagation();
+        }}
+      >
+        {/* Search + bulk */}
+        <div className="flex items-center gap-2 mb-2">
+          <input
+            className="flex-1 border rounded px-2 py-1 text-xs"
+            placeholder={isSingle ? "Search..." : "Search..."}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={handleSearchKeyDown}
+          />
+          {!isSingle && (
+            <button
+              type="button"
+              className="text-xs text-blue-600"
+              onClick={selectAll}
+            >
+              Select all
+            </button>
+          )}
+          <button
+            type="button"
+            className="text-xs text-gray-600"
+            onClick={clearAll}
+          >
+            Clear
+          </button>
+        </div>
+
+        {/* Nhóm động */}
+        {viewGroups.map((g) => {
+          const isOpen = !!openGroups[g.key];
+          const toggle = () =>
+            setOpenGroups((prev) => ({ ...prev, [g.key]: !prev[g.key] }));
+          // inject typed items vào nhóm đầu tiên
+          const items =
+            g.key === firstGroupKey && typedForTop.length > 0
+              ? [
+                  ...typedForTop.map((v) => ({
+                    value: String(v),
+                    label: String(v),
+                  })),
+                  ...g.items,
+                ]
+              : g.items;
+
+          return (
+            <div className="tree-group" key={`grp-${g.key}`}>
+              <GroupHeader
+                isOpen={isOpen}
+                toggle={toggle}
+                title={g.title}
+                count={g.items.length}
+              />
+              {isOpen && (
+                <div className="tree-items">
+                  {items.length > 0 ? (
+                    items.map((opt, idx) => (
+                      <ItemRow
+                        key={`${g.key}-${opt.value}-${idx}`}
+                        val={String(opt.value)}
+                        label={opt.label}
+                      />
+                    ))
+                  ) : (
+                    <div className="text-xs text-gray-400 py-1">No results</div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>,
+      document.body
+    );
 
   return (
     <div
       ref={rootRef}
       className={`relative inline-block ${className}`}
-      style={{ width: `clamp(${minWidth}px, 28vw, ${maxWidth}px)` }}  // <-- thu ngắn trigger
+      style={{
+        width: "100%",
+        minWidth: `${minWidth}px`,
+        maxWidth: `${maxWidth}px`,
+        boxSizing: "border-box",
+      }}
     >
       <button
         type="button"
         className="w-full h-7 text-xs px-2 border rounded-md bg-white flex items-center justify-between"
-        onClick={() => setOpen(o => !o)}
+        onClick={() => setOpen((o) => !o)}
         title={isSingle ? (optionMap.get(selectedVal) || selectedVal) : undefined}
+        aria-haspopup="listbox"
+        aria-expanded={open}
       >
-        <span className={`truncate ${isSingle && !selectedVal ? "text-gray-500" : "text-gray-800"}`}>
+        <span
+          className={`truncate ${
+            isSingle && !selectedVal ? "text-gray-500" : "text-gray-800"
+          }`}
+        >
           {triggerLabel}
         </span>
         <i className="pi pi-chevron-down text-gray-500 text-xs" />
       </button>
 
-      {open && (
-        <div
-          className="absolute z-30 mt-1 max-h-80 overflow-auto bg-white border rounded-md shadow-lg p-2"
-          style={{ width: `${panelW}px` }}   // <-- panel bám theo độ rộng trigger (giới hạn bởi panelMin/Max)
-        >
-          {/* Search + bulk */}
-          <div className="flex items-center gap-2 mb-2">
-            <input
-              className="flex-1 border rounded px-2 py-1 text-xs"
-              placeholder={isSingle ? "Search event..." : "Search events..."}
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onKeyDown={handleSearchKeyDown}
-            />
-            {!isSingle && (
-              <button type="button" className="text-xs text-blue-600" onClick={selectAll}>
-                Select all
-              </button>
-            )}
-            <button type="button" className="text-xs text-gray-600" onClick={clearAll}>
-              Clear
-            </button>
-          </div>
-
-          {/* Default Events */}
-          <div className="tree-group">
-            <GroupHeader open={openDefault} setOpen={setOpenDefault} title="Default Events" count={defaultOpts.length} />
-            {openDefault && (
-              <div className="tree-items">
-                {/* NEW: event mới (typed) nằm TRÊN CÙNG của Default */}
-                {typedForDefault.map(v => (
-                  <ItemRow key={`typed-${v}`} val={String(v)} label={v} />
-                ))}
-
-                {listDefault.map(opt => (
-                  <ItemRow key={`def-${opt.value}`} val={String(opt.value)} label={opt.label} />
-                ))}
-                {typedForDefault.length === 0 && listDefault.length === 0 && (
-                  <div className="text-xs text-gray-400 py-1">No results</div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Custom Events (KHÔNG hiển thị event mới) */}
-          <div className="tree-group mt-2">
-            <GroupHeader
-              open={openCustom}
-              setOpen={setOpenCustom}
-              title="Custom Events"
-              count={customOpts.length}
-            />
-            {openCustom && (
-              <div className="tree-items">
-                {listCustomFromOptions.map(opt => (
-                  <ItemRow key={`cus-${opt.value}`} val={String(opt.value)} label={opt.label} />
-                ))}
-                {listCustomFromOptions.length === 0 && (
-                  <div className="text-xs text-gray-400 py-1">No results</div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Dropdown panel qua portal */}
+      {panelEl}
     </div>
   );
 }
@@ -352,10 +503,28 @@ function TreeEventPicker({
 // ===== Exports
 export function EventsCheckboxPicker(props) {
   const { valueCsv = "", onChange, ...rest } = props;
-  return <TreeEventPicker mode="multi" valueCsv={valueCsv} onChange={onChange} placeholder="Select events" {...rest} />;
+  return (
+    <TreeEventPicker
+      mode="multi"
+      valueCsv={valueCsv}
+      onChange={onChange}
+      placeholder="Select events"
+      {...rest}
+    />
+  );
 }
+
 export function SingleSelectPicker(props) {
   const { value = "", onChange, placeholder = "Select event", ...rest } = props;
-  return <TreeEventPicker mode="single" value={value} onChange={onChange} placeholder={placeholder} {...rest} />;
+  return (
+    <TreeEventPicker
+      mode="single"
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      {...rest}
+    />
+  );
 }
+
 export default EventsCheckboxPicker;

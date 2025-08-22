@@ -156,58 +156,30 @@ function ExplorationTicketList() {
 
   const defaultFiltersValue = (reportType) => {
     const defaultRange = getDefaultDateRange();
-    if (reportType == "dynamictable") {
-      return {
-        report_type: reportType,
-        general_filter: JSON.stringify({
-          start_date: formatLocalDate(defaultRange.start),
-          end_date: formatLocalDate(defaultRange.end)
-        }),
-        calculation: "event_count",
-        pivot: "NO_PIVOT"
-      }
-    }
-    if (reportType == "funnel") {
-      return {
-        report_type: reportType,
-        primary_filter: JSON.stringify({
-          start_date: formatLocalDate(defaultRange.start),
-          end_date: formatLocalDate(defaultRange.end)
-        }),
-        funnel_type: "non_sequential",
-      }
-    }
-    if (reportType == "userflow") {
-      return {
-        report_type: reportType,
-        general_filter: JSON.stringify({
-          start_date: formatLocalDate(defaultRange.start),
-          end_date: formatLocalDate(defaultRange.end)
-        }),
-        chart_type: "1"
-      }
-    }
-    if (reportType == "ftueanalysis") {
-      return {
-        report_type: reportType,
-        primary_filter: JSON.stringify({
-          start_date: formatLocalDate(defaultRange.start),
-          end_date: formatLocalDate(defaultRange.end)
-        }),
-      }
-    }
-    if (reportType == "timelineanalysis") {
-      return {
-        report_type: reportType,
-        primary_filter: JSON.stringify({
-          start_date: formatLocalDate(defaultRange.start),
-          end_date: formatLocalDate(defaultRange.end)
-        }),
-        minute_group_by: 1,
-        time_limit: 3600
-      }
+    const baseFilter = {
+      report_type: reportType,
+    };
+    const dateFilter = JSON.stringify({
+      start_date: formatLocalDate(defaultRange.start),
+      end_date: formatLocalDate(defaultRange.end)
+    });
+
+    switch (reportType) {
+      case "dynamictable":
+        return { ...baseFilter, general_filter: dateFilter, calculation: "event_count", pivot: "NO_PIVOT" };
+      case "funnel":
+        return { ...baseFilter, primary_filter: dateFilter, funnel_type: "non_sequential" };
+      case "userflow":
+        return { ...baseFilter, general_filter: dateFilter, chart_type: "1" };
+      case "ftueanalysis":
+        return { ...baseFilter, primary_filter: dateFilter };
+      case "timelineanalysis":
+        return { ...baseFilter, primary_filter: dateFilter, minute_group_by: 1, time_limit: 3600 };
+      default:
+        return baseFilter; // Fallback, though all cases are covered
     }
   }
+
   const [formErrors, setFormErrors] = useState({ name: false, reportType: false, message: "" });
 
   const validateForm = () => {
@@ -225,76 +197,92 @@ function ExplorationTicketList() {
     return true;
   };
 
-  const handleCreate = async () => {
+  // Define before using in callbacks to avoid TDZ errors
+  const removeFormData = () => {
+    setFormData(null);
+    setFormErrors({ name: false, reportType: false, message: "" });
+  }
+
+  const makeApiRequest = async (method, id = '', body) => {
+    const base_url = window.env.API_URL;
+    const token = localStorage.getItem('userToken');
+    const endpoint = id ? `/${id}` : '';
+    try {
+      const response = await fetch(`${base_url}/api/exploration/reports${endpoint}`, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(body),
+      });
+      if (response.ok) {
+        return await response.json();
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData?.detail || 'API request failed');
+      }
+    } catch (err) {
+      throw err;
+    }
+  };
+
+  const onRowClick = useCallback((e) => {
+    const tgt = e.originalEvent.target;
+    const inButton = tgt.closest('.p-button');
+    const inCheckbox = tgt.closest('.p-checkbox') ||
+                       tgt.closest('.p-checkbox-box') ||
+                       tgt.closest('[role="checkbox"]') ||
+                       (tgt.tagName === 'INPUT' && tgt.type === 'checkbox') ||
+                       (tgt.closest('td') && tgt.closest('td').classList.contains('p-selection-column'));
+    if (inButton || inCheckbox) {
+      return; // allow checkbox to toggle selection
+    }
+    if (selectedRows && selectedRows.length > 0) {
+      setSelectedRows([]);
+    }
+    navigateTo(e.data);
+  }, [selectedRows, navigateTo]);
+
+  const handleCreate = useCallback(async () => {
     if (!validateForm()) return;
     try {
-      setCreating(true)
-      const reportType = formData.reportType
-      const base_url = window.env.API_URL;
-      const token = localStorage.getItem('userToken');
+      setCreating(true);
+      const reportType = formData.reportType;
       const data = {
         name: formData.name,
         project_id: selectedGame.id,
         report_type: reportType,
         filters: defaultFiltersValue(reportType)
-      }
-
-      const response = await fetch(`${base_url}/api/exploration/reports`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify(data),
-      });
-      if (response.ok) {
-        const data = await response.json();
-        removeFormData();
-        setRefreshCount(c => c + 1);
-        navigateTo(data)
-      } else {
-        const errorData = await response.json();
-        setError(errorData?.detail || 'Create failed');
-      }
+      };
+      const result = await makeApiRequest('POST', '', data);
+      removeFormData();
+      setRefreshCount(c => c + 1);
+      navigateTo(result);
     } catch (err) {
-      setError('Create failed');
+      setError(err.message || 'Create failed');
     } finally {
-      setCreating(false)
+      setCreating(false);
     }
-  };
-  const handleEdit = async () => {
+  }, [formData, selectedGame, makeApiRequest, navigateTo, validateForm, removeFormData, setRefreshCount, setError]);
+
+  const handleEdit = useCallback(async () => {
     if (!validateForm()) return;
     try {
-      setCreating(true)
-      const base_url = window.env.API_URL;
-      const token = localStorage.getItem('userToken');
+      setCreating(true);
       const data = {
         name: formData.name,
-        report_type: "",
         project_id: selectedGame.id,
-      }
-      const response = await fetch(`${base_url}/api/exploration/reports/${formData.id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify(data),
-      });
-      if (response.ok) {
-        const data = await response.json();
-        removeFormData();
-        setRefreshCount(c => c + 1);
-      } else {
-        const errorData = await response.json();
-        setError(errorData?.detail || 'Edit failed');
-      }
+      };
+      await makeApiRequest('PATCH', formData.id, data);
+      removeFormData();
+      setRefreshCount(c => c + 1);
     } catch (err) {
-      setError('Edit failed');
+      setError(err.message || 'Edit failed');
     } finally {
-      setCreating(false)
+      setCreating(false);
     }
-  };
+  }, [formData, selectedGame, makeApiRequest, validateForm, removeFormData, setRefreshCount, setError]);
 
   const handleDelete = async (rowData) => {
     if (window.confirm('Are you sure you want to delete this report?')) {
@@ -371,9 +359,9 @@ function ExplorationTicketList() {
       });
 
       if (response.ok) {
-  const data = await response.json();
-  setRefreshCount(c => c + 1);
-  // Do not navigate to the duplicated report — stay on the list view
+        const data = await response.json();
+        setRefreshCount(c => c + 1);
+        // Do not navigate to the duplicated report — stay on the list view
       } else {
         const errorData = await response.json();
         setError(errorData?.detail || 'Duplicate failed');
@@ -383,10 +371,7 @@ function ExplorationTicketList() {
     }
   }
 
-  const removeFormData = () => {
-    setFormData(null);
-    setFormErrors({ name: false, reportType: false, message: "" });
-  }
+  
 
 
   // Memoize column body renderers
@@ -415,7 +400,7 @@ function ExplorationTicketList() {
         className="p-button-text p-button-sm"
         tooltip="Edit name"
         tooltipOptions={{ position: 'top' }}
-  onClick={(e) => { e.stopPropagation(); setFormData({ name: rowData.name, id: rowData.id }); }}
+        onClick={(e) => { e.stopPropagation(); setFormData({ name: rowData.name, id: rowData.id }); }}
       />
       <Button
         icon="pi pi-copy"
@@ -437,6 +422,13 @@ function ExplorationTicketList() {
   const rowClassName = useCallback(rowData => (String(rowData?.id) === id ? 'bg-blue-50' : ''), [id]);
 
   const [searchTerm, setSearchTerm] = useState("");
+
+  // Clear persisted checkbox selections when returning to list view
+  useEffect(() => {
+    if (!isDetailView) {
+      setSelectedRows([]);
+    }
+  }, [isDetailView]);
 
   // Filtered items for DataTable
   const filteredItemList = useMemo(() => {
@@ -581,7 +573,6 @@ function ExplorationTicketList() {
           value={filteredItemList}
           selection={selectedRows}
           onSelectionChange={(e) => setSelectedRows(e.value)}
-          selectionMode="multiple"
           dataKey="id"
           size="medium"
           className="p-datatable-sm"
@@ -589,13 +580,14 @@ function ExplorationTicketList() {
           scrollHeight="60vh"
           emptyMessage="No embed dashboard found."
           rowClassName={rowClassName}
-          onRowDoubleClick={(e) => navigateTo(e.data)}
-          onRowClick={(e) => {
-            // If user has selected rows (bulk mode), don't navigate on click
-            if (!selectedRows || selectedRows.length === 0) {
-              navigateTo(e.data);
+          onRowDoubleClick={(e) => {
+            // Clear any checkbox selection before navigating
+            if (selectedRows && selectedRows.length > 0) {
+              setSelectedRows([]);
             }
+            navigateTo(e.data)
           }}
+          onRowClick={onRowClick}
         >
           <Column selectionMode="multiple" style={{ width: '3rem' }} />
           <Column field="name" header="Name" />

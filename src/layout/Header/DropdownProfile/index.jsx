@@ -179,6 +179,7 @@ function DropdownProfile({ align }) {
         isOpen={showCacheModal}
         onClose={() => setShowCacheModal(false)}
         onCacheCleared={() => setShowCacheModal(false)}
+        enhanced={true}
       />
     </div>
   )

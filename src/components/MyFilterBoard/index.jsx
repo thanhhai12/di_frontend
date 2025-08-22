@@ -19,43 +19,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import InsetSpinner from "@/components/InsetSpinner";
 import ErrorMessage from "@/components/ErrorMessage";
 
-/**
- * @typedef {Object} FilterOption
- * @property {string} value - The option value
- * @property {string} label - The option display label
- * @property {string} [type] - Optional type categorization
- * @property {boolean} [isCustom] - Whether this is a custom option
- */
-
-/**
- * @typedef {Object} FilterGroup
- * @property {string} key - Unique identifier for the filter group
- * @property {string} label - Display label for the filter group
- * @property {JSX.Element} icon - React icon component
- * @property {string} [type] - Filter type (single, number, dateRange)
- */
-
-/**
- * @typedef {Object} LocalKey
- * @property {string} filterValue - Key for filter values in localStorage
- * @property {string} filterId - Key for filter ID in localStorage
- */
-
-/**
- * @typedef {Object} MyFilterBoardProps
- * @property {Object} [savedFilterValues_] - Pre-saved filter values
- * @property {string[]} [keepFilterKeys] - Filter keys to preserve during operations
- * @property {function} onClose - Callback function when board is closed
- * @property {LocalKey} [localKey] - Keys for localStorage operations
- * @property {Object} filters - Available filter options from API
- * @property {boolean} [fetchingFilters] - Whether filters are being fetched
- * @property {boolean} [fullscreen] - Whether to display in fullscreen modal
- * @property {Object} [tabs_] - Custom tabs configuration (auto-merges with defaults and auto-detects features)
- * @property {string[]} [hideTabs_] - Array of tab names to hide from the interface
- * @property {"activity"|"install"} [keyDateFilterType] - Primary date filter type
- */
-
-// Import constants and getFilterConfig from separate files for HMR compatibility
 import {
   DEFAULT_DATE_OPTIONS,
   METRIC_CLASS_OPTIONS,
@@ -64,41 +27,29 @@ import {
 } from "./constants";
 import { getFilterConfig } from "./filterConfig.jsx";
 
-/**
- * Custom hook for debouncing values to improve performance
- * @param {any} value - Value to debounce
- * @param {number} delay - Delay in milliseconds
- * @returns {any} Debounced value
- */
+/** Debounce hook */
 const useDebounce = (value, delay) => {
   const [debouncedValue, setDebouncedValue] = useState(value);
-
   useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedValue(value);
-    }, delay);
-
-    return () => {
-      clearTimeout(handler);
-    };
+    const id = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(id);
   }, [value, delay]);
-
   return debouncedValue;
 };
 
-/**
- * Helper function to get default date range (yesterday and 7 days before)
- * @returns {{startDate: Date, endDate: Date}} Default date range object
- */
+/** Default date range (yesterday, previous 7 days) */
 const getDefaultDates = () => {
   const end = new Date();
-  end.setDate(end.getDate() - 1); // yesterday
+  end.setDate(end.getDate() - 1);
   const start = new Date(end);
-  start.setDate(start.getDate() - 6); // 7 days before yesterday
+  start.setDate(start.getDate() - 6);
   return { startDate: start, endDate: end };
 };
 
-// Memoized components for better performance
+/* ===================== */
+/*  UI small components  */
+/* ===================== */
+
 const CheckboxItem = memo(
   ({ opt, value, filterKey, disabled, onCheckboxChange }) => (
     <label className="flex items-center gap-2 cursor-pointer rounded hover:bg-blue-50 px-2 py-1 transition w-full">
@@ -117,7 +68,6 @@ const CheckboxItem = memo(
     </label>
   )
 );
-
 CheckboxItem.displayName = "CheckboxItem";
 
 const RadioItem = memo(({ opt, value, filterKey, disabled, onValueChange }) => (
@@ -127,9 +77,7 @@ const RadioItem = memo(({ opt, value, filterKey, disabled, onValueChange }) => (
       name={`radio-${filterKey}`}
       checked={value === opt.value}
       onClick={() => {
-        if (value === opt.value) {
-          onValueChange(filterKey, null);
-        }
+        if (value === opt.value) onValueChange(filterKey, null);
       }}
       onChange={() => onValueChange(filterKey, opt.value)}
       disabled={disabled}
@@ -142,7 +90,6 @@ const RadioItem = memo(({ opt, value, filterKey, disabled, onValueChange }) => (
     {opt.isCustom && <span className="ml-2 text-xs text-gray-500">New</span>}
   </label>
 ));
-
 RadioItem.displayName = "RadioItem";
 
 const GroupHeader = memo(({ item, onToggle, expanded }) => (
@@ -151,25 +98,17 @@ const GroupHeader = memo(({ item, onToggle, expanded }) => (
     className="flex items-center gap-2 px-2 py-1 rounded font-semibold text-gray-700 bg-gray-50 hover:bg-blue-50 transition w-full"
     onClick={() => onToggle(item.groupType)}
   >
-    <span
-      className={
-        item.groupType === "custom" ? "text-pink-500" : "text-blue-500"
-      }
-    >
+    <span className={item.groupType === "custom" ? "text-pink-500" : "text-blue-500"}>
       {expanded ? "▼" : "▶"}
     </span>
     <span>{item.label}</span>
   </button>
 ));
-
 GroupHeader.displayName = "GroupHeader";
 
-// Enhanced ValidUsers component with simplified design
 const ExcludeInvalidUsersItem = memo(
   ({ option, value, onValidUsersChange, disabled }) => {
-    // Check if this validation rule is enabled (excluded)
     const isExcluded = Array.isArray(value) && value.includes(option.value);
-
     return (
       <label className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 px-1 rounded transition-all duration-200">
         <Checkbox
@@ -197,38 +136,11 @@ const ExcludeInvalidUsersItem = memo(
     );
   }
 );
-
 ExcludeInvalidUsersItem.displayName = "ExcludeInvalidUsersItem";
 
-/**
- * MyFilterBoard Component
- *
- * A comprehensive filter management component that provides a tabbed interface
- * for configuring various data filters. Automatically detects required features
- * from the tabs configuration for intelligent behavior.
- *
- * Features:
- * - Tabbed filter organization with customizable tabs (auto-merges with defaults)
- * - Tab visibility control: hide specific tabs using hideTabs_ prop
- * - Auto-detection of features from tabs_ configuration:
- *   - Secondary date filters: enabled if any tab contains "optDateFilters"
- *   - User validations: enabled if any tab contains "excludeInvalidUsers"
- * - Smart tab merging: custom tabs override defaults, missing tabs use defaults
- * - Multiple filter types: single select, multi-select, date ranges, numeric inputs
- * - Real-time search and filtering of options
- * - Custom value addition support
- * - User validation filters with detailed descriptions
- * - Primary and secondary date range support
- * - Local storage integration for filter persistence
- * - Full responsive design with mobile support
- * - Accessibility features and keyboard navigation
- * - Animation support with framer-motion
- *
- * @component
- * @param {MyFilterBoardProps} props - Component properties
- * @returns {JSX.Element} The MyFilterBoard component
- *
- */
+/* ===================== */
+/*     Main Component    */
+/* ===================== */
 
 const MyFilterBoard = memo(function MyFilterBoard({
   savedFilterValues_,
@@ -254,10 +166,38 @@ const MyFilterBoard = memo(function MyFilterBoard({
   hideTabs_ = [],
   keyDateFilterType = "activity",
 }) {
-  // Memoize filter config to prevent recreation on every render (HMR-compatible)
-  const filterConfigMemo = useMemo(() => getFilterConfig(), []);
+  /* -------------------------------------------------------
+     KEY SHIELD (fix gốc): chặn ancestor nuốt phím gõ chữ
+     -------------------------------------------------------
+     - Ở capture phase, nếu target là input/textarea/contentEditable
+       thì NGĂN lan truyền (stopImmediatePropagation nếu có),
+       NHƯNG KHÔNG preventDefault => trình duyệt vẫn chèn ký tự.
+     - Chỉ tác dụng khi modal (fullscreen) đang mount ở trang này.
+  ------------------------------------------------------- */
+  useEffect(() => {
+    const keyShield = (e) => {
+      const t = e.target;
+      const tag = t?.tagName;
+      const isEditable =
+        tag === "INPUT" || tag === "TEXTAREA" || (t && t.isContentEditable);
 
-  // Default tabs configuration
+      if (isEditable) {
+        if (typeof e.stopImmediatePropagation === "function") {
+          e.stopImmediatePropagation();
+        } else {
+          e.stopPropagation();
+        }
+        // tuyệt đối KHÔNG preventDefault ở đây
+      }
+    };
+
+    // capture=true để chạy trước mọi handler bubble ở ancestor
+    document.addEventListener("keydown", keyShield, true);
+    return () => document.removeEventListener("keydown", keyShield, true);
+  }, []);
+  /* ----------------------------------------------------- */
+
+  const filterConfigMemo = useMemo(() => getFilterConfig(), []);
   const defaultTabs = useMemo(
     () => ({
       "General filters": [
@@ -275,28 +215,19 @@ const MyFilterBoard = memo(function MyFilterBoard({
     []
   );
 
-  // Merge custom tabs with defaults (custom tabs override defaults)
-  const mergedTabs = useMemo(() => {
-    return { ...defaultTabs, ...tabs_ };
-  }, [defaultTabs, tabs_]);
+  const mergedTabs = useMemo(() => ({ ...defaultTabs, ...tabs_ }), [defaultTabs, tabs_]);
 
-  // Auto-detect features from merged tabs configuration
-  const showSecondaryDateFilter = useMemo(() => {
-    return Object.values(mergedTabs).some((filterKeys) =>
-      filterKeys.includes("optDateFilters")
-    );
-  }, [mergedTabs]);
+  const showSecondaryDateFilter = useMemo(
+    () => Object.values(mergedTabs).some((ks) => ks.includes("optDateFilters")),
+    [mergedTabs]
+  );
+  const showUserValidations = useMemo(
+    () => Object.values(mergedTabs).some((ks) => ks.includes("excludeInvalidUsers")),
+    [mergedTabs]
+  );
 
-  const showUserValidations = useMemo(() => {
-    return Object.values(mergedTabs).some((filterKeys) =>
-      filterKeys.includes("excludeInvalidUsers")
-    );
-  }, [mergedTabs]);
-  // Store search value per filter key with debouncing
   const [searchMap, setSearchMap] = useState({});
   const debouncedSearchMap = useDebounce(searchMap, 300);
-
-  // Track custom values per filter key
   const [customValues, setCustomValues] = useState({});
   const [error, setError] = useState(null);
 
@@ -319,105 +250,54 @@ const MyFilterBoard = memo(function MyFilterBoard({
     return allTabs.filter((tabName) => !hideTabs_.includes(tabName));
   }, [mergedTabs, hideTabs_]);
 
-  // State for each filter value - moved before tabFilterGroups to avoid circular dependency
   const [filterValues, setFilterValues] = useState(() => {
     const { startDate, endDate } = getDefaultDates();
-    const initialValues = {};
-    for (const key of Object.keys(savedFilterValues || {})) {
-      initialValues[key] = savedFilterValues[key];
-    }
+    const init = {};
+    for (const k of Object.keys(savedFilterValues || {})) init[k] = savedFilterValues[k];
 
-    // New architecture: startDate/endDate are always primary, optStartDate/optEndDate are always optional
-    // Primary dates (always stored in startDate/endDate)
-    initialValues.startDate = savedFilterValues?.startDate
-      ? new Date(savedFilterValues.startDate)
-      : startDate;
-    initialValues.endDate = savedFilterValues?.endDate
-      ? new Date(savedFilterValues.endDate)
-      : endDate;
+    init.startDate = savedFilterValues?.startDate ? new Date(savedFilterValues.startDate) : startDate;
+    init.endDate   = savedFilterValues?.endDate   ? new Date(savedFilterValues.endDate)   : endDate;
 
-    // Optional secondary dates (always stored in optStartDate/optEndDate)
-    initialValues.optStartDate = savedFilterValues?.optStartDate
-      ? new Date(savedFilterValues.optStartDate)
-      : null;
-    initialValues.optEndDate = savedFilterValues?.optEndDate
-      ? new Date(savedFilterValues.optEndDate)
-      : null;
+    init.optStartDate = savedFilterValues?.optStartDate ? new Date(savedFilterValues.optStartDate) : null;
+    init.optEndDate   = savedFilterValues?.optEndDate   ? new Date(savedFilterValues.optEndDate)   : null;
 
-    // keyDateFilterType only affects labels, not data storage
-    // Handle null case properly
-    initialValues.keyDateFilterType =
+    init.keyDateFilterType =
       savedFilterValues?.keyDateFilterType !== undefined
         ? savedFilterValues.keyDateFilterType
         : keyDateFilterType;
-    return initialValues;
+
+    return init;
   });
 
-  // Define filter groups for each tab
   const tabFilterGroups = useMemo(() => {
-    const currentKeyDateFilterType =
-      filterValues.keyDateFilterType || keyDateFilterType;
+    const currentKeyDateFilterType = filterValues.keyDateFilterType || keyDateFilterType;
 
-    // Helper function to create filter group from key
     const createFilterGroup = (key) => {
       const config = filterConfigMemo[key];
       if (!config) {
         console.warn(`Filter config not found for key: ${key}`);
         return null;
       }
-
-      let group = {
-        key,
-        label: config.label,
-        icon: config.icon,
-      };
-
-      if (config.type) {
-        group.type = config.type;
-      }
-
-      // Handle special cases
+      const group = { key, label: config.label, icon: config.icon, ...(config.type ? { type: config.type } : {}) };
       if (key === "optDateFilters") {
-        // Determine the label for the optional date range filter
-        const optionalDateRangeLabel =
-          currentKeyDateFilterType === "activity"
-            ? "Install Date"
-            : "Activity Date";
-        group.label = optionalDateRangeLabel;
+        group.label = currentKeyDateFilterType === "activity" ? "Install Date" : "Activity Date";
       }
-
       return group;
     };
 
-    // Build tab groups from the merged tabs configuration, excluding hidden tabs
-    const tabGroups = [];
+    const res = [];
     for (const [tabName, filterKeys] of Object.entries(mergedTabs)) {
-      // Skip hidden tabs
-      if (hideTabs_.includes(tabName)) {
-        continue;
-      }
-
-      const tabGroup = [];
-
+      if (hideTabs_.includes(tabName)) continue;
+      const list = [];
       for (const key of filterKeys) {
-        // Handle conditional filters
-        if (key === "optDateFilters" && !showSecondaryDateFilter) {
-          continue;
-        }
-        if (key === "excludeInvalidUsers" && !showUserValidations) {
-          continue;
-        }
-
-        const group = createFilterGroup(key);
-        if (group) {
-          tabGroup.push(group);
-        }
+        if (key === "optDateFilters" && !showSecondaryDateFilter) continue;
+        if (key === "excludeInvalidUsers" && !showUserValidations) continue;
+        const g = createFilterGroup(key);
+        if (g) list.push(g);
       }
-
-      tabGroups.push(tabGroup);
+      res.push(list);
     }
-
-    return tabGroups;
+    return res;
   }, [
     mergedTabs,
     filterValues.keyDateFilterType,
@@ -425,23 +305,13 @@ const MyFilterBoard = memo(function MyFilterBoard({
     showSecondaryDateFilter,
     showUserValidations,
     hideTabs_,
+    filterConfigMemo,
   ]);
 
-  // State for selected filter group in each tab
   const [activeTab, setActiveTab] = useState(0);
-  const [selectedGroupIdx, setSelectedGroupIdx] = useState(() =>
-    Array(tabs.length).fill(0)
-  );
-
-  // Update selectedGroupIdx when tabs length changes
+  const [selectedGroupIdx, setSelectedGroupIdx] = useState(() => Array(tabs.length).fill(0));
   useEffect(() => {
-    setSelectedGroupIdx((prev) => {
-      const newLength = tabs.length;
-      if (prev.length !== newLength) {
-        return Array(newLength).fill(0);
-      }
-      return prev;
-    });
+    setSelectedGroupIdx((prev) => (prev.length !== tabs.length ? Array(tabs.length).fill(0) : prev));
   }, [tabs.length]);
 
   const currentKey = useMemo(
@@ -449,7 +319,6 @@ const MyFilterBoard = memo(function MyFilterBoard({
     [tabFilterGroups, activeTab, selectedGroupIdx]
   );
 
-  // Map filter key to options with memoization
   const getOptionsLabelValue = useCallback(
     (key) => {
       if (["includeSegment", "excludeSegment", "event"].includes(key)) {
@@ -464,234 +333,117 @@ const MyFilterBoard = memo(function MyFilterBoard({
         }));
         return events.concat(custom_events);
       }
-
       if (key === "customEvent") {
         return (filters.custom_metric || []).map((item) => ({
           value: item.metric_id,
           label: item.metric_name,
         }));
       }
-
-      if (["dateDiff", "session"].includes(key)) {
-        return DEFAULT_DATE_OPTIONS;
-      }
-
-      if (key === "segmentDateDiff") {
-        return []; // Number input, no predefined options
-      }
-
-      if (key === "significantInterval") {
-        return [];
-      }
-
-      if (key === "metricClass") {
-        return METRIC_CLASS_OPTIONS;
-      }
-
+      if (["dateDiff", "session"].includes(key)) return DEFAULT_DATE_OPTIONS;
+      if (key === "segmentDateDiff") return [];
+      if (key === "significantInterval") return [];
+      if (key === "metricClass") return METRIC_CLASS_OPTIONS;
       if (key === "baseline") {
         const variantValues = filterValues.variant || [];
         return variantValues.map((item) => ({ value: item, label: item }));
       }
+      if (key === "keyDateFilterType") return DATE_FILTER_OPTIONS;
+      if (key === "excludeInvalidUsers") return VALID_USERS_OPTIONS;
 
-      if (key === "keyDateFilterType") {
-        return DATE_FILTER_OPTIONS;
-      }
-
-      if (key === "excludeInvalidUsers") {
-        return VALID_USERS_OPTIONS;
-      }
-
-      return (filters[key] || []).map((item) => ({
-        value: item,
-        label: item,
-      }));
+      return (filters[key] || []).map((item) => ({ value: item, label: item }));
     },
     [filters, filterValues.variant]
   );
 
-  // Optimized options calculation with better memoization
   const getOptions = useMemo(() => {
     if (!currentKey) return [];
-
     const key = currentKey;
     const search = debouncedSearchMap[key] || "";
     let options = getOptionsLabelValue(key);
 
-    // Filter options only if there's a search term
     if (search) {
-      const searchLower = search.toLowerCase();
-      options = options.filter((x) =>
-        x.label.toLowerCase().includes(searchLower)
-      );
+      const s = search.toLowerCase();
+      options = options.filter((x) => x.label.toLowerCase().includes(s));
     }
 
-    // Sort with selected items first, but preserve original order within each group
     const selected = filterValues[key] || [];
-
-    // Separate selected and unselected items while preserving their original order
     const selectedItems = [];
     const unselectedItems = [];
 
-    options.forEach((option) => {
-      let isSelected;
-
-      // Handle excludeInvalidUsers which now uses array structure
-      if (key === "excludeInvalidUsers") {
-        isSelected = Array.isArray(selected) && selected.includes(option.value);
-      } else {
-        // Handle array-based selections
-        isSelected = Array.isArray(selected)
-          ? selected.includes(option.value)
-          : selected === option.value;
-      }
-
-      if (isSelected) {
-        selectedItems.push(option);
-      } else {
-        unselectedItems.push(option);
-      }
+    options.forEach((opt) => {
+      const isSelected = Array.isArray(selected) ? selected.includes(opt.value) : selected === opt.value;
+      (isSelected ? selectedItems : unselectedItems).push(opt);
     });
 
-    // Combine: selected items first, then unselected items (both in original order)
     options = [...selectedItems, ...unselectedItems];
 
-    // Handle custom values
-    let selectedArray;
-    // All filters now use array structure consistently
-    selectedArray = Array.isArray(selected)
-      ? selected
-      : selected
-      ? [selected]
-      : [];
+    const selectedArray = Array.isArray(selected) ? selected : selected ? [selected] : [];
     const customForKey = customValues[key] || [];
     const customToShow = [
-      ...new Set([
-        ...customForKey,
-        ...selectedArray.filter((v) => !options.some((x) => x.value === v)),
-      ]),
+      ...new Set([...customForKey, ...selectedArray.filter((v) => !options.some((x) => x.value === v))]),
     ];
-
-    // Add custom values to options
     customToShow.forEach((val) => {
       if (!options.some((x) => x.value === val)) {
         options.unshift({ value: val, label: val, isCustom: true });
       }
     });
-
-    // Add search value as custom option if it doesn't exist
-    if (
-      search &&
-      !options.some((x) => x.label.toLowerCase() === search.toLowerCase())
-    ) {
+    if (search && !options.some((x) => x.label.toLowerCase() === search.toLowerCase())) {
       options.unshift({ value: search, label: search, isCustom: true });
     }
-
     return options;
-  }, [
-    currentKey,
-    debouncedSearchMap,
-    filterValues,
-    customValues,
-    getOptionsLabelValue,
-  ]);
+  }, [currentKey, debouncedSearchMap, filterValues, customValues, getOptionsLabelValue]);
 
-  // Handle filter value change with useCallback for better performance
   const handleValueChange = useCallback((key, value) => {
-    setFilterValues((prev) => ({
-      ...prev,
-      [key]: value,
-    }));
+    setFilterValues((prev) => ({ ...prev, [key]: value }));
   }, []);
-
-  // Optimized search handler
   const handleSearchChange = useCallback((key, value) => {
     setSearchMap((prev) => ({ ...prev, [key]: value }));
   }, []);
-
-  // Optimized checkbox change handler
   const handleCheckboxChange = useCallback((key, optValue, checked) => {
     setFilterValues((prev) => {
-      const currentValue = prev[key] || [];
-      if (checked) {
-        return { ...prev, [key]: [...currentValue, optValue] };
-      } else {
-        return { ...prev, [key]: currentValue.filter((v) => v !== optValue) };
-      }
+      const cur = prev[key] || [];
+      return { ...prev, [key]: checked ? [...cur, optValue] : cur.filter((v) => v !== optValue) };
     });
   }, []);
-
-  // Handler for valid users checkbox changes (simplified to array-based)
   const handleValidUsersChange = useCallback((optionValue, shouldExclude) => {
     setFilterValues((prev) => {
-      const currentValidUsers = prev.excludeInvalidUsers || [];
-
+      const cur = prev.excludeInvalidUsers || [];
       if (shouldExclude) {
-        // Add to exclusion list if not already there
-        if (!currentValidUsers.includes(optionValue)) {
-          return {
-            ...prev,
-            excludeInvalidUsers: [...currentValidUsers, optionValue],
-          };
-        }
+        if (!cur.includes(optionValue)) return { ...prev, excludeInvalidUsers: [...cur, optionValue] };
+        return prev;
       } else {
-        // Remove from exclusion list
-        return {
-          ...prev,
-          excludeInvalidUsers: currentValidUsers.filter(
-            (item) => item !== optionValue
-          ),
-        };
+        return { ...prev, excludeInvalidUsers: cur.filter((x) => x !== optionValue) };
       }
-
-      return prev;
     });
   }, []);
-
-  // Optimized select all handler
   const handleSelectAll = useCallback(
     (key, options, checked) => {
-      if (checked) {
-        handleValueChange(
-          key,
-          options.map((opt) => opt.value)
-        );
-      } else {
-        handleValueChange(key, []);
-      }
+      handleValueChange(key, checked ? options.map((o) => o.value) : []);
     },
     [handleValueChange]
   );
-
   const handleGroupToggle = useCallback((groupType) => {
-    setExpandedEventGroups((prev) => ({
-      ...prev,
-      [groupType]: !prev[groupType],
-    }));
+    setExpandedEventGroups((p) => ({ ...p, [groupType]: !p[groupType] }));
   }, []);
-  // Clear all filters handler
+
   const handleClearAll = useCallback(() => {
     const { startDate, endDate } = getDefaultDates();
-
-    // New architecture: always reset primary dates to defaults, clear optional dates
     setFilterValues({
-      startDate, // Primary dates always get defaults
+      startDate,
       endDate,
-      optStartDate: null, // Optional dates always get cleared
+      optStartDate: null,
       optEndDate: null,
       keyDateFilterType:
         filterValues.keyDateFilterType !== undefined
           ? filterValues.keyDateFilterType
           : keyDateFilterType,
     });
-
     setSearchMap({});
     setCustomValues({});
-    // Optionally clear localStorage
-    // localStorage.removeItem(localKey.filterValue);
-    // localStorage.removeItem(localKey.filterId);
   }, [filterValues.keyDateFilterType, keyDateFilterType]);
 
-  // Render left column: filter group selector
+  /* ---------- Renderers ---------- */
+
   const renderGroupSelector = useCallback(
     (tabIdx) => (
       <div className="w-full sm:w-1/4 flex flex-row sm:flex-col gap-2 pr-0 sm:pr-2 border-b sm:border-b-0 sm:border-r border-gray-100">
@@ -703,63 +455,50 @@ const MyFilterBoard = memo(function MyFilterBoard({
           const value = filterValues[key];
           const isActive = selectedGroupIdx[tabIdx] === idx;
 
-          // Special handling for dateRange type
           let isSelected = false;
           let selectedCount = null;
 
           if (group.type === "dateRange") {
             let startDate, endDate;
-
             if (key === "dateFilters") {
-              // Primary date filter - always uses startDate/endDate
               startDate = filterValues.startDate;
               endDate = filterValues.endDate;
             } else if (key === "optDateFilters") {
-              // Secondary optional date filter - always uses optStartDate/optEndDate
               startDate = filterValues.optStartDate;
               endDate = filterValues.optEndDate;
             }
-
             isSelected = !!(startDate && endDate);
           } else {
             isSelected =
               (Array.isArray(value) && value.length > 0) ||
               (!!value && !Array.isArray(value));
-            // Calculate selected count for array values
             if (Array.isArray(value) && value.length > 0) {
               selectedCount = value.length;
             }
           }
+
           return (
             <button
               key={group.key}
               className={`flex items-center text-left gap-2 px-3 py-2 rounded-lg transition-all duration-150
-                ${
-                  isActive
-                    ? "bg-blue-100 text-blue-700 font-semibold shadow"
-                    : "hover:bg-gray-50 text-gray-700"
-                }
-                ${isSelected ? "border-l-4 border-blue-400" : ""}
-              `}
-              onClick={() => {
+                ${isActive ? "bg-blue-100 text-blue-700 font-semibold shadow" : "hover:bg-gray-50 text-gray-700"}
+                ${isSelected ? "border-l-4 border-blue-400" : ""}`}
+              onClick={() =>
                 setSelectedGroupIdx((prev) => {
                   const arr = [...prev];
                   arr[tabIdx] = idx;
                   return arr;
-                });
-              }}
+                })
+              }
             >
               <span>{group.icon}</span>
               <span>{group.label}</span>
-              {/* Show selected count if > 0 and value is array */}
               {selectedCount !== null && selectedCount > 0 && (
                 <span className="text-gray-400 rounded px-1 text-xs">
                   +{selectedCount}
                 </span>
               )}
-              {isSelected && (
-                <FaCheckCircle className="ml-auto text-blue-400" />
-              )}
+              {isSelected && <FaCheckCircle className="ml-auto text-blue-400" />}
             </button>
           );
         })}
@@ -768,7 +507,6 @@ const MyFilterBoard = memo(function MyFilterBoard({
     [tabFilterGroups, selectedGroupIdx, filterValues, keyDateFilterType]
   );
 
-  // Render middle column: filter value selector (show all options directly, not dropdown)
   const renderValueSelector = useCallback(
     (tabIdx) => {
       const group = tabFilterGroups[tabIdx]?.[selectedGroupIdx[tabIdx]];
@@ -778,18 +516,13 @@ const MyFilterBoard = memo(function MyFilterBoard({
       const options = getOptions;
       const value = filterValues[key];
 
-      // Date range selector with dropdown and calendar
       if (group.type === "dateRange") {
-        // Handle both primary date filter and dynamic date filter
-        let isForPrimaryFilter = key === "dateFilters";
-        let isForOptDateFilter = key === "optDateFilters";
+        const isPrimary = key === "dateFilters";
+        const isOptional = key === "optDateFilters";
 
-        if (isForPrimaryFilter) {
-          // Primary date filter - shows dropdown to change type
-          const keyDateFilterType =
-            filterValues.keyDateFilterType || keyDateFilterType;
-          const isActivity = keyDateFilterType === "activity";
-          // Always use startDate/endDate for primary date picker display
+        if (isPrimary) {
+          const kType = filterValues.keyDateFilterType || keyDateFilterType;
+          const isActivity = kType === "activity";
           const currentStartDate = filterValues.startDate;
           const currentEndDate = filterValues.endDate;
 
@@ -798,27 +531,19 @@ const MyFilterBoard = memo(function MyFilterBoard({
               <div className="font-semibold mb-2 text-gray-700">
                 {group.label} value
               </div>
-
-              {/* Date Filter Type Dropdown */}
               <div className="mb-3">
-                <label className="block text-xs font-medium mb-1 text-gray-600">
-                  Filter Type
-                </label>
+                <label className="block text-xs font-medium mb-1 text-gray-600">Filter Type</label>
                 <Dropdown
                   value={filterValues.keyDateFilterType || keyDateFilterType}
                   options={[
                     { value: "activity", label: "Activity Date" },
                     { value: "install", label: "Install Date" },
                   ]}
-                  onChange={(e) =>
-                    handleValueChange("keyDateFilterType", e.value)
-                  }
+                  onChange={(e) => handleValueChange("keyDateFilterType", e.value)}
                   placeholder="Select date filter type"
                   className="w-full text-xs"
                 />
               </div>
-
-              {/* Date Range Picker */}
               <div className="relative">
                 <label className="block font-medium mb-1 text-gray-600">
                   {isActivity ? "Activity" : "Install"} Date Range
@@ -827,57 +552,42 @@ const MyFilterBoard = memo(function MyFilterBoard({
                   <MyDateRangePicker
                     startDate={currentStartDate}
                     endDate={currentEndDate}
-                    onStartDateChange={(date) => {
-                      handleValueChange("startDate", date);
-                    }}
-                    onEndDateChange={(date) => {
-                      handleValueChange("endDate", date);
-                    }}
+                    onStartDateChange={(d) => handleValueChange("startDate", d)}
+                    onEndDateChange={(d) => handleValueChange("endDate", d)}
                     vertical={true}
                   />
                 </div>
               </div>
             </div>
           );
-        } else if (isForOptDateFilter) {
-          // Secondary optional date filter
+        } else if (isOptional) {
           return (
             <div className="w-full sm:w-1/2 flex flex-col gap-2 px-2">
               <div className="font-semibold mb-2 text-gray-700">
                 {group.label} value
               </div>
-              <div>
-                <div className="flex flex-row">
-                  <div
-                    style={{ position: "relative" }}
-                    className="flex items-center gap-2"
-                  >
-                    <MyDateRangePicker
-                      startDate={filterValues.optStartDate}
-                      endDate={filterValues.optEndDate}
-                      onStartDateChange={(date) =>
-                        handleValueChange("optStartDate", date)
-                      }
-                      onEndDateChange={(date) =>
-                        handleValueChange("optEndDate", date)
-                      }
-                      vertical={true}
+              <div className="flex flex-row">
+                <div style={{ position: "relative" }} className="flex items-center gap-2">
+                  <MyDateRangePicker
+                    startDate={filterValues.optStartDate}
+                    endDate={filterValues.optEndDate}
+                    onStartDateChange={(d) => handleValueChange("optStartDate", d)}
+                    onEndDateChange={(d) => handleValueChange("optEndDate", d)}
+                    vertical={true}
+                  />
+                  {(filterValues.optStartDate || filterValues.optEndDate) && (
+                    <Button
+                      icon="pi pi-trash"
+                      className="p-button-text p-button-sm text-gray-500 hover:text-red-500"
+                      onClick={() => {
+                        handleValueChange("optStartDate", null);
+                        handleValueChange("optEndDate", null);
+                      }}
+                      tooltip="Clear optional date range"
+                      tooltipOptions={{ position: "top" }}
+                      severity="danger"
                     />
-                    {(filterValues.optStartDate || filterValues.optEndDate) && (
-                      <Button
-                        icon="pi pi-trash"
-                        className="p-button-text p-button-sm text-gray-500 hover:text-red-500"
-                        onClick={() => {
-                          // Always clear optional date range (optStartDate/optEndDate)
-                          handleValueChange("optStartDate", null);
-                          handleValueChange("optEndDate", null);
-                        }}
-                        tooltip="Clear optional date range"
-                        tooltipOptions={{ position: "top" }}
-                        severity="danger"
-                      />
-                    )}
-                  </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -885,14 +595,11 @@ const MyFilterBoard = memo(function MyFilterBoard({
         }
       }
 
-      // Single select based on group type
       if (group.type === "single") {
         const search = searchMap[key] || "";
         return (
           <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[450px] overflow-y-auto px-2">
-            <div className="font-semibold mb-2 text-gray-700">
-              {group.label} value
-            </div>
+            <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
             <div className="flex flex-col gap-1">
               <InputText
                 style={{ padding: "2px" }}
@@ -909,9 +616,7 @@ const MyFilterBoard = memo(function MyFilterBoard({
                   }
                 }}
               />
-              {options.length === 0 && (
-                <span className="text-xs text-gray-400">No options</span>
-              )}
+              {options.length === 0 && <span className="text-xs text-gray-400">No options</span>}
               {options.map((opt) => (
                 <RadioItem
                   key={opt.value}
@@ -927,13 +632,10 @@ const MyFilterBoard = memo(function MyFilterBoard({
         );
       }
 
-      // Input number based on group type
       if (group.type === "number") {
         return (
           <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[450px] overflow-y-auto px-2">
-            <div className="font-semibold mb-2 text-gray-700">
-              {group.label} value
-            </div>
+            <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
             <InputNumber
               value={value}
               onValueChange={(e) => handleValueChange(key, e.value)}
@@ -950,7 +652,6 @@ const MyFilterBoard = memo(function MyFilterBoard({
         );
       }
 
-      // Special handling for Valid Users with simplified UX
       if (key === "excludeInvalidUsers") {
         return (
           <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[450px] overflow-y-auto px-2">
@@ -970,21 +671,15 @@ const MyFilterBoard = memo(function MyFilterBoard({
                   }
                   onChange={(e) => {
                     if (e.checked) {
-                      // Select all - exclude all invalid users
-                      const allValues = VALID_USERS_OPTIONS.map(
-                        (opt) => opt.value
-                      );
+                      const allValues = VALID_USERS_OPTIONS.map((opt) => opt.value);
                       handleValueChange(key, allValues);
                     } else {
-                      // Deselect all - clear all exclusions
                       handleValueChange(key, []);
                     }
                   }}
                   disabled={fetchingFilters}
                 />
-                <span className="font-base text-blue-600 text-sm">
-                  Select All
-                </span>
+                <span className="font-base text-blue-600 text-sm">Select All</span>
               </label>
               {VALID_USERS_OPTIONS.map((option) => (
                 <ExcludeInvalidUsersItem
@@ -1000,13 +695,10 @@ const MyFilterBoard = memo(function MyFilterBoard({
         );
       }
 
-      // Multi select (checkboxes)
       const search = searchMap[key] || "";
       return (
         <div className="w-full sm:w-1/2 flex flex-col gap-2 overflow-y-auto px-2">
-          <div className="font-semibold mb-2 text-gray-700">
-            {group.label} value
-          </div>
+          <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
           <InputText
             style={{ padding: "2px" }}
             placeholder="Search..."
@@ -1014,7 +706,6 @@ const MyFilterBoard = memo(function MyFilterBoard({
             onChange={(e) => handleSearchChange(key, e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && search) {
-                // Only add if not already selected
                 if (!Array.isArray(value) || !value.includes(search)) {
                   handleValueChange(key, [...(value || []), search]);
                   setCustomValues((prev) => ({
@@ -1034,18 +725,14 @@ const MyFilterBoard = memo(function MyFilterBoard({
                     value.length === options.length &&
                     options.length > 0
                   }
-                  onChange={(e) =>
-                    handleSelectAll(key, options, e.target.checked)
-                  }
+                  onChange={(e) => handleSelectAll(key, options, e.target.checked)}
                   disabled={fetchingFilters || options.length === 0}
                   className="accent-blue-500"
                 />
                 <span>Select all</span>
               </label>
             )}
-            {options.length === 0 && (
-              <span className="text-xs text-gray-400">No options</span>
-            )}
+            {options.length === 0 && <span className="text-xs text-gray-400">No options</span>}
             {options.length > 0 &&
               (() => {
                 const customEvents = options.filter((x) => x.type == "custom");
@@ -1068,34 +755,15 @@ const MyFilterBoard = memo(function MyFilterBoard({
                     />
                   );
                 } else {
-                  const defaultEvents = options.filter(
-                    (x) => x.type != "custom"
-                  );
-                  // Prepare grouped items for VirtualScroller
+                  const defaultEvents = options.filter((x) => x.type != "custom");
                   const groupedItems = [
-                    {
-                      type: "group",
-                      groupType: "default",
-                      label: `Default Events (${defaultEvents.length})`,
-                    },
+                    { type: "group", groupType: "default", label: `Default Events (${defaultEvents.length})` },
                     ...(expandedEventGroups.default
-                      ? defaultEvents.map((opt) => ({
-                          ...opt,
-                          groupType: "default",
-                          type: "item",
-                        }))
+                      ? defaultEvents.map((opt) => ({ ...opt, groupType: "default", type: "item" }))
                       : []),
-                    {
-                      type: "group",
-                      groupType: "custom",
-                      label: `Custom Events (${customEvents.length})`,
-                    },
+                    { type: "group", groupType: "custom", label: `Custom Events (${customEvents.length})` },
                     ...(expandedEventGroups.custom
-                      ? customEvents.map((opt) => ({
-                          ...opt,
-                          groupType: "custom",
-                          type: "item",
-                        }))
+                      ? customEvents.map((opt) => ({ ...opt, groupType: "custom", type: "item" }))
                       : []),
                   ];
                   return (
@@ -1114,7 +782,6 @@ const MyFilterBoard = memo(function MyFilterBoard({
                             />
                           );
                         }
-                        // Render event item
                         return (
                           <label
                             key={item.value}
@@ -1123,34 +790,18 @@ const MyFilterBoard = memo(function MyFilterBoard({
                             }-50 px-2 py-1 transition w-full`}
                           >
                             <Checkbox
-                              checked={
-                                Array.isArray(value) &&
-                                value.includes(item.value)
-                              }
+                              checked={Array.isArray(value) && value.includes(item.value)}
                               onChange={(e) =>
-                                handleCheckboxChange(
-                                  key,
-                                  item.value,
-                                  e.target.checked
-                                )
+                                handleCheckboxChange(key, item.value, e.target.checked)
                               }
                               disabled={fetchingFilters}
-                              className={
-                                item.groupType === "custom"
-                                  ? "accent-pink-500"
-                                  : "accent-blue-500"
-                              }
+                              className={item.groupType === "custom" ? "accent-pink-500" : "accent-blue-500"}
                             />
-                            <span
-                              className="truncate max-w-[180px]"
-                              title={item.label}
-                            >
+                            <span className="truncate max-w-[180px]" title={item.label}>
                               {item.label}
                             </span>
                             {item.isCustom && (
-                              <span className="ml-2 text-xs text-pink-500">
-                                New
-                              </span>
+                              <span className="ml-2 text-xs text-pink-500">New</span>
                             )}
                           </label>
                         );
@@ -1183,7 +834,6 @@ const MyFilterBoard = memo(function MyFilterBoard({
     ]
   );
 
-  // Render right column: selected values for all filters in tab
   const renderSelectedValues = useCallback(
     (tabIdx) => (
       <div className="w-full sm:w-1/4 flex flex-col gap-2 pl-0 sm:pl-2 border-t sm:border-t-0 sm:border-l border-gray-100">
@@ -1194,43 +844,26 @@ const MyFilterBoard = memo(function MyFilterBoard({
           const key = group.key;
           const value = filterValues[key];
           let display = null;
-          if (group.type === "dateRange") {
-            let startDate, endDate, dateTypeLabel;
 
+          if (group.type === "dateRange") {
+            let startDate, endDate;
             if (key === "dateFilters") {
-              // Primary date filter - always uses startDate/endDate
               startDate = filterValues.startDate;
               endDate = filterValues.endDate;
-              const currentKeyDateFilterType =
-                filterValues.keyDateFilterType || keyDateFilterType;
-              dateTypeLabel =
-                currentKeyDateFilterType === "install"
-                  ? "Install Date"
-                  : "Activity Date";
             } else if (key === "optDateFilters") {
-              // Secondary optional date filter - always uses optStartDate/optEndDate
               startDate = filterValues.optStartDate;
               endDate = filterValues.optEndDate;
-              const currentKeyDateFilterType =
-                filterValues.keyDateFilterType || keyDateFilterType;
-              dateTypeLabel =
-                currentKeyDateFilterType === "activity"
-                  ? "Install Date"
-                  : "Activity Date";
             }
-
-            if (startDate && endDate) {
-              display = (
+            display =
+              startDate && endDate ? (
                 <div className="flex flex-col">
                   <span className="bg-blue-100 text-blue-700 rounded px-2 py-0.5 text-xs">
-                    {startDate.toLocaleDateString()} -{" "}
-                    {endDate.toLocaleDateString()}
+                    {startDate.toLocaleDateString()} - {endDate.toLocaleDateString()}
                   </span>
                 </div>
+              ) : (
+                <span className="text-xs text-gray-400">None</span>
               );
-            } else {
-              display = <span className="text-xs text-gray-400">None</span>;
-            }
           } else if (group.type === "number") {
             display =
               value !== null && value !== undefined ? (
@@ -1251,21 +884,13 @@ const MyFilterBoard = memo(function MyFilterBoard({
             );
           } else if (key === "includeSegment" || key === "excludeSegment") {
             if (Array.isArray(value) && value.length > 0) {
-              // Get the label mapping for events/segments
-              const optionsMap = getOptionsLabelValue(key).reduce(
-                (acc, opt) => {
-                  acc[opt.value] = opt.label;
-                  return acc;
-                },
-                {}
-              );
-
+              const map = getOptionsLabelValue(key).reduce((acc, o) => ((acc[o.value] = o.label), acc), {});
               const shown = value.slice(0, 5);
               const hiddenCount = value.length - shown.length;
               display = (
                 <>
                   {shown.map((v, i) => {
-                    const labelText = optionsMap[v] || String(v);
+                    const labelText = map[v] || String(v);
                     return (
                       <span
                         key={i}
@@ -1287,36 +912,22 @@ const MyFilterBoard = memo(function MyFilterBoard({
               display = <span className="text-xs text-gray-400">None</span>;
             }
           } else if (key === "excludeInvalidUsers") {
-            // Special display for Valid Users with simplified array structure
             if (Array.isArray(value) && value.length > 0) {
-              const excludeInvalidUsersMap = VALID_USERS_OPTIONS.reduce(
-                (acc, opt) => {
-                  acc[opt.value] = opt.label;
-                  return acc;
-                },
-                {}
-              );
-
+              const map = VALID_USERS_OPTIONS.reduce((acc, o) => ((acc[o.value] = o.label), acc), {});
               const shown = value.slice(0, 3);
               const hiddenCount = value.length - shown.length;
-
               display = (
                 <>
                   {shown.map((ruleKey, i) => {
-                    const labelText =
-                      excludeInvalidUsersMap[ruleKey] || String(ruleKey);
-                    const truncatedText =
-                      typeof labelText === "string"
-                        ? labelText.split(" ").slice(0, 2).join(" ")
-                        : labelText;
-
+                    const labelText = map[ruleKey] || String(ruleKey);
+                    const truncated = typeof labelText === "string" ? labelText.split(" ").slice(0, 2).join(" ") : labelText;
                     return (
                       <span
                         key={i}
                         className="bg-red-100 text-red-700 rounded px-2 py-0.5 text-xs truncate max-w-[150px] flex items-center gap-1"
                         title={`Exclude: ${labelText}`}
                       >
-                        <FaTimes size="8" /> {truncatedText}
+                        <FaTimes size="8" /> {truncated}
                       </span>
                     );
                   })}
@@ -1337,21 +948,13 @@ const MyFilterBoard = memo(function MyFilterBoard({
             }
           } else {
             if (Array.isArray(value) && value.length > 0) {
-              // Get the label mapping for this filter key
-              const optionsMap = getOptionsLabelValue(key).reduce(
-                (acc, opt) => {
-                  acc[opt.value] = opt.label;
-                  return acc;
-                },
-                {}
-              );
-
+              const map = getOptionsLabelValue(key).reduce((acc, o) => ((acc[o.value] = o.label), acc), {});
               const shown = value.slice(0, 5);
               const hiddenCount = value.length - shown.length;
               display = (
                 <>
                   {shown.map((v, i) => {
-                    const labelText = optionsMap[v] || String(v);
+                    const labelText = map[v] || String(v);
                     return (
                       <span
                         key={i}
@@ -1385,15 +988,11 @@ const MyFilterBoard = memo(function MyFilterBoard({
     [tabFilterGroups, filterValues, getOptionsLabelValue, keyDateFilterType]
   );
 
-  // Memoized filter data calculation
   const filterData = useCallback(() => {
     const keepFilters = keepFilterKeys.reduce((acc, key) => {
-      if (savedFilterValues?.[key] !== undefined) {
-        acc[key] = savedFilterValues[key];
-      }
+      if (savedFilterValues?.[key] !== undefined) acc[key] = savedFilterValues[key];
       return acc;
     }, {});
-
     const ticket = {
       ...keepFilters,
       ...filterValues,
@@ -1406,8 +1005,8 @@ const MyFilterBoard = memo(function MyFilterBoard({
 
     let hasChanges = false;
     if (savedFilterValues) {
-      for (const [key, value] of Object.entries(ticket)) {
-        if (JSON.stringify(savedFilterValues[key]) !== JSON.stringify(value)) {
+      for (const [k, v] of Object.entries(ticket)) {
+        if (JSON.stringify(savedFilterValues[k]) !== JSON.stringify(v)) {
           hasChanges = true;
           break;
         }
@@ -1415,23 +1014,17 @@ const MyFilterBoard = memo(function MyFilterBoard({
     } else {
       hasChanges = true;
     }
-
-    return {
-      ticket,
-      validated: true,
-      hasChanges,
-    };
+    return { ticket, validated: true, hasChanges };
   }, [filterValues, savedFilterValues, keepFilterKeys]);
 
   const onSave = useCallback(() => {
-    // Remove custom values that are not selected anymore before closing
     setCustomValues((prev) => {
-      const newCustom = { ...prev };
-      for (const key in newCustom) {
-        const selected = filterValues[key] || [];
-        newCustom[key] = newCustom[key].filter((val) => selected.includes(val));
+      const next = { ...prev };
+      for (const k in next) {
+        const selected = filterValues[k] || [];
+        next[k] = next[k].filter((val) => selected.includes(val));
       }
-      return newCustom;
+      return next;
     });
     const data = filterData();
     if (!data.validated) return;
@@ -1446,38 +1039,19 @@ const MyFilterBoard = memo(function MyFilterBoard({
       const params = new URLSearchParams(window.location.search);
       params.set(localKey.filterValue, JSON.stringify(data.ticket));
       params.set(localKey.filterId, filterId);
-      window.history.replaceState(
-        {},
-        "",
-        `${window.location.pathname}?${params.toString()}`
-      );
+      window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
       onClose({ status: "SAVED" });
     } else {
-      onClose({
-        data: data.ticket,
-        status: "OK",
-      });
+      onClose({ data: data.ticket, status: "OK" });
     }
-  }, [filterValues, customValues, filterData, onClose, localKey]);
+  }, [filterValues, filterData, onClose, localKey]);
 
-  // Memoized animation variants for better performance
   const overlayVariants = useMemo(
-    () => ({
-      initial: { opacity: 0 },
-      animate: { opacity: 1 },
-      exit: { opacity: 0 },
-      transition: { duration: 0.2 },
-    }),
+    () => ({ initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.2 } }),
     []
   );
-
   const modalVariants = useMemo(
-    () => ({
-      initial: { scale: 0.9, opacity: 0 },
-      animate: { scale: 1, opacity: 1 },
-      exit: { scale: 0.95, opacity: 0 },
-      transition: { duration: 0.2, ease: "easeOut" },
-    }),
+    () => ({ initial: { scale: 0.9, opacity: 0 }, animate: { scale: 1, opacity: 1 }, exit: { scale: 0.95, opacity: 0 }, transition: { duration: 0.2, ease: "easeOut" } }),
     []
   );
 
@@ -1489,43 +1063,23 @@ const MyFilterBoard = memo(function MyFilterBoard({
           <div className="flex justify-between items-center border-b bg-white min-w-0">
             <div className="flex overflow-x-auto scrollbar-hide text-xs font-semibold min-w-0 flex-shrink">
               {tabs.map((tab, idx) => {
-                // Count selected filters in this tab
                 const filterGroups = tabFilterGroups[idx];
                 let selectedCount = 0;
                 if (filterGroups) {
                   selectedCount = filterGroups.reduce((acc, group) => {
                     const key = group.key;
                     const value = filterValues[key];
-
-                    // Special handling for dateRange type filters
                     if (group.type === "dateRange") {
-                      let hasDateRange = false;
-
+                      let hasDate = false;
                       if (key === "dateFilters") {
-                        // Primary date filter - always uses startDate/endDate
-                        hasDateRange = !!(
-                          filterValues.startDate && filterValues.endDate
-                        );
+                        hasDate = !!(filterValues.startDate && filterValues.endDate);
                       } else if (key === "optDateFilters") {
-                        // Optional date filter - uses optStartDate/optEndDate
-                        hasDateRange = !!(
-                          filterValues.optStartDate && filterValues.optEndDate
-                        );
+                        hasDate = !!(filterValues.optStartDate && filterValues.optEndDate);
                       }
-
-                      return acc + (hasDateRange ? 1 : 0);
+                      return acc + (hasDate ? 1 : 0);
                     }
-
-                    // Handle array values
-                    if (Array.isArray(value)) {
-                      return acc + (value.length > 0 ? 1 : 0);
-                    }
-
-                    // Handle single values
-                    if (value !== undefined && value !== null && value !== "") {
-                      return acc + 1;
-                    }
-
+                    if (Array.isArray(value)) return acc + (value.length > 0 ? 1 : 0);
+                    if (value !== undefined && value !== null && value !== "") return acc + 1;
                     return acc;
                   }, 0);
                 }
@@ -1533,12 +1087,7 @@ const MyFilterBoard = memo(function MyFilterBoard({
                   <button
                     key={tab}
                     className={`px-4 py-3 focus:outline-none transition-all duration-150 whitespace-nowrap flex-shrink-0
-                    ${
-                      activeTab === idx
-                        ? "border-b-4 border-blue-500 text-blue-700 bg-white shadow"
-                        : "text-gray-500 bg-gray-50 hover:bg-white"
-                    }
-                  `}
+                      ${activeTab === idx ? "border-b-4 border-blue-500 text-blue-700 bg-white shadow" : "text-gray-500 bg-gray-50 hover:bg-white"}`}
                     onClick={() => setActiveTab(idx)}
                   >
                     {tab}
@@ -1552,66 +1101,39 @@ const MyFilterBoard = memo(function MyFilterBoard({
               })}
             </div>
 
-            {/* Primary Date Range Filter - Only show if keyDateFilterType is not null */}
             {keyDateFilterType !== null && (
               <div className="flex items-center px-4 flex-shrink-0">
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-gray-700 truncate whitespace-nowrap">
-                    {(filterValues.keyDateFilterType !== undefined
-                      ? filterValues.keyDateFilterType
-                      : keyDateFilterType) === "activity"
-                      ? "Activity Date"
-                      : "Install Date"}
-                    :
+                    {(filterValues.keyDateFilterType !== undefined ? filterValues.keyDateFilterType : keyDateFilterType) === "activity"
+                      ? "Activity Date" : "Install Date"}:
                   </span>
                   <MyDateRangePicker
                     startDate={filterValues.startDate}
                     endDate={filterValues.endDate}
-                    onStartDateChange={(date) => {
-                      // Always update startDate regardless of keyDateFilterType
-                      handleValueChange("startDate", date);
-                    }}
-                    onEndDateChange={(date) => {
-                      // Always update endDate regardless of keyDateFilterType
-                      handleValueChange("endDate", date);
-                    }}
+                    onStartDateChange={(d) => handleValueChange("startDate", d)}
+                    onEndDateChange={(d) => handleValueChange("endDate", d)}
                   />
                 </div>
               </div>
             )}
           </div>
+
           <div className="p-4 h-full min-h-[400px] max-h-[450px] relative">
-            {/* Responsive Selectors */}
             <div className="flex flex-col sm:flex-row gap-4">
               {renderGroupSelector(activeTab)}
               {renderValueSelector(activeTab)}
               {renderSelectedValues(activeTab)}
             </div>
           </div>
+
           <div className="flex flex-col sm:flex-row justify-end gap-1 px-4 pb-3 ">
-            <Button
-              label="Cancel"
-              className="p-button-rounded p-button-text"
-              onClick={() => onClose({ status: "CANCEL" })}
-            />
-            <Button
-              label="Clear"
-              icon="pi pi-times"
-              className="p-button-text p-button-danger ml-0 sm:ml-4"
-              onClick={handleClearAll}
-              type="button"
-            />
-            <Button
-              onClick={onSave}
-              label={fetchingFilters ? "Loading..." : "Save"}
-              className="bg-blue-500 text-white hover:bg-blue-600 p-button-rounded px-6 py-2 shadow"
-            />
+            <Button label="Cancel" className="p-button-rounded p-button-text" onClick={() => onClose({ status: "CANCEL" })} />
+            <Button label="Clear" icon="pi pi-times" className="p-button-text p-button-danger ml-0 sm:ml-4" onClick={handleClearAll} type="button" />
+            <Button onClick={onSave} label={fetchingFilters ? "Loading..." : "Save"} className="bg-blue-500 text-white hover:bg-blue-600 p-button-rounded px-6 py-2 shadow" />
           </div>
-          <ErrorMessage
-            message={error}
-            onClose={() => setError(null)}
-            duration={10000}
-          />
+
+          <ErrorMessage message={error} onClose={() => setError(null)} duration={10000} />
         </div>
       </div>
     ),
@@ -1628,26 +1150,20 @@ const MyFilterBoard = memo(function MyFilterBoard({
       setError,
       keyDateFilterType,
       handleValueChange,
+      renderGroupSelector,
+      renderValueSelector,
+      renderSelectedValues,
     ]
   );
 
   if (fullscreen) {
-    // Render modal and overlay using React portal
     return createPortal(
       <AnimatePresence>
-        {/* // 1. The container for the entire modal (overlay + content)
-        // It's a `motion.div` to animate its properties. */}
         <motion.div
           className="fixed inset-0 bg-gray-600/50 z-[9998] flex items-center justify-center"
           {...overlayVariants}
         >
-          {/* This clickable background closes the modal */}
-          <div
-            className="absolute z-[-1] w-full h-full"
-            onClick={() => onClose({ status: "CANCEL" })}
-          ></div>
-
-          {/* 2. The pop-up content container, also a `motion.div` */}
+          <div className="absolute z-[-1] w-full h-full" onClick={() => onClose({ status: "CANCEL" })} />
           <motion.div className="w-[990px]" {...modalVariants}>
             {filterBoard}
           </motion.div>
@@ -1657,9 +1173,8 @@ const MyFilterBoard = memo(function MyFilterBoard({
         ? window.document.body
         : document.body
     );
-  } else {
-    return filterBoard;
   }
+  return filterBoard;
 });
 
 export default MyFilterBoard;
