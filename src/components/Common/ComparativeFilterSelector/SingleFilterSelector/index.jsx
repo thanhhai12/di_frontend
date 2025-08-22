@@ -1,12 +1,7 @@
-import { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback } from "react";
+import { useState, useMemo, useRef, useLayoutEffect, useCallback } from "react";
 import { Button } from "primereact/button";
 import MyFilterBoard from "@/components/MyFilterBoard";
 import { getFilterConfig } from "@/components/MyFilterBoard/filterConfig.jsx";
-import {
-  VALID_USERS_OPTIONS,
-  DEFAULT_DATE_OPTIONS,
-  METRIC_CLASS_OPTIONS,
-} from "@/components/MyFilterBoard/constants";
 import { formatLocalDate } from "@/utils/datetime";
 
 /** Hiển thị children (chip) tối đa 2 dòng, phần dư -> +N */
@@ -31,7 +26,10 @@ function ClampTwoRows({ items, className = "" }) {
 
     for (const el of children) {
       const top = el.offsetTop;
-      if (rowTops.length === 0 || Math.abs(top - rowTops[rowTops.length - 1]) > 2) {
+      if (
+        rowTops.length === 0 ||
+        Math.abs(top - rowTops[rowTops.length - 1]) > 2
+      ) {
         rowTops.push(top);
       }
       if (rowTops.length <= 2) count++;
@@ -127,56 +125,6 @@ const FIELD_MAPPINGS = {
   SINGLE_FIELDS: {
     experiment: "experiment",
     segmentDateDiff: "segment_date_diff",
-  },
-};
-
-// Option configurations for different filter types
-// All constants are imported from MyFilterBoard to ensure consistency
-/** @type {Object<string, FilterOption[]>} */
-const FILTER_OPTIONS = {
-  excludeInvalidUsers: VALID_USERS_OPTIONS, // User validation options
-  dateDiff: DEFAULT_DATE_OPTIONS, // Date difference options (0-29)
-  session: DEFAULT_DATE_OPTIONS, // Session options (0-29)
-  metricClass: METRIC_CLASS_OPTIONS, // Metric class options (mean, median)
-  // Note: Other filters (country, channel, campaign, etc.) come from API filters prop
-  // Note: segmentDateDiff returns [] (numeric input, no predefined options)
-  // Note: includeSegment/excludeSegment use event_metric + custom_metric from API
-};
-
-// Date range display configuration
-/** @type {Object<string, DateRangeConfig>} */
-const DATE_RANGE_CONFIG = {
-  primary: {
-    key: "key_date_range",
-    className:
-      "bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900 dark:to-blue-800 border-blue-200 dark:border-blue-700",
-    iconClass: "pi pi-calendar text-blue-500",
-    labelClass: "text-blue-700 dark:text-blue-200",
-    getLabel: (keyDateFilterType) =>
-      keyDateFilterType === "install" ? "Install Date" : "Activity Date",
-    getDateFields: (values) => ({
-      start: values.startDate,
-      end: values.endDate,
-    }),
-    hasRange: (values) => values.startDate && values.endDate,
-  },
-  secondary: {
-    key: "opt_date_range",
-    className:
-      "bg-gradient-to-r from-purple-50 to-purple-100 dark:from-purple-900 dark:to-purple-800 border-purple-200 dark:border-purple-700",
-    iconClass: "pi pi-calendar text-purple-500",
-    labelClass: "text-purple-700 dark:text-purple-200",
-    getLabel: (keyDateFilterType) =>
-      keyDateFilterType === "activity" ? "Install Date" : "Activity Date",
-    getDateFields: (values) => ({
-      start: values.optStartDate,
-      end: values.optEndDate,
-    }),
-    hasRange: (values) =>
-      values.optStartDate &&
-      values.optEndDate &&
-      values.optStartDate.getTime() > 0 &&
-      values.optEndDate.getTime() > 0,
   },
 };
 
@@ -411,15 +359,26 @@ function SingleFilterSelector({
     const current = JSON.parse(
       ticketNewData[filterkey] || ticketDetail[filterkey] || "{}"
     );
+    // Support both camelCase and snake_case for backward compatibility
     const dataFormatted = {
       // Key Date Range filters
-      startDate: current?.start_date ? new Date(current.start_date) : null,
-      endDate: current?.end_date ? new Date(current.end_date) : null,
-      
-      dateDiff: (current?.date_diff || "").split(",").filter((x) => x != ""),
+      startDate: current?.startDate
+        ? new Date(current.startDate)
+        : current?.start_date
+        ? new Date(current.start_date)
+        : null,
+      endDate: current?.endDate
+        ? new Date(current.endDate)
+        : current?.end_date
+        ? new Date(current.end_date)
+        : null,
+
+      dateDiff: (current?.dateDiff || current?.date_diff || "")
+        .split(",")
+        .filter((x) => x != ""),
       session: (current?.session || "").split(",").filter((x) => x != ""),
 
-      experiment: current?.ab_test || null,
+      experiment: current?.experiment || current?.ab_test || null,
       variant: (current?.variant || "").split(",").filter((x) => x != ""),
       version: (current?.version || "").split(",").filter((x) => x != ""),
       country: (current?.country || "").split(",").filter((x) => x != ""),
@@ -429,21 +388,39 @@ function SingleFilterSelector({
       adgroup: (current?.adgroup || "").split(",").filter((x) => x != ""),
       creative: (current?.creative || "").split(",").filter((x) => x != ""),
 
-      includeSegment: (current?.include_segment || "")
+      includeSegment: (
+        current?.includeSegment ||
+        current?.include_segment ||
+        ""
+      )
         .split(",")
         .filter((x) => x != ""),
-      excludeSegment: (current?.exclude_segment || "")
+      excludeSegment: (
+        current?.excludeSegment ||
+        current?.exclude_segment ||
+        ""
+      )
         .split(",")
         .filter((x) => x != ""),
-      segmentDateDiff: current?.segment_date_diff,
+      segmentDateDiff: current?.segmentDateDiff || current?.segment_date_diff,
 
-      optStartDate: current?.opt_start_date
+      optStartDate: current?.optStartDate
+        ? new Date(current.optStartDate)
+        : current?.opt_start_date
         ? new Date(current.opt_start_date)
         : null,
-      optEndDate: current?.opt_end_date ? new Date(current.opt_end_date) : null,
+      optEndDate: current?.optEndDate
+        ? new Date(current.optEndDate)
+        : current?.opt_end_date
+        ? new Date(current.opt_end_date)
+        : null,
 
       // Add user validation filters
-      excludeInvalidUsers: (current?.valid_users || "")
+      excludeInvalidUsers: (
+        current?.excludeInvalidUsers ||
+        current?.exclude_invalid_users ||
+        ""
+      )
         .split(",")
         .filter((x) => x != ""),
     };
@@ -483,72 +460,74 @@ function SingleFilterSelector({
           : null,
 
         // Add user validation filters
-        valid_users: (saved?.excludeInvalidUsers || []).join(","),
+        exclude_invalid_users: (saved?.excludeInvalidUsers || []).join(","),
       };
       callbackUpdate({ [filterkey]: JSON.stringify(dataFormatted) });
     }
   };
 
-  const getOptionsLabelValue = useCallback((key) => {
-    let options = [];
-    if (["includeSegment", "excludeSegment", "event"].includes(key)) {
-      const events = (filters.event_metric || []).map((item) => ({
-        value: item.event_id,
-        label: item.event_name,
-      }));
-      const custom_events = (filters.custom_metric || []).map((item) => ({
-        value: item.metric_id,
-        label: item.metric_name,
-      }));
-      options = events.concat(custom_events);
-    } else if (key == "customEvent") {
-      options = (filters.custom_metric || []).map((item) => ({
-        value: item.metric_id,
-        label: item.metric_name,
-      }));
-    } else if (["dateDiff", "session"].includes(key)) {
-      options = [...Array(30)].map((item, idx) => ({
-        value: String(idx),
-        label: String(idx),
-      }));
-    } else if (key == "segmentDateDiff") options = [];
-    else if (key === "excludeInvalidUsers") {
-      // Handle excludeInvalidUsers options using the same structure as MyFilterBoard
-      options = [
-        {
-          value: "user_contain_first_open",
-          label: "Users without first_open event",
-        },
-        {
-          value: "user_multi_ab_experiment",
-          label: "Multiple AB Experiments",
-        },
-        {
-          value: "user_multi_variant",
-          label: "Multiple Variants",
-        },
-        {
-          value: "user_success_config",
-          label: "Users without Successful Config Load",
-        },
-        {
-          value: "non_multi_user_id",
-          label: "Multi User ID",
-        },
-        {
-          value: "valid_country_user",
-          label: "Invalid Country Users",
-        },
-      ];
-    } else {
-      options = (filters[key] || []).map((item) => ({
-        value: item,
-        label: item,
-      }));
-    }
+  const getOptionsLabelValue = useCallback(
+    (key) => {
+      let options = [];
+      if (["includeSegment", "excludeSegment", "event"].includes(key)) {
+        const events = (filters.event_metric || []).map((item) => ({
+          value: item.event_id,
+          label: item.event_name,
+        }));
+        const custom_events = (filters.custom_metric || []).map((item) => ({
+          value: item.metric_id,
+          label: item.metric_name,
+        }));
+        options = events.concat(custom_events);
+      } else if (key == "customEvent") {
+        options = (filters.custom_metric || []).map((item) => ({
+          value: item.metric_id,
+          label: item.metric_name,
+        }));
+      } else if (["dateDiff", "session"].includes(key)) {
+        options = [...Array(30)].map((item, idx) => ({
+          value: String(idx),
+          label: String(idx),
+        }));
+      } else if (key == "segmentDateDiff") options = [];
+      else if (key === "excludeInvalidUsers") {
+        options = [
+          {
+            value: "user_contain_first_open",
+            label: "Users without first_open event",
+          },
+          {
+            value: "user_multi_ab_experiment",
+            label: "Multiple AB Experiments",
+          },
+          {
+            value: "user_multi_variant",
+            label: "Multiple Variants",
+          },
+          {
+            value: "user_success_config",
+            label: "Users failed to load config",
+          },
+          {
+            value: "non_multi_user_id",
+            label: "Multi User ID",
+          },
+          {
+            value: "valid_country_user",
+            label: "Invalid Country Users",
+          },
+        ];
+      } else {
+        options = (filters[key] || []).map((item) => ({
+          value: item,
+          label: item,
+        }));
+      }
 
-    return options;
-  }, [filters]);
+      return options;
+    },
+    [filters]
+  );
 
   // Memoized filter board toggle handler
   const handleToggleFilterBoard = useCallback(() => {
@@ -645,7 +624,9 @@ function SingleFilterSelector({
                 >
                   <i className="pi pi-calendar text-blue-500 text-xs"></i>
                   <span className="font-semibold text-blue-700 dark:text-blue-200 text-[12px]">
-                    {keyDateFilterType === "install" ? "Install Date" : "Activity Date"}
+                    {keyDateFilterType === "install"
+                      ? "Install Date"
+                      : "Activity Date"}
                   </span>
                   <span className="text-gray-700 dark:text-gray-200 font-medium text-[12px]">
                     {formatLocalDate(savedFilterValues.startDate)}
@@ -666,7 +647,9 @@ function SingleFilterSelector({
                 >
                   <i className="pi pi-calendar text-purple-500 text-xs"></i>
                   <span className="font-semibold text-purple-700 dark:text-purple-200 text-[12px]">
-                    {keyDateFilterType === "activity" ? "Install Date" : "Activity Date"}
+                    {keyDateFilterType === "activity"
+                      ? "Install Date"
+                      : "Activity Date"}
                   </span>
                   <span className="text-gray-700 dark:text-gray-200 font-medium text-[12px]">
                     {formatLocalDate(savedFilterValues.optStartDate)}
@@ -686,7 +669,11 @@ function SingleFilterSelector({
             );
 
             entries.forEach(([key, value]) => {
-              if (["startDate", "endDate", "optStartDate", "optEndDate"].includes(key))
+              if (
+                ["startDate", "endDate", "optStartDate", "optEndDate"].includes(
+                  key
+                )
+              )
                 return;
 
               const iconMap = {
@@ -718,17 +705,22 @@ function SingleFilterSelector({
                              shadow-sm cursor-pointer"
                   tabIndex={0}
                   title={`${key.replace(/_/g, " ")}: ${
-                    Array.isArray(displayVal) ? displayVal.join(", ") : displayVal
+                    Array.isArray(displayVal)
+                      ? displayVal.join(", ")
+                      : displayVal
                   }`}
                 >
-                  <i className={`${icon} text-gray-400 group-hover:text-blue-500 text-xs`}></i>
+                  <i
+                    className={`${icon} text-gray-400 group-hover:text-blue-500 text-xs`}
+                  ></i>
                   <span className="capitalize text-gray-600 dark:text-gray-300 font-medium text-[12px]">
                     {key.replace(/_/g, " ")}
                   </span>
                   <span className="font-semibold text-gray-900 dark:text-gray-100 truncate max-w-[120px] group-hover:text-blue-700 text-[12px]">
                     {Array.isArray(displayVal)
                       ? displayVal.length > 2
-                        ? displayVal.slice(0, 2).join(", ") + ` +${displayVal.length - 2}`
+                        ? displayVal.slice(0, 2).join(", ") +
+                          ` +${displayVal.length - 2}`
                         : displayVal.join(", ")
                       : displayVal}
                   </span>
@@ -744,7 +736,9 @@ function SingleFilterSelector({
             ) {
               return (
                 <div className="p-2 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-xs min-h-[87px] max-h-[87px] flex items-center">
-                  <span className="text-gray-400 italic">No filters applied</span>
+                  <span className="text-gray-400 italic">
+                    No filters applied
+                  </span>
                 </div>
               );
             }

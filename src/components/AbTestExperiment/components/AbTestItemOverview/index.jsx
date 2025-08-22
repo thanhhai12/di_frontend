@@ -3,9 +3,19 @@ import { useSelector, useDispatch } from "react-redux";
 import { useParams } from "react-router-dom";
 import { selectExperiment } from "../../../../action/ExperimentSelect";
 import ErrorMessage from "../../../ErrorMessage";
-import { getDefaultDateRange, formatLocalDate } from "../../../../utils/datetime";
-import { getExperimentMetrics, getExperimentByKey } from "../../api/abTestExperimentApi";
-import { getFunnelsByExperiment, getExperimentFunnelChart, createFunnel } from "../../api/abTestFunnelApi";
+import {
+  getDefaultDateRange,
+  formatLocalDate,
+} from "../../../../utils/datetime";
+import {
+  getExperimentMetrics,
+  getExperimentByKey,
+} from "../../api/abTestExperimentApi";
+import {
+  getFunnelsByExperiment,
+  getExperimentFunnelChart,
+  createFunnel,
+} from "../../api/abTestFunnelApi";
 import AbTestSummaryCard from "./AbTestSummaryCard";
 import AbTestOverviewFilterPanel from "./AbTestOverviewFilterPanel";
 import MetricsCollapsiblePanel from "./MetricsCollapsiblePanel";
@@ -123,8 +133,15 @@ function AbTestItemOverview() {
     } else {
       // Add filter values to URL if not present
       const params = new URLSearchParams(window.location.search);
-      params.set(savedKey.filterValue, localStorage.getItem(savedKey.filterValue));
-      window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
+      params.set(
+        savedKey.filterValue,
+        localStorage.getItem(savedKey.filterValue)
+      );
+      window.history.replaceState(
+        {},
+        "",
+        `${window.location.pathname}?${params.toString()}`
+      );
     }
     setFiltersLoaded(true);
   }, []);
@@ -141,7 +158,8 @@ function AbTestItemOverview() {
   // Update savedValues when filterRefreshTrigger changes
   useEffect(() => {
     try {
-      const newValues = JSON.parse(localStorage.getItem(savedKey.filterValue)) || {};
+      const newValues =
+        JSON.parse(localStorage.getItem(savedKey.filterValue)) || {};
       setSavedValues(newValues);
     } catch (error) {
       console.error("Error parsing filter values from localStorage:", error);
@@ -204,67 +222,56 @@ function AbTestItemOverview() {
 
     // Handle both old and new data formats
     const values = {
-      source_data: "ingame", // HARD CODED
+      source_data: "ingame",
       ab_test: experimentKey,
       app_id: appId,
-
-      // Date Filters - handle both old (startDate/endDate) and new (start_date/end_date) formats
       start_date: parseAndFormatDate(
-        currentSavedValues?.startDate || currentSavedValues?.start_date,
+        currentSavedValues?.startDate,
         defaultRange.start
       ),
-      end_date: parseAndFormatDate(currentSavedValues?.endDate || currentSavedValues?.end_date, defaultRange.end),
-
-      // Handle array and string formats for filter values
+      end_date: parseAndFormatDate(
+        currentSavedValues?.endDate,
+        defaultRange.end
+      ),
       date_diff: Array.isArray(currentSavedValues?.dateDiff)
         ? currentSavedValues.dateDiff.join(",")
-        : currentSavedValues?.date_diff || "",
-
+        : currentSavedValues?.dateDiff || "",
       session: Array.isArray(currentSavedValues?.session)
         ? currentSavedValues.session.join(",")
         : currentSavedValues?.session || "",
-
       variant: Array.isArray(currentSavedValues?.variant)
         ? currentSavedValues.variant.join(",")
         : currentSavedValues?.variant || "",
-
       version: Array.isArray(currentSavedValues?.version)
         ? currentSavedValues.version.join(",")
         : currentSavedValues?.version || "",
-
       country: Array.isArray(currentSavedValues?.country)
         ? currentSavedValues.country.join(",")
         : currentSavedValues?.country || "",
-
       channel: Array.isArray(currentSavedValues?.channel)
         ? currentSavedValues.channel.join(",")
         : currentSavedValues?.channel || "",
-
       campaign: Array.isArray(currentSavedValues?.campaign)
         ? currentSavedValues.campaign.join(",")
         : currentSavedValues?.campaign || "",
-
       adgroup: Array.isArray(currentSavedValues?.adgroup)
         ? currentSavedValues.adgroup.join(",")
         : currentSavedValues?.adgroup || "",
-
       creative: Array.isArray(currentSavedValues?.creative)
         ? currentSavedValues.creative.join(",")
         : currentSavedValues?.creative || "",
-
       include_segment: Array.isArray(currentSavedValues?.includeSegment)
         ? currentSavedValues.includeSegment.join(",")
-        : currentSavedValues?.include_segment || "",
-
+        : currentSavedValues?.includeSegment || "",
       exclude_segment: Array.isArray(currentSavedValues?.excludeSegment)
         ? currentSavedValues.excludeSegment.join(",")
-        : currentSavedValues?.exclude_segment || "",
-
-      segment_date_diff: currentSavedValues?.segmentDateDiff || currentSavedValues?.segment_date_diff || undefined,
-
-      exclude_invalid_users: Array.isArray(currentSavedValues?.excludeInvalidUsers)
+        : currentSavedValues?.excludeSegment || "",
+      segment_date_diff: currentSavedValues?.segmentDateDiff,
+      exclude_invalid_users: Array.isArray(
+        currentSavedValues?.excludeInvalidUsers
+      )
         ? currentSavedValues.excludeInvalidUsers.join(",")
-        : currentSavedValues?.exclude_invalid_users || "",
+        : currentSavedValues?.excludeInvalidUsers || "",
     };
 
     return values;
@@ -303,7 +310,8 @@ function AbTestItemOverview() {
     if (e.status == "CANCEL") return;
     if (e.status == "PANEL_REFRESH") {
       try {
-        const newValues = JSON.parse(localStorage.getItem(savedKey.filterValue)) || {};
+        const newValues =
+          JSON.parse(localStorage.getItem(savedKey.filterValue)) || {};
         setSavedValues(newValues);
       } catch (error) {
         console.error("Error parsing filter values from localStorage:", error);
@@ -408,10 +416,18 @@ function AbTestItemOverview() {
             app_id: appId,
           };
 
-          const chartData = await getExperimentFunnelChart(experimentId, funnelFilterValues, funnel.id, false);
+          const chartData = await getExperimentFunnelChart(
+            experimentId,
+            funnelFilterValues,
+            funnel.id,
+            false
+          );
           return { funnelId: funnel.id, data: chartData };
         } catch (err) {
-          console.error(`Error fetching chart data for funnel ${funnel.id}:`, err);
+          console.error(
+            `Error fetching chart data for funnel ${funnel.id}:`,
+            err
+          );
           return { funnelId: funnel.id, data: null };
         }
       });
@@ -486,7 +502,9 @@ function AbTestItemOverview() {
         const y = metricData.map((item) => item["avg_metric_value"]);
         let pValue = false;
         try {
-          pValue = (chartData.variant_compare || {})[metricId]?.filter((x) => x.variant == key)[0]?.is_significant;
+          pValue = (chartData.variant_compare || {})[metricId]?.filter(
+            (x) => x.variant == key
+          )[0]?.is_significant;
         } catch {}
 
         return {
@@ -524,15 +542,21 @@ function AbTestItemOverview() {
           ? byDateDiff.map((item, index) => {
               let value = null;
               try {
-                value = item["avg_metric_value"] / chart[baseLine][retentionDateDiff][index]["avg_metric_value"] - 1;
+                value =
+                  item["avg_metric_value"] /
+                    chart[baseLine][retentionDateDiff][index][
+                      "avg_metric_value"
+                    ] -
+                  1;
               } catch {}
               return value;
             })
           : byDateDiff.map((item) => item["avg_metric_value"]);
         let pValue = false;
         try {
-          pValue = chartData.variant_compare_retention[retentionDateDiff].filter((x) => x.variant == key)[0]
-            .is_significant;
+          pValue = chartData.variant_compare_retention[
+            retentionDateDiff
+          ].filter((x) => x.variant == key)[0].is_significant;
         } catch {}
         return {
           x,
@@ -561,7 +585,9 @@ function AbTestItemOverview() {
     }
 
     // Find primary metric
-    const primaryMetric = experimentMetrics.find((m) => m.role === "primary") || experimentMetrics[0];
+    const primaryMetric =
+      experimentMetrics.find((m) => m.role === "primary") ||
+      experimentMetrics[0];
     if (!primaryMetric) {
       return { isSignificant: false, winningVariant: null };
     }
@@ -570,7 +596,9 @@ function AbTestItemOverview() {
     const pValueData = getPvalueDataForMetric(primaryMetric.id);
 
     // Check if any variant is significant
-    const significantVariants = pValueData.filter((item) => item.is_significant);
+    const significantVariants = pValueData.filter(
+      (item) => item.is_significant
+    );
     const isSignificant = significantVariants.length > 0;
 
     // Get winning variant (first significant one, or highest probability)
@@ -579,7 +607,10 @@ function AbTestItemOverview() {
     if (isSignificant) {
       // Find the variant with highest probability or first significant one
       const bestVariant = pValueData.reduce((best, current) => {
-        if (current.is_significant && (!best || current.winner_prob > best.winner_prob)) {
+        if (
+          current.is_significant &&
+          (!best || current.winner_prob > best.winner_prob)
+        ) {
           return current;
         }
         return best;
@@ -628,7 +659,10 @@ function AbTestItemOverview() {
   const startDate = experimentDetails?.start_date || "N/A";
   const endDate = experimentDetails?.end_date || "N/A";
   const experimentStatus =
-    experimentDetails?.end_date && new Date(experimentDetails.end_date) <= new Date() ? "FINISHED" : "NOT FINISHED";
+    experimentDetails?.end_date &&
+    new Date(experimentDetails.end_date) <= new Date()
+      ? "FINISHED"
+      : "NOT FINISHED";
 
   // Calculate days left (today - end_date)
   const getDaysLeft = () => {
@@ -657,7 +691,11 @@ function AbTestItemOverview() {
     const metricName = metric?.name || metricId;
 
     // For other metrics, use the enhanced function with metric name
-    const metricActivityChartData = calculateByDateChartData(chartData?.metrics_by_date || {}, "date", metricName);
+    const metricActivityChartData = calculateByDateChartData(
+      chartData?.metrics_by_date || {},
+      "date",
+      metricName
+    );
 
     return metricActivityChartData;
   }
@@ -679,15 +717,21 @@ function AbTestItemOverview() {
             ? byDateDiff.map((item, index) => {
                 let value = null;
                 try {
-                  value = item["avg_metric_value"] / chart[baseLine][retentionDateDiff][index]["avg_metric_value"] - 1;
+                  value =
+                    item["avg_metric_value"] /
+                      chart[baseLine][retentionDateDiff][index][
+                        "avg_metric_value"
+                      ] -
+                    1;
                 } catch {}
                 return value;
               })
             : byDateDiff.map((item) => item["avg_metric_value"]);
           let pValue = false;
           try {
-            pValue = chartData.variant_compare_retention[retentionDateDiff].filter((x) => x.variant == key)[0]
-              .is_significant;
+            pValue = chartData.variant_compare_retention[
+              retentionDateDiff
+            ].filter((x) => x.variant == key)[0].is_significant;
           } catch {}
           return {
             x,
@@ -702,7 +746,9 @@ function AbTestItemOverview() {
               color: key === baseLine ? "#6366f1" : undefined,
             },
             hovertemplate: `<b>%{text}</b><br>Days: %{x}<br>Value: %{y:.3f}<extra></extra>`,
-            text: x.map(() => (key === baseLine ? "Baseline" : `Variant ${key}`)),
+            text: x.map(() =>
+              key === baseLine ? "Baseline" : `Variant ${key}`
+            ),
           };
         }),
         layout: layout,
@@ -725,7 +771,8 @@ function AbTestItemOverview() {
   function getPvalueDataForMetric(metricId) {
     let data = [];
     if (metricId === "retention") {
-      data = (chartData?.variant_compare_retention || {})[retentionDateDiff] || [];
+      data =
+        (chartData?.variant_compare_retention || {})[retentionDateDiff] || [];
     } else {
       // Find the metric name from the experiment metrics
       const metric = experimentMetrics.find((m) => m.id === metricId);
@@ -746,11 +793,17 @@ function AbTestItemOverview() {
   }
 
   function transformFunnelData(funnel, chartData) {
-    if (!chartData || !chartData.funnel_charts || chartData.funnel_charts.length === 0) {
+    if (
+      !chartData ||
+      !chartData.funnel_charts ||
+      chartData.funnel_charts.length === 0
+    ) {
       return [];
     }
 
-    const funnelData = chartData.funnel_charts.find((fc) => String(fc.funnel_id) === String(funnel.id));
+    const funnelData = chartData.funnel_charts.find(
+      (fc) => String(fc.funnel_id) === String(funnel.id)
+    );
     if (!funnelData || !funnelData.steps) {
       return [];
     }
@@ -778,7 +831,9 @@ function AbTestItemOverview() {
   function getFunnelTableData(funnel, chartData) {
     if (!chartData || !chartData.funnel_charts) return [];
 
-    const funnelData = chartData.funnel_charts.find((fc) => String(fc.funnel_id) === String(funnel.id));
+    const funnelData = chartData.funnel_charts.find(
+      (fc) => String(fc.funnel_id) === String(funnel.id)
+    );
     if (!funnelData || !funnelData.steps) return [];
 
     // If we have variant data, we can show aggregated data or specific variant data
@@ -797,7 +852,9 @@ function AbTestItemOverview() {
   const sortedExperimentMetrics = useMemo(() => {
     if (!experimentMetrics || experimentMetrics.length === 0) return [];
     // Find primary metric (role === 'primary')
-    const primary = experimentMetrics.find((m) => m.role === "primary") || experimentMetrics[0];
+    const primary =
+      experimentMetrics.find((m) => m.role === "primary") ||
+      experimentMetrics[0];
     const secondaries = experimentMetrics
       .filter((m) => m.id !== primary.id)
       .sort((a, b) => {
@@ -830,7 +887,9 @@ function AbTestItemOverview() {
           step_index: stepIndex,
           event_params: (step.event_params || []).map((param) => ({
             key: param.key || "",
-            value: Array.isArray(param.value) ? param.value : [param.value].filter(Boolean),
+            value: Array.isArray(param.value)
+              ? param.value
+              : [param.value].filter(Boolean),
             operator: param.operator || "em",
           })),
         })),
@@ -858,7 +917,14 @@ function AbTestItemOverview() {
     });
     const csv =
       "Variant,Date,Metric,Value,P-Value\n" +
-      rows.map((r) => `${r.variant},${r.date},${r.metric},${r.value ?? ""},${r.p_value ?? ""}`).join("\n");
+      rows
+        .map(
+          (r) =>
+            `${r.variant},${r.date},${r.metric},${r.value ?? ""},${
+              r.p_value ?? ""
+            }`
+        )
+        .join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -886,7 +952,13 @@ function AbTestItemOverview() {
     funnelData.forEach((funnel) => {
       // Add funnel header
       rows.push([`Funnel: ${funnel.name || `Funnel ${funnel.id}`}`]);
-      rows.push(["Step", "Event Name", "User Count", "Conversion Rate (%)", "Parameters"]);
+      rows.push([
+        "Step",
+        "Event Name",
+        "User Count",
+        "Conversion Rate (%)",
+        "Parameters",
+      ]);
 
       // Get funnel performance data
       const funnelTableData = getFunnelTableData(funnel, funnelChartData);
@@ -895,7 +967,11 @@ function AbTestItemOverview() {
         // Add step data
         funnelTableData.forEach((step) => {
           const params =
-            step.params?.map((p) => `${p.param || p.key || "param"}: ${p.value || "N/A"}`).join("; ") || "N/A";
+            step.params
+              ?.map(
+                (p) => `${p.param || p.key || "param"}: ${p.value || "N/A"}`
+              )
+              .join("; ") || "N/A";
           rows.push([
             step.step_number,
             step.event_name,
@@ -910,7 +986,12 @@ function AbTestItemOverview() {
           funnel.steps.forEach((step, index) => {
             const params =
               step.event_params
-                ?.map((p) => `${p.key}: ${Array.isArray(p.value) ? p.value.join(",") : p.value}`)
+                ?.map(
+                  (p) =>
+                    `${p.key}: ${
+                      Array.isArray(p.value) ? p.value.join(",") : p.value
+                    }`
+                )
                 .join("; ") || "N/A";
             rows.push([
               index + 1,
@@ -935,7 +1016,11 @@ function AbTestItemOverview() {
           .map((cell) => {
             // Escape commas and quotes in cell values
             const cellStr = String(cell || "");
-            if (cellStr.includes(",") || cellStr.includes('"') || cellStr.includes("\n")) {
+            if (
+              cellStr.includes(",") ||
+              cellStr.includes('"') ||
+              cellStr.includes("\n")
+            ) {
               return `"${cellStr.replace(/"/g, '""')}"`;
             }
             return cellStr;
@@ -949,7 +1034,9 @@ function AbTestItemOverview() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `funnel_data_${experimentKey}_${new Date().toISOString().split("T")[0]}.csv`;
+    a.download = `funnel_data_${experimentKey}_${
+      new Date().toISOString().split("T")[0]
+    }.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -1071,7 +1158,10 @@ function AbTestItemOverview() {
               } else {
                 // Edit mode: use existing logic
                 const existingFunnels = getFunnelData();
-                const transformedFunnels = transformFormDataToAPI(funnelFormData, existingFunnels);
+                const transformedFunnels = transformFormDataToAPI(
+                  funnelFormData,
+                  existingFunnels
+                );
                 console.log("Transformed funnels for API:", transformedFunnels);
                 await saveFunnelsToApi(transformedFunnels, experimentId);
               }
@@ -1088,7 +1178,11 @@ function AbTestItemOverview() {
         />
       )}
 
-      <ErrorMessage message={error} onClose={() => setError(null)} duration={10000} />
+      <ErrorMessage
+        message={error}
+        onClose={() => setError(null)}
+        duration={10000}
+      />
     </div>
   );
 }

@@ -33,13 +33,49 @@ function getDefaultDateRange() {
  * @param {AbTestOverviewFilterPanelProps} props - Component props
  * @returns {JSX.Element} AbTestOverviewFilterPanel component
  */
-function AbTestOverviewFilterPanel({ onClose, filtersLoaded, localKey, filters, fetchingFilters }) {
+function AbTestOverviewFilterPanel({
+  onClose,
+  filtersLoaded,
+  localKey,
+  filters,
+  fetchingFilters,
+}) {
   const navigate = useNavigate();
   const [filterPanelLoadCount, setFilterPanelLoadCount] = useState(0);
 
   // Create mock ticket data structure for SingleFilterSelector
   const createTicketData = () => {
-    const savedFilterValues = JSON.parse(localStorage.getItem(localKey.filterValue) || "{}");
+    // Always save in camelCase
+    const savedFilterValues = (() => {
+      try {
+        const raw = localStorage.getItem(localKey.filterValue);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        // If already camelCase, return as is
+        if (parsed.startDate || parsed.endDate) return parsed;
+        // Convert snake_case to camelCase
+        return {
+          startDate: parsed.start_date,
+          endDate: parsed.end_date,
+          dateDiff: parsed.date_diff,
+          session: parsed.session,
+          experiment: parsed.ab_test,
+          variant: parsed.variant,
+          version: parsed.version,
+          country: parsed.country,
+          channel: parsed.channel,
+          campaign: parsed.campaign,
+          adgroup: parsed.adgroup,
+          creative: parsed.creative,
+          includeSegment: parsed.include_segment,
+          excludeSegment: parsed.exclude_segment,
+          segmentDateDiff: parsed.segment_date_diff,
+          excludeInvalidUsers: parsed.exclude_invalid_users,
+        };
+      } catch {
+        return {};
+      }
+    })();
     const defaultRange = getDefaultDateRange();
 
     // Helper function to safely convert values to comma-separated strings
@@ -55,11 +91,12 @@ function AbTestOverviewFilterPanel({ onClose, filtersLoaded, localKey, filters, 
 
     return {
       [localKey.filterValue]: JSON.stringify({
-        start_date: savedFilterValues?.startDate || savedFilterValues?.start_date || defaultRange.start.toISOString(),
-        end_date: savedFilterValues?.endDate || savedFilterValues?.end_date || defaultRange.end.toISOString(),
-        date_diff: safeJoin(savedFilterValues?.dateDiff || savedFilterValues?.date_diff),
+        startDate:
+          savedFilterValues?.startDate || defaultRange.start.toISOString(),
+        endDate: savedFilterValues?.endDate || defaultRange.end.toISOString(),
+        dateDiff: safeJoin(savedFilterValues?.dateDiff),
         session: safeJoin(savedFilterValues?.session),
-        ab_test: savedFilterValues?.experiment || null,
+        experiment: savedFilterValues?.experiment || null,
         variant: safeJoin(savedFilterValues?.variant),
         version: safeJoin(savedFilterValues?.version),
         country: safeJoin(savedFilterValues?.country),
@@ -67,10 +104,10 @@ function AbTestOverviewFilterPanel({ onClose, filtersLoaded, localKey, filters, 
         campaign: safeJoin(savedFilterValues?.campaign),
         adgroup: safeJoin(savedFilterValues?.adgroup),
         creative: safeJoin(savedFilterValues?.creative),
-        include_segment: safeJoin(savedFilterValues?.includeSegment || savedFilterValues?.include_segment),
-        exclude_segment: safeJoin(savedFilterValues?.excludeSegment || savedFilterValues?.exclude_segment),
-        segment_date_diff: savedFilterValues?.segmentDateDiff || savedFilterValues?.segment_date_diff,
-        exclude_invalid_users: safeJoin(savedFilterValues?.excludeInvalidUsers || savedFilterValues?.exclude_invalid_users),
+        includeSegment: safeJoin(savedFilterValues?.includeSegment),
+        excludeSegment: safeJoin(savedFilterValues?.excludeSegment),
+        segmentDateDiff: savedFilterValues?.segmentDateDiff,
+        excludeInvalidUsers: safeJoin(savedFilterValues?.excludeInvalidUsers),
       }),
     };
   };
@@ -90,7 +127,35 @@ function AbTestOverviewFilterPanel({ onClose, filtersLoaded, localKey, filters, 
   const handleSaveFilterKey = () => {
     // Save to localStorage
     const filterKey = localKey.filterValue;
-    const filterData = ticketNewData[filterKey];
+    let filterData = ticketNewData[filterKey];
+
+    // Always save as camelCase, even if user or other code put snake_case in ticketNewData
+    try {
+      const parsed = JSON.parse(filterData);
+      // If already camelCase, do nothing
+      if (!(parsed.startDate || parsed.endDate)) {
+        // Convert snake_case to camelCase
+        const camel = {
+          startDate: parsed.start_date,
+          endDate: parsed.end_date,
+          dateDiff: parsed.date_diff,
+          session: parsed.session,
+          experiment: parsed.ab_test,
+          variant: parsed.variant,
+          version: parsed.version,
+          country: parsed.country,
+          channel: parsed.channel,
+          campaign: parsed.campaign,
+          adgroup: parsed.adgroup,
+          creative: parsed.creative,
+          includeSegment: parsed.include_segment,
+          excludeSegment: parsed.exclude_segment,
+          segmentDateDiff: parsed.segment_date_diff,
+          excludeInvalidUsers: parsed.exclude_invalid_users,
+        };
+        filterData = JSON.stringify(camel);
+      }
+    } catch {}
 
     if (filterData) {
       localStorage.setItem(filterKey, filterData);
@@ -126,7 +191,19 @@ function AbTestOverviewFilterPanel({ onClose, filtersLoaded, localKey, filters, 
             filterPanelLoadCount={filterPanelLoadCount}
             keyDateFilterType="install"
             tabs_={{
-              "User segment": ["includeSegment", "excludeSegment", "segmentDateDiff", "excludeInvalidUsers"]
+              "General filters": [
+                "dateDiff",
+                "session",
+                "variant",
+                "version",
+                "country",
+              ],
+              "User segment": [
+                "includeSegment",
+                "excludeSegment",
+                "segmentDateDiff",
+                "excludeInvalidUsers",
+              ],
             }}
           />
         </div>

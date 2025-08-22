@@ -1,8 +1,7 @@
 import { useEffect, useRef, useCallback } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import PropTypes from "prop-types";
-import ErrorMessage from "../ErrorMessage";
+import ErrorMessage from "@/components/ErrorMessage";
 import AbTestExperimentList from "./components/AbTestExperimentList";
 import { useExperiments, useExperimentFilters } from "./hooks";
 
@@ -103,13 +102,5 @@ function AbTestExperiment({
     </div>
   );
 }
-
-AbTestExperiment.propTypes = {
-  searchFilter: PropTypes.string,
-  statusFilter: PropTypes.string,
-  onRefreshReady: PropTypes.func,
-  onExperimentCountsChange: PropTypes.func,
-  onLatestSyncTimeChange: PropTypes.func,
-};
 
 export default AbTestExperiment;
