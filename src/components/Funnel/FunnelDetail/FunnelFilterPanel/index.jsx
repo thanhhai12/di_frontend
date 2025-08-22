@@ -3,288 +3,211 @@ import 'primereact/resources/themes/saga-blue/theme.css';
 import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
 import { Dropdown } from 'primereact/dropdown';
-import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
-import InsetSpinner from '../../../InsetSpinner';
-import MyMultipleSelector from '../../../Common/MyMultipleSelector';
 import SteppedEventParamSelector from '../../../Common/SteppedEventParamSelector';
 
-
-const conditionOptions = [
-  { label: 'exacly matches', value: 'em' },
-  { label: 'begins with', value: 'bw' },
-  { label: 'ends with', value: 'ew' },
-  { label: 'contains', value: 'c' },
-  { label: 'does not exacly match', value: 'nem' },
-  { label: 'does not begin with', value: 'nbw' },
-  { label: 'does not ends with', value: 'new' },
-  { label: 'does not contain', value: 'nc' },
-  { label: '=', value: '=' },
-  { label: '<', value: '<' },
-  { label: '>', value: '>' },
-  { label: '>=', value: '>=' },
-  { label: '<=', value: '<=' },
-  { label: 'is one of', value: 'ioo' }, // value is multiple selection
-];
-
+// Funnel type choices
 const funnelTypeOptions = [
   { label: 'Sequential', value: 'sequential' },
   { label: 'Non-sequential', value: 'non_sequential' },
-]
+];
 
+const FunnelFilterPanel = ({
+  ticketDetail,
+  callbackUpdate,
+  filters,
+  // optional props nếu bạn muốn điều khiển mở/đóng sidebar từ ngoài:
+  drawerOpen: drawerOpenProp,
+  onDrawerClose,
+  withBackdrop = true,
+  // optional: bạn có thể truyền renderChart để render chart ngay dưới Steps Row
+  renderChart,
+  // hoặc truyền children để hiển thị chart (children sẽ ở dưới Steps Row)
+  children,
+}) => {
+  const stepEditorRef = useRef(null);
+  const ticketFilters = ticketDetail?.filters || {};
 
-// --- MAIN COMPONENT ---
-const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
-  const stepEditorRef = useRef(null)
-  const ticketFilters = ticketDetail.filters || {}
-
-  useEffect(() => {
-    const steps = []
-    try {
-      for (const event of (ticketFilters.event || "").split(',').filter(x => x != "")) {
-        steps.push({
-          "eventName": event,
-          "params": []
-        })
-      }
-      for (const ep of (ticketFilters.event_param || "").split(';').filter(x => x != "")) {
-        const [index1, epName, epCond, epVal] = ep.split(":")
-        steps[index1 - 1].params.push({
-          "paramName": epName,
-          "condition": epCond,
-          "value": epVal
-        })
-      }
-    }
-    catch (error) {
-      // setError(error);
-      console.error("Error setting steps:", error);
-    }
-    console.log(steps);
-
-    setSteps(steps)
-    setFunnelType(ticketFilters.funnel_type)
-  }, [ticketFilters]);
-
-  const [isEditingSteps, setIsEditingSteps] = useState(false)
-
-  const [steps, setSteps] = useState([
-    // {
-    //   "eventName": "FTUE_game_start_R4",
-    //   "params": [
-    //     {
-    //       "paramName": "ga_session_id",
-    //       "condition": "em",
-    //       "value": "11"
-    //     },
-    //   ]
-    // },
-  ]);
-  const [funnelType, setFunnelType] = useState(null);
+  // ====== State ======
+  const [drawerOpen, setDrawerOpen] = useState(!!drawerOpenProp);
+  const [steps, setSteps] = useState([]);
+  const [funnelType, setFunnelType] = useState('sequential');
   const [newFunnelType, setNewFunnelType] = useState(null);
 
+  // đồng bộ prop drawerOpen (nếu dùng từ ngoài)
+  useEffect(() => {
+    if (typeof drawerOpenProp === 'boolean') setDrawerOpen(drawerOpenProp);
+  }, [drawerOpenProp]);
+
+  // ====== Parse filters -> steps ban đầu ======
+  useEffect(() => {
+    const s = [];
+    try {
+      // parse list event
+      for (const event of (ticketFilters.event || '').split(',').filter(Boolean)) {
+        s.push({ eventName: event, params: [] });
+      }
+      // parse event params
+      for (const ep of (ticketFilters.event_param || '').split(';').filter(Boolean)) {
+        const [index1, epName, epCond, epVal] = ep.split(':');
+        const i = (parseInt(index1, 10) || 1) - 1;
+        if (!s[i]) s[i] = { eventName: '', params: [] };
+        s[i].params.push({ paramName: epName, condition: epCond, value: epVal });
+      }
+    } catch (e) {
+      console.error('Parse steps error:', e);
+    }
+    setSteps(s);
+    setFunnelType(ticketFilters.funnel_type || 'sequential');
+  }, [ticketFilters]);
+
+  // ====== Options để hiển thị label event trong Steps Row ======
   const eventOptions = useMemo(() => {
-    const events = (filters.event_metric || [])
-      .map(item => ({ value: item.event_id, label: item.event_name }));
-    const custom_events = (filters.custom_metric || [])
-      .map(item => ({ value: item.metric_id, label: item.metric_name }));
-    return events.concat(custom_events)
+    const events = (filters?.event_metric || []).map(item => ({
+      value: item.event_id,
+      label: item.event_name,
+    }));
+    const custom_events = (filters?.custom_metric || []).map(item => ({
+      value: item.metric_id,
+      label: item.metric_name,
+    }));
+    return events.concat(custom_events);
   }, [filters]);
 
-  const eventParamOptions = useCallback((eventId) => {
-    const events = (filters.event_params || [])
-      .filter(item => item.event_name == eventId)
-      .map(item => ({ value: item.event_params_key, label: item.event_params_key }));
-    return events
-  }, [filters]);
+  const labelOfEvent = useCallback(
+    (id) => eventOptions.find(o => o.value === id)?.label || (id || '—'),
+    [eventOptions]
+  );
 
+  // ====== Save funnel filters ======
+  const apply = () => {
+    const s = stepEditorRef.current?.getSteps?.() ?? steps;
 
-
-  const saveSteps = () => {
-    const steps = stepEditorRef.current.getSteps();
-    setSteps(steps)
-    const eventParams = []
-    for (let index = 0; index < steps.length; index++) {
-      const step = steps[index];
-      for (const eventParam of step.params) {
-        const encodedParam = `${index + 1}:${eventParam.paramName}:${eventParam.condition}:${eventParam.value}`
-        eventParams.push(encodedParam)
+    const eventParams = [];
+    for (let i = 0; i < s.length; i++) {
+      for (const ep of (s[i].params || [])) {
+        eventParams.push(`${i + 1}:${ep.paramName}:${ep.condition}:${ep.value}`);
       }
     }
-    const data = {
-      event: steps.map(item => (item.eventName)).join(","),
-      event_param: eventParams.join(";"),
-      funnel_type: newFunnelType || funnelType || "sequential"
-    }
-    callbackUpdate(data)
-    setFunnelType(newFunnelType || funnelType)
-    setNewFunnelType(null)
-    setIsEditingSteps(null)
-  }
 
-  const cancelStepsSave = () => {
-    setSteps(isEditingSteps)
-    setNewFunnelType(null)
-    setIsEditingSteps(null)
-  }
+    callbackUpdate?.({
+      event: s.map(st => st.eventName).join(','),
+      event_param: eventParams.join(';'),
+      funnel_type: newFunnelType || funnelType || 'sequential',
+    });
+  };
 
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    onDrawerClose?.();
+  };
+
+  // ESC để đóng drawer
   useEffect(() => {
-    if (isEditingSteps) {
-      document.body.classList.add('modal-open');
-    } else {
-      document.body.classList.remove('modal-open');
-    }
+    const onKey = (e) => { if (e.key === 'Escape') closeDrawer(); };
+    if (drawerOpen) window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawerOpen]);
 
-    // Cleanup function: remove the class when the component unmounts
-    return () => {
-      document.body.classList.remove('modal-open');
-    };
-  }, [isEditingSteps]); // Effect runs whenever isEditingSteps changes
-
-  const stepEditor = (
-    // This is the full-screen backdrop.
-    // We transition its opacity and use `pointer-events` to make it non-interactive when hidden.
-    <div
-      className={`
-      fixed inset-0 z-50  bg-gray-900/50 
-      transition-opacity duration-300
-      ${isEditingSteps ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}
-    `}
-    >
-      <div className='absolute inset-0' onClick={cancelStepsSave}></div>
-      {/* This is the sliding panel itself. */}
-      <div
-        className={`
-        relative w-3/7 h-screen overflow-auto bg-white shadow-lg border border-gray-100 p-6
-        transition-transform duration-300 ease-in-out
-        ${isEditingSteps ? 'transform-none' : '-translate-x-full'}
-      `}
-      >
-
-        <div className="font-sans w-full px-5 ">
-
-          <div className='z-2 flex mb-6 bg-white rounded-xl p-2 justify-between shadow fixed top-0 left-0 right-0 w-3/7 '>
-            <div>
-              <span className="font-semibold text-gray-700">Funnel type {' '}</span>
-              <Dropdown
-                value={newFunnelType || funnelType}
-                options={funnelTypeOptions}
-                onChange={(e) => setNewFunnelType(e.value)}
-                placeholder="Funnel type"
-                className='w-auto '
-              />
-            </div>
-            <div className='ml-auto'>
-              <Button
-                label="Save"
-                icon="pi pi-check"
-                // className="p-button-outlined"
-                onClick={saveSteps}
-              />
-            </div>
+  // ====== UI: Steps Row (nằm ngay trên chart) ======
+  const StepsRow = (
+    <div className="w-full bg-white">
+      <div className="flex w-full border-b border-gray-200 rounded-t-lg overflow-hidden">
+        {steps.length === 0 ? (
+          <div className="w-full text-center py-3 text-sm text-gray-500">
+            No steps — click “Step editor” to configure.
           </div>
+        ) : (
+          steps.map((st, idx) => (
+            <div
+              key={`step-cell-${idx}`}
+              className="flex-1 min-w-[120px] px-3 py-2 text-center border-r last:border-r-0 border-gray-100"
+              title={labelOfEvent(st.eventName)}
+            >
+              <div className="text-[11px] text-gray-500">Step {idx + 1}</div>
+              <div className="text-sm font-medium text-gray-800 truncate">{labelOfEvent(st.eventName)}</div>
+              {st.params?.length > 0 && (
+                <div className="text-[11px] text-gray-400">+{st.params.length} parameter</div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
 
+  // ====== Sidebar Editor (bên phải, không popup/overlay) ======
+  const Drawer = (
+    <>
+      {/* backdrop có thể tắt qua withBackdrop */}
+      <div
+        className={`${withBackdrop ? 'fixed inset-0 z-[99] bg-black/40' : 'hidden'} transition-opacity duration-200 ${drawerOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        onClick={closeDrawer}
+      />
+      <aside
+        className={`fixed right-0 top-0 h-svh max-h-svh w-[960px] max-w-[96vw] z-[100] bg-white border-l border-gray-200 shadow-2xl transition-transform duration-300 ease-out ${drawerOpen ? 'translate-x-0' : 'translate-x-full'}`}
+      >
+        {/* Header: chỉ tiêu đề và Funnel type (KHÔNG có Close/Apply ở đây) */}
+        <div className="sticky top-0 px-6 py-4 bg-white/95 backdrop-blur border-b border-gray-200">
+          <h2 className="text-xl font-semibold text-gray-900">Funnel step selector</h2>
+          <div className="mt-3 flex items-center gap-2">
+            <span className="text-sm text-gray-700">Funnel type</span>
+            <Dropdown
+              value={newFunnelType || funnelType}
+              options={funnelTypeOptions}
+              onChange={(e) => setNewFunnelType(e.value)}
+              placeholder="Funnel type"
+              className="w-56"
+            />
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="px-6 pt-6 pb-20 overflow-y-auto h-[calc(100svh-120px)]">
           <SteppedEventParamSelector
             steps_={steps}
             projectId={ticketDetail?.project?.id}
             ref={stepEditorRef}
+            onStepsChange={(next) => setSteps(next)}
           />
         </div>
-      </div>
-    </div >
-  )
 
-  const renderSteps = () => {
-    return (
-      <div className="bg-white rounded-lg p-4 shadow-md">
-        <h2 className="text-lg font-bold text-gray-800 mb-4">Funnel Steps</h2>
-        {steps.length == 0 ? "No steps" : null}
-        <div className="space-y-4">
-          {steps.map((step, stepIndex) => (
-            <div
-              key={stepIndex}
-              className="p-2 bg-gray-50 rounded-lg border border-gray-200 shadow-sm"
-            >
-              {/* Step Header */}
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <span className="flex items-center justify-center bg-blue-500 text-white rounded-full h-8 w-8 text-sm font-bold">
-                    {stepIndex + 1}
-                  </span>
-                  <h3 className="text-md font-semibold text-gray-700">
-                    {eventOptions.find((e) => e.value === step.eventName)?.label || "Unnamed Step"}
-                  </h3>
-                </div>
-              </div>
-
-              {/* Parameter Summary */}
-              {(() => {
-                if (!step.params.length) {
-                  return <div className="text-sm text-gray-500 italic pl-6">No parameters added</div>;
-                }
-                const paramSummaries = step.params.map((param, paramIndex) => {
-                  if (!param.paramName || !param.value) return null;
-                  return (
-                    <div
-                      key={paramIndex}
-                      className="flex items-center gap-2 text-sm text-gray-600"
-                    >
-                      <span className="font-medium text-gray-800">
-                        {eventParamOptions(step.eventName).find((p) => p.value === param.paramName)?.label || "Param"}
-                      </span>
-                      <span className="text-gray-500">{conditionOptions.find((c) => c.value === param.condition)?.label}</span>
-                      <span className="text-gray-800 font-medium">{param.value}</span>
-                    </div>
-                  );
-                });
-                const hasParams = paramSummaries.some(Boolean);
-                return hasParams ? (
-                  <div className="pl-6 border-l-2 border-gray-300 space-y-2">
-                    {paramSummaries}
-                  </div>
-                ) : (
-                  <div className="text-sm text-gray-500 italic pl-6">No parameters added</div>
-                );
-              })()}
-            </div>
-          ))}
+        {/* Footer: 1 bộ nút duy nhất */}
+        <div className="sticky bottom-0 px-6 py-3 bg-white/95 backdrop-blur border-t border-gray-200 flex items-center justify-end gap-2">
+          <Button label="Close" outlined onClick={closeDrawer} />
+          <Button label="Apply" icon="pi pi-check" onClick={apply} />
         </div>
-      </div>
-    );
-  };
+      </aside>
+    </>
+  );
 
+  // ====== Render tổng ======
   return (
-    <div className={``}>
-      {stepEditor}
-      <div className="relative rounded-2xl bg-white/90 shadow-lg border border-gray-100 p-6 transition-all duration-300 hover:shadow-2xl">
-        <div className="p-4 md:p-6 font-sans w-full max-w-2xl mx-auto">
-          <div className="flex justify-between items-center mb-6">
-            <h1 className="text-2xl font-bold text-gray-800">Funnel Exploration</h1>
-          </div>
+    <div className="w-full">
+      {Drawer}
 
-          <div className='flex mb-6 gap-4 bg-white rounded-xl p-2 justify-between items-center shadow'>
-            {/* <Dropdown
-              value={funnelType}
-              options={funnelTypeOptions}
-              onChange={(e) => setFunnelType(e.value)}
-              placeholder="Funnel type"
-              className='w-[130px]'
-            /> */}
-            <span className='font-semibold text-gray-600'>
-              {funnelTypeOptions.filter(x => x.value == funnelType)[0]?.label} funnel
-            </span>
-            <Button
-              disabled={isEditingSteps}
-              label="Step editor"
-              outlined={!isEditingSteps}
-              icon="pi pi-pencil"
-              onClick={() => setIsEditingSteps(steps)} // save steps for cancelling
-            />
-          </div>
-          {renderSteps()}
-
-          {/* {isEditingSteps ? renderEditSteps : renderSteps()} */}
+      {/* Header thanh công cụ chính (ngoài chart) */}
+      <div className="mb-3 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <h3 className="text-lg font-semibold text-gray-900">Funnel</h3>
+          <span className="text-sm text-gray-600">
+            {(funnelTypeOptions.find(x => x.value === (newFunnelType || funnelType))?.label) || 'Sequential'} funnel
+          </span>
         </div>
+        <Button
+          label="Step editor"
+          icon="pi pi-pencil"
+          outlined
+          onClick={() => setDrawerOpen(true)}
+        />
+      </div>
+
+      {/* HÀNG NGANG CÁC STEP (luôn ở ngay trên chart) */}
+      {StepsRow}
+
+      {/* KHU VỰC CHART (tuỳ bạn render) */}
+      <div className="w-full">
+        {typeof renderChart === 'function' ? renderChart(steps) : children}
       </div>
     </div>
   );
