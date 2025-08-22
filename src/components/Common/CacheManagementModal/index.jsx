@@ -1,8 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { cacheManager } from '../../../utils/cacheManager';
+import EnhancedCacheManagement from '../EnhancedCacheManagement';
 
-const CacheManagementModal = ({ isOpen, onClose }) => {
+const CacheManagementModal = ({ isOpen, onClose, enhanced = false }) => {
+  // If enhanced mode is requested, use the enhanced component
+  if (enhanced) {
+    return <EnhancedCacheManagement isOpen={isOpen} onClose={onClose} />;
+  }
+
   const [isClearing, setIsClearing] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
   const [clearingProgress, setClearingProgress] = useState({

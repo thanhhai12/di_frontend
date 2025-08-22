@@ -36,7 +36,7 @@ const funnelTypeOptions = [
 // --- MAIN COMPONENT ---
 const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
   const stepEditorRef = useRef(null)
-  const ticketFilters = ticketDetail.filters || {}
+  const ticketFilters = useMemo(() => ticketDetail?.filters || {}, [ticketDetail?.filters])
 
   useEffect(() => {
     const steps = []
@@ -60,7 +60,6 @@ const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
       // setError(error);
       console.error("Error setting steps:", error);
     }
-    console.log(steps);
 
     setSteps(steps)
     setFunnelType(ticketFilters.funnel_type)
