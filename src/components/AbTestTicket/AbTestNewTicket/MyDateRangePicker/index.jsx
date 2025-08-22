@@ -166,9 +166,8 @@ export default function MyDateRangePicker({
     <div className="inline-block" style={{ zIndex: 1 }}>
       <button
         ref={anchorRef}
-        type="button"
-        onClick={() => setOpen(v => !v)}
         className="flex items-center gap-2 bg-white rounded-xl p-button p-button-outlined shadow border border-gray-300 hover:border-blue-400 transition min-w-[220px]"
+        onClick={() => setShow((v) => !v)}
         aria-label="Select date range"
       >
         <FaCalendarAlt className="text-blue-500" />

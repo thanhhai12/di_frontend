@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback } from "react";
 import { Button } from "primereact/button";
-import MyFilterBoard, {
-  getFilterConfig,
+import MyFilterBoard from "@/components/MyFilterBoard";
+import { getFilterConfig } from "@/components/MyFilterBoard/filterConfig.jsx";
+import {
   VALID_USERS_OPTIONS,
   DEFAULT_DATE_OPTIONS,
   METRIC_CLASS_OPTIONS,
-} from "@/components/MyFilterBoard";
+} from "@/components/MyFilterBoard/constants";
 import { formatLocalDate } from "@/utils/datetime";
 
 /** Hiển thị children (chip) tối đa 2 dòng, phần dư -> +N */

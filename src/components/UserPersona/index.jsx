@@ -8,7 +8,6 @@ import ErrorMessage from "../ErrorMessage";
 import { Paginator } from "primereact/paginator";
 import InsetSpinner from "../InsetSpinner";
 import { selectUserPersona } from "../../action/UserPersonaSelect";
-import UserPersonaFilterBoard from "./UserPersonaFilterBoard";
 import { InputText } from "primereact/inputtext";
 import MyFilterBoard from "../MyFilterBoard";
 
@@ -108,18 +107,15 @@ function UserPersonaUserList() {
     );
     const filterId = JSON.parse(localStorage.getItem(saveFilterKey.filterId));
 
-    // For UserPersona, we use Install Date as primary, so we need to check both startDate and installStartDate
-    // Priority: installStartDate/installEndDate > startDate/endDate (for backward compatibility)
-    const primaryStartDate =
-      savedValues?.installStartDate || savedValues?.startDate || new Date();
-    const primaryEndDate =
-      savedValues?.installEndDate || savedValues?.endDate || new Date();
+    // For UserPersona, we use standard startDate/endDate since keyDateFilterType="install"
+    const startDateValue = savedValues?.startDate || new Date();
+    const endDateValue = savedValues?.endDate || new Date();
 
     return [
       {
         project: selectedGame?.id,
-        start_date: formatLocalDate(primaryStartDate),
-        end_date: formatLocalDate(primaryEndDate),
+        start_date: formatLocalDate(startDateValue),
+        end_date: formatLocalDate(endDateValue),
         date_diff: (savedValues?.dateDiff || []).join(","),
         session: (savedValues?.session || []).join(","),
         ab_test: savedValues?.experiment,
@@ -249,26 +245,25 @@ function UserPersonaUserList() {
         end.setDate(end.getDate() - 0); // today
         const start = new Date(end);
         start.setDate(start.getDate() - 1); // yesterday
-        // For UserPersona, set installStartDate/installEndDate as primary
+        // For UserPersona, use standard startDate/endDate since keyDateFilterType="install"
         return {
-          installStartDate: start,
-          installEndDate: end,
-          dateFilterType: "install", // explicitly set install as default
+          startDate: start,
+          endDate: end,
         };
       };
       const init = getDefaultDates();
       localStorage.setItem(saveFilterKey.filterValue, JSON.stringify(init));
     } else {
-      // Migration: if savedValues has startDate but no installStartDate, migrate the data
-      if (savedValues.startDate && !savedValues.installStartDate) {
+      // Migration: if savedValues has installStartDate but no startDate, migrate the data
+      if (savedValues.installStartDate && !savedValues.startDate) {
         const migratedValues = {
           ...savedValues,
-          installStartDate: savedValues.startDate,
-          installEndDate: savedValues.endDate,
-          dateFilterType: "install",
-          // Keep original startDate/endDate as null for Activity Date
-          startDate: null,
-          endDate: null,
+          startDate: savedValues.installStartDate,
+          endDate: savedValues.installEndDate,
+          // Remove old install-specific fields
+          installStartDate: undefined,
+          installEndDate: undefined,
+          dateFilterType: undefined,
         };
         localStorage.setItem(
           saveFilterKey.filterValue,
@@ -279,22 +274,19 @@ function UserPersonaUserList() {
   }, []);
   // Get startDate and endDate from localStorage or use yesterday
   const getInstalledAtRange = useCallback(() => {
-    // For UserPersona, we use Install Date as primary, check both installStartDate and startDate for backward compatibility
-    const primaryStartDate =
-      savedValues?.installStartDate || savedValues?.startDate;
-    const primaryEndDate = savedValues?.installEndDate || savedValues?.endDate;
+    // For UserPersona, we use standard startDate/endDate since keyDateFilterType="install"
+    const startDateValue = savedValues?.startDate;
+    const endDateValue = savedValues?.endDate;
 
-    let startDateObj = primaryStartDate
-      ? new Date(primaryStartDate)
-      : new Date();
-    let endDateObj = primaryEndDate ? new Date(primaryEndDate) : new Date();
+    let startDateObj = startDateValue ? new Date(startDateValue) : new Date();
+    let endDateObj = endDateValue ? new Date(endDateValue) : new Date();
 
     // Format yyyy-mm-dd
-    const start = primaryStartDate
-      ? formatLocalDate(primaryStartDate)
+    const start = startDateValue
+      ? formatLocalDate(startDateValue)
       : formatLocalDate(startDateObj);
-    const end = primaryEndDate
-      ? formatLocalDate(primaryEndDate)
+    const end = endDateValue
+      ? formatLocalDate(endDateValue)
       : formatLocalDate(endDateObj);
     return start === end ? start : `${start} - ${end}`;
   }, [savedValues, formatLocalDate]);
