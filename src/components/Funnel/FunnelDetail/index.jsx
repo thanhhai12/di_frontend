@@ -59,18 +59,9 @@ export default function FunnelChart() {
       });
       const data = await response.json();
       if (response.ok) {
-<<<<<<< HEAD
         setChartData(data.primary_funnel_chart_data);
         setComparativeChartData(data.comparative_funnel_chart_data);
       } else setError(data);
-=======
-        // Normalize null/undefined to [] so UI can detect empty-state safely
-        setChartData(Array.isArray(data.primary_funnel_chart_data) ? data.primary_funnel_chart_data : []);
-        setComparativeChartData(Array.isArray(data.comparative_funnel_chart_data) ? data.comparative_funnel_chart_data : [])
-      } else {
-        setError(data);
-      }
->>>>>>> 8cbcc057307f272aa18861f223563a387e7bb226
     } catch (error) {
       setError(error);
       console.error("Error fetching projects:", error);
@@ -293,151 +284,10 @@ export default function FunnelChart() {
         <Button label="Apply" severity={hasUpdates ? 'danger' : ''} icon="pi pi-refresh" onClick={() => setRefreshCount(prev => prev + 1)} />
       </div>
 
-<<<<<<< HEAD
       {/* Chart */}
       <div className="w-full shadow-2xl rounded-3xl p-6 bg-white/90 border border-gray-100 transition-all duration-300 hover:shadow-2xl relative">
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <InsetSpinner loading={fetchingChartData} />
-=======
-        <div className='relative w-[35%]'>
-          {/* <InsetSpinner loading={fetchingTicket} />  */}
-          <FunnelFilterPanel
-            filters={filters}
-            localKey={savedKey}
-
-            ticketDetail={ticketDetail}
-            callbackUpdate={updateTicketData}
-          />
-        </div>
-
-        <div className="hidden md:block border-l border-gray-200 mx-4"></div>
-
-        <div className="flex-1 flex flex-col relative">
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <InsetSpinner loading={fetchingChartData} />
-          </div>
-          {(() => {
-            const hasEvent = !!(ticketFilters.event && String(ticketFilters.event).trim());
-            const isEmptyAfterFetch = !fetchingChartData && hasEvent && ((chartData?.length ?? 0) === 0);
-            const noEventSelected = !hasEvent;
-            if (noEventSelected) {
-              return "Select at least one event to view the funnel chart.";
-            }
-            if (isEmptyAfterFetch) {
-              return (
-                <div className='w-full flex items-center justify-center'>
-                  <div className='text-center text-gray-500'>
-                    <div className='font-semibold text-base'>No data returned</div>
-                    <div className='text-sm'>Try adjusting your filters or time range.</div>
-                  </div>
-                </div>
-              );
-            }
-            return null;
-          })() ||
-            <>
-              <div className="rounded-2xl bg-white/90 shadow-lg border border-gray-100 p-4 md:p-8 flex items-center justify-center transition-all duration-300 hover:shadow-2xl">
-                <ReactECharts
-                  option={chartDataFinal}
-                  style={{ height: '70vh', width: comparativeChartData?.length ? "50%" : '100%' }}
-                />
-                {comparativeChartData?.length ?
-                  <ReactECharts
-                    option={chartDataComparativeFinal}
-                    style={{ height: '70vh', width: '50%' }}
-                  /> : null
-                }
-
-              </div>
-
-              <div className="funnel-table flex rounded-xl shadow max-w-screen overflow-x-auto justify-center bg-white mt-5">
-                {bottomTableData?.length > 0 ? (
-                  <DataTable
-                    value={bottomTableData}
-                    size="small"
-                    className='w-full'
-                    headerColumnGroup={
-                      comparativeChartData?.length > 0 ?
-                        <ColumnGroup>
-                          <Row>
-                            <Column
-                              header="Name"
-                              rowSpan={2}
-                            />
-                            <Column header="Primary" colSpan={2}
-                            />
-                            <Column header="Comparative" colSpan={2}
-                            />
-                          </Row>
-                          <Row>
-                            <Column header="User Count" />
-                            <Column header="User Rate" />
-                            <Column header="User Count" />
-                            <Column header="User Rate" />
-                          </Row>
-                        </ColumnGroup>
-                        : null
-                    }
-                  >
-                    <Column field="event_name" header="Event Name"
-                      body={(rowData) => {
-                        return (
-                          <span className='flex justify-center'>
-                            {rowData.event_name}
-                          </span>
-                        )
-                      }}
-                    />
-                    <Column field="user_count" header="User Count" sortable
-                      body={(rowData) => {
-                        return (
-                          <span className='flex justify-center'>
-                            {rowData.user_count}
-                          </span>
-                        )
-                      }}
-                    />
-                    <Column field="user_rate" header="User Rate" sortable
-                      body={(rowData) => {
-                        return (
-                          <span className='flex justify-center'>
-                            {(rowData.user_rate * 100).toFixed(2)}%
-                          </span>
-                        )
-                      }}
-                    />
-                    <Column field="user_count_compare"
-                      body={(rowData) => {
-                        return (
-                          <span className='flex justify-center'>
-                            {rowData.user_count_compare}
-                          </span>
-                        )
-                      }}
-                    />
-                    <Column field="user_rate_compare"
-                      body={(rowData) => {
-                        if (!rowData.user_rate_compare) return null
-                        return (
-                          <span className='flex justify-center'>
-                            {(rowData.user_rate_compare * 100).toFixed(2)}%
-                          </span>
-                        )
-                      }}
-                    />
-                  </DataTable>
-                ) : (
-                  <div className='w-full py-6 text-center text-gray-500'>No data to display</div>
-                )}
-              </div>
-
-            </>
-          }
-
-          <div>
-
-          </div>
->>>>>>> 8cbcc057307f272aa18861f223563a387e7bb226
         </div>
         {(chartData || []).length === 0
           ? "Select at least one event to view the funnel chart."
