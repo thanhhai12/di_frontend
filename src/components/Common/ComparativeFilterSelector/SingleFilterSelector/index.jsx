@@ -370,9 +370,10 @@ function SingleFilterSelector({
       // Convert array values to labels
       let displayValue = value;
       if (Array.isArray(value)) {
-        displayValue = getOptionsLabelValue(key)
-          .filter((x) => value.includes(x.value))
-          .map((item) => item.label);
+        // Map option values to labels; fallback to raw values for user-entered (custom) ones
+        const opts = getOptionsLabelValue(key);
+        const map = new Map(opts.map((o) => [o.value, o.label]));
+        displayValue = value.map((v) => map.get(v) ?? v);
       }
 
       const formattedValue = Array.isArray(displayValue)
@@ -704,9 +705,10 @@ function SingleFilterSelector({
 
               let displayVal = value;
               if (Array.isArray(value)) {
-                displayVal = getOptionsLabelValue(key)
-                  .filter((x) => value.includes(x.value))
-                  .map((item) => item.label);
+                // Same fallback logic: show raw values when not found in options
+                const opts = getOptionsLabelValue(key);
+                const map = new Map(opts.map((o) => [o.value, o.label]));
+                displayVal = value.map((v) => map.get(v) ?? v);
               }
 
               items.push(

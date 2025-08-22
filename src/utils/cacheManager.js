@@ -292,14 +292,13 @@ export class ServerCacheManager {
     }
 
     /**
-     * Clear all server cache using comprehensive endpoint
+     * Clear all server cache using simple endpoint
      */
     async clearAllCacheComprehensive() {
         try {
-            const response = await fetch(`${this.apiBase}/api/cache/comprehensive/clear/`, {
+            const response = await fetch(`${this.apiBase}/api/cache/clear-all/`, {
                 method: 'POST',
                 headers: this.getAuthHeaders(),
-                body: JSON.stringify({ type: 'all' })
             });
 
             const data = await response.json();
@@ -325,17 +324,14 @@ export class ServerCacheManager {
     }
 
     /**
-     * Clear cache for specific modules using comprehensive endpoint
+     * Clear cache for specific modules using selective endpoint
      */
     async clearSelectiveCacheComprehensive(modules) {
         try {
-            const response = await fetch(`${this.apiBase}/api/cache/comprehensive/clear/`, {
+            const response = await fetch(`${this.apiBase}/api/cache/clear-selective/`, {
                 method: 'POST',
                 headers: this.getAuthHeaders(),
-                body: JSON.stringify({ 
-                    type: 'selective',
-                    modules 
-                })
+                body: JSON.stringify({ modules })
             });
 
             const data = await response.json();
@@ -397,11 +393,121 @@ export class ServerCacheManager {
     }
 
     /**
-     * Check cache health
+     * Get detailed cache information with individual entries
+     */
+    async getDetailedCacheInfo() {
+        try {
+            const response = await fetch(`${this.apiBase}/api/cache/enhanced/info/`, {
+                method: 'GET',
+                headers: this.getAuthHeaders(),
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error('Server response error:', errorText);
+                return {
+                    success: false,
+                    error: `HTTP ${response.status}: ${errorText}`
+                };
+            }
+
+            const data = await response.json();
+            
+            return {
+                success: true,
+                data: data.cache_info || data
+            };
+        } catch (error) {
+            console.error('Error fetching detailed cache info:', error);
+            return {
+                success: false,
+                error: error.name === 'SyntaxError' ? 
+                    'Invalid server response format' : 
+                    `Network error: ${error.message}`
+            };
+        }
+    }
+
+    /**
+     * Delete individual cache entries
+     */
+    async deleteIndividualCache(keys) {
+        try {
+            const response = await fetch(`${this.apiBase}/api/cache/enhanced/delete/`, {
+                method: 'POST',
+                headers: this.getAuthHeaders(),
+                body: JSON.stringify({ keys })
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error('Server response error:', errorText);
+                return {
+                    success: false,
+                    error: `HTTP ${response.status}: ${errorText}`
+                };
+            }
+
+            const data = await response.json();
+            
+            return {
+                success: true,
+                data
+            };
+        } catch (error) {
+            console.error('Error deleting individual cache:', error);
+            return {
+                success: false,
+                error: error.name === 'SyntaxError' ? 
+                    'Invalid server response format' : 
+                    `Network error: ${error.message}`
+            };
+        }
+    }
+
+    /**
+     * Get cache statistics
+     */
+    async getCacheStatistics() {
+        try {
+            const response = await fetch(`${this.apiBase}/api/cache/enhanced/statistics/`, {
+                method: 'GET',
+                headers: this.getAuthHeaders(),
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error('Server response error:', errorText);
+                return {
+                    success: false,
+                    error: `HTTP ${response.status}: ${errorText}`
+                };
+            }
+
+            const data = await response.json();
+            
+            return {
+                success: true,
+                data: data.statistics || data
+            };
+        } catch (error) {
+            console.error('Error fetching cache statistics:', error);
+            return {
+                success: false,
+                error: error.name === 'SyntaxError' ? 
+                    'Invalid server response format' : 
+                    `Network error: ${error.message}`
+            };
+        }
+    }
+
+    /**
+     * Check cache health - removed comprehensive endpoint dependency
      */
     async checkCacheHealth() {
         try {
-            const response = await fetch(`${this.apiBase}/api/cache/comprehensive/health/`, {
+            // Use simple cache info as health check
+            const response = await fetch(`${this.apiBase}/api/cache/simple/info/`, {
                 method: 'GET',
                 headers: this.getAuthHeaders(),
             });
@@ -411,7 +517,10 @@ export class ServerCacheManager {
             if (response.ok) {
                 return {
                     success: true,
-                    health: data.health
+                    health: {
+                        status: 'healthy',
+                        cache_info: data.cache_info
+                    }
                 };
             } else {
                 return {
@@ -492,6 +601,90 @@ export class ServerCacheManager {
             };
         } catch (error) {
             console.error('Error clearing integration cache:', error);
+            return {
+                success: false,
+                error: error.name === 'SyntaxError' ? 
+                    'Invalid server response format' : 
+                    `Network error: ${error.message}`
+            };
+        }
+    }
+
+    /**
+     * Clear specific filter cache
+     */
+    async clearFilterCache(cacheType, projectId = null) {
+        try {
+            const body = { cache_type: cacheType };
+            if (projectId) {
+                body.project_id = projectId;
+            }
+
+            const response = await fetch(`${this.apiBase}/api/filters/clear-filter-cache`, {
+                method: 'POST',
+                headers: this.getAuthHeaders(),
+                body: JSON.stringify(body)
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error('Server response error:', errorText);
+                return {
+                    success: false,
+                    error: `HTTP ${response.status}: ${errorText}`
+                };
+            }
+
+            const data = await response.json();
+            
+            return {
+                success: true,
+                data,
+                details: [data.message]
+            };
+        } catch (error) {
+            console.error('Error clearing filter cache:', error);
+            return {
+                success: false,
+                error: error.name === 'SyntaxError' ? 
+                    'Invalid server response format' : 
+                    `Network error: ${error.message}`
+            };
+        }
+    }
+
+    /**
+     * Get filter cache information
+     */
+    async getFilterCacheInfo(projectId = null) {
+        try {
+            let url = `${this.apiBase}/api/filters/filter-cache-info`;
+            if (projectId) {
+                url += `?project_id=${projectId}`;
+            }
+
+            const response = await fetch(url, {
+                method: 'GET',
+                headers: this.getAuthHeaders(),
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error('Server response error:', errorText);
+                return {
+                    success: false,
+                    error: `HTTP ${response.status}: ${errorText}`
+                };
+            }
+
+            const data = await response.json();
+            
+            return {
+                success: true,
+                data: data.cache_info
+            };
+        } catch (error) {
+            console.error('Error fetching filter cache info:', error);
             return {
                 success: false,
                 error: error.name === 'SyntaxError' ? 

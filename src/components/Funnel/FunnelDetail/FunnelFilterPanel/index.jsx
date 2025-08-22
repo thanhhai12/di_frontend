@@ -32,6 +32,54 @@ const FunnelFilterPanel = ({
   const [drawerOpen, setDrawerOpen] = useState(!!drawerOpenProp);
   const [steps, setSteps] = useState([]);
   const [funnelType, setFunnelType] = useState('sequential');
+
+// --- MAIN COMPONENT ---
+const FunnelFilterPanel = ({ ticketDetail, callbackUpdate, filters }) => {
+  const stepEditorRef = useRef(null)
+  const ticketFilters = useMemo(() => ticketDetail?.filters || {}, [ticketDetail?.filters])
+
+  useEffect(() => {
+    const steps = []
+    try {
+      for (const event of (ticketFilters.event || "").split(',').filter(x => x != "")) {
+        steps.push({
+          "eventName": event,
+          "params": []
+        })
+      }
+      for (const ep of (ticketFilters.event_param || "").split(';').filter(x => x != "")) {
+        const [index1, epName, epCond, epVal] = ep.split(":")
+        steps[index1 - 1].params.push({
+          "paramName": epName,
+          "condition": epCond,
+          "value": epVal
+        })
+      }
+    }
+    catch (error) {
+      // setError(error);
+      console.error("Error setting steps:", error);
+    }
+
+    setSteps(steps)
+    setFunnelType(ticketFilters.funnel_type)
+  }, [ticketFilters]);
+
+  const [isEditingSteps, setIsEditingSteps] = useState(false)
+
+  const [steps, setSteps] = useState([
+    // {
+    //   "eventName": "FTUE_game_start_R4",
+    //   "params": [
+    //     {
+    //       "paramName": "ga_session_id",
+    //       "condition": "em",
+    //       "value": "11"
+    //     },
+    //   ]
+    // },
+  ]);
+  const [funnelType, setFunnelType] = useState(null);
   const [newFunnelType, setNewFunnelType] = useState(null);
 
   // đồng bộ prop drawerOpen (nếu dùng từ ngoài)

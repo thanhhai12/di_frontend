@@ -33,16 +33,19 @@ function ExplorationTicketList() {
   const [page, setPage] = useState(1);
   const [ticketPerPage, setTicketPerPage] = useState(50);
   const [selectedRows, setSelectedRows] = useState([]);
+  const [tableKey, setTableKey] = useState(0);
 
   const [formData, setFormData] = useState(null);
   const [creating, setCreating] = useState(false);
   const editing = formData?.id;
 
   const [refreshCount, setRefreshCount] = useState(0);
-  const isDetailView = pathname.includes('/exploration/');
+  const isDetailView = !!id;
+  const prevIsDetailRef = useRef(isDetailView);
 
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const prevGameIdRef = useRef();
+  const ignoreSelectionChangeRef = useRef(false);
 
   // Memoize report type options
   const reportTypeOptions = useMemo(() => ([
@@ -238,11 +241,20 @@ function ExplorationTicketList() {
     if (inButton || inCheckbox) {
       return; // allow checkbox to toggle selection
     }
-    if (selectedRows && selectedRows.length > 0) {
-      setSelectedRows([]);
-    }
+    // Clear any selection and prevent selection change handler from re-setting
+    ignoreSelectionChangeRef.current = true;
+    setSelectedRows([]);
     navigateTo(e.data);
-  }, [selectedRows, navigateTo]);
+  }, [navigateTo]);
+
+  const handleSelectionChange = useCallback((e) => {
+    if (ignoreSelectionChangeRef.current) {
+      ignoreSelectionChangeRef.current = false;
+      setSelectedRows([]);
+      return;
+    }
+    setSelectedRows(e.value);
+  }, []);
 
   const handleCreate = useCallback(async () => {
     if (!validateForm()) return;
@@ -423,11 +435,13 @@ function ExplorationTicketList() {
 
   const [searchTerm, setSearchTerm] = useState("");
 
-  // Clear persisted checkbox selections when returning to list view
+  // Clear selection and force remount when returning from detail to list
   useEffect(() => {
-    if (!isDetailView) {
+    if (prevIsDetailRef.current && !isDetailView) {
       setSelectedRows([]);
+      setTableKey(k => k + 1);
     }
+    prevIsDetailRef.current = isDetailView;
   }, [isDetailView]);
 
   // Filtered items for DataTable
@@ -570,9 +584,10 @@ function ExplorationTicketList() {
           </div>
         </div>
         <DataTable
+          key={tableKey}
           value={filteredItemList}
           selection={selectedRows}
-          onSelectionChange={(e) => setSelectedRows(e.value)}
+          onSelectionChange={handleSelectionChange}
           dataKey="id"
           size="medium"
           className="p-datatable-sm"
@@ -581,10 +596,8 @@ function ExplorationTicketList() {
           emptyMessage="No embed dashboard found."
           rowClassName={rowClassName}
           onRowDoubleClick={(e) => {
-            // Clear any checkbox selection before navigating
-            if (selectedRows && selectedRows.length > 0) {
-              setSelectedRows([]);
-            }
+            ignoreSelectionChangeRef.current = true;
+            setSelectedRows([]);
             navigateTo(e.data)
           }}
           onRowClick={onRowClick}

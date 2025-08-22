@@ -115,7 +115,7 @@ const Tabs = () => {
         glow: "/config",
         label: "Configuration",
         icon: "pi pi-sliders-h",
-        subItems: [{ to: `/${selectedGame?.app_id}/config-custom-events`, label: "Custom events" }],
+        subItems: [{ to: `/${selectedGame?.app_id}/config-custom-events`, label: "Metric management" }],
       };
     }
     if (hasPageAccess("settings") || isAdmin) {
