@@ -159,14 +159,14 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
   const hasComparative = Array.isArray(comparativeData) && comparativeData.length > 0;
 
   const panelContent = (
-    <div className="p-0">
+    <div className="p-0 flex-1 min-h-0">
       <DataTable
         value={tableData}
         // loading={loading}
         size="small"
         className="p-datatable-sm ftue-metrics-table"
         scrollable
-        scrollHeight={418}
+        scrollHeight="flex"
         emptyMessage="No FTUE metrics data available"
         // loadingIcon="pi pi-spinner"
         sortMode="multiple"
@@ -197,7 +197,7 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
 
   return (
     <div className={className}>
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200 p-4 text-sm relative">
+      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200 p-4 text-sm relative h-full flex flex-col">
         <div className="flex items-center gap-2 mb-4">
           <i className="pi pi-list text-blue-500"></i>
           <h3 className="text-base text-gray-800 dark:text-gray-100 font-bold">FTUE Metrics</h3>

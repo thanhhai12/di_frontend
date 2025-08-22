@@ -237,7 +237,7 @@ export default function FTUEAnalysisChart() {
         className="shadow-sm"
       >
         <div className="space-y-0">
-          <InsetSpinner loading={fetchingChartData} />
+          {/* <InsetSpinner loading={fetchingChartData} /> */}
 
           {/* Time Interval Mode - moved into chart as a compact top-right toggle */}
 
@@ -275,7 +275,7 @@ export default function FTUEAnalysisChart() {
         className="shadow-sm"
       >
         <div className="space-y-0">
-          <InsetSpinner loading={fetchingChartData} />
+          {/* <InsetSpinner loading={fetchingChartData} /> */}
 
           {/* Data Toggle Controls - Clean, simple tabs */}
           <div className="mb-4">

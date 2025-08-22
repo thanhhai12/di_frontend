@@ -18,6 +18,7 @@ function AbTestTicket() {
   const { pathname } = useLocation();
   const selectedGame = useSelector(state => state.game.selectedGame);
   const prevGameIdRef = useRef();
+  const ignoreSelectionChangeRef = useRef(false);
   
   const [ticketList, setTicketList] = useState([]);
   const [totalTickets, setTotalTickets] = useState(0);
@@ -28,6 +29,7 @@ function AbTestTicket() {
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState(50);
   const [selectedRows, setSelectedRows] = useState([]);
+  const [tableKey, setTableKey] = useState(0);
   
   const [formData, setFormData] = useState(null);
   const [creating, setCreating] = useState(false);
@@ -36,7 +38,8 @@ function AbTestTicket() {
   const [searchTerm, setSearchTerm] = useState('');
   const filters = useSelector(state => state.filter.filters) || {};
   const fetchingFilters = !filters;
-  const isDetailView = pathname.includes('/ab-test-advanced-analysis/');
+  const isDetailView = !!id;
+  const prevIsDetailRef = useRef(isDetailView);
 
   // Helper
   const gameId = selectedGame?.id || null;
@@ -86,6 +89,15 @@ function AbTestTicket() {
       prevGameIdRef.current = selectedGame?.id;
     }
   }, [selectedGame, navigate]);
+
+  // Clear any selection when returning from detail view back to the list view
+  useEffect(() => {
+    if (prevIsDetailRef.current && !isDetailView) {
+      setSelectedRows([]);
+      setTableKey(k => k + 1); // Force DataTable remount to reset internal selection UI state
+    }
+    prevIsDetailRef.current = isDetailView;
+  }, [isDetailView]);
 
   // Pagination
   const onPageChange = useCallback((e) => {
@@ -323,10 +335,28 @@ function AbTestTicket() {
 
   // Row click
   const onRowSelect = e => {
+    // Ignore clicks coming from the checkbox to prevent navigation when selecting
+    const target = e.originalEvent?.target;
+    if (target && (target.closest && (target.closest('.p-checkbox') || target.closest('input[type="checkbox"]')))) {
+      return;
+    }
     // If user has selected rows (bulk mode), don't navigate on click
     if (!selectedRows || selectedRows.length === 0) {
-      navigate(`/${selectedGame.app_id}/ab-test-advanced-analysis/${e.value.id}`);
+      // Clear any accidental selection before navigating so state is clean on back
+      ignoreSelectionChangeRef.current = true;
+      setSelectedRows([]);
+      navigate(`/${selectedGame.app_id}/ab-test-advanced-analysis/${e.data.id}`);
     }
+  };
+
+  const handleSelectionChange = (e) => {
+    if (ignoreSelectionChangeRef.current) {
+      // Skip selection changes triggered by row navigation click
+      ignoreSelectionChangeRef.current = false;
+      setSelectedRows([]);
+      return;
+    }
+    setSelectedRows(e.value);
   };
 
   if (isDetailView) return null;
@@ -443,10 +473,10 @@ function AbTestTicket() {
           </div>
         </div>
         <DataTable
+          key={tableKey}
           value={filteredTickets}
           selection={selectedRows}
-          onSelectionChange={(e) => setSelectedRows(e.value)}
-          selectionMode="multiple"
+          onSelectionChange={handleSelectionChange}
           dataKey="id"
           size="medium"
           className="p-datatable-sm"
@@ -454,18 +484,10 @@ function AbTestTicket() {
           scrollHeight="60vh"
           emptyMessage="No AB test tickets found."
           rowClassName={rowClassName}
-          onRowDoubleClick={(e) => navigate(`/${selectedGame.app_id}/ab-test-advanced-analysis/${e.data.id}`)}
+          onRowDoubleClick={(e) => { setSelectedRows([]); navigate(`/${selectedGame.app_id}/ab-test-advanced-analysis/${e.data.id}`); }}
           onRowClick={onRowSelect}
         >
           <Column selectionMode="multiple" style={{ width: '3rem' }} />
-          <Column
-            field="id"
-            header="#ID"
-            style={{ width: 80 }}
-            body={rowData => (
-              <span className="text-sm flex justify-center">{rowData.id}</span>
-            )}
-          />
           <Column
             field="name"
             header="Name"
