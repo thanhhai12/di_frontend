@@ -25,6 +25,7 @@ const calculationList = [
 ]
 
 function DynamicTable() {
+  const filterOverlayHostRef = useRef(null); // host để gắn overlay ra ngoài Card
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -191,11 +192,12 @@ function DynamicTable() {
         {/* Main Content */}
         <div className='flex flex-col xl:flex-row gap-4 max-w-full'>
           {/* Filter Panel */}
-          <div className='w-full xl:w-1/3 xl:max-w-md flex-shrink-0'>
-            <Card className="sticky top-1 overflow-hidden">
+          <div className='w-full xl:w-1/3 xl:max-w-md flex-shrink-0' ref={filterOverlayHostRef}>
+            <Card className="sticky top-1 overflow-visible">
               <DynamicTableFilterPanel
                 ticketDetail={ticketDetail}
                 onRefresh={updateTicket}
+                overlayHostRef={filterOverlayHostRef}
               />
             </Card>
           </div>

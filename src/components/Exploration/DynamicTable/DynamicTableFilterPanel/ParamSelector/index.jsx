@@ -1,313 +1,287 @@
-import { useState, useEffect, useMemo, useCallback } from "react"
-import { useSelector } from "react-redux"
-import MyMultipleSelector from "../../../../Common/MyMultipleSelector"
-import { Button } from "primereact/button"
-import { Dropdown } from "primereact/dropdown"
-import { InputText } from "primereact/inputtext"
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useSelector } from "react-redux";
+import { SingleSelectPicker } from "@/components/Exploration/UserFlow/UserFlowFilterPanel/EventsCheckboxPicker";
 
-const conditionOptions = [
-  { label: 'exacly matches', value: 'em' },
-  { label: 'begins with', value: 'bw' },
-  { label: 'ends with', value: 'ew' },
-  { label: 'contains', value: 'c' },
-  { label: 'does not exacly match', value: 'nem' },
-  { label: 'does not begin with', value: 'nbw' },
-  { label: 'does not ends with', value: 'new' },
-  { label: 'does not contain', value: 'nc' },
-  { label: '=', value: '=' },
-  { label: '<', value: '<' },
-  { label: '>', value: '>' },
-  { label: '>=', value: '>=' },
-  { label: '<=', value: '<=' },
-  { label: 'is one of', value: 'ioo' }, // value is multiple selection
-];
+function RowControls({ index, row, paramKeyOptions, onChangeRow, onRemoveRow }) {
+  const conditions = [
+    { label: "exactly", value: "exactly" },
+    { label: "does not equal", value: "not_exactly" },
+    { label: "begins with", value: "begins" },
+    { label: "does not begin with", value: "not_begins" },
+    { label: "ends with", value: "ends" },
+    { label: "does not end with", value: "not_ends" },
+    { label: "contains", value: "contains" },
+    { label: "does not contain", value: "not_contains" },
+  ];
 
+  return (
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+      {/* Param key (Events-like picker) */}
+      <div style={{ width: "100%", maxWidth: 300 }}>
+        <SingleSelectPicker
+          options={paramKeyOptions}
+          value={row.key}
+          onChange={(v) => onChangeRow(index, { ...row, key: v })}
+          placeholder="Parameter key"
+          minWidth={220}
+          maxWidth={300}
+          panelMin={260}
+          panelMax={380}
+          dropdownZIndex={100000}
+        />
+      </div>
 
-function DTParamSelector({ selectedMetric, selectedParams, callbackUpdate, projectId }) {
-  const [selectedMetric_, setSelectedMetric_] = useState(selectedMetric)
-  const [selectedParams_, setSelectedParams_] = useState([])
+      {/* Condition */}
+      <select
+        className="border rounded-md px-2 py-2 text-sm text-gray-800 bg-white"
+        value={row.cond}
+        onChange={(e) => onChangeRow(index, { ...row, cond: e.target.value })}
+      >
+        {conditions.map((c) => (
+          <option key={c.value} value={c.value}>
+            {c.label}
+          </option>
+        ))}
+      </select>
 
-  useEffect(() => {
-    setSelectedMetric_(selectedMetric)
+      {/* Value */}
+      <input
+        className="border rounded-md px-2 py-2 text-sm flex-1 min-w-[160px]"
+        placeholder="Value..."
+        value={row.value}
+        onChange={(e) => onChangeRow(index, { ...row, value: e.target.value })}
+      />
 
-    const params = []
-    try {
-      for (const ep of (selectedParams || "").split(';').filter(x => x != "")) {
-        const [epName, epCond, epVal] = ep.split(":")
-        params.push({
-          "paramName": epName,
-          "condition": epCond,
-          "value": epVal
-        })
-      }
-    }
-    catch (error) {
-      // setError(error);
-      console.error("Error setting steps:", error);
-    }
-    // console.log(steps);
+      <button
+        type="button"
+        className="text-red-600 text-sm px-2 py-2 hover:underline"
+        onClick={() => onRemoveRow(index)}
+        aria-label="Remove filter"
+        title="Remove filter"
+      >
+        Remove
+      </button>
+    </div>
+  );
+}
 
-    setSelectedParams_(params)
-  }, [selectedMetric, selectedParams]);
+function DTParamSelector({
+  selectedMetric = "",
+  selectedParams = "",
+  projectId, // hiện chưa cần dùng ở bản này, giữ để tương thích props
+  callbackUpdate,
+}) {
+  // ===== Styles gọn gàng, đồng bộ với EventsCheckboxPicker
+  const style = (
+    <style>{`
+      .eps-section { border-radius: 12px; background: #f9fafb; padding: 16px; }
+      .eps-title { font-weight: 600; color: #111827; }
+      .eps-sub { font-size: 12px; color: #6b7280; }
+      .eps-actions { display: flex; gap: 8px; justify-content: flex-end; }
+      .eps-btn { border-radius: 8px; height: 36px; padding: 0 12px; font-size: 14px; }
+      .eps-btn--primary { background: #2563eb; color: white; border: 1px solid #1d4ed8; }
+      .eps-btn--ghost { background: white; color: #374151; border: 1px solid #d1d5db; }
+      .eps-list { border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; background: white; }
+      .eps-row + .eps-row { margin-top: 10px; }
+    `}</style>
+  );
 
+  // ===== Lấy dữ liệu từ store
+  const filters = useSelector((state) => state.filter.filters) || {};
 
-  const filters = useSelector((state) => state.filter.filters) || {}
-  const fetchingFilters = !filters
-  const [epValues, setEpValues] = useState({})
-  const [fetchingEpValues, setFetchingEpValues] = useState(false)
-
+  // ===== Event options (Default/Custom) — giống EventsCheckboxPicker
   const eventOptions = useMemo(() => {
-    const events = (filters.event_metric || [])
-      .map(item => ({ value: item.event_id, label: item.event_name, group: "Default Events" }));
-    const custom_events = (filters.custom_metric || [])
-      .map(item => ({ value: item.metric_id, label: item.metric_name, group: "Custom Events" }));
-    return events.concat(custom_events)
+    const defaults =
+      (filters.event_metric || []).map((i) => ({
+        label: i.event_name,
+        value: String(i.event_id),
+        group: "Default Events",
+      })) || [];
+    const customs =
+      (filters.custom_metric || []).map((i) => ({
+        label: i.metric_name,
+        value: String(i.metric_id),
+        group: "Custom Events",
+      })) || [];
+    return [...defaults, ...customs];
   }, [filters]);
 
-  const eventParamOptions = useMemo(() => {
-    const ep = (filters.event_params || [])
-      .filter(item => item.event_name == selectedMetric_)
-      .map(item => ({ value: "ep_" + item.event_params_key, label: "ep_" + item.event_params_key, group: "Event params" }));
-    const up = (filters.user_props || [])
-      .map(item => ({ value: "up_" + item, label: "up_" + item, group: "User properties" }));
-    return ep.concat(up)
-  }, [filters, selectedMetric_]);
-
-
-  // --- PARAM HANDLERS ---
-  const addParam = () => {
-    setSelectedParams_(
-      [
-        ...selectedParams_,
-        {
-          paramName: '', condition: 'em', value: ''
-        }
-      ]
-    )
-  };
-
-  const removeParam = (paramId) => {
-    setSelectedParams_(
-      selectedParams_.filter((param, paramIndex) => paramIndex !== paramId)
-    )
-  };
-
-  const handleParamChange = (paramId, field, value) => {
-    setSelectedParams_(
-      selectedParams_.map((param, paramIndex) =>
-        paramIndex === paramId ? { ...param, [field]: value } : param
-      )
-    );
-  };
-
-
-  const saveSteps = () => {
-    const eventParams = []
-
-    for (const eventParam of selectedParams_) {
-      const encodedParam = `${eventParam.paramName}:${eventParam.condition}:${eventParam.value}`
-      eventParams.push(encodedParam)
-    }
-
-    const data = {
-      event: selectedMetric_,
-      event_param: eventParams.join(";"),
-    }
-    callbackUpdate(data)
-    // setIsEditingSteps(null)
-  }
-
-
-  const getEpValues = async (epKey, setFetching=true) => {
-    if (Object.keys(epValues).includes(epKey)) return
-    if (!epKey) return
-    if (epKey.startsWith("up_")) return
-
-    try {
-      if (setFetching) setFetchingEpValues(true);
-      const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/filters/ep-values`;
-      url_builder += `?project_id=${projectId}`
-      url_builder += `&ep_key=${epKey.slice(3)}`
-      const token = localStorage.getItem("userToken");
-      const response = await fetch(url_builder, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      const data = await response.json();
-      if (response.ok) {
-        setEpValues(prevEpValues => ({
-          ...prevEpValues,
-          [epKey]: data
-        }));
-      } else {
-        // setError(data);
-      }
-    } catch (error) {
-      // setError(error);
-      console.error("Error fetching projects:", error);
-    } finally {
-      if (setFetching) setFetchingEpValues(false);
-    }
-  }
+  // ===== State cho event
+  const [eventId, setEventId] = useState(String(selectedMetric || ""));
   useEffect(() => {
-    setFetchingEpValues(true);
-    for (const ep of (selectedParams || "").split(';').filter(x => x != "")) {
-      const [epName, epCond, epVal] = ep.split(":")
-      // expect epName to start with "ep_"
-      getEpValues(epName, false)
-    }
-    // setFetchingEpValues(false);
+    setEventId(String(selectedMetric || ""));
+  }, [selectedMetric]);
+
+  // ===== Param keys cho event (ưu tiên theo event; nếu store không có event_id thì lấy tất cả)
+  const allEventParams = filters.event_params || [];
+  const paramKeysForEvent = useMemo(() => {
+    const hasEventId = allEventParams.some((p) => p.event_id != null);
+    const source = hasEventId
+      ? allEventParams.filter((p) => String(p.event_id) === String(eventId))
+      : allEventParams;
+    const keys = Array.from(
+      new Set(
+        (source || [])
+          .map((p) => p.event_params_key)
+          .filter((k) => typeof k === "string" && k.length > 0)
+      )
+    ).sort((a, b) => a.localeCompare(b));
+    return keys;
+  }, [allEventParams, eventId]);
+
+  const paramKeyOptions = useMemo(
+    () => paramKeysForEvent.map((k) => ({ label: k, value: k, group: "Parameters" })),
+    [paramKeysForEvent]
+  );
+
+  // ===== Parse selectedParams -> rows
+  const parseRows = useCallback((s) => {
+    return String(s || "")
+      .split(";")
+      .filter(Boolean)
+      .map((chunk) => {
+        const parts = chunk.split(":");
+        const key = parts[0] || "";
+        const cond = parts[1] || "exactly";
+        const value = parts.slice(2).join(":") || ""; // giữ an toàn nếu value có dấu ":"
+        return { key, cond, value };
+      });
   }, []);
 
-  const onSelectMetric = (e) => {
-    setSelectedMetric_(e)
-    setSelectedParams_([])
-  }
+  const [rows, setRows] = useState(() => parseRows(selectedParams));
+
+  useEffect(() => {
+    setRows(parseRows(selectedParams));
+  }, [selectedParams, parseRows]);
+
+  // ===== Helpers rows
+  const onAddRow = () => {
+    setRows((prev) => [...prev, { key: "", cond: "exactly", value: "" }]);
+  };
+
+  const onChangeRow = (idx, next) => {
+    setRows((prev) => prev.map((r, i) => (i === idx ? next : r)));
+  };
+
+  const onRemoveRow = (idx) => {
+    setRows((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const paramCsv = useMemo(
+    () =>
+      rows
+        .filter((r) => r.key && r.cond)
+        .map((r) => `${r.key}:${r.cond}:${r.value ?? ""}`)
+        .join(";"),
+    [rows]
+  );
+
+  // ===== Save
+  const onSave = () => {
+    callbackUpdate?.({
+      event: eventId || "",
+      event_param: paramCsv,
+    });
+  };
 
   return (
     <div className="space-y-6">
-      {/* Metric Selection */}
-      <div className="bg-gray-50 rounded-xl p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 bg-blue-50 rounded-lg">
-            <i className="pi pi-chart-bar text-blue-600"></i>
-          </div>
-          <h3 className="text-lg font-semibold text-gray-800">Select Event</h3>
+      {style}
+
+      {/* Select Event */}
+      <div className="eps-section">
+        <div className="eps-title flex items-center gap-2 mb-3">
+          <span className="inline-flex items-center justify-center w-6 h-6 rounded bg-blue-50 text-blue-600">
+            <i className="pi pi-database text-sm" />
+          </span>
+          Select Event
         </div>
-        <div className="w-full max-w-md">
-          <MyMultipleSelector
+
+        <div style={{ width: "100%", maxWidth: 300 }}>
+          <SingleSelectPicker
             options={eventOptions}
-            value={selectedMetric_}
-            onChange={onSelectMetric}
-            groupBy="group"
-            placeholder="Choose an event..."
-            pt={{
-              root: { className: "border-gray-200 hover:border-blue-400 transition-colors duration-200" }
-            }}
+            value={eventId}
+            onChange={setEventId}
+            placeholder="Search..."
+            minWidth={260}
+            maxWidth={300}
+            panelMin={300}
+            panelMax={420}
+            dropdownZIndex={100000}
           />
+        </div>
+
+        <div className="eps-sub mt-2">
+          Pick the event you want to analyze. You can add parameter filters below.
         </div>
       </div>
 
-      {/* Event Parameters */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-green-50 rounded-lg">
-              <i className="pi pi-filter text-green-600"></i>
+      {/* Parameter Filters */}
+      <div className="eps-section">
+        <div className="eps-title flex items-center gap-2 mb-3">
+          <span className="inline-flex items-center justify-center w-6 h-6 rounded bg-emerald-50 text-emerald-600">
+            <i className="pi pi-filter text-sm" />
+          </span>
+          Parameter Filters
+        </div>
+
+        <div className="eps-list">
+          {rows.length === 0 ? (
+            <div className="text-sm text-gray-500">
+              No parameter filters yet. Click <b>Add Parameter Filter</b> to start.
             </div>
-            <h3 className="text-lg font-semibold text-gray-800">Event Parameters</h3>
-          </div>
-          <Button
-            label="Add Parameter Filter"
-            icon="pi pi-plus"
-            outlined
-            size="small"
-            className="text-blue-600 border-blue-300 hover:bg-blue-50 transition-all duration-200"
-            onClick={addParam}
-          />
+          ) : (
+            <div className="space-y-3">
+              {rows.map((row, idx) => (
+                <div className="eps-row" key={`row-${idx}`}>
+                  <RowControls
+                    index={idx}
+                    row={row}
+                    paramKeyOptions={paramKeyOptions}
+                    onChangeRow={onChangeRow}
+                    onRemoveRow={onRemoveRow}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        {selectedParams_.length > 0 && (
-          <div className="space-y-3">
-            {selectedParams_.map((param, paramIndex) => (
-              <div key={paramIndex} className="parameter-item bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow duration-200">
-                <div className="flex items-center gap-3">
-                  {/* Parameter Name */}
-                  <div className="flex-1 min-w-0">
-                    <label className="block text-xs font-medium text-gray-600 mb-1">Parameter</label>
-                    <MyMultipleSelector
-                      options={eventParamOptions}
-                      value={param.paramName}
-                      onChange={(e) => {
-                        handleParamChange(paramIndex, 'paramName', e)
-                        getEpValues(e)
-                      }}
-                      groupBy="group"
-                      placeholder="Select parameter..."
-                      className="w-full"
-                    />
-                  </div>
-                  
-                  {/* Condition */}
-                  <div className="w-40">
-                    <label className="block text-xs font-medium text-gray-600 mb-1">Condition</label>
-                    <Dropdown
-                      value={param.condition}
-                      options={conditionOptions}
-                      onChange={(e) => handleParamChange(paramIndex, 'condition', e.value)}
-                      placeholder="Condition"
-                      className="w-full"
-                      pt={{
-                        root: { className: "border-gray-200" },
-                        trigger: { className: "p-2" }
-                      }}
-                    />
-                  </div>
-                  
-                  {/* Value */}
-                  <div className="flex-1 min-w-0">
-                    <label className="block text-xs font-medium text-gray-600 mb-1">Value</label>
-                    {(epValues[param.paramName] || []).length > 0 && param.condition !== "ioo" ? (
-                      <MyMultipleSelector
-                        value={param.value}
-                        options={epValues[param.paramName].map(item => ({ label: item, value: item }))}
-                        onChange={(e) => handleParamChange(paramIndex, 'value', e)}
-                        showCheviron={false}
-                        placeholder="Select value..."
-                        className="w-full"
-                      />
-                    ) : (
-                      <InputText
-                        value={param.value}
-                        onChange={(e) => handleParamChange(paramIndex, 'value', e.target.value)}
-                        placeholder="Enter value..."
-                        className="w-full p-2 border-gray-200"
-                      />
-                    )}
-                  </div>
-                  
-                  {/* Remove Button */}
-                  <div className="flex-shrink-0">
-                    <Button
-                      icon="pi pi-trash"
-                      outlined
-                      severity="danger"
-                      size="small"
-                      className="mt-6 text-red-500 border-red-300 hover:bg-red-50"
-                      onClick={() => removeParam(paramIndex)}
-                      tooltip="Remove parameter"
-                    />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {selectedParams_.length === 0 && (
-          <div className="text-center py-8 text-gray-500">
-            <i className="pi pi-info-circle text-2xl mb-2 block"></i>
-            <p>No parameter filters added yet.</p>
-            <p className="text-sm">Click "Add Parameter Filter" to add filters for your event.</p>
-          </div>
-        )}
+        <div className="mt-3">
+          <button
+            type="button"
+            className="eps-btn eps-btn--ghost"
+            onClick={onAddRow}
+          >
+            + Add Parameter Filter
+          </button>
+        </div>
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex justify-end gap-3 pt-6 border-t border-gray-200">
-        <Button
-          label="Save Configuration"
-          icon="pi pi-check"
-          className="bg-blue-600 hover:bg-blue-700 border-blue-600 px-6 py-2 transition-all duration-200"
-          onClick={saveSteps}
-        />
+      {/* Actions */}
+      <div className="eps-actions">
+        <button
+          type="button"
+          className="eps-btn eps-btn--ghost"
+          onClick={() => {
+            // clear all
+            setRows([]);
+          }}
+        >
+          Clear
+        </button>
+        <button
+          type="button"
+          className="eps-btn eps-btn--primary"
+          onClick={onSave}
+          disabled={!eventId}
+          title={!eventId ? "Please select an event first" : "Save Configuration"}
+        >
+          Save Configuration
+        </button>
       </div>
     </div>
-  )
+  );
 }
 
-export default DTParamSelector
+export default DTParamSelector;
