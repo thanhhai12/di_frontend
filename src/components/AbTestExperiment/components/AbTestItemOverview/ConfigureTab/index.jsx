@@ -133,7 +133,9 @@ const ConfigureTab = ({
     } catch (error) {
       console.error(`Error saving ${title.toLowerCase()}:`, error);
       setErrors({
-        general: error.message || `Failed to save ${title.toLowerCase()}. Please try again.`,
+        general:
+          error.message ||
+          `Failed to save ${title.toLowerCase()}. Please try again.`,
       });
     } finally {
       setSaving(false);
@@ -203,8 +205,8 @@ const ConfigureTab = ({
             className: "pb-0 !important",
           },
         }}
+        contentStyle={{ overflow: "visible" }}
         className="w-full max-w-4xl"
-        modal
         closeOnEscape={!saving}
         closable={!saving}
         dismissableMask={!saving}
@@ -212,12 +214,6 @@ const ConfigureTab = ({
         draggable={false}
         resizable={false}
         blockScroll={true}
-        onKeyDown={(e) => {
-          // Prevent closing on Enter key during save operation
-          if (e.key === "Enter" && saving) {
-            e.preventDefault();
-          }
-        }}
         footer={
           <div className="flex justify-end gap-2">
             <Button
@@ -248,7 +244,10 @@ const ConfigureTab = ({
               role="alert"
             >
               <div className="flex items-center gap-2 text-red-700 dark:text-red-300">
-                <i className="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                <i
+                  className="pi pi-exclamation-triangle"
+                  aria-hidden="true"
+                ></i>
                 <span className="text-sm font-medium">{errors.general}</span>
               </div>
             </div>
@@ -279,7 +278,10 @@ const ConfigureTab = ({
       <TabPanel
         key={tabKey || `configure-${title.toLowerCase()}-tab`}
         header={headerTemplate || defaultHeaderTemplate}
-        headerClassName={headerClassName || "gap-2 py-0 text-sm font-medium transition-all rounded-t-lg hover:bg-gray-50 dark:hover:bg-gray-700 active:bg-gray-100 dark:active:bg-gray-600 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600"}
+        headerClassName={
+          headerClassName ||
+          "gap-2 py-0 text-sm font-medium transition-all rounded-t-lg hover:bg-gray-50 dark:hover:bg-gray-700 active:bg-gray-100 dark:active:bg-gray-600 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600"
+        }
       >
         {tabContent}
       </TabPanel>

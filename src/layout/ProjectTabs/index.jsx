@@ -81,7 +81,7 @@ const ProjectTabs = () => {
   return (
     <>
       <div
-        className={`fixed top-16 left-0 right-0 z-30 bg-blue-500 shadow-sm transition-transform duration-300 ease-in-out ${isTabsVisible ? "translate-y-0" : "-translate-y-full"}`}
+        className={`fixed top-16 left-0 right-0 z-40 bg-blue-500 shadow-sm transition-transform duration-300 ease-in-out ${isTabsVisible ? "translate-y-0" : "-translate-y-full"}`}
       >
         <div className="flex items-center justify-between px-4">
           <div className="flex items-center space-x-0">

@@ -209,7 +209,10 @@ const LineChart = ({
     }
   }, [validatedChartData, onDataProcessed]);
   // Generate unique instance ID to prevent conflicts
-  const instanceId = useMemo(() => `${chartId}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`, [chartId]);
+  const instanceId = useMemo(
+    () => `${chartId}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+    [chartId]
+  );
 
   // Export functionality
   const handleExport = useCallback(
@@ -233,7 +236,8 @@ const LineChart = ({
     [theme, title]
   );
 
-  const colorPalette = customColors || useMemo(() => defaultColorPalette, [customColors]);
+  const colorPalette =
+    customColors || useMemo(() => defaultColorPalette, [customColors]);
 
   // Create date formatter using utility
   const formatDateLabel = useMemo(() => {
@@ -283,11 +287,14 @@ const LineChart = ({
         buttonTextColor: "#ffffff",
         optionToContent: function (opt) {
           // Custom formatter for better data presentation
-          let content = '<table style="width:100%; border-collapse: collapse; font-family: Arial, sans-serif;">';
+          let content =
+            '<table style="width:100%; border-collapse: collapse; font-family: Arial, sans-serif;">';
 
           // Add header
-          content += '<thead><tr style="background-color: #f3f4f6; border-bottom: 2px solid #d1d5db;">';
-          content += '<th style="padding: 12px 8px; text-align: left; font-weight: 600; color: #374151;">Date</th>';
+          content +=
+            '<thead><tr style="background-color: #f3f4f6; border-bottom: 2px solid #d1d5db;">';
+          content +=
+            '<th style="padding: 12px 8px; text-align: left; font-weight: 600; color: #374151;">Date</th>';
 
           // Add series headers
           if (opt.series && opt.series.length > 0) {
@@ -314,14 +321,18 @@ const LineChart = ({
           for (let i = 0; i < maxDataLength; i++) {
             const isEven = i % 2 === 0;
             content += `<tr style="border-bottom: 1px solid #e5e7eb; ${
-              isEven ? "background-color: #f9fafb;" : "background-color: #ffffff;"
+              isEven
+                ? "background-color: #f9fafb;"
+                : "background-color: #ffffff;"
             }">`;
 
             // Get x-axis value (date) from first series data point
             let xValue = "";
             if (seriesData.length > 0 && seriesData[0][i]) {
               const dataPoint = seriesData[0][i];
-              xValue = Array.isArray(dataPoint) ? dataPoint[0] : `Point ${i + 1}`;
+              xValue = Array.isArray(dataPoint)
+                ? dataPoint[0]
+                : `Point ${i + 1}`;
             }
             content += `<td style="padding: 10px 8px; font-weight: 500; color: #374151;">${xValue}</td>`;
 
@@ -331,7 +342,9 @@ const LineChart = ({
               if (data[i]) {
                 const dataPoint = data[i];
                 // Handle different data formats [x, y] or just y
-                const yValue = Array.isArray(dataPoint) ? dataPoint[1] : dataPoint;
+                const yValue = Array.isArray(dataPoint)
+                  ? dataPoint[1]
+                  : dataPoint;
 
                 if (typeof yValue === "number") {
                   // Format numbers based on their magnitude
@@ -411,19 +424,23 @@ const LineChart = ({
       return {
         containLabel: true,
         left: gridMargins.left || "auto",
-        right: gridMargins.right || "auto", 
+        right: gridMargins.right || "auto",
         top: gridMargins.top || "auto",
         bottom: gridMargins.bottom || "auto",
       };
     }
 
     // Determine if legend is shown and its position for grid calculations
-    const isLegendShown = legend ? (legend.show !== false) : showLegend;
-    const effectiveLegendPosition = legend ? 
-      (legend.orient === "vertical" ? 
-        (legend.left !== undefined ? "left" : "right") : 
-        (legend.top !== undefined ? "top" : "bottom")
-      ) : legendPosition;
+    const isLegendShown = legend ? legend.show !== false : showLegend;
+    const effectiveLegendPosition = legend
+      ? legend.orient === "vertical"
+        ? legend.left !== undefined
+          ? "left"
+          : "right"
+        : legend.top !== undefined
+        ? "top"
+        : "bottom"
+      : legendPosition;
 
     // Determine left margin based on Y-axis label presence
     const hasYAxisLabel = yAxis?.name && yAxis.name.trim() !== "";
@@ -488,10 +505,15 @@ const LineChart = ({
     // Responsive grid configuration with dynamic left margin
     return {
       ...baseGrid,
-      left: isLegendShown && effectiveLegendPosition === "left" ? "15%" : dynamicLeftMargin,
-      right: isLegendShown && effectiveLegendPosition === "right" ? "15%" : "5%",
+      left:
+        isLegendShown && effectiveLegendPosition === "left"
+          ? "15%"
+          : dynamicLeftMargin,
+      right:
+        isLegendShown && effectiveLegendPosition === "right" ? "15%" : "5%",
       top: isLegendShown && effectiveLegendPosition === "top" ? "15%" : "8%",
-      bottom: isLegendShown && effectiveLegendPosition === "bottom" ? "15%" : "12%",
+      bottom:
+        isLegendShown && effectiveLegendPosition === "bottom" ? "15%" : "12%",
     };
   }, [legendPosition, showLegend, responsive, yAxis, gridMargins, legend]);
 
@@ -519,7 +541,10 @@ const LineChart = ({
         let result = `<div style="font-weight: 600; margin-bottom: 8px;">${paramArray[0].axisValue}</div>`;
 
         paramArray.forEach((param) => {
-          const value = typeof param.value[1] === "number" ? param.value[1].toFixed(4) : param.value[1];
+          const value =
+            typeof param.value[1] === "number"
+              ? param.value[1].toFixed(4)
+              : param.value[1];
 
           result += `
             <div style="display: flex; align-items: center; margin: 4px 0;">
@@ -563,15 +588,18 @@ const LineChart = ({
       };
 
       // Apply theme-aware defaults for scroll legend styles
-      const scrollDefaults = legend.type === "scroll" ? {
-        pageIconColor: themeConfig.isDark ? "#9ca3af" : "#6b7280",
-        pageIconInactiveColor: themeConfig.isDark ? "#6c757d" : "#d1d5db",
-        pageTextStyle: {
-          color: themeConfig.isDark ? "#9ca3af" : "#6b7280",
-          fontSize: 12,
-          ...legend.pageTextStyle,
-        },
-      } : {};
+      const scrollDefaults =
+        legend.type === "scroll"
+          ? {
+              pageIconColor: themeConfig.isDark ? "#9ca3af" : "#6b7280",
+              pageIconInactiveColor: themeConfig.isDark ? "#6c757d" : "#d1d5db",
+              pageTextStyle: {
+                color: themeConfig.isDark ? "#9ca3af" : "#6b7280",
+                fontSize: 12,
+                ...legend.pageTextStyle,
+              },
+            }
+          : {};
 
       return {
         // Default values
@@ -876,13 +904,33 @@ const LineChart = ({
     (data) => {
       if (!data || !data.length) return [];
 
-      return data.map((trace, idx) => {
-        const lineColor = colorPalette[idx % colorPalette.length];
+      // Deduplicate series by name to avoid rendering duplicate overlapping lines
+      const unique = [];
+      const seen = new Set();
+      data.forEach((trace) => {
+        const name = trace.name || "";
+        if (!seen.has(name)) {
+          seen.add(name);
+          unique.push(trace);
+        } else {
+          // skip duplicate series with same name
+          // keep first occurrence to preserve intended color/indexing
+        }
+      });
+
+      return unique.map((trace, idx) => {
+        // Color assignment is based on the visible series order (deduped)
+        const lineColor =
+          trace.customSeriesConfig?.lineStyle?.color ||
+          colorPalette[idx % colorPalette.length];
 
         const baseConfig = {
           name: trace.name || `Series ${idx + 1}`,
           type: "line",
-          data: trace.x.map((x, index) => [x, trace.y[index]]),
+          data: (trace.x || []).map((x, index) => [
+            x,
+            trace.y ? trace.y[index] : null,
+          ]),
           smooth: smoothLines,
           lineStyle: {
             width: 2.5,
@@ -910,7 +958,8 @@ const LineChart = ({
 
           // Auto-generate lighter area color if areaStyle is present but doesn't have a color
           if (customConfig.areaStyle && !customConfig.areaStyle.color) {
-            const finalLineColor = customConfig.lineStyle?.color || baseConfig.lineStyle.color;
+            const finalLineColor =
+              customConfig.lineStyle?.color || baseConfig.lineStyle.color;
             customConfig.areaStyle.color = hexToRgba(finalLineColor, 0.15);
           }
 
@@ -941,7 +990,11 @@ const LineChart = ({
 
   // Create chart option
   const createChartOption = useCallback(() => {
-    if (!validatedChartData.isValid || !validatedChartData.data || validatedChartData.data.length === 0) {
+    if (
+      !validatedChartData.isValid ||
+      !validatedChartData.data ||
+      validatedChartData.data.length === 0
+    ) {
       const baseConfig = getBaseChartConfig();
       return {
         ...baseConfig,
@@ -990,8 +1043,14 @@ const LineChart = ({
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-3">
               <div className="flex flex-col">
-                <h3 className="text-base font-semibold text-gray-800 dark:text-gray-100 m-0">{title}</h3>
-                {subtitle && <p className="text-sm text-gray-600 dark:text-gray-400 m-0 mt-1">{subtitle}</p>}
+                <h3 className="text-base font-semibold text-gray-800 dark:text-gray-100 m-0">
+                  {title}
+                </h3>
+                {subtitle && (
+                  <p className="text-sm text-gray-600 dark:text-gray-400 m-0 mt-1">
+                    {subtitle}
+                  </p>
+                )}
               </div>
               {tooltipText && <Tooltip target=".info-icon" />}
               {tooltipText && (
@@ -1003,9 +1062,7 @@ const LineChart = ({
             </div>
             {/* Header Actions */}
             {headerActions && (
-              <div className="flex items-center gap-2">
-                {headerActions}
-              </div>
+              <div className="flex items-center gap-2">{headerActions}</div>
             )}
           </div>
         )}
@@ -1019,7 +1076,11 @@ const LineChart = ({
               className="flex items-center justify-center bg-gray-50 dark:bg-gray-900 rounded-lg"
               style={{ height: `${height}px` }}
             >
-              {showLoadingText && <div className="text-gray-500 dark:text-gray-400">{loadingText}</div>}
+              {showLoadingText && (
+                <div className="text-gray-500 dark:text-gray-400">
+                  {loadingText}
+                </div>
+              )}
             </div>
           ) : !validatedChartData.isValid ? (
             <div
@@ -1034,7 +1095,10 @@ const LineChart = ({
               </div>
             </div>
           ) : (
-            <div className="bg-transparent rounded-lg" style={{ height: `${height}px` }}>
+            <div
+              className="bg-transparent rounded-lg"
+              style={{ height: `${height}px` }}
+            >
               <ReactECharts
                 ref={chartRef}
                 key={instanceId}

@@ -11,7 +11,10 @@ import { Toast } from "primereact/toast";
 import { ProgressBar } from "primereact/progressbar";
 import SqlPreview from "@/components/Common/CodeBlocks/SqlCodeBlock/SqlPreview";
 import EventParamValuesSelector from "@/components/CustomEvent/components/EventParamValuesSelector";
-import { createCustomEvent, validateSqlQuery } from "@/components/CustomEvent/api/customEventApi";
+import {
+  createCustomEvent,
+  validateSqlQuery,
+} from "@/components/CustomEvent/api/customEventApi";
 import {
   generateCustomEventSQL,
   buildTableId,
@@ -89,7 +92,8 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
         if (!eventNames || eventNames.length === 0) {
           setErrors((prev) => ({
             ...prev,
-            eventName: "No events found for this app. Please make sure the app has event data.",
+            eventName:
+              "No events found for this app. Please make sure the app has event data.",
           }));
         } else {
           // Clear any previous errors
@@ -118,7 +122,9 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
     const loadEventParameters = async () => {
       // Only fetch parameters if we have both a valid event name and firebase app id
       const hasValidEventName =
-        formData.eventName && typeof formData.eventName === "string" && formData.eventName.trim().length > 0;
+        formData.eventName &&
+        typeof formData.eventName === "string" &&
+        formData.eventName.trim().length > 0;
       const hasValidAppId = selectedApp?.id;
 
       if (!hasValidEventName || !hasValidAppId) {
@@ -130,7 +136,10 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
 
       setLoadingParameters(true);
       try {
-        const eventParams = await platformApi.fetchEventParameters(selectedApp.id, formData.eventName);
+        const eventParams = await platformApi.fetchEventParameters(
+          selectedApp.id,
+          formData.eventName
+        );
         setAllEventData(eventParams);
 
         // Convert the eventParams to the format expected by the rest of the component
@@ -142,7 +151,9 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
         }));
 
         // Extract unique parameter keys and sort alphabetically
-        const uniqueParams = [...new Set(eventParams.map((param) => param.value))];
+        const uniqueParams = [
+          ...new Set(eventParams.map((param) => param.value)),
+        ];
         const paramOptions = uniqueParams
           .sort((a, b) => a.localeCompare(b)) // Sort alphabetically
           .map((paramKey) => ({
@@ -204,7 +215,10 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
     });
 
     try {
-      const eventParams = await platformApi.fetchEventParameters(selectedApp.id, formData.eventName);
+      const eventParams = await platformApi.fetchEventParameters(
+        selectedApp.id,
+        formData.eventName
+      );
       setAllEventData(eventParams);
 
       // Convert the eventParams to the format expected by the rest of the component
@@ -216,7 +230,9 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
       }));
 
       // Extract unique parameter keys and sort alphabetically
-      const uniqueParams = [...new Set(eventParams.map((param) => param.value))];
+      const uniqueParams = [
+        ...new Set(eventParams.map((param) => param.value)),
+      ];
       const paramOptions = uniqueParams
         .sort((a, b) => a.localeCompare(b)) // Sort alphabetically
         .map((paramKey) => ({
@@ -246,7 +262,7 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
         initialParamValues[paramKey] = [];
       });
 
-      // Update form data with initialized parameter values
+      // Update formData with initialized parameter values
       setFormData((prev) => ({
         ...prev,
         eventParamValues: initialParamValues,
@@ -273,11 +289,15 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
     const loadParameterValues = async () => {
       // Only fetch parameter values if we have a valid event name, firebase app id, and selected parameters
       const hasValidEventName =
-        formData.eventName && typeof formData.eventName === "string" && formData.eventName.trim().length > 0;
+        formData.eventName &&
+        typeof formData.eventName === "string" &&
+        formData.eventName.trim().length > 0;
       const hasValidAppId = selectedApp?.id;
 
       const hasSelectedParameters =
-        formData.eventParameters && Array.isArray(formData.eventParameters) && formData.eventParameters.length > 0;
+        formData.eventParameters &&
+        Array.isArray(formData.eventParameters) &&
+        formData.eventParameters.length > 0;
 
       if (!hasValidEventName || !hasValidAppId || !hasSelectedParameters) {
         return;
@@ -288,16 +308,26 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
 
         // Fetch values for each selected parameter that doesn't have values yet
         for (const paramKey of formData.eventParameters) {
-          if (!parameterValues[paramKey] || parameterValues[paramKey].length === 0) {
+          if (
+            !parameterValues[paramKey] ||
+            parameterValues[paramKey].length === 0
+          ) {
             try {
-              const values = await platformApi.fetchParameterValues(selectedApp.id, formData.eventName, paramKey);
+              const values = await platformApi.fetchParameterValues(
+                selectedApp.id,
+                formData.eventName,
+                paramKey
+              );
 
               // Sort values: numeric values in ascending order, then non-numeric alphabetically
               const sortedValues = sortEventParamValues(values);
 
               paramValueMap[paramKey] = sortedValues;
             } catch (error) {
-              console.error(`Failed to fetch values for parameter ${paramKey}:`, error);
+              console.error(
+                `Failed to fetch values for parameter ${paramKey}:`,
+                error
+              );
               paramValueMap[paramKey] = [];
             }
           }
@@ -412,7 +442,12 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
           eventName: null,
           eventParameters: [],
           eventParamValues: {},
-          [name]: value !== undefined ? value : name === "eventParameters" ? [] : null,
+          [name]:
+            value !== undefined
+              ? value
+              : name === "eventParameters"
+              ? []
+              : null,
         };
       }
 
@@ -423,10 +458,14 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
         (value === undefined || value === null || value === "")
       ) {
         processedValue = name === "aggregationMethod" ? "event_count" : null; // Default aggregationMethod to event_count
-      } else if (name === "eventParameters" && (value === undefined || value === null)) {
+      } else if (
+        name === "eventParameters" &&
+        (value === undefined || value === null)
+      ) {
         processedValue = [];
       } else {
-        processedValue = value !== undefined ? value : name === "eventParameters" ? [] : null;
+        processedValue =
+          value !== undefined ? value : name === "eventParameters" ? [] : null;
       }
 
       const updatedData = {
@@ -437,7 +476,11 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
       if (name === "eventParameters") {
         // Ensure eventParamValues is always an object and only contains keys that exist in eventParameters
         const newEventParamValues = Array.isArray(value)
-          ? Object.fromEntries(Object.entries(prev.eventParamValues || {}).filter(([k]) => value.includes(k)))
+          ? Object.fromEntries(
+              Object.entries(prev.eventParamValues || {}).filter(([k]) =>
+                value.includes(k)
+              )
+            )
           : {};
         updatedData.eventParamValues = newEventParamValues;
       }
@@ -508,8 +551,8 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
       </div>
 
       <p className="text-xs text-blue-600 dark:text-blue-300 mb-3">
-        Select specific values for each parameter to filter your events. Each parameter must have at least one value
-        selected.
+        Select specific values for each parameter to filter your events. Each
+        parameter must have at least one value selected.
       </p>
 
       <div className="space-y-3">
@@ -532,7 +575,8 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
       setValidationStateWithTimeout({
         isValidated: true,
         isValid: false,
-        message: "Please fill in all required fields before validating the query.",
+        message:
+          "Please fill in all required fields before validating the query.",
       });
       return;
     }
@@ -580,7 +624,10 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
         .filter((param) => param.event_params_value.length > 0); // Only include params with selected values
 
       // Generate the simple SQL aggregation formula for database storage
-      const simpleSql = formData.aggregationMethod === "user_count" ? "COUNT(DISTINCT user_pseudo_id)" : "COUNT(*)";
+      const simpleSql =
+        formData.aggregationMethod === "user_count"
+          ? "COUNT(DISTINCT user_pseudo_id)"
+          : "COUNT(*)";
 
       // Create a Date object that represents the exact date selected without timezone conversion
       const createDateForAPI = (date) => {
@@ -692,13 +739,6 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
 
   const isFormCompletelyValid = isFormValid && hasAllParameterValues;
 
-  const renderHeader = () => (
-    <div className="flex items-center">
-      <i className="pi pi-chart-line text-indigo-600 text-2xl mr-3" />
-      <span className="text-xl font-semibold text-gray-900 dark:text-gray-100">Create Custom Event</span>
-    </div>
-  );
-
   useEffect(() => {
     if (submitMessage.type === "success" && submitMessage.text) {
       toastRef.current?.show({
@@ -721,15 +761,23 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
     <div className="flex flex-col gap-3 sm:gap-4">
       {loading && (
         <div className="w-full">
-          <ProgressBar value={progress} showValue={false} className="h-3 rounded-full" />
-          <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">{currentStep}</div>
+          <ProgressBar
+            value={progress}
+            showValue={false}
+            className="h-3 rounded-full"
+          />
+          <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            {currentStep}
+          </div>
         </div>
       )}
       <div className="flex flex-col gap-2">
         {/* Helper text for missing fields */}
         {progress !== 100 && !isFormCompletelyValid && missingFieldsMessage && (
           <div className="text-center sm:text-right">
-            <small className="text-red-500 text-xs">{missingFieldsMessage}</small>
+            <small className="text-red-500 text-xs">
+              {missingFieldsMessage}
+            </small>
           </div>
         )}
 
@@ -748,14 +796,15 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
 
   return (
     <Dialog
-      header={renderHeader}
+      header="Create Custom Event"
       visible={visible}
       onHide={onClose}
       footer={renderFooter}
       dismissableMask
       className="w-full max-w-3xl dark:bg-gray-800"
       draggable={false}
-      blockScroll={true}
+      blockScroll
+      contentStyle={{ maxHeight: "80vh", overflowY: "auto" }}
     >
       <Toast ref={toastRef} position="top-right" />
       <div className="p-3 sm:p-4 space-y-2">
@@ -763,13 +812,18 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
         <div className="space-y-4">
           <div className="flex items-center gap-2 mb-2">
             <i className="pi pi-info-circle text-blue-500 dark:text-blue-300" />
-            <span className="font-semibold text-base text-gray-800 dark:text-gray-200">Basic Configuration</span>
+            <span className="font-semibold text-base text-gray-800 dark:text-gray-200">
+              Basic Configuration
+            </span>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
             {/* App Name Field */}
             <div className="field flex flex-col">
-              <label htmlFor="appName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label
+                htmlFor="appName"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+              >
                 App Name
               </label>
               <InputText
@@ -788,7 +842,10 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
 
             {/* Event Name Field */}
             <div className="field flex flex-col">
-              <label htmlFor="metricName" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label
+                htmlFor="metricName"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+              >
                 Custom Event Name <span className="text-red-500">*</span>
               </label>
               <InputText
@@ -797,35 +854,55 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                 value={formData.metricName}
                 onChange={handleInputChange}
                 placeholder="e.g., users_reached_level_1, ad_impressions_banner"
-                className={classNames("w-full text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200", {
-                  "p-invalid": errors.metricName,
-                })}
+                className={classNames(
+                  "w-full text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200",
+                  {
+                    "p-invalid": errors.metricName,
+                  }
+                )}
               />
-              {errors.metricName && <small className="text-red-500 mt-1 block">{errors.metricName}</small>}
+              {errors.metricName && (
+                <small className="text-red-500 mt-1 block">
+                  {errors.metricName}
+                </small>
+              )}
             </div>
 
             {/* Start Date Field */}
             <div className="field flex flex-col">
-              <label htmlFor="startDate" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label
+                htmlFor="startDate"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+              >
                 Start Date <span className="text-red-500">*</span>
               </label>
               <Calendar
                 inputId="startDate"
                 name="startDate"
                 value={formData.startDate}
-                onChange={(e) => handleFieldChange({ name: "startDate", value: e.value })}
+                onChange={(e) =>
+                  handleFieldChange({ name: "startDate", value: e.value })
+                }
                 placeholder="Select start date"
-                className={classNames("w-full text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200", {
-                  "p-invalid": errors.startDate,
-                })}
+                className={classNames(
+                  "w-full text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200",
+                  {
+                    "p-invalid": errors.startDate,
+                  }
+                )}
                 showIcon
                 dateFormat="yy-mm-dd"
                 maxDate={new Date()}
-                // appendTo="body"
+                appendTo={document.body}
               />
-              {errors.startDate && <small className="text-red-500 mt-1 block">{errors.startDate}</small>}
+              {errors.startDate && (
+                <small className="text-red-500 mt-1 block">
+                  {errors.startDate}
+                </small>
+              )}
               <small className="text-gray-500 dark:text-gray-400 mt-1 block">
-                Data will be collected from this date onwards (cannot be future dates)
+                Data will be collected from this date onwards (cannot be future
+                dates)
               </small>
             </div>
 
@@ -849,14 +926,21 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                   })
                 }
                 placeholder="Select aggregation method"
-                className={classNames("w-full text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200", {
-                  "p-invalid": errors.aggregationMethod,
-                })}
+                className={classNames(
+                  "w-full text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200",
+                  {
+                    "p-invalid": errors.aggregationMethod,
+                  }
+                )}
               />
               {errors.aggregationMethod && (
-                <small className="text-red-500 mt-1 block">{errors.aggregationMethod}</small>
+                <small className="text-red-500 mt-1 block">
+                  {errors.aggregationMethod}
+                </small>
               )}
-              <small className="text-gray-500 dark:text-gray-400 mt-1 block">How to calculate this event value</small>
+              <small className="text-gray-500 dark:text-gray-400 mt-1 block">
+                How to calculate this event value
+              </small>
             </div>
           </div>
         </div>
@@ -865,7 +949,9 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
         <div className="space-y-4 border-t border-gray-200 dark:border-gray-700 pt-4 sm:pt-6">
           <div className="flex items-center gap-2 mb-2">
             <i className="pi pi-bolt text-yellow-500 dark:text-yellow-300" />
-            <span className="font-semibold text-base text-gray-800 dark:text-gray-200">Event Configuration</span>
+            <span className="font-semibold text-base text-gray-800 dark:text-gray-200">
+              Event Configuration
+            </span>
           </div>
 
           <div className="space-y-4">
@@ -893,11 +979,18 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                         value: e.value || null,
                       })
                     }
-                    placeholder={loadingEvents ? "Loading events..." : "Search and select an event"}
+                    placeholder={
+                      loadingEvents
+                        ? "Loading events..."
+                        : "Search and select an event"
+                    }
                     disabled={loadingEvents || !selectedApp?.id}
-                    className={classNames("w-full text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200", {
-                      "p-invalid": errors.eventName,
-                    })}
+                    className={classNames(
+                      "w-full text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200",
+                      {
+                        "p-invalid": errors.eventName,
+                      }
+                    )}
                     filter={true}
                     filterPlaceholder="Search events..."
                     showClear={true}
@@ -905,10 +998,14 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                   {errors.eventName && (
                     <div className="mt-1">
                       {typeof errors.eventName === "string" ? (
-                        <small className="text-red-500 block">{errors.eventName}</small>
+                        <small className="text-red-500 block">
+                          {errors.eventName}
+                        </small>
                       ) : errors.eventName.type === "parameters_load_error" ? (
                         <div className="flex items-center gap-2">
-                          <small className="text-red-500">{errors.eventName.message}</small>
+                          <small className="text-red-500">
+                            {errors.eventName.message}
+                          </small>
                           <Button
                             label="Try Again"
                             icon="pi pi-refresh"
@@ -919,7 +1016,9 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                           />
                         </div>
                       ) : (
-                        <small className="text-red-500 block">{errors.eventName.message || errors.eventName}</small>
+                        <small className="text-red-500 block">
+                          {errors.eventName.message || errors.eventName}
+                        </small>
                       )}
                     </div>
                   )}
@@ -941,7 +1040,11 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                   <MultiSelect
                     inputId="eventParameters"
                     name="eventParameters"
-                    value={Array.isArray(formData.eventParameters) ? formData.eventParameters : []}
+                    value={
+                      Array.isArray(formData.eventParameters)
+                        ? formData.eventParameters
+                        : []
+                    }
                     options={availableParameters || []}
                     onChange={(e) =>
                       handleFieldChange({
@@ -969,10 +1072,13 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                     emptyFilterMessage="No parameters found"
                   />
                   {errors.eventParameters && (
-                    <small className="text-red-500 mt-1 block">{errors.eventParameters}</small>
+                    <small className="text-red-500 mt-1 block">
+                      {errors.eventParameters}
+                    </small>
                   )}
                   <small className="text-gray-500 dark:text-gray-400 mt-1 block">
-                    Select parameters to filter which event values to be calculated
+                    Select parameters to filter which event values to be
+                    calculated
                   </small>
                 </div>
               </div>
@@ -991,20 +1097,32 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                 onClick={() => setSqlPreviewCollapsed(!sqlPreviewCollapsed)}
               >
                 <i className="pi pi-database text-indigo-500 dark:text-indigo-300" />
-                <span className="font-semibold text-base text-gray-800 dark:text-gray-200">Generated SQL Preview</span>
+                <span className="font-semibold text-base text-gray-800 dark:text-gray-200">
+                  Generated SQL Preview
+                </span>
                 <i
                   className={`pi ${
                     sqlPreviewCollapsed ? "pi-chevron-down" : "pi-chevron-up"
                   } text-gray-500 dark:text-gray-400 transition-transform duration-200`}
-                  title={sqlPreviewCollapsed ? "Expand SQL Preview" : "Collapse SQL Preview"}
+                  title={
+                    sqlPreviewCollapsed
+                      ? "Expand SQL Preview"
+                      : "Collapse SQL Preview"
+                  }
                 />
               </div>
               <Button
                 type="button"
                 label="Validate Query"
-                icon={validatingQuery ? "pi pi-spin pi-spinner" : "pi pi-check-circle"}
+                icon={
+                  validatingQuery
+                    ? "pi pi-spin pi-spinner"
+                    : "pi pi-check-circle"
+                }
                 onClick={handleValidateQuery}
-                disabled={validatingQuery || !generatedSQL || !isFormCompletelyValid}
+                disabled={
+                  validatingQuery || !generatedSQL || !isFormCompletelyValid
+                }
                 className="p-button-sm p-button-outlined"
                 loading={validatingQuery}
               />
@@ -1030,7 +1148,9 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                         }`}
                       />
                       <span className="text-sm font-medium">
-                        {validationState.isValid ? "Query Valid" : "Query Invalid"}
+                        {validationState.isValid
+                          ? "Query Valid"
+                          : "Query Invalid"}
                       </span>
                     </div>
                     <p className="text-sm mt-1">{validationState.message}</p>
@@ -1040,7 +1160,9 @@ const CustomEventCreateForm = ({ visible, onClose, onSubmit }) => {
                 <SqlPreview
                   sql={generatedSQL}
                   title=""
-                  validated={validationState.isValidated && validationState.isValid}
+                  validated={
+                    validationState.isValidated && validationState.isValid
+                  }
                   helpText="This SQL will be used to validate query syntax."
                 />
               </>

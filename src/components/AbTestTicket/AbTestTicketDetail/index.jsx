@@ -126,10 +126,10 @@ function AbTestTicketDetail() {
   const displayInvalidUsers = (value) => {
     if (!value) return ""
     const invalidUserOptions = [
-      { value: "user_contain_first_open", label: "Users without first_open event" },
+      { value: "user_contain_first_open", label: "No `first_open` event" },
       { value: "user_multi_ab_experiment", label: "Multiple AB Experiments" },
       { value: "user_multi_variant", label: "Multiple Variants" },
-      { value: "user_success_config", label: "Users without Successful Config Load" },
+      { value: "user_success_config", label: "Load config failed" },
       { value: "non_multi_user_id", label: "Multi User ID" },
       { value: "valid_country_user", label: "Invalid Country Users" },
     ];

@@ -31,7 +31,7 @@ import "./style.css";
  *   placeholder="Add Metric(s)"
  *   filterPlaceholder="Search metrics..."
  *   itemTemplate={(option) => (
- *     <div className="flex items-center gap-2">
+ *     <div className="flex items-center gap-4">
  *       <span>{option.label}</span>
  *     </div>
  *   )}
@@ -50,6 +50,7 @@ const ChipDropdown = ({
   itemTemplate,
   className = "w-auto",
   disabled = false,
+  dialogRef,
 }) => {
   return (
     <Dropdown
@@ -64,8 +65,9 @@ const ChipDropdown = ({
       showClear={showClear}
       disabled={disabled}
       itemTemplate={itemTemplate}
+      // appendTo={dialogRef?.current || "self"}
       valueTemplate={() => (
-        <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium text-gray-600 dark:text-gray-300 transition-colors hover:text-gray-800 dark:hover:text-gray-100">
+        <div className="inline-flex items-center gap-2 px-2 py-1 rounded-full text-xs font-medium text-gray-600 dark:text-gray-300 transition-colors hover:text-gray-800 dark:hover:text-gray-100">
           <i className="pi pi-plus text-sm"></i>
           <span>{placeholder}</span>
         </div>

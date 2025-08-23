@@ -495,7 +495,7 @@ function SingleFilterSelector({
         options = [
           {
             value: "user_contain_first_open",
-            label: "Users without first_open event",
+            label: "No `first_open` event",
           },
           {
             value: "user_multi_ab_experiment",
@@ -538,7 +538,7 @@ function SingleFilterSelector({
   return (
     <div
       className={`h-full flex items-start ${
-        openFilterBoard ? "absolute w-[47%] z-23" : "z-22"
+        openFilterBoard ? "absolute w-[47%] z-45" : "z-45"
       } `}
     >
       <div

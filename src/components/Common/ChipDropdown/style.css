@@ -16,7 +16,7 @@
 }
 
 .chip-dropdown .p-dropdown-label {
-    padding: 0 !important;
+    padding: 0.25rem !important;
     border: none !important;
     box-shadow: none !important;
 }
@@ -26,8 +26,4 @@
     background: #e2ebf4 !important;
     border-radius: 9999px !important;
     box-shadow: none !important;
-}
-
-.chip-dropdown .p-dropdown-panel {
-    width: 16rem !important;
 }
