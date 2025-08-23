@@ -141,8 +141,9 @@ export default function MyDateRangePicker({
         ref={anchorRef}
         type="button"
         onClick={() => setOpen(v => !v)}
-        className="flex items-center gap-2 bg-white rounded-xl p-button p-button-outlined shadow border border-gray-300 hover:border-blue-400 transition min-w-[220px]"
+        className="flex items-center  min-w-[200px] gap-2 bg-white rounded-xl p-button p-button-outlined shadow border border-gray-300 hover:border-blue-400 transition"
         aria-label="Select date range"
+        id='date-range-picker-button'
       >
         <FaCalendarAlt className="text-blue-500" />
         <span className="text-gray-800 font-medium text-sm">{fmt(startDate, endDate)}</span>

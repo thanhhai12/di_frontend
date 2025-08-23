@@ -128,14 +128,3 @@
     border-color: var(--color-gray-200, currentColor);
   }
 }
-
-/* PrimeReact component resets */
-@layer components {
-  .p-dropdown,
-  .p-dropdown .p-dropdown-label,
-  .p-dropdown .p-dropdown-trigger {
-    border-color: #d1d5db !important;
-    padding: 0.25rem !important;
-    font-size: small;
-  }
-}

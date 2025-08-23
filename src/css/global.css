@@ -123,12 +123,6 @@ body.modal-open {
     padding: 0.25rem;
 }
 
-.p-dropdown .p-dropdown-label,
-.p-dropdown .p-inputtext {
-  padding: 1rem !important;
-  margin: 0 !important;
-}
-
 /* .p-dropdown, .p-dropdown .p-dropdown-label, .p-dropdown .p-dropdown-trigger, .p-calendar, .p-inputtext {
   padding: 0.2rem !important;
 } */

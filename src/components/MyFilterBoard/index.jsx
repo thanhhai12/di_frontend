@@ -61,7 +61,7 @@ const CheckboxItem = memo(
         disabled={disabled}
         className="accent-blue-500"
       />
-      <span className="truncate max-w-[180px]" title={opt.label}>
+      <span className="truncate max-w-[200px]" title={opt.label}>
         {opt.label}
       </span>
       {opt.isCustom && <span className="ml-2 text-xs text-blue-200">New</span>}
@@ -98,7 +98,11 @@ const GroupHeader = memo(({ item, onToggle, expanded }) => (
     className="flex items-center gap-2 px-2 py-1 rounded font-semibold text-gray-700 bg-gray-50 hover:bg-blue-50 transition w-full"
     onClick={() => onToggle(item.groupType)}
   >
-    <span className={item.groupType === "custom" ? "text-pink-500" : "text-blue-500"}>
+    <span
+      className={
+        item.groupType === "custom" ? "text-pink-500" : "text-blue-500"
+      }
+    >
       {expanded ? "▼" : "▶"}
     </span>
     <span>{item.label}</span>
@@ -197,6 +201,9 @@ const MyFilterBoard = memo(function MyFilterBoard({
   }, []);
   /* ----------------------------------------------------- */
 
+  const portalWithin = fullscreen
+    ? document.getElementById("date-range-picker-button")
+    : null;
   const filterConfigMemo = useMemo(() => getFilterConfig(), []);
   const defaultTabs = useMemo(
     () => ({
@@ -215,14 +222,20 @@ const MyFilterBoard = memo(function MyFilterBoard({
     []
   );
 
-  const mergedTabs = useMemo(() => ({ ...defaultTabs, ...tabs_ }), [defaultTabs, tabs_]);
+  const mergedTabs = useMemo(
+    () => ({ ...defaultTabs, ...tabs_ }),
+    [defaultTabs, tabs_]
+  );
 
   const showSecondaryDateFilter = useMemo(
     () => Object.values(mergedTabs).some((ks) => ks.includes("optDateFilters")),
     [mergedTabs]
   );
   const showUserValidations = useMemo(
-    () => Object.values(mergedTabs).some((ks) => ks.includes("excludeInvalidUsers")),
+    () =>
+      Object.values(mergedTabs).some((ks) =>
+        ks.includes("excludeInvalidUsers")
+      ),
     [mergedTabs]
   );
 
@@ -253,13 +266,22 @@ const MyFilterBoard = memo(function MyFilterBoard({
   const [filterValues, setFilterValues] = useState(() => {
     const { startDate, endDate } = getDefaultDates();
     const init = {};
-    for (const k of Object.keys(savedFilterValues || {})) init[k] = savedFilterValues[k];
+    for (const k of Object.keys(savedFilterValues || {}))
+      init[k] = savedFilterValues[k];
 
-    init.startDate = savedFilterValues?.startDate ? new Date(savedFilterValues.startDate) : startDate;
-    init.endDate   = savedFilterValues?.endDate   ? new Date(savedFilterValues.endDate)   : endDate;
+    init.startDate = savedFilterValues?.startDate
+      ? new Date(savedFilterValues.startDate)
+      : startDate;
+    init.endDate = savedFilterValues?.endDate
+      ? new Date(savedFilterValues.endDate)
+      : endDate;
 
-    init.optStartDate = savedFilterValues?.optStartDate ? new Date(savedFilterValues.optStartDate) : null;
-    init.optEndDate   = savedFilterValues?.optEndDate   ? new Date(savedFilterValues.optEndDate)   : null;
+    init.optStartDate = savedFilterValues?.optStartDate
+      ? new Date(savedFilterValues.optStartDate)
+      : null;
+    init.optEndDate = savedFilterValues?.optEndDate
+      ? new Date(savedFilterValues.optEndDate)
+      : null;
 
     init.keyDateFilterType =
       savedFilterValues?.keyDateFilterType !== undefined
@@ -270,7 +292,8 @@ const MyFilterBoard = memo(function MyFilterBoard({
   });
 
   const tabFilterGroups = useMemo(() => {
-    const currentKeyDateFilterType = filterValues.keyDateFilterType || keyDateFilterType;
+    const currentKeyDateFilterType =
+      filterValues.keyDateFilterType || keyDateFilterType;
 
     const createFilterGroup = (key) => {
       const config = filterConfigMemo[key];
@@ -278,9 +301,17 @@ const MyFilterBoard = memo(function MyFilterBoard({
         console.warn(`Filter config not found for key: ${key}`);
         return null;
       }
-      const group = { key, label: config.label, icon: config.icon, ...(config.type ? { type: config.type } : {}) };
+      const group = {
+        key,
+        label: config.label,
+        icon: config.icon,
+        ...(config.type ? { type: config.type } : {}),
+      };
       if (key === "optDateFilters") {
-        group.label = currentKeyDateFilterType === "activity" ? "Install Date" : "Activity Date";
+        group.label =
+          currentKeyDateFilterType === "activity"
+            ? "Install Date"
+            : "Activity Date";
       }
       return group;
     };
@@ -309,9 +340,13 @@ const MyFilterBoard = memo(function MyFilterBoard({
   ]);
 
   const [activeTab, setActiveTab] = useState(0);
-  const [selectedGroupIdx, setSelectedGroupIdx] = useState(() => Array(tabs.length).fill(0));
+  const [selectedGroupIdx, setSelectedGroupIdx] = useState(() =>
+    Array(tabs.length).fill(0)
+  );
   useEffect(() => {
-    setSelectedGroupIdx((prev) => (prev.length !== tabs.length ? Array(tabs.length).fill(0) : prev));
+    setSelectedGroupIdx((prev) =>
+      prev.length !== tabs.length ? Array(tabs.length).fill(0) : prev
+    );
   }, [tabs.length]);
 
   const currentKey = useMemo(
@@ -371,27 +406,45 @@ const MyFilterBoard = memo(function MyFilterBoard({
     const unselectedItems = [];
 
     options.forEach((opt) => {
-      const isSelected = Array.isArray(selected) ? selected.includes(opt.value) : selected === opt.value;
+      const isSelected = Array.isArray(selected)
+        ? selected.includes(opt.value)
+        : selected === opt.value;
       (isSelected ? selectedItems : unselectedItems).push(opt);
     });
 
     options = [...selectedItems, ...unselectedItems];
 
-    const selectedArray = Array.isArray(selected) ? selected : selected ? [selected] : [];
+    const selectedArray = Array.isArray(selected)
+      ? selected
+      : selected
+      ? [selected]
+      : [];
     const customForKey = customValues[key] || [];
     const customToShow = [
-      ...new Set([...customForKey, ...selectedArray.filter((v) => !options.some((x) => x.value === v))]),
+      ...new Set([
+        ...customForKey,
+        ...selectedArray.filter((v) => !options.some((x) => x.value === v)),
+      ]),
     ];
     customToShow.forEach((val) => {
       if (!options.some((x) => x.value === val)) {
         options.unshift({ value: val, label: val, isCustom: true });
       }
     });
-    if (search && !options.some((x) => x.label.toLowerCase() === search.toLowerCase())) {
+    if (
+      search &&
+      !options.some((x) => x.label.toLowerCase() === search.toLowerCase())
+    ) {
       options.unshift({ value: search, label: search, isCustom: true });
     }
     return options;
-  }, [currentKey, debouncedSearchMap, filterValues, customValues, getOptionsLabelValue]);
+  }, [
+    currentKey,
+    debouncedSearchMap,
+    filterValues,
+    customValues,
+    getOptionsLabelValue,
+  ]);
 
   const handleValueChange = useCallback((key, value) => {
     setFilterValues((prev) => ({ ...prev, [key]: value }));
@@ -402,17 +455,24 @@ const MyFilterBoard = memo(function MyFilterBoard({
   const handleCheckboxChange = useCallback((key, optValue, checked) => {
     setFilterValues((prev) => {
       const cur = prev[key] || [];
-      return { ...prev, [key]: checked ? [...cur, optValue] : cur.filter((v) => v !== optValue) };
+      return {
+        ...prev,
+        [key]: checked ? [...cur, optValue] : cur.filter((v) => v !== optValue),
+      };
     });
   }, []);
   const handleValidUsersChange = useCallback((optionValue, shouldExclude) => {
     setFilterValues((prev) => {
       const cur = prev.excludeInvalidUsers || [];
       if (shouldExclude) {
-        if (!cur.includes(optionValue)) return { ...prev, excludeInvalidUsers: [...cur, optionValue] };
+        if (!cur.includes(optionValue))
+          return { ...prev, excludeInvalidUsers: [...cur, optionValue] };
         return prev;
       } else {
-        return { ...prev, excludeInvalidUsers: cur.filter((x) => x !== optionValue) };
+        return {
+          ...prev,
+          excludeInvalidUsers: cur.filter((x) => x !== optionValue),
+        };
       }
     });
   }, []);
@@ -481,7 +541,11 @@ const MyFilterBoard = memo(function MyFilterBoard({
             <button
               key={group.key}
               className={`flex items-center text-left gap-2 px-3 py-2 rounded-lg transition-all duration-150
-                ${isActive ? "bg-blue-100 text-blue-700 font-semibold shadow" : "hover:bg-gray-50 text-gray-700"}
+                ${
+                  isActive
+                    ? "bg-blue-100 text-blue-700 font-semibold shadow"
+                    : "hover:bg-gray-50 text-gray-700"
+                }
                 ${isSelected ? "border-l-4 border-blue-400" : ""}`}
               onClick={() =>
                 setSelectedGroupIdx((prev) => {
@@ -498,7 +562,9 @@ const MyFilterBoard = memo(function MyFilterBoard({
                   +{selectedCount}
                 </span>
               )}
-              {isSelected && <FaCheckCircle className="ml-auto text-blue-400" />}
+              {isSelected && (
+                <FaCheckCircle className="ml-auto text-blue-400" />
+              )}
             </button>
           );
         })}
@@ -532,14 +598,18 @@ const MyFilterBoard = memo(function MyFilterBoard({
                 {group.label} value
               </div>
               <div className="mb-3">
-                <label className="block text-xs font-medium mb-1 text-gray-600">Filter Type</label>
+                <label className="block text-xs font-medium mb-1 text-gray-600">
+                  Filter Type
+                </label>
                 <Dropdown
                   value={filterValues.keyDateFilterType || keyDateFilterType}
                   options={[
                     { value: "activity", label: "Activity Date" },
                     { value: "install", label: "Install Date" },
                   ]}
-                  onChange={(e) => handleValueChange("keyDateFilterType", e.value)}
+                  onChange={(e) =>
+                    handleValueChange("keyDateFilterType", e.value)
+                  }
                   placeholder="Select date filter type"
                   className="w-full text-xs"
                 />
@@ -555,6 +625,7 @@ const MyFilterBoard = memo(function MyFilterBoard({
                     onStartDateChange={(d) => handleValueChange("startDate", d)}
                     onEndDateChange={(d) => handleValueChange("endDate", d)}
                     vertical={true}
+                    portalWithin={portalWithin}
                   />
                 </div>
               </div>
@@ -567,11 +638,16 @@ const MyFilterBoard = memo(function MyFilterBoard({
                 {group.label} value
               </div>
               <div className="flex flex-row">
-                <div style={{ position: "relative" }} className="flex items-center gap-2">
+                <div
+                  style={{ position: "relative" }}
+                  className="flex items-center gap-2"
+                >
                   <MyDateRangePicker
                     startDate={filterValues.optStartDate}
                     endDate={filterValues.optEndDate}
-                    onStartDateChange={(d) => handleValueChange("optStartDate", d)}
+                    onStartDateChange={(d) =>
+                      handleValueChange("optStartDate", d)
+                    }
                     onEndDateChange={(d) => handleValueChange("optEndDate", d)}
                     vertical={true}
                   />
@@ -599,7 +675,9 @@ const MyFilterBoard = memo(function MyFilterBoard({
         const search = searchMap[key] || "";
         return (
           <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[450px] overflow-y-auto px-2">
-            <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
+            <div className="font-semibold mb-2 text-gray-700">
+              {group.label} value
+            </div>
             <div className="flex flex-col gap-1">
               <InputText
                 style={{ padding: "2px" }}
@@ -616,7 +694,9 @@ const MyFilterBoard = memo(function MyFilterBoard({
                   }
                 }}
               />
-              {options.length === 0 && <span className="text-xs text-gray-400">No options</span>}
+              {options.length === 0 && (
+                <span className="text-xs text-gray-400">No options</span>
+              )}
               {options.map((opt) => (
                 <RadioItem
                   key={opt.value}
@@ -633,21 +713,42 @@ const MyFilterBoard = memo(function MyFilterBoard({
       }
 
       if (group.type === "number") {
+        const min = 0;
+        const max = 365;
+        const isInvalid = value !== undefined && (value < min || value > max);
         return (
           <div className="w-full sm:w-1/2 flex flex-col gap-2 max-h-[450px] overflow-y-auto px-2">
-            <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
-            <InputNumber
-              value={value}
-              onValueChange={(e) => handleValueChange(key, e.value)}
-              placeholder="Input"
-              className="w-full"
-              min={0}
-              max={365}
-              showButtons
-              buttonLayout="horizontal"
-              incrementButtonClassName="p-button-secondary"
-              decrementButtonClassName="p-button-secondary"
-            />
+            <div className="font-semibold mb-2 text-gray-700">
+              {group.label} value
+            </div>
+            <div className="relative">
+              <InputNumber
+                value={value}
+                onValueChange={(e) => handleValueChange(key, e.value)}
+                placeholder="Enter a number"
+                className={`flex-row rounded-lg max-width-[80px] transition-all text-sm !rounded-none ${
+                  isInvalid ? "border-red-500 ring-2 ring-red-200" : ""
+                }`}
+                min={min}
+                max={max}
+                showButtons
+                size="small"
+                buttonLayout="horizontal"
+                incrementButtonClassName="bg-blue-300 rounded-tr-lg rounded-br-lg !rounded-l-none"
+                decrementButtonClassName="bg-blue-300 rounded-tl-lg rounded-bl-lg !rounded-r-none"
+                inputClassName="text-sm"
+                style={{ minWidth: 0 }}
+                useGrouping={false}
+                aria-label={`${group.label} value input`}
+                incrementButtonAriaLabel="Increase value"
+                decrementButtonAriaLabel="Decrease value"
+              />
+              {isInvalid && (
+                <div className="absolute left-0 mt-1 text-xs text-red-500 bg-white px-2 py-1 rounded shadow z-10">
+                  Value must be between {min} and {max}
+                </div>
+              )}
+            </div>
           </div>
         );
       }
@@ -671,7 +772,9 @@ const MyFilterBoard = memo(function MyFilterBoard({
                   }
                   onChange={(e) => {
                     if (e.checked) {
-                      const allValues = VALID_USERS_OPTIONS.map((opt) => opt.value);
+                      const allValues = VALID_USERS_OPTIONS.map(
+                        (opt) => opt.value
+                      );
                       handleValueChange(key, allValues);
                     } else {
                       handleValueChange(key, []);
@@ -679,7 +782,9 @@ const MyFilterBoard = memo(function MyFilterBoard({
                   }}
                   disabled={fetchingFilters}
                 />
-                <span className="font-base text-blue-600 text-sm">Select All</span>
+                <span className="font-base text-blue-600 text-sm">
+                  Select All
+                </span>
               </label>
               {VALID_USERS_OPTIONS.map((option) => (
                 <ExcludeInvalidUsersItem
@@ -698,7 +803,9 @@ const MyFilterBoard = memo(function MyFilterBoard({
       const search = searchMap[key] || "";
       return (
         <div className="w-full sm:w-1/2 flex flex-col gap-2 overflow-y-auto px-2">
-          <div className="font-semibold mb-2 text-gray-700">{group.label} value</div>
+          <div className="font-semibold mb-2 text-gray-700">
+            {group.label} value
+          </div>
           <InputText
             style={{ padding: "2px" }}
             placeholder="Search..."
@@ -725,14 +832,18 @@ const MyFilterBoard = memo(function MyFilterBoard({
                     value.length === options.length &&
                     options.length > 0
                   }
-                  onChange={(e) => handleSelectAll(key, options, e.target.checked)}
+                  onChange={(e) =>
+                    handleSelectAll(key, options, e.target.checked)
+                  }
                   disabled={fetchingFilters || options.length === 0}
                   className="accent-blue-500"
                 />
                 <span>Select all</span>
               </label>
             )}
-            {options.length === 0 && <span className="text-xs text-gray-400">No options</span>}
+            {options.length === 0 && (
+              <span className="text-xs text-gray-400">No options</span>
+            )}
             {options.length > 0 &&
               (() => {
                 const customEvents = options.filter((x) => x.type == "custom");
@@ -755,15 +866,33 @@ const MyFilterBoard = memo(function MyFilterBoard({
                     />
                   );
                 } else {
-                  const defaultEvents = options.filter((x) => x.type != "custom");
+                  const defaultEvents = options.filter(
+                    (x) => x.type != "custom"
+                  );
                   const groupedItems = [
-                    { type: "group", groupType: "default", label: `Default Events (${defaultEvents.length})` },
+                    {
+                      type: "group",
+                      groupType: "default",
+                      label: `Default Events (${defaultEvents.length})`,
+                    },
                     ...(expandedEventGroups.default
-                      ? defaultEvents.map((opt) => ({ ...opt, groupType: "default", type: "item" }))
+                      ? defaultEvents.map((opt) => ({
+                          ...opt,
+                          groupType: "default",
+                          type: "item",
+                        }))
                       : []),
-                    { type: "group", groupType: "custom", label: `Custom Events (${customEvents.length})` },
+                    {
+                      type: "group",
+                      groupType: "custom",
+                      label: `Custom Events (${customEvents.length})`,
+                    },
                     ...(expandedEventGroups.custom
-                      ? customEvents.map((opt) => ({ ...opt, groupType: "custom", type: "item" }))
+                      ? customEvents.map((opt) => ({
+                          ...opt,
+                          groupType: "custom",
+                          type: "item",
+                        }))
                       : []),
                   ];
                   return (
@@ -790,18 +919,34 @@ const MyFilterBoard = memo(function MyFilterBoard({
                             }-50 px-2 py-1 transition w-full`}
                           >
                             <Checkbox
-                              checked={Array.isArray(value) && value.includes(item.value)}
+                              checked={
+                                Array.isArray(value) &&
+                                value.includes(item.value)
+                              }
                               onChange={(e) =>
-                                handleCheckboxChange(key, item.value, e.target.checked)
+                                handleCheckboxChange(
+                                  key,
+                                  item.value,
+                                  e.target.checked
+                                )
                               }
                               disabled={fetchingFilters}
-                              className={item.groupType === "custom" ? "accent-pink-500" : "accent-blue-500"}
+                              className={
+                                item.groupType === "custom"
+                                  ? "accent-pink-500"
+                                  : "accent-blue-500"
+                              }
                             />
-                            <span className="truncate max-w-[180px]" title={item.label}>
+                            <span
+                              className="truncate max-w-[180px]"
+                              title={item.label}
+                            >
                               {item.label}
                             </span>
                             {item.isCustom && (
-                              <span className="ml-2 text-xs text-pink-500">New</span>
+                              <span className="ml-2 text-xs text-pink-500">
+                                New
+                              </span>
                             )}
                           </label>
                         );
@@ -836,7 +981,7 @@ const MyFilterBoard = memo(function MyFilterBoard({
 
   const renderSelectedValues = useCallback(
     (tabIdx) => (
-      <div className="w-full sm:w-1/4 flex flex-col gap-2 pl-0 sm:pl-2 border-t sm:border-t-0 sm:border-l border-gray-100">
+      <div className="w-full sm:w-1/4 flex flex-col gap-2 pl-0 sm:pl-2 border-t sm:border-t-0 sm:border-l border-gray-100 min-h-0 max-h-[340px] overflow-y-auto">
         <div className="font-semibold mb-2 text-gray-700 flex items-center gap-2">
           <FaCheckCircle className="text-blue-400" /> Selected values
         </div>
@@ -858,7 +1003,8 @@ const MyFilterBoard = memo(function MyFilterBoard({
               startDate && endDate ? (
                 <div className="flex flex-col">
                   <span className="bg-blue-100 text-blue-700 rounded px-2 py-0.5 text-xs">
-                    {startDate.toLocaleDateString()} - {endDate.toLocaleDateString()}
+                    {startDate.toLocaleDateString()} -{" "}
+                    {endDate.toLocaleDateString()}
                   </span>
                 </div>
               ) : (
@@ -884,7 +1030,10 @@ const MyFilterBoard = memo(function MyFilterBoard({
             );
           } else if (key === "includeSegment" || key === "excludeSegment") {
             if (Array.isArray(value) && value.length > 0) {
-              const map = getOptionsLabelValue(key).reduce((acc, o) => ((acc[o.value] = o.label), acc), {});
+              const map = getOptionsLabelValue(key).reduce(
+                (acc, o) => ((acc[o.value] = o.label), acc),
+                {}
+              );
               const shown = value.slice(0, 5);
               const hiddenCount = value.length - shown.length;
               display = (
@@ -913,21 +1062,23 @@ const MyFilterBoard = memo(function MyFilterBoard({
             }
           } else if (key === "excludeInvalidUsers") {
             if (Array.isArray(value) && value.length > 0) {
-              const map = VALID_USERS_OPTIONS.reduce((acc, o) => ((acc[o.value] = o.label), acc), {});
+              const map = VALID_USERS_OPTIONS.reduce(
+                (acc, o) => ((acc[o.value] = o.label), acc),
+                {}
+              );
               const shown = value.slice(0, 3);
               const hiddenCount = value.length - shown.length;
               display = (
                 <>
                   {shown.map((ruleKey, i) => {
                     const labelText = map[ruleKey] || String(ruleKey);
-                    const truncated = typeof labelText === "string" ? labelText.split(" ").slice(0, 2).join(" ") : labelText;
                     return (
                       <span
                         key={i}
-                        className="bg-red-100 text-red-700 rounded px-2 py-0.5 text-xs truncate max-w-[150px] flex items-center gap-1"
+                        className="bg-red-100 text-red-700 rounded px-2 py-0.5 text-xs truncate max-w-[200px] flex items-center gap-1"
                         title={`Exclude: ${labelText}`}
                       >
-                        <FaTimes size="8" /> {truncated}
+                        <FaTimes size="8" /> {labelText}
                       </span>
                     );
                   })}
@@ -948,7 +1099,10 @@ const MyFilterBoard = memo(function MyFilterBoard({
             }
           } else {
             if (Array.isArray(value) && value.length > 0) {
-              const map = getOptionsLabelValue(key).reduce((acc, o) => ((acc[o.value] = o.label), acc), {});
+              const map = getOptionsLabelValue(key).reduce(
+                (acc, o) => ((acc[o.value] = o.label), acc),
+                {}
+              );
               const shown = value.slice(0, 5);
               const hiddenCount = value.length - shown.length;
               display = (
@@ -990,7 +1144,8 @@ const MyFilterBoard = memo(function MyFilterBoard({
 
   const filterData = useCallback(() => {
     const keepFilters = keepFilterKeys.reduce((acc, key) => {
-      if (savedFilterValues?.[key] !== undefined) acc[key] = savedFilterValues[key];
+      if (savedFilterValues?.[key] !== undefined)
+        acc[key] = savedFilterValues[key];
       return acc;
     }, {});
     const ticket = {
@@ -1039,7 +1194,11 @@ const MyFilterBoard = memo(function MyFilterBoard({
       const params = new URLSearchParams(window.location.search);
       params.set(localKey.filterValue, JSON.stringify(data.ticket));
       params.set(localKey.filterId, filterId);
-      window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
+      window.history.replaceState(
+        {},
+        "",
+        `${window.location.pathname}?${params.toString()}`
+      );
       onClose({ status: "SAVED" });
     } else {
       onClose({ data: data.ticket, status: "OK" });
@@ -1047,19 +1206,29 @@ const MyFilterBoard = memo(function MyFilterBoard({
   }, [filterValues, filterData, onClose, localKey]);
 
   const overlayVariants = useMemo(
-    () => ({ initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.2 } }),
+    () => ({
+      initial: { opacity: 0 },
+      animate: { opacity: 1 },
+      exit: { opacity: 0 },
+      transition: { duration: 0.2 },
+    }),
     []
   );
   const modalVariants = useMemo(
-    () => ({ initial: { scale: 0.9, opacity: 0 }, animate: { scale: 1, opacity: 1 }, exit: { scale: 0.95, opacity: 0 }, transition: { duration: 0.2, ease: "easeOut" } }),
+    () => ({
+      initial: { scale: 0.9, opacity: 0 },
+      animate: { scale: 1, opacity: 1 },
+      exit: { scale: 0.95, opacity: 0 },
+      transition: { duration: 0.2, ease: "easeOut" },
+    }),
     []
   );
 
   const filterBoard = useMemo(
     () => (
-      <div className="relative text-sm flex flex-col overflow-y-auto rounded-xl">
+      <div className="relative text-sm flex flex-col overflow-y-auto rounded-xl border border-gray-200 dark:border-gray-700">
         <InsetSpinner loading={fetchingFilters} />
-        <div className="dark:bg-gray-800 shadow-xl rounded-xl border border-gray-200 dark:border-gray-700 flex flex-col bg-white">
+        <div className="dark:bg-gray-800 flex flex-col bg-white">
           <div className="flex justify-between items-center border-b bg-white min-w-0">
             <div className="flex overflow-x-auto scrollbar-hide text-xs font-semibold min-w-0 flex-shrink">
               {tabs.map((tab, idx) => {
@@ -1072,14 +1241,20 @@ const MyFilterBoard = memo(function MyFilterBoard({
                     if (group.type === "dateRange") {
                       let hasDate = false;
                       if (key === "dateFilters") {
-                        hasDate = !!(filterValues.startDate && filterValues.endDate);
+                        hasDate = !!(
+                          filterValues.startDate && filterValues.endDate
+                        );
                       } else if (key === "optDateFilters") {
-                        hasDate = !!(filterValues.optStartDate && filterValues.optEndDate);
+                        hasDate = !!(
+                          filterValues.optStartDate && filterValues.optEndDate
+                        );
                       }
                       return acc + (hasDate ? 1 : 0);
                     }
-                    if (Array.isArray(value)) return acc + (value.length > 0 ? 1 : 0);
-                    if (value !== undefined && value !== null && value !== "") return acc + 1;
+                    if (Array.isArray(value))
+                      return acc + (value.length > 0 ? 1 : 0);
+                    if (value !== undefined && value !== null && value !== "")
+                      return acc + 1;
                     return acc;
                   }, 0);
                 }
@@ -1087,7 +1262,11 @@ const MyFilterBoard = memo(function MyFilterBoard({
                   <button
                     key={tab}
                     className={`px-4 py-3 focus:outline-none transition-all duration-150 whitespace-nowrap flex-shrink-0
-                      ${activeTab === idx ? "border-b-4 border-blue-500 text-blue-700 bg-white shadow" : "text-gray-500 bg-gray-50 hover:bg-white"}`}
+                      ${
+                        activeTab === idx
+                          ? "border-b-2 border-blue-500 text-blue-700 bg-white shadow"
+                          : "text-gray-500 bg-gray-50 hover:bg-white"
+                      }`}
                     onClick={() => setActiveTab(idx)}
                   >
                     {tab}
@@ -1105,8 +1284,12 @@ const MyFilterBoard = memo(function MyFilterBoard({
               <div className="flex items-center px-4 flex-shrink-0">
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-gray-700 truncate whitespace-nowrap">
-                    {(filterValues.keyDateFilterType !== undefined ? filterValues.keyDateFilterType : keyDateFilterType) === "activity"
-                      ? "Activity Date" : "Install Date"}:
+                    {(filterValues.keyDateFilterType !== undefined
+                      ? filterValues.keyDateFilterType
+                      : keyDateFilterType) === "activity"
+                      ? "Activity Date"
+                      : "Install Date"}
+                    :
                   </span>
                   <MyDateRangePicker
                     startDate={filterValues.startDate}
@@ -1119,21 +1302,42 @@ const MyFilterBoard = memo(function MyFilterBoard({
             )}
           </div>
 
-          <div className="p-4 h-full min-h-[400px] max-h-[450px] relative">
-            <div className="flex flex-col sm:flex-row gap-4">
+          <div className="p-4 h-full min-h-[380px] max-h-[400px] relative flex flex-col">
+            <div className="flex flex-col sm:flex-row gap-4 flex-1 min-h-0">
               {renderGroupSelector(activeTab)}
               {renderValueSelector(activeTab)}
               {renderSelectedValues(activeTab)}
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row justify-end gap-1 px-4 pb-3 ">
-            <Button label="Cancel" className="p-button-rounded p-button-text" onClick={() => onClose({ status: "CANCEL" })} />
-            <Button label="Clear" icon="pi pi-times" className="p-button-text p-button-danger ml-0 sm:ml-4" onClick={handleClearAll} type="button" />
-            <Button onClick={onSave} label={fetchingFilters ? "Loading..." : "Save"} className="bg-blue-500 text-white hover:bg-blue-600 p-button-rounded px-6 py-2 shadow" />
+          {/* Sticky footer for action buttons */}
+          <div className="flex flex-col sm:flex-row justify-end gap-2 p-2 bg-white sticky bottom-0 z-10 border-t border-gray-100">
+            <Button
+              label="Cancel"
+              icon="pi pi-times"
+              className="min-w-[60px] h-10 px-4 p-button-rounded p-button-text text-gray-500 flex items-center justify-center"
+              onClick={() => onClose({ status: "CANCEL" })}
+            />
+            <Button
+              label="Clear"
+              icon="pi pi-trash"
+              className="min-w-[60px] h-10 px-4 p-button-rounded p-button-danger flex items-center justify-center ml-0 sm:ml-4"
+              onClick={handleClearAll}
+              type="button"
+            />
+            <Button
+              onClick={onSave}
+              icon="pi pi-check"
+              label={fetchingFilters ? "Loading..." : "Save"}
+              className="min-w-[60px] h-10 px-4 p-button-rounded bg-blue-500 text-white hover:bg-blue-600 flex items-center justify-center shadow"
+            />
           </div>
 
-          <ErrorMessage message={error} onClose={() => setError(null)} duration={10000} />
+          <ErrorMessage
+            message={error}
+            onClose={() => setError(null)}
+            duration={10000}
+          />
         </div>
       </div>
     ),
@@ -1157,14 +1361,24 @@ const MyFilterBoard = memo(function MyFilterBoard({
   );
 
   if (fullscreen) {
+    // Add responsive modal width
+    const portalWithin = document.getElementById("modal-root");
     return createPortal(
       <AnimatePresence>
         <motion.div
-          className="fixed inset-0 bg-gray-600/50 z-[9998] flex items-center justify-center"
+          className="fixed inset-0 bg-gray-600/50 flex items-center justify-center"
+          style={{ zIndex: "var(--modal-z,1050)" }}
           {...overlayVariants}
         >
-          <div className="absolute z-[-1] w-full h-full" onClick={() => onClose({ status: "CANCEL" })} />
-          <motion.div className="w-[990px]" {...modalVariants}>
+          <div
+            className="absolute z-[-1] w-full h-full"
+            onClick={() => onClose({ status: "CANCEL" })}
+          />
+          <motion.div
+            className="w-full max-w-full sm:w-[990px]"
+            style={{ zIndex: "calc(var(--modal-z,1050) + 1)" }}
+            {...modalVariants}
+          >
             {filterBoard}
           </motion.div>
         </motion.div>

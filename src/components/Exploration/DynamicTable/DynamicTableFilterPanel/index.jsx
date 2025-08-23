@@ -1,16 +1,16 @@
-import { Button } from "primereact/button"
-import { Card } from "primereact/card"
-import { SingleSelectPicker } from "@/components/Exploration/UserFlow/UserFlowFilterPanel/EventsCheckboxPicker"
-import { EventsCheckboxPicker } from "@/components/Exploration/UserFlow/UserFlowFilterPanel/EventsCheckboxPicker"
-import { useState, useMemo, useEffect, useCallback } from "react"
-import { useSelector } from "react-redux"
-import DTParamSelector from "./ParamSelector"
-import { Dialog } from "primereact/dialog"
-import MyFilterBoard from "../../../MyFilterBoard"
-import MyDateRangePicker from "../../../AbTestTicket/AbTestNewTicket/MyDateRangePicker"
-import { formatLocalDate } from "../../../../utils/datetime"
-import { createPortal } from "react-dom"
-import "./filter-panel.css"
+import { Button } from "primereact/button";
+import { Card } from "primereact/card";
+import { SingleSelectPicker } from "@/components/Exploration/UserFlow/UserFlowFilterPanel/EventsCheckboxPicker";
+import { EventsCheckboxPicker } from "@/components/Exploration/UserFlow/UserFlowFilterPanel/EventsCheckboxPicker";
+import { useState, useMemo, useEffect, useCallback } from "react";
+import { useSelector } from "react-redux";
+import DTParamSelector from "./ParamSelector";
+import { Dialog } from "primereact/dialog";
+import MyFilterBoard from "../../../MyFilterBoard";
+import MyDateRangePicker from "../../../AbTestTicket/AbTestNewTicket/MyDateRangePicker";
+import { formatLocalDate } from "../../../../utils/datetime";
+import { createPortal } from "react-dom";
+import "./filter-panel.css";
 
 const groupByOptions = [
   { label: "first_date", value: "first_date", group: "User info" },
@@ -31,21 +31,29 @@ const groupByOptions = [
   { label: "adgroup_network", value: "adgroup_network", group: "Marketing" },
   { label: "creative_network", value: "creative_network", group: "Marketing" },
   { label: "event_name", value: "event_name", group: "Firebase" },
-]
+];
 
 const calculationOptions = [
   { label: "Conversion", value: "cvr", group: "Rates & Ratios" },
   { label: "Mean", value: "avg_rate", group: "Rates & Ratios" },
   { label: "Ratio", value: "ratio", group: "Rates & Ratios" },
-  { label: "Event occurrences", value: "event_count_numerator", group: "Counts" },
-  { label: "Users who triggered event", value: "user_count_numerator", group: "Counts" },
-]
+  {
+    label: "Event occurrences",
+    value: "event_count_numerator",
+    group: "Counts",
+  },
+  {
+    label: "Users who triggered event",
+    value: "user_count_numerator",
+    group: "Counts",
+  },
+];
 const numeratorOptions = [
   { label: "Event occurrences", value: "event_count" },
   { label: "Users who triggered event", value: "user_count" },
-]
+];
 
-const noPivotOption = { label: "No pivot", value: "NO_PIVOT" }
+const noPivotOption = { label: "No pivot", value: "NO_PIVOT" };
 
 // Helper to get yesterday and 7 days before
 const getDefaultDates = () => {
@@ -60,42 +68,32 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
   // Dùng đúng 1 host: div bọc ngoài Card do trang cha truyền xuống
   const portalTarget = overlayHostRef?.current || null;
 
-  const [additionalGroupByOptions, setAdditionalGroupByOptions] = useState([])
-  const [selectedGroupBy, setSelectedGroupBy] = useState([])
-  const [selectedGroupByCsv, setSelectedGroupByCsv] = useState("") // CSV cho picker multi
+  const [additionalGroupByOptions, setAdditionalGroupByOptions] = useState([]);
+  const [selectedGroupBy, setSelectedGroupBy] = useState([]);
+  const [selectedGroupByCsv, setSelectedGroupByCsv] = useState(""); // CSV cho picker multi
 
-  const [selectedCalculation, setSelectedCalculation] = useState("")
-  const isRatioCalculation = selectedCalculation === "ratio"
-  const isSpecificNumeratorCalculation = selectedCalculation === "event_count_numerator" || selectedCalculation === "user_count_numerator"
-  const [pivotOptions, setPivotOptions] = useState([noPivotOption])
-  const [selectedPivot, setSelectedPivot] = useState("NO_PIVOT")
+  const [selectedCalculation, setSelectedCalculation] = useState("");
+  const isRatioCalculation = selectedCalculation === "ratio";
+  const isSpecificNumeratorCalculation =
+    selectedCalculation === "event_count_numerator" ||
+    selectedCalculation === "user_count_numerator";
+  const [pivotOptions, setPivotOptions] = useState([noPivotOption]);
+  const [selectedPivot, setSelectedPivot] = useState("NO_PIVOT");
 
-  const [selectedMetric, setSelectedMetric] = useState("")
-  const [selectedParams, setSelectedParams] = useState("")
-  const [openParamSelector, setOpenParamSelector] = useState(false)
-  const [generalFilters, setGeneralFilters] = useState("")
-  const [openGeneralFilters, setOpenGeneralFilters] = useState(false)
+  const [selectedMetric, setSelectedMetric] = useState("");
+  const [selectedParams, setSelectedParams] = useState("");
+  const [openParamSelector, setOpenParamSelector] = useState(false);
+  const [generalFilters, setGeneralFilters] = useState("");
+  const [openGeneralFilters, setOpenGeneralFilters] = useState(false);
 
-  // Prevent body scroll when modal is open
-  useEffect(() => {
-    if (openGeneralFilters) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = 'unset'
-    }
-    return () => {
-      document.body.style.overflow = 'unset'
-    }
-  }, [openGeneralFilters])
+  const [selectedNumerator, setSelectedNumerator] = useState("event_count");
+  const [selectedNumeratorCsv, setSelectedNumeratorCsv] = useState(""); // CSV cho picker single
+  const [selectedDenominator, setSelectedDenominator] = useState("user_count");
+  const [selectedDenominatorCsv, setSelectedDenominatorCsv] = useState(""); // CSV cho picker single
 
-  const [selectedNumerator, setSelectedNumerator] = useState("event_count")
-  const [selectedNumeratorCsv, setSelectedNumeratorCsv] = useState("") // CSV cho picker single
-  const [selectedDenominator, setSelectedDenominator] = useState("user_count")
-  const [selectedDenominatorCsv, setSelectedDenominatorCsv] = useState("") // CSV cho picker single
+  const [selectedMetric2, setSelectedMetric2] = useState("");
+  const [selectedParams2, setSelectedParams2] = useState("");
 
-  const [selectedMetric2, setSelectedMetric2] = useState("")
-  const [selectedParams2, setSelectedParams2] = useState("")
-  
   // Date range state
   const [startDate, setStartDate] = useState(() => {
     const { startDate } = getDefaultDates();
@@ -106,136 +104,190 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
     return endDate;
   });
 
-  const filters = useSelector((state) => state.filter.filters) || {}
-  const fetchingFilters = !filters
+  const filters = useSelector((state) => state.filter.filters) || {};
+  const fetchingFilters = !filters;
 
   useEffect(() => {
-    const f = ticketDetail.filters || {}
-    const groupBy = (f.group_by || "").split(",").filter(Boolean)
-    setSelectedGroupBy(groupBy)
-    setPivotOptions(groupBy.length ? groupBy.map(item => ({ label: item, value: item })) : [noPivotOption])
+    const f = ticketDetail.filters || {};
+    const groupBy = (f.group_by || "").split(",").filter(Boolean);
+    setSelectedGroupBy(groupBy);
+    setPivotOptions(
+      groupBy.length
+        ? groupBy.map((item) => ({ label: item, value: item }))
+        : [noPivotOption]
+    );
 
     if (f.calculation == "ecn_ecd") {
-      setSelectedNumerator("event_count")
-      setSelectedDenominator("event_count")
-      setSelectedCalculation("ratio")
+      setSelectedNumerator("event_count");
+      setSelectedDenominator("event_count");
+      setSelectedCalculation("ratio");
     } else if (f.calculation == "ucn_ecd") {
-      setSelectedNumerator("user_count")
-      setSelectedDenominator("event_count")
-      setSelectedCalculation("ratio")
+      setSelectedNumerator("user_count");
+      setSelectedDenominator("event_count");
+      setSelectedCalculation("ratio");
     } else if (f.calculation == "ecn_ucd") {
-      setSelectedNumerator("event_count")
-      setSelectedDenominator("user_count")
-      setSelectedCalculation("ratio")
+      setSelectedNumerator("event_count");
+      setSelectedDenominator("user_count");
+      setSelectedCalculation("ratio");
     } else if (f.calculation == "ucn_ecd") {
-      setSelectedNumerator("user_count")
-      setSelectedDenominator("event_count")
-      setSelectedCalculation("ratio")
+      setSelectedNumerator("user_count");
+      setSelectedDenominator("event_count");
+      setSelectedCalculation("ratio");
     } else if (f.calculation == "event_count_numerator") {
-      setSelectedCalculation("event_count_numerator")
+      setSelectedCalculation("event_count_numerator");
     } else if (f.calculation == "user_count_numerator") {
-      setSelectedCalculation("user_count_numerator")
+      setSelectedCalculation("user_count_numerator");
     } else {
-      setSelectedCalculation(f.calculation || "")
+      setSelectedCalculation(f.calculation || "");
     }
-    setSelectedMetric(f.event || "")
-    setSelectedParams(f.param || "")
-    setSelectedMetric2(f.event2 || "")
-    setSelectedParams2(f.param2 || "")
-    
-    const generalFiltersParsed = JSON.parse(f.general_filter || "{}")
-    setGeneralFilters(f.general_filter || "")
-    
+    setSelectedMetric(f.event || "");
+    setSelectedParams(f.param || "");
+    setSelectedMetric2(f.event2 || "");
+    setSelectedParams2(f.param2 || "");
+
+    const generalFiltersParsed = JSON.parse(f.general_filter || "{}");
+    setGeneralFilters(f.general_filter || "");
+
     if (generalFiltersParsed.start_date) {
-      setStartDate(new Date(generalFiltersParsed.start_date))
+      setStartDate(new Date(generalFiltersParsed.start_date));
     } else {
-      const { startDate: defaultStart } = getDefaultDates()
-      setStartDate(defaultStart)
+      const { startDate: defaultStart } = getDefaultDates();
+      setStartDate(defaultStart);
     }
-    
+
     if (generalFiltersParsed.end_date) {
-      setEndDate(new Date(generalFiltersParsed.end_date))
+      setEndDate(new Date(generalFiltersParsed.end_date));
     } else {
-      const { endDate: defaultEnd } = getDefaultDates()
-      setEndDate(defaultEnd)
+      const { endDate: defaultEnd } = getDefaultDates();
+      setEndDate(defaultEnd);
     }
-  }, [ticketDetail])
+  }, [ticketDetail]);
 
   const eventOptions = useMemo(() => {
-    const customMetric = (filters.custom_metric || []).map(item => ({ label: item.metric_name, value: item.metric_id }))
-    const defaultMetric = (filters.event_metric || []).map(item => ({ label: item.event_name, value: item.event_id }))
-    return [...defaultMetric, ...customMetric]
-  }, [filters])
+    const customMetric = (filters.custom_metric || []).map((item) => ({
+      label: item.metric_name,
+      value: item.metric_id,
+    }));
+    const defaultMetric = (filters.event_metric || []).map((item) => ({
+      label: item.event_name,
+      value: item.event_id,
+    }));
+    return [...defaultMetric, ...customMetric];
+  }, [filters]);
 
   const groupByOptions2 = useMemo(() => {
-    const seenKeys = new Set()
-    const uniqueEventParams = (filters.event_params || []).filter(item => {
-      if (seenKeys.has(item.event_params_key)) return false
-      seenKeys.add(item.event_params_key)
-      return true
-    })
-    const epOptions = uniqueEventParams.map(item => ({ label: `ep_${item.event_params_key}`, value: `ep_${item.event_params_key}`, group: "Event param" }))
-    const upOptions = (filters.user_props || []).map(item => ({ label: `up_${item}`, value: `up_${item}`, group: "User property" }))
-    const additional = additionalGroupByOptions.map(item => ({ label: item, value: item, group: item.startsWith("ep_") ? "Event param" : item.startsWith("up_") ? "User property" : "" }))
-    return [...groupByOptions, ...epOptions, ...upOptions, ...additional]
-  }, [filters, additionalGroupByOptions])
+    const seenKeys = new Set();
+    const uniqueEventParams = (filters.event_params || []).filter((item) => {
+      if (seenKeys.has(item.event_params_key)) return false;
+      seenKeys.add(item.event_params_key);
+      return true;
+    });
+    const epOptions = uniqueEventParams.map((item) => ({
+      label: `ep_${item.event_params_key}`,
+      value: `ep_${item.event_params_key}`,
+      group: "Event param",
+    }));
+    const upOptions = (filters.user_props || []).map((item) => ({
+      label: `up_${item}`,
+      value: `up_${item}`,
+      group: "User property",
+    }));
+    const additional = additionalGroupByOptions.map((item) => ({
+      label: item,
+      value: item,
+      group: item.startsWith("ep_")
+        ? "Event param"
+        : item.startsWith("up_")
+        ? "User property"
+        : "",
+    }));
+    return [...groupByOptions, ...epOptions, ...upOptions, ...additional];
+  }, [filters, additionalGroupByOptions]);
 
   // === GroupBy handler for CSV-based EventsCheckboxPicker
-  const onGroupByCsvChange = useCallback((csv) => {
-    const arr = String(csv || "").split(",").filter(Boolean)
-    setSelectedGroupBy(arr)
-    const addToOptions = [...additionalGroupByOptions]
-    arr.forEach(key => {
-      if (!groupByOptions2.some(item => item.value === key) && !addToOptions.includes(key)) {
-        addToOptions.push(key)
-      }
-    })
-    if (addToOptions.length !== additionalGroupByOptions.length) setAdditionalGroupByOptions(addToOptions)
-    setPivotOptions(arr.length ? arr.map(item => ({ label: item, value: item })) : [noPivotOption])
-    setSelectedPivot("NO_PIVOT")
-    setSelectedGroupByCsv(arr.join(","))
-  }, [additionalGroupByOptions, groupByOptions2])
+  const onGroupByCsvChange = useCallback(
+    (csv) => {
+      const arr = String(csv || "")
+        .split(",")
+        .filter(Boolean);
+      setSelectedGroupBy(arr);
+      const addToOptions = [...additionalGroupByOptions];
+      arr.forEach((key) => {
+        if (
+          !groupByOptions2.some((item) => item.value === key) &&
+          !addToOptions.includes(key)
+        ) {
+          addToOptions.push(key);
+        }
+      });
+      if (addToOptions.length !== additionalGroupByOptions.length)
+        setAdditionalGroupByOptions(addToOptions);
+      setPivotOptions(
+        arr.length
+          ? arr.map((item) => ({ label: item, value: item }))
+          : [noPivotOption]
+      );
+      setSelectedPivot("NO_PIVOT");
+      setSelectedGroupByCsv(arr.join(","));
+    },
+    [additionalGroupByOptions, groupByOptions2]
+  );
 
-  const paramSelectorCallback = useCallback((data) => {
-    if (openParamSelector === "numerator") {
-      setSelectedMetric(data.event)
-      setSelectedParams(data.event_param)
-    } else if (openParamSelector === "denominator") {
-      setSelectedMetric2(data.event)
-      setSelectedParams2(data.event_param)
-    }
-    setOpenParamSelector(null)
-  }, [openParamSelector])
+  const paramSelectorCallback = useCallback(
+    (data) => {
+      if (openParamSelector === "numerator") {
+        setSelectedMetric(data.event);
+        setSelectedParams(data.event_param);
+      } else if (openParamSelector === "denominator") {
+        setSelectedMetric2(data.event);
+        setSelectedParams2(data.event_param);
+      }
+      setOpenParamSelector(null);
+    },
+    [openParamSelector]
+  );
 
   const refresh = () => {
-    let finalCalculation = ""
+    let finalCalculation = "";
     if (isRatioCalculation) {
-      if (selectedNumerator == "event_count" && selectedDenominator == "event_count") {
-        finalCalculation = "ecn_ecd"
-      } else if (selectedNumerator == "user_count" && selectedDenominator == "user_count") {
-        finalCalculation = "ucn_ecd"
-      } else if (selectedNumerator == "event_count" && selectedDenominator == "user_count") {
-        finalCalculation = "ecn_ucd"
-      } else if (selectedNumerator == "user_count" && selectedDenominator == "event_count") {
-        finalCalculation = "ucn_ecd"
+      if (
+        selectedNumerator == "event_count" &&
+        selectedDenominator == "event_count"
+      ) {
+        finalCalculation = "ecn_ecd";
+      } else if (
+        selectedNumerator == "user_count" &&
+        selectedDenominator == "user_count"
+      ) {
+        finalCalculation = "ucn_ecd";
+      } else if (
+        selectedNumerator == "event_count" &&
+        selectedDenominator == "user_count"
+      ) {
+        finalCalculation = "ecn_ucd";
+      } else if (
+        selectedNumerator == "user_count" &&
+        selectedDenominator == "event_count"
+      ) {
+        finalCalculation = "ucn_ecd";
       }
     } else if (selectedCalculation === "event_count_numerator") {
-      finalCalculation = "event_count_numerator"
+      finalCalculation = "event_count_numerator";
     } else if (selectedCalculation === "user_count_numerator") {
-      finalCalculation = "user_count_numerator"
+      finalCalculation = "user_count_numerator";
     } else {
-      finalCalculation = selectedCalculation
+      finalCalculation = selectedCalculation;
     }
-    
-    const currentGeneralFilters = JSON.parse(generalFilters || "{}")
+
+    const currentGeneralFilters = JSON.parse(generalFilters || "{}");
     const updatedGeneralFilters = {
       ...currentGeneralFilters,
       start_date: formatLocalDate(startDate),
-      end_date: formatLocalDate(endDate)
-    }
-    
-    const groupByParam = selectedGroupBy.join(",")
-    
+      end_date: formatLocalDate(endDate),
+    };
+
+    const groupByParam = selectedGroupBy.join(",");
+
     onRefresh({
       general_filter: JSON.stringify(updatedGeneralFilters),
       event: selectedMetric,
@@ -244,11 +296,11 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
       param2: selectedParams2,
       group_by: groupByParam,
       calculation: finalCalculation,
-    })
-  }
+    });
+  };
 
   const savedFilterValues = useMemo(() => {
-    const current = JSON.parse(generalFilters || "{}")
+    const current = JSON.parse(generalFilters || "{}");
     return {
       dateDiff: (current?.date_diff || "").split(",").filter(Boolean),
       session: (current?.session || "").split(",").filter(Boolean),
@@ -260,65 +312,73 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
       campaign: (current?.campaign || "").split(",").filter(Boolean),
       adgroup: (current?.adgroup || "").split(",").filter(Boolean),
       creative: (current?.creative || "").split(",").filter(Boolean),
-      includeSegment: (current?.include_segment || "").split(",").filter(Boolean),
-      excludeSegment: (current?.exclude_segment || "").split(",").filter(Boolean),
+      includeSegment: (current?.include_segment || "")
+        .split(",")
+        .filter(Boolean),
+      excludeSegment: (current?.exclude_segment || "")
+        .split(",")
+        .filter(Boolean),
       segmentDateDiff: current?.segment_date_diff,
-    }
-  }, [generalFilters])
+    };
+  }, [generalFilters]);
 
-  const onFilterBoardClose = useCallback((data) => {
-    setOpenGeneralFilters(false)
-    if (data.status === "OK") {
-      const saved = data.data
-      const dataFormatted = {
-        start_date: formatLocalDate(startDate),
-        end_date: formatLocalDate(endDate),
-        date_diff: (saved?.dateDiff || []).join(","),
-        session: (saved?.session || []).join(","),
-        ab_test: saved?.experiment,
-        variant: (saved?.variant || []).join(","),
-        version: (saved?.version || []).join(","),
-        country: (saved?.country || []).join(","),
-        channel: (saved?.channel || []).join(","),
-        campaign: (saved?.campaign || []).join(","),
-        adgroup: (saved?.adgroup || []).join(","),
-        creative: (saved?.creative || []).join(","),
-        include_segment: (saved?.includeSegment || []).join(","),
-        exclude_segment: (saved?.excludeSegment || []).join(","),
-        segment_date_diff: saved?.segmentDateDiff,
+  const onFilterBoardClose = useCallback(
+    (data) => {
+      setOpenGeneralFilters(false);
+      if (data.status === "OK") {
+        const saved = data.data;
+        const dataFormatted = {
+          start_date: formatLocalDate(startDate),
+          end_date: formatLocalDate(endDate),
+          date_diff: (saved?.dateDiff || []).join(","),
+          session: (saved?.session || []).join(","),
+          ab_test: saved?.experiment,
+          variant: (saved?.variant || []).join(","),
+          version: (saved?.version || []).join(","),
+          country: (saved?.country || []).join(","),
+          channel: (saved?.channel || []).join(","),
+          campaign: (saved?.campaign || []).join(","),
+          adgroup: (saved?.adgroup || []).join(","),
+          creative: (saved?.creative || []).join(","),
+          include_segment: (saved?.includeSegment || []).join(","),
+          exclude_segment: (saved?.excludeSegment || []).join(","),
+          segment_date_diff: saved?.segmentDateDiff,
+        };
+        setGeneralFilters(JSON.stringify(dataFormatted));
       }
-      setGeneralFilters(JSON.stringify(dataFormatted))
-    }
-  }, [startDate, endDate])
+    },
+    [startDate, endDate]
+  );
 
   // ===== Options cho picker Numerator/Denominator (single)
   const numeratorPickerOptions = useMemo(
-    () => numeratorOptions.map(o => ({
-      value: String(o.value),
-      label: o.label,
-      group: "Metric type",
-    })),
+    () =>
+      numeratorOptions.map((o) => ({
+        value: String(o.value),
+        label: o.label,
+        group: "Metric type",
+      })),
     []
-  )
+  );
 
   // ===== Đồng bộ CSV <-> value (single & multi) tránh loop
   useEffect(() => {
-    const csv = selectedNumerator ? String(selectedNumerator) : ""
-    if (csv !== selectedNumeratorCsv) setSelectedNumeratorCsv(csv)
+    const csv = selectedNumerator ? String(selectedNumerator) : "";
+    if (csv !== selectedNumeratorCsv) setSelectedNumeratorCsv(csv);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedNumerator])
+  }, [selectedNumerator]);
 
   useEffect(() => {
-    const csv = selectedDenominator ? String(selectedDenominator) : ""
-    if (csv !== selectedDenominatorCsv) setSelectedDenominatorCsv(csv)
+    const csv = selectedDenominator ? String(selectedDenominator) : "";
+    if (csv !== selectedDenominatorCsv) setSelectedDenominatorCsv(csv);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDenominator])
+  }, [selectedDenominator]);
 
   useEffect(() => {
-    const csv = (selectedGroupBy || []).join(",")
-    if (csv !== selectedGroupByCsv) setSelectedGroupByCsv(csv)
+    const csv = (selectedGroupBy || []).join(",");
+    if (csv !== selectedGroupByCsv) setSelectedGroupByCsv(csv);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedGroupBy])
+  }, [selectedGroupBy]);
 
   return (
     <div className="w-full mt-[-20px]">
@@ -371,12 +431,18 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
 
       <div className="space-y-6">
         {/* Date Range Section */}
-        <div className="filter-section space-y-3" style={{ position: "relative", zIndex: 1000 }}>
+        <div
+          className="filter-section space-y-3"
+          style={{ position: "relative", zIndex: 1000 }}
+        >
           <label className="text-sm font-semibold text-gray-800 flex items-center gap-2">
             <div className="w-2 h-2 bg-orange-500 rounded-full section-indicator"></div>
             Filters
           </label>
-          <div className="flex items-center gap-4" style={{ position: "relative", zIndex: 1001 }}>
+          <div
+            className="flex items-center gap-4"
+            style={{ position: "relative", zIndex: 1001 }}
+          >
             <MyDateRangePicker
               startDate={startDate}
               endDate={endDate}
@@ -392,12 +458,24 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
               onClick={() => setOpenGeneralFilters(true)}
             />
             {(() => {
-              const current = JSON.parse(generalFilters || "{}")
+              const current = JSON.parse(generalFilters || "{}");
               const filterKeys = [
-                "date_diff", "session", "ab_test", "variant", "version", "country", "channel", "campaign", "adgroup", "creative", "include_segment", "exclude_segment", "segment_date_diff"
+                "date_diff",
+                "session",
+                "ab_test",
+                "variant",
+                "version",
+                "country",
+                "channel",
+                "campaign",
+                "adgroup",
+                "creative",
+                "include_segment",
+                "exclude_segment",
+                "segment_date_diff",
               ];
               let count = 0;
-              filterKeys.forEach(key => {
+              filterKeys.forEach((key) => {
                 const val = current[key];
                 if (Array.isArray(val)) {
                   count += val.filter(Boolean).length > 0 ? 1 : 0;
@@ -433,11 +511,14 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
         </div>
 
         {/* Metrics Configuration */}
-        <div className="filter-section bg-gray-50 rounded-xl p-4 space-y-4" style={{ position: 'relative', zIndex: 100 }}>
+        <div
+          className="filter-section bg-gray-50 rounded-xl p-4 space-y-4"
+          style={{ position: "relative", zIndex: 100 }}
+        >
           <div className="text-base font-semibold text-gray-800 flex items-center gap-2">
             Metrics Configuration
           </div>
-          
+
           <div className="flex flex-col lg:flex-row lg:items-center gap-4">
             {/* Left side - Fraction 1 */}
             <div className="flex-1 min-w-0">
@@ -453,9 +534,10 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
                         options={numeratorPickerOptions}
                         valueCsv={selectedNumeratorCsv}
                         onChange={(csv) => {
-                          const v = (csv || "").split(",")[0] || ""
-                          if (v !== selectedNumerator) setSelectedNumerator(v)
-                          if ((csv || "") !== selectedNumeratorCsv) setSelectedNumeratorCsv(csv || "")
+                          const v = (csv || "").split(",")[0] || "";
+                          if (v !== selectedNumerator) setSelectedNumerator(v);
+                          if ((csv || "") !== selectedNumeratorCsv)
+                            setSelectedNumeratorCsv(csv || "");
                         }}
                         placeholder="Select..."
                         minWidth={160}
@@ -469,26 +551,31 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
                   ) : isSpecificNumeratorCalculation ? (
                     <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm px-2 w-full">
                       <span className="text-center truncate">
-                        {selectedCalculation === "event_count_numerator" ? "Event occurrences" : "Users who triggered event"}
+                        {selectedCalculation === "event_count_numerator"
+                          ? "Event occurrences"
+                          : "Users who triggered event"}
                       </span>
                     </div>
                   ) : (
                     <div className="flex justify-center items-center h-12 bg-white rounded-lg border border-gray-200 text-gray-600 text-sm px-2 w-full">
                       <span className="text-center truncate">
-                        {selectedCalculation === "cvr" ? "Users who triggered event" : 
-                          selectedCalculation === "event_count_numerator" ? "Event occurrences" :
-                          selectedCalculation === "user_count_numerator" ? "Users who triggered event" :
-                          "Event occurrences"}
+                        {selectedCalculation === "cvr"
+                          ? "Users who triggered event"
+                          : selectedCalculation === "event_count_numerator"
+                          ? "Event occurrences"
+                          : selectedCalculation === "user_count_numerator"
+                          ? "Users who triggered event"
+                          : "Event occurrences"}
                       </span>
                     </div>
                   )}
                 </div>
-                
+
                 {/* Fraction line */}
                 {!isSpecificNumeratorCalculation && (
                   <div className="border-t border-gray-400 w-full my-2"></div>
                 )}
-                
+
                 {/* Denominator */}
                 {!isSpecificNumeratorCalculation && (
                   <div className="w-full">
@@ -501,9 +588,11 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
                           options={numeratorPickerOptions}
                           valueCsv={selectedDenominatorCsv}
                           onChange={(csv) => {
-                            const v = (csv || "").split(",")[0] || ""
-                            if (v !== selectedDenominator) setSelectedDenominator(v)
-                            if ((csv || "") !== selectedDenominatorCsv) setSelectedDenominatorCsv(csv || "")
+                            const v = (csv || "").split(",")[0] || "";
+                            if (v !== selectedDenominator)
+                              setSelectedDenominator(v);
+                            if ((csv || "") !== selectedDenominatorCsv)
+                              setSelectedDenominatorCsv(csv || "");
                           }}
                           placeholder="Select..."
                           minWidth={160}
@@ -526,7 +615,9 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
 
             {/* Equals sign */}
             <div className="flex items-center justify-center flex-shrink-0 lg:mt-2">
-              <span className="text-2xl lg:text-3xl text-gray-500 font-bold">=</span>
+              <span className="text-2xl lg:text-3xl text-gray-500 font-bold">
+                =
+              </span>
             </div>
 
             {/* Right side - Fraction 2 (Events) */}
@@ -535,7 +626,11 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
                 {/* Numerator Event */}
                 <div className="w-full mb-2">
                   <div className="text-xs font-medium text-gray-700 text-left">
-                    {isRatioCalculation ? "Numerator" : isSpecificNumeratorCalculation ? "Event" : "Numerator"}
+                    {isRatioCalculation
+                      ? "Numerator"
+                      : isSpecificNumeratorCalculation
+                      ? "Event"
+                      : "Numerator"}
                   </div>
                   <div
                     className="w-full bg-transparent border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px] hover:border-blue-400 transition-colors duration-200"
@@ -545,31 +640,44 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
                       <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1 max-w-full overflow-hidden">
                         <span className="truncate">
                           {(() => {
-                            const metricLabel = eventOptions.find(x => x.value === selectedMetric)?.label || ""
-                            const paramCount = (selectedParams || "").split(';').filter(Boolean).length
-                            return `${metricLabel}${paramCount > 0 ? ` +${paramCount} filters` : ""}`
+                            const metricLabel =
+                              eventOptions.find(
+                                (x) => x.value === selectedMetric
+                              )?.label || "";
+                            const paramCount = (selectedParams || "")
+                              .split(";")
+                              .filter(Boolean).length;
+                            return `${metricLabel}${
+                              paramCount > 0 ? ` +${paramCount} filters` : ""
+                            }`;
                           })()}
                         </span>
                         <button
                           type="button"
-                          onClick={e => { e.stopPropagation(); setSelectedMetric(""); setSelectedParams(""); }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedMetric("");
+                            setSelectedParams("");
+                          }}
                           className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center flex-shrink-0"
-                          style={{ minWidth: 'unset', minHeight: 'unset' }}
+                          style={{ minWidth: "unset", minHeight: "unset" }}
                         >
                           ╳
                         </button>
                       </div>
                     ) : (
-                      <span className="text-gray-400 truncate">Select event...</span>
+                      <span className="text-gray-400 truncate">
+                        Select event...
+                      </span>
                     )}
                   </div>
                 </div>
-                
+
                 {/* Fraction line */}
                 {!isSpecificNumeratorCalculation && (
                   <div className="border-t border-gray-400 w-full my-2"></div>
                 )}
-                
+
                 {/* Denominator Event */}
                 {!isSpecificNumeratorCalculation && (
                   <div className="w-full">
@@ -585,22 +693,37 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
                           <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1 max-w-full overflow-hidden">
                             <span className="truncate">
                               {(() => {
-                                const metricLabel = eventOptions.find(x => x.value === selectedMetric2)?.label || ""
-                                const paramCount = (selectedParams2 || "").split(';').filter(Boolean).length
-                                return `${metricLabel}${paramCount > 0 ? ` +${paramCount} filters` : ""}`
+                                const metricLabel =
+                                  eventOptions.find(
+                                    (x) => x.value === selectedMetric2
+                                  )?.label || "";
+                                const paramCount = (selectedParams2 || "")
+                                  .split(";")
+                                  .filter(Boolean).length;
+                                return `${metricLabel}${
+                                  paramCount > 0
+                                    ? ` +${paramCount} filters`
+                                    : ""
+                                }`;
                               })()}
                             </span>
                             <button
                               type="button"
-                              onClick={e => { e.stopPropagation(); setSelectedMetric2(""); setSelectedParams2(""); }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedMetric2("");
+                                setSelectedParams2("");
+                              }}
                               className="text-blue-300 hover:text-blue-700 text-[9px] leading-none p-0 h-3 w-3 flex items-center justify-center flex-shrink-0"
-                              style={{ minWidth: 'unset', minHeight: 'unset' }}
+                              style={{ minWidth: "unset", minHeight: "unset" }}
                             >
                               ╳
                             </button>
                           </div>
                         ) : (
-                          <span className="text-gray-400 truncate">Select event...</span>
+                          <span className="text-gray-400 truncate">
+                            Select event...
+                          </span>
                         )}
                       </div>
                     ) : (
@@ -628,7 +751,11 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
                 options={groupByOptions2}
                 valueCsv={selectedGroupByCsv}
                 onChange={onGroupByCsvChange}
-                placeholder={selectedGroupBy.length === 0 ? "Leave empty for aggregated result" : "Select dimensions..."}
+                placeholder={
+                  selectedGroupBy.length === 0
+                    ? "Leave empty for aggregated result"
+                    : "Select dimensions..."
+                }
                 minWidth={160}
                 maxWidth={220}
                 panelMin={220}
@@ -642,14 +769,16 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
           {selectedGroupBy.length === 0 && (
             <div className="text-xs text-gray-500 flex items-center gap-1">
               <i className="pi pi-info-circle"></i>
-              <span>No breakdown selected - will return a single aggregated value</span>
+              <span>
+                No breakdown selected - will return a single aggregated value
+              </span>
             </div>
           )}
         </div>
       </div>
 
       {/* Action Buttons */}
-      <div className='flex justify-end mt-2 mb-2'>
+      <div className="flex justify-end mt-2 mb-2">
         <div className="action-buttons flex items-center justify-end mt-2">
           <Button
             label="Apply"
@@ -678,67 +807,33 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
         pt={{
           root: { className: "shadow-2xl", style: { zIndex: 100000 } },
           content: { className: "p-6" },
-          mask: { style: { zIndex: 99999 } }
+          mask: { style: { zIndex: 99999 } },
         }}
       >
         <DTParamSelector
-          selectedMetric={openParamSelector === "numerator" ? selectedMetric : selectedMetric2}
-          selectedParams={openParamSelector === "numerator" ? selectedParams : selectedParams2}
+          selectedMetric={
+            openParamSelector === "numerator" ? selectedMetric : selectedMetric2
+          }
+          selectedParams={
+            openParamSelector === "numerator" ? selectedParams : selectedParams2
+          }
           projectId={ticketDetail?.project?.id}
           callbackUpdate={paramSelectorCallback}
         />
       </Dialog>
 
-      {openGeneralFilters && createPortal(
-        <div 
-          className="filter-board-overlay"
-          style={{ 
-            position: 'fixed', 
-            top: 0, 
-            left: 0, 
-            right: 0, 
-            bottom: 0, 
-            zIndex: 2147483647,
-            backgroundColor: 'rgba(0, 0, 0, 0.6)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backdropFilter: 'blur(4px)'
-          }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setOpenGeneralFilters(false)
-            }
-          }}
-        >
-          <div 
-            className="filter-board-content"
-            style={{
-              zIndex: 2147483647,
-              position: 'relative',
-              maxHeight: '90vh',
-              maxWidth: '90vw',
-              width: '100%',
-              overflowY: 'auto',
-              background: 'white',
-              borderRadius: '12px',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.4)'
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <MyFilterBoard
-              filters={filters}
-              fetchingFilters={fetchingFilters}
-              savedFilterValues_={savedFilterValues}
-              onClose={onFilterBoardClose}
-              showDatePicker={false}
-            />
-          </div>
-        </div>,
-        document.body
+      {openGeneralFilters && (
+        <MyFilterBoard
+          filters={filters}
+          fetchingFilters={fetchingFilters}
+          savedFilterValues_={savedFilterValues}
+          onClose={onFilterBoardClose}
+          showDatePicker={false}
+          datePickerClassName="dtfp-calendar-dropdown"
+        />
       )}
     </div>
-  )
+  );
 }
 
-export default DynamicTableFilterPanel
+export default DynamicTableFilterPanel;

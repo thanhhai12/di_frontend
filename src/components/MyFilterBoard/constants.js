@@ -21,7 +21,7 @@ export const DATE_FILTER_OPTIONS = [
 export const VALID_USERS_OPTIONS = [
   {
     value: "user_contain_first_open",
-    label: "Users without first_open event",
+    label: "No `first_open` event",
     description: "Exclude users who don't have a recorded first_open event",
   },
   {
@@ -37,17 +37,17 @@ export const VALID_USERS_OPTIONS = [
   },
   {
     value: "user_success_config",
-    label: "Users without Successful Config Load",
-    description: "Exclude users who successfully loaded remote config",
+    label: "Load config failed",
+    description: "Exclude users failed to load remote config",
   },
   {
     value: "non_multi_user_id",
-    label: "Multi User ID",
-    description: "Select how to handle users with duplicate or shared user IDs",
+    label: "Multiple User IDs",
+    description: "Exclude users with 2 or more user IDs",
   },
   {
     value: "valid_country_user",
     label: "Invalid Country Users",
-    description: "Select how to handle users with valid country information",
+    description: "Exclude users with invalid country information",
   },
 ];

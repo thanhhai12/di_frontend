@@ -82,7 +82,7 @@ const FILTER_CONFIG_DATA = {
     iconClass: "text-red-400",
   },
   segmentDateDiff: {
-    label: "Date diff",
+    label: "Segment Date Diff",
     iconComponent: FaCalendarAlt,
     iconClass: "text-gray-400",
     type: "number",
