@@ -29,7 +29,7 @@ function Header({ showProjectSelector, sidebarOpen = false, setSidebarOpen = () 
   }, [location.pathname]);
   
   return (
-    <header className="fixed top-0 left-0 right-0 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm border-b border-gray-200 dark:border-gray-700 z-40 shadow-sm">
+    <header className="fixed top-0 left-0 right-0 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm border-b border-gray-200 dark:border-gray-700 z-[99999] shadow-sm">
       <div className="px-3 sm:px-4 lg:px-6">
         <div className="flex items-center justify-between h-16">
           {/* Header: Left side */}

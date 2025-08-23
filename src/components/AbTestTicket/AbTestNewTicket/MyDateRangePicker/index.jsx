@@ -157,7 +157,7 @@ export default function MyDateRangePicker({
             position: 'absolute', // bám document (cuộn theo trang)
             top: pos.top,
             left: pos.left,
-            zIndex: 25,
+            zIndex: 10000,
             visibility: ready ? 'visible' : 'hidden',
           }}
         >
