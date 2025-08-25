@@ -37,10 +37,11 @@
 
 .modern-datatable .p-datatable-tbody > tr {
     transition: all 0.2s ease;
+
 }
 
 .modern-datatable .p-datatable-tbody > tr:hover {
-    background-color: #f1f5f9;
+    background-color: #f7fafd;
     transform: translateY(-1px);
     box-shadow: 0 2px 2px rgba(0, 0, 0, 0.05);
 }

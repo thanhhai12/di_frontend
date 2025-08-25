@@ -8,6 +8,8 @@ import { MultiSelect } from "primereact/multiselect";
 import { useNavigate, Link } from "react-router-dom";
 import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
+import { ColumnGroup } from "primereact/columngroup";
+import { Row } from "primereact/row";
 import { Card } from "primereact/card";
 import InsetSpinner from "../../InsetSpinner";
 import {
@@ -166,6 +168,137 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
     setGroupBy(savedFilterValues?.groupBy ?? defaultGroupBy);
   }, [savedFilterValues, filtersLoaded]);
 
+  // Default: select all projects when there is no saved selection
+  useEffect(() => {
+    const hasSavedSelection = Array.isArray(savedFilterValues?.appBundleIds);
+    if (
+      !hasSavedSelection &&
+      selectedProjects.length === 0 &&
+      (sortedProjectList?.length || 0) > 0
+    ) {
+      setSelectedProjects(
+        sortedProjectList.map((p) => ({ app_bundle_id: p.app_bundle_id }))
+      );
+    }
+  }, [savedFilterValues, sortedProjectList, selectedProjects]);
+
+  // Totals for footer (bottom, fixed, non-scrollable)
+  const totals = useMemo(() => {
+    const list = Array.isArray(sortedProjectList) ? sortedProjectList : [];
+    const sum = (f) => list.reduce((acc, r) => acc + (Number(r?.[f]) || 0), 0);
+    return {
+      revenue: sum("revenue"),
+      cost: sum("cost"),
+      profit: sum("profit"),
+      ad_revenue: sum("ad_revenue"),
+      iap_revenue: sum("iap_revenue"),
+      installs: sum("installs"),
+      iap_count: sum("iap_count"),
+    };
+  }, [sortedProjectList]);
+
+  const footerGroup = useMemo(() => (
+    <ColumnGroup>
+      <Row>
+        {/* selection checkbox column placeholder */}
+        <Column footer="" footerStyle={{ width: "3rem", backgroundColor: "#ffffff" }} />
+        {/* Project column footer label */}
+        <Column footer={<div className="font-semibold text-gray-800 text-center">Total</div>} footerStyle={{ backgroundColor: "#ffffff" }} />
+        {/* Revenue */}
+        <Column
+          footer={
+            <div className="text-right">
+              <span className="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-sm font-medium">
+                ${ (totals.revenue || 0).toFixed(1) }
+              </span>
+            </div>
+          }
+          footerStyle={{ textAlign: "right", backgroundColor: "#ffffff" }}
+        />
+        {/* Cost */}
+        <Column
+          footer={
+            <div className="text-right">
+              <span className="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-sm font-medium">
+                ${ (totals.cost || 0).toFixed(1) }
+              </span>
+            </div>
+          }
+          footerStyle={{ textAlign: "right", backgroundColor: "#ffffff" }}
+        />
+        {/* Profit */}
+        <Column
+          footer={
+            <div className="text-right">
+              <span
+                className={`px-2 py-1 rounded-lg text-sm font-medium ${
+                  (totals.profit || 0) >= 0
+                    ? "bg-green-100 text-green-800"
+                    : "bg-red-100 text-red-800"
+                }`}
+              >
+                ${ (totals.profit || 0).toFixed(1) }
+              </span>
+            </div>
+          }
+          footerStyle={{ textAlign: "right", backgroundColor: "#ffffff" }}
+        />
+        {/* Ad Revenue */}
+        <Column
+          footer={
+            <div className="text-right">
+              <span className="px-2 py-1 rounded-lg text-sm font-medium">
+                ${ (totals.ad_revenue || 0).toFixed(1) }
+              </span>
+            </div>
+          }
+          footerStyle={{ textAlign: "right", backgroundColor: "#ffffff" }}
+        />
+        {/* IAP Revenue */}
+        <Column
+          footer={
+            <div className="text-right">
+              <span className="px-2 py-1 rounded-lg text-sm font-medium">
+                ${ (totals.iap_revenue || 0).toFixed(1) }
+              </span>
+            </div>
+          }
+          footerStyle={{ textAlign: "right", backgroundColor: "#ffffff" }}
+        />
+        {/* Installs */}
+        <Column
+          footer={
+            <div className="text-right">
+              <span className="bg-indigo-100 text-indigo-800 px-2 py-1 rounded-lg text-sm font-medium">
+                {(totals.installs || 0).toLocaleString()}
+              </span>
+            </div>
+          }
+          footerStyle={{ textAlign: "right", backgroundColor: "#ffffff" }}
+        />
+        {/* DAU -> '-' */}
+        <Column footer="-" footerStyle={{ textAlign: "center", backgroundColor: "#ffffff" }} />
+        {/* eCPI -> '-' */}
+        <Column footer="-" footerStyle={{ textAlign: "center", backgroundColor: "#ffffff" }} />
+        {/* eCPM -> '-' */}
+        <Column footer="-" footerStyle={{ textAlign: "center", backgroundColor: "#ffffff" }} />
+        {/* IAP Count */}
+        <Column
+          footer={
+            <div className="text-right">
+              <span className="text-gray-700 font-medium">
+                {(totals.iap_count || 0).toLocaleString()}
+              </span>
+            </div>
+          }
+          footerStyle={{ textAlign: "right", backgroundColor: "#ffffff" }}
+        />
+        {/* Pay Rate -> '-' */}
+        <Column footer="-" footerStyle={{ textAlign: "center", backgroundColor: "#ffffff" }} />
+      </Row>
+    </ColumnGroup>
+  ), [totals]);
+
   const [myProjectList, setMyProjectList] = useState([]);
 
   useEffect(() => {
@@ -260,7 +393,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <div className="bg-blue-500 to-purple-500 p-2 rounded-md">
+          <div className="bg-blue-500 p-2 rounded-md">
             <FaFilter className="text-lg sm:text-xl text-white" />
           </div>
           <div>
@@ -295,8 +428,8 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
               outlined
             />
             {appliedAdvancedFilterCount > 0 && (
-              <span className="bg-orange-100 text-orange-800 text-xs font-semibold px-3 py-1 rounded-full">
-                {appliedAdvancedFilterCount} filters active
+              <span className="text-gray-500 rounded pl-4 py-0.5 text-xs ml-[-10px]">
+                + {appliedAdvancedFilterCount} filter{appliedAdvancedFilterCount > 1 ? "s" : ""}
               </span>
             )}
           </div>
@@ -317,6 +450,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
           emptyMessage="No project found."
           scrollable
           scrollHeight="500px"
+          footerColumnGroup={footerGroup}
           selectionMode="checkbox"
           dataKey="app_bundle_id"
           selection={selectedProjects}
@@ -339,9 +473,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
                 (game) => game.app_bundle_id === rowData.app_bundle_id
               );
               const iconSrc = project?.project?.icon_url;
-              const url = project?.app_id
-                ? `/${project?.app_id}/exploration`
-                : null;
+              const url = project?.app_id ? `/${project?.app_id}/exploration` : null;
               return (
                 <div className="flex items-center space-x-3 py-1">
                   {iconSrc && (
@@ -355,9 +487,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
                     <Link
                       to={url}
                       className={`font-medium ${
-                        url
-                          ? "text-blue-600 hover:text-blue-800"
-                          : "text-gray-800"
+                        url ? "text-gray-600 hover:text-blue-800" : "text-gray-800"
                       }`}
                     >
                       {rowData.app_full_name}
@@ -491,13 +621,16 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
             }
             sortable
             headerStyle={{ backgroundColor: "#ffffffff", fontWeight: "bold" }}
-            body={(rowData) => (
-              <div className="text-right">
-                <span className="px-2 py-1 rounded-lg text-sm font-medium">
-                  {(rowData.daily_active_users || 0).toLocaleString()}
-                </span>
-              </div>
-            )}
+            body={(rowData) => {
+              if (rowData?.app_bundle_id === "__TOTAL__") return <span>-</span>;
+              return (
+                <div className="text-right">
+                  <span className="px-2 py-1 rounded-lg text-sm font-medium">
+                    {(rowData.daily_active_users || 0).toLocaleString()}
+                  </span>
+                </div>
+              );
+            }}
           />
           <Column
             field="eCPI"
@@ -509,13 +642,16 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
             }
             sortable
             headerStyle={{ backgroundColor: "#fef2f2", fontWeight: "bold" }}
-            body={(rowData) => (
-              <div className="text-right">
-                <span className="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-sm font-medium">
-                  ${(rowData.eCPI || 0).toFixed(2)}
-                </span>
-              </div>
-            )}
+            body={(rowData) => {
+              if (rowData?.app_bundle_id === "__TOTAL__") return <span>-</span>;
+              return (
+                <div className="text-right">
+                  <span className="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-sm font-medium">
+                    ${(rowData.eCPI || 0).toFixed(2)}
+                  </span>
+                </div>
+              );
+            }}
           />
           <Column
             field="eCPM"
@@ -527,13 +663,16 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
             }
             sortable
             headerStyle={{ backgroundColor: "#f0fDf4", fontWeight: "bold" }}
-            body={(rowData) => (
-              <div className="text-right">
-                <span className="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-sm font-medium">
-                  ${(rowData.eCPM || 0).toFixed(2)}
-                </span>
-              </div>
-            )}
+            body={(rowData) => {
+              if (rowData?.app_bundle_id === "__TOTAL__") return <span>-</span>;
+              return (
+                <div className="text-right">
+                  <span className="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-sm font-medium">
+                    ${(rowData.eCPM || 0).toFixed(2)}
+                  </span>
+                </div>
+              );
+            }}
           />
           <Column
             field="iap_count"
@@ -553,13 +692,16 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
             header="Pay Rate"
             sortable
             headerStyle={{ backgroundColor: "#ffffffff", fontWeight: "bold" }}
-            body={(rowData) => (
-              <div className="text-right">
-                <span className="px-2 py-1 rounded-lg text-sm font-medium">
-                  {((rowData.pay_rate || 0) * 100).toFixed(3)}%
-                </span>
-              </div>
-            )}
+            body={(rowData) => {
+              if (rowData?.app_bundle_id === "__TOTAL__") return <span>-</span>;
+              return (
+                <div className="text-right">
+                  <span className="px-2 py-1 rounded-lg text-sm font-medium">
+                    {((rowData.pay_rate || 0) * 100).toFixed(3)}%
+                  </span>
+                </div>
+              );
+            }}
           />
         </DataTable>
       </div>
@@ -576,7 +718,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
             "General filters": ["country"],
             "MKT filters": ["channel", "campaign", "adgroup", "creative"],
           }}
-          hideTabs_={["User segment"]}
+          hideTabs_={["User segment", "MKT filters"]}
           keyDateFilterType={null}
         />
       )}
@@ -598,6 +740,7 @@ if (
   typeof window !== "undefined" &&
   !document.getElementById("compact-table-rows-style")
 ) {
+
   style.id = "compact-table-rows-style";
   document.head.appendChild(style);
 }

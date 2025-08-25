@@ -29,6 +29,9 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
   const [error, setError] = useState(null);
   const groupByDateOptions = ["Day", "Week", "Month"];
   const [selectedGroupBy, setSelectedGroupBy] = useState(groupByDateOptions[0]);
+  // Source selector: 'network' (default) or 'mmp'
+  const sourceOptions = ["mmp", "network"];
+  const [selectedSource, setSelectedSource] = useState("mmp");
 
   function getDefaultDateRange() {
     const today = new Date();
@@ -53,8 +56,9 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
       country: (savedValues?.country || []).join(","),
       app_bundle_id: (savedValues?.appBundleIds || []).join(","),
       group_by_date: selectedGroupBy,
+      source: selectedSource,
     });
-  }, [savedValues, selectedGroupBy]);
+  }, [savedValues, selectedGroupBy, selectedSource]);
   useEffect(() => {
     if (!filtersLoaded) return;
     let ignore = false;
@@ -195,8 +199,7 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
                 <span style="color:${p.color}; margin-right: 8px;">●</span>
                 ${icon} ${p.seriesName}:
               </span>
-              <b style="color: ${
-                p.seriesName === "Cost" ? "#dc2626" : "#059669"
+              <b style="color: ${p.seriesName === "Cost" ? "#dc2626" : "#059669"
               }; margin-left: 12px;">${formatUSD(p.data)}</b>
             </div>`;
             if (p.seriesName === "Cost") costVal = p.data;
@@ -209,8 +212,7 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
                 <span style="color:#6366f1; margin-right: 8px;">●</span>
                 🎯 Profit:
               </span>
-              <b style="color: ${
-                profitVal >= 0 ? "#059669" : "#dc2626"
+              <b style="color: ${profitVal >= 0 ? "#059669" : "#dc2626"
               }; margin-left: 12px;">${formatUSD(profitVal)}</b>
             </div>`;
           }
@@ -291,7 +293,7 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
             borderColor: "#fff",
             borderWidth: 3,
             shadowBlur: 6,
-            shadowColor: "rgba(220, 38, 38, 0.3)",
+            shadowColor: "hsla(0, 72.20%, 50.60%, 0.30)",
           },
           areaStyle: {
             color: {
@@ -366,121 +368,153 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
     </span>
   );
 
+  // Segmented control (basic, clean, accessible)
+  const Segmented = ({ label, options, value, onChange }) => (
+    <div className="flex items-center gap-1">
+      <span className="text-sm font-medium text-gray-700">{label}:</span>
+      <div
+        role="radiogroup"
+        aria-label={label}
+        className="inline-flex rounded-full bg-gray-100 p-1 shadow-inner"
+      >
+        {options.map((opt) => {
+          const active = value === opt;
+          return (
+            <button
+              key={opt}
+              role="radio"
+              aria-checked={active}
+              onClick={() => onChange(opt)}
+              className={
+                `px-3 py-1.5 text-sm rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ` +
+                (active
+                  ? "bg-white text-blue-600 shadow"
+                  : "text-gray-600 hover:text-gray-800")
+              }
+            >
+              {opt.charAt(0).toUpperCase() + opt.slice(1)}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <div className="p-4">
       <div className="relative">
         <InsetSpinner loading={fetchingChartData} />
 
-        {/* Header with KPI Cards in one row */}
-        <div className="flex flex-col lg:flex-row lg:items-center gap-4 mb-1">
-          {/* Left side: Icon + Title */}
-          <div className="flex items-center space-x-4">
-            <div className="bg-blue-500 to-emerald-500 p-3 rounded-lg">
-              <FaChartLine className="text-sm text-white" />
+        {/* Header */}
+        <div className="flex flex-col gap-2 mb-1">
+          <div className="flex items-start justify-between">
+            {/* Left side: Icon + Title */}
+            <div className="flex items-center space-x-4">
+              <div className="bg-blue-500 to-emerald-500 p-3 rounded-lg">
+                <FaChartLine className="text-sm text-white" />
+              </div>
+              <div>
+                <h3 className="text-md font-bold text-gray-800">
+                  Profit & Loss Analysis
+                </h3>
+                <p className="text-xs text-gray-500">
+                  Revenue vs Cost trends over time
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-md font-bold text-gray-800">
-                Profit & Loss Analysis
-              </h3>
-              <p className="text-xs text-gray-500">
-                Revenue vs Cost trends over time
-              </p>
+
+            {/* KPI Cards */}
+            {chartData?.pnl_chart_data && (
+              <div className="flex flex-wrap gap-2">
+                {/* Total Revenue Card */}
+                <div className="bg-white border border-gray-200 rounded-lg px-2 py-1 min-w-[110px]">
+                  <div className="flex items-center space-x-2">
+                    <FaDollarSign className="text-green-600" />
+                    <div>
+                      <p className="text-xs text-gray-500 font-medium">
+                        Total Revenue
+                      </p>
+                      <p className="text-lg font-bold text-green-600">
+                        {formatUSD(totalRevenue)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Total Cost Card */}
+                <div className="bg-white border border-gray-200 rounded-lg px-2 py-1 min-w-[110px]">
+                  <div className="flex items-center space-x-2">
+                    <FaArrowDown className="text-red-600" />
+                    <div>
+                      <p className="text-xs text-gray-500 font-medium">
+                        Total Cost
+                      </p>
+                      <p className="text-lg font-bold text-red-600">
+                        {formatUSD(totalCost)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Net Profit Card */}
+                <div className="bg-white border border-gray-200 rounded-lg px-2 py-1 min-w-[110px]">
+                  <div className="flex items-center space-x-2">
+                    {totalProfit >= 0 ? (
+                      <IoTrendingUp className="text-blue-600" />
+                    ) : (
+                      <IoTrendingDown className="text-red-600" />
+                    )}
+                    <div>
+                      <p className="text-xs text-gray-500 font-medium">
+                        Net Profit
+                      </p>
+                      <p
+                        className={`text-lg font-bold ${totalProfit >= 0 ? "text-blue-600" : "text-red-600"
+                          }`}
+                      >
+                        {formatUSD(totalProfit)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Top Right: Filters - Source + Period */}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 mt-3">
+              <Segmented
+                label="Source"
+                options={sourceOptions}
+                value={selectedSource}
+                onChange={setSelectedSource}
+              />
+              <Segmented
+                label="Period"
+                options={groupByDateOptions}
+                value={selectedGroupBy}
+                onChange={setSelectedGroupBy}
+              />
             </div>
           </div>
 
-          {/* Right side: KPI Cards */}
-          {chartData?.pnl_chart_data && (
-            <div className="flex flex-wrap gap-4">
-              {/* Total Revenue Card */}
-              <div className="bg-white border border-gray-200 rounded-lg px-4 py-1 min-w-[140px]">
-                <div className="flex items-center space-x-2">
-                  <FaDollarSign className="text-green-600" />
-                  <div>
-                    <p className="text-xs text-gray-500 font-medium">
-                      Total Revenue
-                    </p>
-                    <p className="text-lg font-bold text-green-600">
-                      {formatUSD(totalRevenue)}
-                    </p>
-                  </div>
-                </div>
-              </div>
 
-              {/* Total Cost Card */}
-              <div className="bg-white border border-gray-200 rounded-lg px-4 py-1 min-w-[140px]">
-                <div className="flex items-center space-x-2">
-                  <FaArrowDown className="text-red-600" />
-                  <div>
-                    <p className="text-xs text-gray-500 font-medium">
-                      Total Cost
-                    </p>
-                    <p className="text-lg font-bold text-red-600">
-                      {formatUSD(totalCost)}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Net Profit Card */}
-              <div className="bg-white border border-gray-200 rounded-lg px-4 py-1 min-w-[140px]">
-                <div className="flex items-center space-x-2">
-                  {totalProfit >= 0 ? (
-                    <IoTrendingUp className="text-blue-600" />
-                  ) : (
-                    <IoTrendingDown className="text-red-600" />
-                  )}
-                  <div>
-                    <p className="text-xs text-gray-500 font-medium">
-                      Net Profit
-                    </p>
-                    <p
-                      className={`text-lg font-bold ${
-                        totalProfit >= 0 ? "text-blue-600" : "text-red-600"
-                      }`}
-                    >
-                      {formatUSD(totalProfit)}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-          {/* Period Selector */}
-          <div className="flex items-center space-x-2 mt-4 lg:ml-auto self-start">
-            <span className="text-sm font-medium text-gray-600">Period:</span>
-            <div className="flex bg-gray-100 rounded-lg px-1">
-              {groupByDateOptions.map((opt) => (
-                <button
-                  key={opt}
-                  onClick={() => setSelectedGroupBy(opt)}
-                  className={`px-4 py-2 my-1 rounded-md text-sm font-medium transition-all duration-200 ${
-                    selectedGroupBy === opt
-                      ? "bg-white text-indigo-600 shadow-sm"
-                      : "text-gray-600 hover:text-gray-800"
-                  }`}
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
+      </div>
 
-        {/* Chart */}
-        <div className="bg-white rounded-md border border-gray-200 p-4">
-          <ReactECharts
-            option={{
-              ...chartOptions,
-              grid: {
-                ...chartOptions.grid,
-                bottom: 0, // giảm bottom để trục x sát mép dưới hơn
-              },
-            }}
-            style={{ width: "100%", height: 450 }}
-            notMerge={true}
-            lazyUpdate={true}
-          />
-        </div>
+      {/* Chart */}
+      <div className="bg-white rounded-md border border-gray-200 p-4">
+        <ReactECharts
+          option={{
+            ...chartOptions,
+            grid: {
+              ...chartOptions.grid,
+              bottom: 0, // giảm bottom để trục x sát mép dưới hơn
+            },
+          }}
+          style={{ width: "100%", height: 450 }}
+          notMerge={true}
+          lazyUpdate={true}
+        />
       </div>
     </div>
   );

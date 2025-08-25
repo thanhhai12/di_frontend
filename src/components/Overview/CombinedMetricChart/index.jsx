@@ -572,7 +572,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
             </div>
           </div>
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-4 p-2 bg-gray-50 rounded-md">
+            <div className="flex flex-wrap items-center gap-4 p-2 rounded-md">
               <div className="flex items-center space-x-2">
                 <FaFilter className="text-blue-500" />
                 <span className="text-sm font-medium text-gray-700">
