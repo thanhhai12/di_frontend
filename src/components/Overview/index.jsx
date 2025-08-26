@@ -67,6 +67,67 @@ function Overview() {
 
   const [selectedSunburstBreakdown, setSelectedSunburstBreakdown] = useState(['app_full_name', 'channel_id', 'country']);
 
+  // Theme variables from CSS on .overview-dashboard (shared with charts)
+  const theme = useMemo(() => {
+    const root = document.querySelector('.overview-dashboard') || document.documentElement;
+    const cs = getComputedStyle(root);
+    const val = (v, fb) => (cs.getPropertyValue(v) || '').trim() || fb;
+    return {
+      primary: val('--ov-primary', '#3b82f6'),
+      primary100: val('--ov-primary-100', 'rgba(59,130,246,0.12)'),
+      primary200: val('--ov-primary-200', 'rgba(59,130,246,0.25)'),
+      success: val('--ov-success', '#059669'),
+      danger: val('--ov-danger', '#dc2626'),
+      indigo: val('--ov-indigo', '#6366f1'),
+      text: val('--ov-text-primary', '#1f2937'),
+      textSecondary: val('--ov-text-secondary', '#6b7280'),
+      axis: val('--ov-axis', '#d1d5db'),
+      grid: val('--ov-gridline', '#f3f4f6'),
+    };
+  }, []);
+
+  // Apply theme palette from localStorage (if present) to CSS variables dynamically
+  useEffect(() => {
+    const rootEl = document.querySelector('.overview-dashboard');
+    if (!rootEl) return;
+
+    const applyPalette = (palette) => {
+      if (!palette || typeof palette !== 'object') return;
+      if (palette.primary) rootEl.style.setProperty('--ov-primary', palette.primary);
+      if (palette.primary100) rootEl.style.setProperty('--ov-primary-100', palette.primary100);
+      if (palette.primary200) rootEl.style.setProperty('--ov-primary-200', palette.primary200);
+      if (palette.success) rootEl.style.setProperty('--ov-success', palette.success);
+      if (palette.successGradStart) rootEl.style.setProperty('--ov-success-grad-start', palette.successGradStart);
+      if (palette.successGradEnd) rootEl.style.setProperty('--ov-success-grad-end', palette.successGradEnd);
+      if (palette.danger) rootEl.style.setProperty('--ov-danger', palette.danger);
+      if (palette.dangerGradStart) rootEl.style.setProperty('--ov-danger-grad-start', palette.dangerGradStart);
+      if (palette.dangerGradEnd) rootEl.style.setProperty('--ov-danger-grad-end', palette.dangerGradEnd);
+      if (palette.indigo) rootEl.style.setProperty('--ov-indigo', palette.indigo);
+      if (palette.text) rootEl.style.setProperty('--ov-text-primary', palette.text);
+      if (palette.textSecondary) rootEl.style.setProperty('--ov-text-secondary', palette.textSecondary);
+      if (palette.axis) rootEl.style.setProperty('--ov-axis', palette.axis);
+      if (palette.gridline) rootEl.style.setProperty('--ov-gridline', palette.gridline);
+      if (palette.surface) rootEl.style.setProperty('--ov-surface', palette.surface);
+      if (palette.surfaceBorder) rootEl.style.setProperty('--ov-surface-border', palette.surfaceBorder);
+      if (palette.bgGradient) rootEl.style.setProperty('--ov-bg-gradient', palette.bgGradient);
+    };
+
+    // initial load
+    try {
+      const raw = localStorage.getItem('overview__ThemePalette');
+      if (raw) applyPalette(JSON.parse(raw));
+    } catch {}
+
+    // respond to cross-tab updates
+    const onStorage = (e) => {
+      if (e.key === 'overview__ThemePalette') {
+        try { applyPalette(JSON.parse(e.newValue)); } catch {}
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const settingLs = [savedKey.filterValue, savedKey.filterId];
@@ -87,7 +148,9 @@ function Overview() {
       );
     }
     setFiltersLoaded(true);
+    return () => {};
   }, []);
+
   const savedValues = useMemo(() => {
     try {
       return JSON.parse(localStorage.getItem(savedKey.filterValue));
@@ -510,15 +573,21 @@ function Overview() {
           </div>`;
         },
       },
+      // Use theme-driven palette for better consistency
       color: [
-        '#636efa', '#ef553b', '#00cc96', '#ab63fa', '#19d3f3', '#e763fa', '#fecb52', '#ffa15a', '#ff6692', '#b6e880', '#ff97ff', '#fECB52', '#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf'
+        theme.indigo,
+        theme.primary,
+        theme.success,
+        theme.danger,
+        '#a78bfa', '#22d3ee', '#84cc16', '#f59e0b', '#f472b6', '#60a5fa'
       ],
       backgroundColor: '#fff',
       animation: true,
-      animationDuration: 600,
+      animationDuration: 450,
       animationEasing: 'cubicOut',
+      animationThreshold: 1000,
     };
-  }, [chartData, selectedSunburstBreakdown]);
+  }, [chartData, selectedSunburstBreakdown, theme]);
 
   // Helper: Tooltip component
   const Tooltip = ({ text, children }) => (
@@ -558,10 +627,10 @@ function Overview() {
   const annotations = chartData?.annotations || [];
 
   return (
-    <div className="overview-dashboard min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 overflow-x-hidden">
+    <div className="overview-dashboard min-h-screen overflow-x-hidden">
       <div className="w-full max-w-full mx-auto px-2 sm:px-4 lg:px-4 py-4 sm:py-4 space-y-4 sm:space-y-4">
         {/* Filters Section */}
-        <div className="bg-white/70 backdrop-blur-sm rounded-md sm:rounded-md shadow-lg border border-white/20 p-3 sm:p-4 lg:p-4 overflow-hidden">
+        <div className={`bg-white/70 backdrop-blur-sm rounded-md sm:rounded-md shadow-lg border border-white/20 p-3 sm:p-4 lg:p-4 overflow-hidden`}>
           <OverviewFilterPanel
             onClose={handleOnFilterBoardClose}
             localKey={savedKey}
@@ -582,24 +651,26 @@ function Overview() {
         {/* Main Charts Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-4">
           {/* PnL Chart - Takes 2 columns on XL screens, full width on smaller */}
-          <div className="xl:col-span-2 min-w-0">
-            <div className="bg-white/70 backdrop-blur-sm rounded-md sm:rounded-md shadow-lg border border-white/20 overflow-hidden">
-              <OverviewPnLChart
-                refreshCount={refreshCount}
-                filtersLoaded={filtersLoaded}
-                localKey={savedKey}
-              />
+          <div className={`xl:col-span-2 min-w-0`}>
+            <div className="bg-white/70 backdrop-blur-sm rounded-md sm:rounded-md shadow-lg border border-white/20 overflow-hidden" style={{ minHeight: '400px' }}>
+              <div>
+                <OverviewPnLChart
+                  refreshCount={refreshCount}
+                  filtersLoaded={filtersLoaded}
+                  localKey={savedKey}
+                />
+              </div>
             </div>
           </div>
 
           {/* Sunburst Chart - Takes 1 column on XL, full width on smaller */}
-          <div className="xl:col-span-1 min-w-0">
-            <div className="bg-white/70 backdrop-blur-sm rounded-md sm:rounded-md shadow-lg border border-white/20 p-3 sm:p-4 lg:p-4 overflow-hidden">
+          <div className={`xl:col-span-1 min-w-0`}>
+            <div className="bg-white/70 backdrop-blur-sm rounded-md sm:rounded-md shadow-lg border border-white/20 p-3 sm:p-4 lg:p-4 overflow-hidden" style={{ minHeight: '540px' }}>
               <div className="relative">
-                <InsetSpinner loading={fetchingChartData} />
+                <InsetSpinner loading={fetchingChartData && chartData} />
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-2 sm:mb-2 gap-3">
                   <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                    <div className="bg-blue-500 to-emerald-500 p-3 rounded-lg">
+                    <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--ov-primary)' }}>
                       <IoStatsChart className="text-sm text-white"/>
                     </div>
                     <div className="min-w-0">
@@ -621,20 +692,22 @@ function Overview() {
                   
                   {/* Breakdown Controls - Top Right */}
                   <div className="flex gap-1">
-                    {sunburstBreakdownOptions.slice(0, 3).map((option) => {
+                    {sunburstBreakdownOptions.slice(0, 3).map((option, index) => {
                       const isSelected = selectedSunburstBreakdown.includes(option.value);
                       
                       return (
                         <button
                           key={option.value}
                           onClick={() => handleSunburstBreakdownClick(option.value)}
-                          className={`
-                            px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 mt-5
-                            ${isSelected 
-                              ? 'bg-blue-100 text-blue-700 border border-blue-200' 
-                              : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
-                            }
-                          `}
+                          className={
+                            'px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 mt-5 border transform hover:scale-105'
+                          }
+                          style={{
+                            backgroundColor: isSelected ? 'var(--ov-primary-100)' : '#f9fafb',
+                            color: isSelected ? 'var(--ov-primary)' : '#4b5563',
+                            borderColor: isSelected ? 'var(--ov-primary-200)' : '#e5e7eb',
+                            animationDelay: `${600 + index * 100}ms`
+                          }}
                           type="button"
                         >
                           {option.label}
@@ -650,7 +723,7 @@ function Overview() {
                     notMerge={true}
                     lazyUpdate={true}
                     theme={undefined}
-                    opts={{ renderer: "canvas" }}
+                    opts={{ renderer: "canvas", useDirtyRect: true }}
                   />
                 </div>
               </div>
@@ -660,12 +733,14 @@ function Overview() {
 
         {/* Secondary Charts Grid */}
         <div className="grid grid-cols-1 gap-4 sm:gap-4">
-          <div className="bg-white/70 backdrop-blur-sm rounded-md sm:rounded-md shadow-lg border border-white/20 overflow-hidden min-w-0">
-            <CombinedMetricChart
-              refreshCount={refreshCount}
-              filtersLoaded={filtersLoaded}
-              localKey={savedKey}
-            />
+          <div className={`bg-white/70 backdrop-blur-sm rounded-md sm:rounded-md shadow-lg border border-white/20 overflow-hidden min-w-0`} style={{ minHeight: '400px' }}>
+            <div>
+              <CombinedMetricChart
+                refreshCount={refreshCount}
+                filtersLoaded={filtersLoaded}
+                localKey={savedKey}
+              />
+            </div>
           </div>
         </div>
       </div>

@@ -14,6 +14,9 @@ import {
 } from "react-icons/fa";
 import { IoStatsChart, IoAnalytics } from "react-icons/io5";
 import "./combined-metric-chart.css";
+import { useOverviewFetch } from "../../../hooks/overview";
+import { formatDate, getDefaultRangeLastNDaysExclToday } from "../../../utils/overview";
+import { useOverviewTheme } from "../../../hooks/overview";
 
 const groupByOptions = [
   { label: "All", value: " " },
@@ -71,41 +74,13 @@ const adFormatOptions = [
 
 const dateDiffOptions = Array.from({ length: 9 }, (_, i) => String(i + 1));
 
-function getDefaultDateRange() {
-  const today = new Date();
-  const end = new Date(today);
-  end.setDate(end.getDate() - 1);
-  const start = new Date(end);
-  start.setDate(start.getDate() - 6);
-  return { start, end };
-}
-
-function formatLocalDate(date) {
-  const d = new Date(date);
-  return (
-    d.getFullYear() +
-    "-" +
-    String(d.getMonth() + 1).padStart(2, "0") +
-    "-" +
-    String(d.getDate()).padStart(2, "0")
-  );
-}
-
 function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
+  const { post } = useOverviewFetch();
   const savedValues = useMemo(() => {
     try {
       const values = JSON.parse(localStorage.getItem(localKey.filterValue));
-      console.log(
-        "CombinedMetricChart: savedValues updated:",
-        values,
-        "RefreshCount:",
-        refreshCount
-      );
       return values;
     } catch {
-      console.log(
-        "CombinedMetricChart: No saved values found, using empty object"
-      );
       return {};
     }
   }, [localKey.filterValue, refreshCount]);
@@ -146,10 +121,10 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
   }, [currentMetricCategory]);
 
   const getFilterValues = useCallback(() => {
-    const defaultRange = getDefaultDateRange();
+    const defaultRange = getDefaultRangeLastNDaysExclToday(7);
     const baseValues = {
-      start_date: formatLocalDate(savedValues?.startDate || defaultRange.start),
-      end_date: formatLocalDate(savedValues?.endDate || defaultRange.end),
+      start_date: formatDate(savedValues?.startDate || defaultRange.start),
+      end_date: formatDate(savedValues?.endDate || defaultRange.end),
       channel: (savedValues?.channel || []).join(","),
       campaign: (savedValues?.campaign || []).join(","),
       adgroup: (savedValues?.adgroup || []).join(","),
@@ -192,40 +167,14 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
 
     const fetchChartData = async () => {
       try {
-        const base_url = window.env.API_URL;
         const apiEndpoint =
           currentMetricCategory === "activity"
             ? "/api/overview/activity-chart"
             : "/api/overview/cohort-chart";
-        const url_builder = `${base_url}${apiEndpoint}`;
         const payload = getFilterValues();
-        console.log(
-          "CombinedMetricChart: Fetching chart data with payload:",
-          payload,
-          "Category:",
-          currentMetricCategory,
-          "RefreshCount:",
-          refreshCount
-        );
-        const token = localStorage.getItem("userToken");
-
-        const response = await fetch(url_builder, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Token ${token}`,
-          },
-          body: JSON.stringify(payload),
-        });
-
-        const data = await response.json();
+        const data = await post(apiEndpoint, payload);
         if (!isMounted) return;
-
-        if (response.ok) {
-          setChartData(data);
-        } else {
-          setError(data);
-        }
+        setChartData(data);
       } catch (error) {
         if (isMounted) {
           setError(error);
@@ -252,6 +201,8 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
     getFilterValues,
     currentMetricCategory,
   ]);
+
+  const theme = useOverviewTheme('.overview-dashboard');
 
   const chartOptions = useMemo(() => {
     const dataKey =
@@ -309,23 +260,52 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
     ).sort();
     const allDates = allDatesRaw.map(formatShortDate);
 
+    // Helper to safely convert a hex/rgb color to rgba with alpha
+    function toRgba(color, alpha) {
+      if (!color) return `rgba(0,0,0,${alpha})`;
+      const c = String(color).trim();
+      if (c.startsWith('#')) {
+        const hex = c.slice(1);
+        const parse = (h) => parseInt(h, 16);
+        if (hex.length === 3) {
+          const r = parse(hex[0] + hex[0]);
+          const g = parse(hex[1] + hex[1]);
+          const b = parse(hex[2] + hex[2]);
+          return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+        const r = parse(hex.slice(0, 2));
+        const g = parse(hex.slice(2, 4));
+        const b = parse(hex.slice(4, 6));
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+      if (c.startsWith('rgba(')) {
+        return c.replace(/rgba\(([^,]+),([^,]+),([^,]+),[^)]+\)/, (_m, r, g, b) => `rgba(${r.trim()}, ${g.trim()}, ${b.trim()}, ${alpha})`);
+      }
+      if (c.startsWith('rgb(')) {
+        const m = c.match(/rgb\(([^,]+),([^,]+),([^\)]+)\)/);
+        if (m) return `rgba(${m[1].trim()}, ${m[2].trim()}, ${m[3].trim()}, ${alpha})`;
+      }
+      // fallback: try as-is
+      return c;
+    }
+
     const colors = [
-      "#6366f1",
-      "#f87171",
-      "#34d399",
-      "#fbbf24",
-      "#60a5fa",
-      "#a78bfa",
-      "#f472b6",
-      "#10b981",
-      "#f59e42",
-      "#eab308",
-      "#3b82f6",
-      "#ef4444",
-      "#22d3ee",
-      "#d946ef",
-      "#84cc16",
-      "#e11d48",
+      theme.indigo || '#6366f1',
+      theme.danger || '#dc2626',
+      theme.success || '#059669',
+      '#fbbf24',
+      '#60a5fa',
+      '#a78bfa',
+      '#f472b6',
+      '#10b981',
+      '#f59e42',
+      '#eab308',
+      theme.primary || '#3b82f6',
+      '#ef4444',
+      '#22d3ee',
+      '#d946ef',
+      '#84cc16',
+      '#e11d48',
     ];
 
     const series = Object.keys(grouped).map((key, idx) => {
@@ -361,8 +341,8 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
             x2: 0,
             y2: 1,
             colorStops: [
-              { offset: 0, color: colors[idx % colors.length] + "60" },
-              { offset: 1, color: colors[idx % colors.length] + "05" },
+              { offset: 0, color: toRgba(colors[idx % colors.length], 0.38) },
+              { offset: 1, color: toRgba(colors[idx % colors.length], 0.05) },
             ],
           },
         },
@@ -374,7 +354,10 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
       animation: true,
       animationDuration: 800,
       animationEasing: "cubicOut",
+      animationThreshold: 2000,
       backgroundColor: "transparent",
+      progressive: 3000,
+      progressiveThreshold: 4000,
       grid: { left: 70, right: 30, top: 40, bottom: 50, containLabel: true },
       legend: {
         type: "scroll",
@@ -386,7 +369,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
         textStyle: {
           fontSize: 12,
           fontFamily: "Inter, Arial",
-          color: "#374151",
+          color: theme.text,
           fontWeight: 500,
         },
         itemGap: 15,
@@ -394,10 +377,10 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
       tooltip: {
         trigger: "axis",
         backgroundColor: "rgba(255, 255, 255, 0.95)",
-        borderColor: "#e5e7eb",
+        borderColor: theme.axis,
         borderWidth: 1,
         textStyle: {
-          color: "#1f2937",
+          color: theme.text,
           fontSize: 13,
           fontFamily: "Inter, Arial",
           fontWeight: 500,
@@ -406,7 +389,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
         extraCssText:
           "box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); border-radius: 12px; backdrop-filter: blur(10px);",
         formatter: (params) => {
-          let str = `<div style="margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;"><b style="font-size: 14px; color: #1f2937;">${formatShortDate(
+          let str = `<div style="margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid ${theme.axis};"><b style="font-size: 14px; color: ${theme.text};">${formatShortDate(
             allDatesRaw[params[0].dataIndex]
           )}</b></div>`;
           params.forEach((p) => {
@@ -443,7 +426,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
                 <span style="color:${p.color}; margin-right: 8px;">●</span>
                 ${p.seriesName}:
               </span>
-              <b style="margin-left: 12px; color: #1f2937;">${val}</b>
+              <b style="margin-left: 12px; color: ${theme.text};">${val}</b>
             </div>`;
           });
           return str;
@@ -453,20 +436,20 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
         type: "category",
         data: allDates,
         axisLabel: {
-          color: "#6b7280",
+          color: theme.textSecondary,
           fontWeight: 500,
           fontFamily: "Inter, Arial",
           fontSize: 12,
           rotate: 0,
           margin: 12,
         },
-        axisLine: { lineStyle: { color: "#d1d5db", width: 1 } },
+        axisLine: { lineStyle: { color: theme.axis, width: 1 } },
         axisTick: { show: false },
       },
       yAxis: {
         type: "value",
         axisLabel: {
-          color: "#6b7280",
+          color: theme.textSecondary,
           fontFamily: "Inter, Arial",
           fontSize: 12,
           fontWeight: 500,
@@ -503,12 +486,17 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
           },
         },
         splitLine: {
-          lineStyle: { color: "#f3f4f6", width: 1, type: "dashed" },
+          lineStyle: { color: theme.grid, width: 1, type: "dashed" },
         },
         axisLine: { show: false },
         axisTick: { show: false },
       },
-      series: series,
+      series: series.map((s) => ({
+        ...s,
+        progressive: 3000,
+        progressiveThreshold: 4000,
+        silent: false,
+      })),
       responsive: true,
     };
   }, [chartData, selectedMetric, selectedGroupBy, currentMetricCategory]);
@@ -552,7 +540,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
 
         <div className="flex items-center mb-2 gap-6">
           <div className="flex items-center space-x-4">
-            <div className={`bg-blue-500 to-indigo-500 p-3 rounded-md`}>
+            <div className={"p-3 rounded-md"} style={{ backgroundColor: 'var(--ov-primary)' }}>
               <FaChartBar className="text-sm text-white" />
             </div>
             <div>
@@ -574,7 +562,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-4 p-2 rounded-md">
               <div className="flex items-center space-x-2">
-                <FaFilter className="text-blue-500" />
+                <FaFilter style={{ color: 'var(--ov-primary)' }} />
                 <span className="text-sm font-medium text-gray-700">
                   Breakdown by:
                 </span>
@@ -595,7 +583,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
                 />
               </div>
               <div className="flex items-center space-x-2">
-                <IoAnalytics className="text-blue-500" />
+                <IoAnalytics style={{ color: 'var(--ov-primary)' }} />
                 <span className="text-sm font-medium text-gray-700">
                   Metric:
                 </span>
@@ -613,7 +601,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
 
               {currentMetricCategory === "cohort" && (
                 <div className="flex items-center space-x-2">
-                  <FaCalendarDay className="text-blue-500" />
+                  <FaCalendarDay style={{ color: 'var(--ov-primary)' }} />
                   <span className="text-sm font-medium text-gray-700">
                     Days:
                   </span>
@@ -630,7 +618,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
 
               {selectedMetric === "LTV" && (
                 <div className="flex items-center space-x-2">
-                  <FaCog className="text-blue-500" />
+                  <FaCog style={{ color: 'var(--ov-primary)' }} />
                   <span className="text-sm font-medium text-gray-700">
                     Revenue Type:
                   </span>
@@ -676,6 +664,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
 
         <div className="bg-white rounded-md border border-gray-200 p-4">
           <ReactECharts
+            className="echarts-container"
             option={{
               ...chartOptions,
               grid: {
@@ -687,6 +676,7 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
             style={{ width: "100%", height: 420 }}
             notMerge={true}
             lazyUpdate={true}
+            opts={{ renderer: "canvas", useDirtyRect: true }}
           />
         </div>
       </div>

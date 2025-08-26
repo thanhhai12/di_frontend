@@ -197,10 +197,9 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
 
   return (
     <div className={className}>
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200 p-4 text-sm relative h-full flex flex-col">
+      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200 p-4 text-sm relative max-h-123 h-full flex flex-col">
         <div className="flex items-center gap-2 mb-4">
-          <i className="pi pi-list text-blue-500"></i>
-          <h3 className="text-base text-gray-800 dark:text-gray-100 font-bold">FTUE Metrics</h3>
+          <h3 className="text-base text-gray-800 dark:text-gray-100 font-bold">Summary</h3>
         </div>
         {panelContent}
         <InsetSpinner loading={loading} />

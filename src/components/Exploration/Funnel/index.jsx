@@ -4,9 +4,9 @@ import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
 import { useSelector, useDispatch } from "react-redux";
 import { useNavigate, useLocation, useParams } from 'react-router-dom';
-import ErrorMessage from '../ErrorMessage';
+import ErrorMessage from '../../ErrorMessage';
 import { Paginator } from 'primereact/paginator';
-import InsetSpinner from '../InsetSpinner'
+import InsetSpinner from '../../InsetSpinner'
 import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
 

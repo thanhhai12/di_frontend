@@ -364,14 +364,14 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
       </div>
 
       <LineChart
-        title={compareMode === "time_intervals" ? "FTUE Time Intervals Chart" : "FTUE Chart"}
-        subtitle={compareMode === "time_intervals" ? "Time intervals for each event in the funnel" : "First Time User Experience Analysis"}
+        title={compareMode === "time_intervals" ? "FTUE Time Intervals Chart" : "FTUE Retention"}
+        // subtitle={compareMode === "time_intervals" ? "Time intervals for each event in the funnel" : "First Time User Experience Analysis"}
         chartData={chartData}
-        height={400}
+        height={426}
         loading={loading}
         yAxis={{ name: compareMode === "time_intervals" ? "Time (seconds)" : "User Rate", ...yAxisConfig }}
         xAxis={{ ...xAxisConfig }}
-        gridMargins={{ bottom: '0%' }}
+        gridMargins={{ bottom: '0%', top: '10%' }}
         tooltipText={compareMode === "time_intervals" ? "Shows time intervals for each event" : "Hover over points to see detailed information about user rates for each event"}
         customColors={customColors}
         tooltip={

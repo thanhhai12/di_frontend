@@ -403,7 +403,7 @@ function TreeEventPicker({
         {showSearch && (
           <div className="flex items-center gap-2 mb-2">
             <input
-              className="flex-1 border rounded px-2 py-1 text-xs"
+              className="flex-1 border rounded px-2 py-1 text-xs focus:outline-none focus:ring-0 focus:border-gray-300"
               placeholder="Search..."
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -490,7 +490,7 @@ function TreeEventPicker({
     >
       <button
         type="button"
-        className="w-full h-7 text-xs px-2 border rounded-md bg-white flex items-center justify-between"
+        className="w-full text-xs px-2 py-2 border rounded-md bg-white flex items-center justify-between"
         onClick={() => setOpen((o) => !o)}
         title={isSingle ? (optionMap.get(selectedVal) || selectedVal) : undefined}
         aria-haspopup="listbox"

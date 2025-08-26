@@ -1043,8 +1043,15 @@ const LineChart = ({
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-3">
               <div className="flex flex-col">
-                <h3 className="text-base font-semibold text-gray-800 dark:text-gray-100 m-0">
+                <h3 className="text-base font-semibold text-gray-800 dark:text-gray-100 m-0 flex items-center gap-2">
                   {title}
+                  {tooltipText && <Tooltip target=".info-icon" />}
+                  {tooltipText && (
+                    <i
+                      className="pi pi-info-circle text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors cursor-help info-icon"
+                      data-pr-tooltip={tooltipText}
+                    />
+                  )}
                 </h3>
                 {subtitle && (
                   <p className="text-sm text-gray-600 dark:text-gray-400 m-0 mt-1">
@@ -1052,13 +1059,6 @@ const LineChart = ({
                   </p>
                 )}
               </div>
-              {tooltipText && <Tooltip target=".info-icon" />}
-              {tooltipText && (
-                <i
-                  className="pi pi-info-circle text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors cursor-help info-icon"
-                  data-pr-tooltip={tooltipText}
-                />
-              )}
             </div>
             {/* Header Actions */}
             {headerActions && (

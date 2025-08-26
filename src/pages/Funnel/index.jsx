@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import FunnelTicketList from '../../components/Funnel';
+import FunnelTicketList from '../../components/Exploration/Funnel';
 import { Outlet } from 'react-router-dom';
 
 function FunnelListPage() {
