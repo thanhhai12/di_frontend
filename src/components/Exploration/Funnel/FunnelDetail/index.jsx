@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, memo } from 'react';
 import ReactECharts from 'echarts-for-react';
 import FunnelFilterPanel from './FunnelFilterPanel';
 import { useSelector } from "react-redux";
@@ -14,6 +14,9 @@ import ComparativeFilterSelector from '../../../Common/ComparativeFilterSelector
 import { SingleSelectPicker } from "@/components/Exploration/UserFlow/UserFlowFilterPanel/EventsCheckboxPicker";
 import CollapsiblePanel from "@/components/Common/CollapsiblePanel";
 import LineChart from "@/components/Common/Charts/LineChart";
+
+// Shared visual constant to keep Funnel and Summary heights in sync
+const PANEL_HEIGHT = 400; // px
 
 const savedKey = { filterValue: "funnel__FilterValues", chartData: "funnel__ChartData" };
 
@@ -291,18 +294,18 @@ export default function FunnelChart() {
 {users|Users: }{users_v|${params.value}} {rate| | Rate: }{rate_v|${((params.data?.rate ?? 0)*100).toFixed(2)}%}`;
       };
 
-      // Series với hướng đã sửa
+      // Series layout: Primary on LEFT, Comparative on RIGHT
       const primarySeries = {
           type: 'funnel',
           name: 'Primary',
-          left: hasComp ? '50%' : '15%',
+          left: hasComp ? '10%' : '10%',
           top: 40,
           bottom: 20,
-          width: hasComp ? '50%' : '70%',
+          width: hasComp ? '40%' : '50%',
           sort: 'descending',
-          funnelAlign: 'left',
+          funnelAlign: hasComp ? 'right' : 'left',
           gap: 6,
-          label: { show: true, position: 'right', fontSize: 14, color: '#111827', rich, formatter: labelFmt },
+          label: { show: true, position: hasComp ? 'left' : 'right', fontSize: 14, color: '#111827', rich, formatter: labelFmt },
           itemStyle: {
             borderRadius: 8, borderColor: '#fff', borderWidth: 2,
             shadowColor: 'rgba(0,0,0,0.10)', shadowBlur: 5
@@ -318,14 +321,14 @@ export default function FunnelChart() {
         series.push({
           type: 'funnel',
           name: 'Comparative',
-          left: '0%',
+          left: '50%',
           top: 40,
           bottom: 20,
-          width: '50%',
+          width: '40%',
           sort: 'descending',
-          funnelAlign: 'right',
+          funnelAlign: 'left',
           gap: 6,
-          label: { show: true, position: 'left', fontSize: 14, color: '#111827', rich, formatter: labelFmt },
+          label: { show: true, position: 'right', fontSize: 14, color: '#111827', rich, formatter: labelFmt },
           itemStyle: {
             borderRadius: 8, borderColor: '#fff', borderWidth: 2,
             shadowColor: 'rgba(0,0,0,0.10)', shadowBlur: 5
@@ -339,6 +342,36 @@ export default function FunnelChart() {
       return {
         backgroundColor: '#fff',
         tooltip,
+        legend: hasComp
+          ? [
+              {
+                show: true,
+                top: 8,
+                left: '20%',
+                icon: 'circle',
+                itemWidth: 10,
+                itemHeight: 10,
+                data: ['Primary'],
+              },
+              {
+                show: true,
+                top: 8,
+                left: '70%',
+                icon: 'circle',
+                itemWidth: 10,
+                itemHeight: 10,
+                data: ['Comparative'],
+              },
+            ]
+          : {
+              show: true,
+              top: 8,
+              left: 'center',
+              icon: 'circle',
+              itemWidth: 10,
+              itemHeight: 10,
+              data: ['Primary'],
+            },
         series
       };
     },
@@ -352,7 +385,7 @@ export default function FunnelChart() {
   /***** ====== END Chart option ====== *****/
 
   // Icon-only segmented control (styled similar to PnL Segmented)
-  const IconSegmented = ({ value, onChange }) => {
+  const IconSegmented = memo(({ value, onChange }) => {
     const options = [
       {
         key: 'funnel',
@@ -399,7 +432,7 @@ export default function FunnelChart() {
         })}
       </div>
     );
-  };
+  });
 
   const bottomTableData = useMemo(() => (chartData || []).map((item, idx) => ({
     ...item,
@@ -608,9 +641,9 @@ export default function FunnelChart() {
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8">
           {/* Left: Enhanced Detailed Metrics (1/3) */}
           <div className="xl:col-span-1 order-2 xl:order-1">
-            <div className="bg-white rounded-xl border border-gray-200/60 shadow-lg overflow-hidden backdrop-blur-sm">
+            <div className="py-4 bg-white rounded-xl border border-gray-200/60 shadow-lg overflow-hidden backdrop-blur-sm">
               {/* Enhanced Table Header */}
-              <div className="px-2 py-4 border-b border-gray-200/60 bg-gradient-to-r from-gray-50 to-indigo-50/30">
+              <div className="px-2 py-2 border-b border-gray-200/60 bg-gradient-to-r from-gray-50 to-indigo-50/30">
                 <div className="flex items-center gap-3">
                   <h3 className="font-semibold text-gray-900">Summary</h3>
                 </div>
@@ -624,10 +657,11 @@ export default function FunnelChart() {
                     size="small"
                     className="p-datatable-sm funnel-metrics-table border-0"
                     scrollable
-                    scrollHeight="400px"
+                    scrollHeight={`${PANEL_HEIGHT}px`}
                     emptyMessage="No funnel metrics available"
+                    style={{ height: `${PANEL_HEIGHT +20}px` }}
                     sortMode="multiple"
-                    stripedRows
+                    // stripedRows
                   >
                     <Column
                       field="event_name"
@@ -693,13 +727,7 @@ export default function FunnelChart() {
                     <IconSegmented
                       value={chartType}
                       onChange={(next) => {
-                        if (next !== chartType) {
-                          setIsTransitioning(true);
-                          setTimeout(() => {
-                            setChartType(next);
-                            setIsTransitioning(false);
-                          }, 150);
-                        }
+                        if (next !== chartType) setChartType(next);
                       }}
                     />
                   </div>
@@ -707,8 +735,8 @@ export default function FunnelChart() {
               </div>
 
               {/* Enhanced Chart Content with Smooth Transitions */}
-              <div className="relative bg-gradient-to-br from-white to-gray-50/30 min-h-[500px]">
-                <InsetSpinner loading={fetchingChartData || isTransitioning} />
+              <div className="relative bg-gradient-to-br from-white to-gray-50/30 funnel-no-inner-border" style={{ minHeight: `${PANEL_HEIGHT}px` }}>
+                <InsetSpinner loading={fetchingChartData} />
                 
                 {(chartData || []).length === 0 ? (
                   <div className="text-center py-20">
@@ -732,39 +760,37 @@ export default function FunnelChart() {
                     />
                   </div>
                 ) : (
-                  <div className={`transition-all duration-500 ease-in-out ${
-                    isTransitioning ? 'opacity-0 transform scale-95' : 'opacity-100 transform scale-100'
-                  }`}>
+                  <div >
                     {chartType === 'funnel' ? (
-                      <div className="p-4 lg:p-6">
-                        <div className="bg-gradient-to-br from-white via-blue-50/20 to-indigo-50/30 rounded-xl p-4 shadow-inner">
-                          <ReactECharts
-                            option={option}
-                            style={{ height: '60vh', minHeight: '400px', width: '100%' }}
-                            opts={{ renderer: 'canvas' }}
-                            notMerge
-                            lazyUpdate
-                          />
-                        </div>
+                      <div className='p-4'>
+                      <ReactECharts
+                        option={option}
+                        style={{ height: `${PANEL_HEIGHT}px`, width: '100%' }}
+                        opts={{ renderer: 'canvas' }}
+                        notMerge
+                        lazyUpdate
+                        gridMargins={{
+                          top: "10%",
+                          bottom: "0%",
+                          right: "10%",
+                          left: "10%"
+                        }}
+                      />
                       </div>
                     ) : (
-                      <div className="p-4 lg:p-6">
-                        <div className="bg-gradient-to-br from-white via-green-50/20 to-emerald-50/30 rounded-xl border border-gray-100 shadow-inner overflow-hidden">
-                          <LineChart
-                            title="Funnel Steps - User Flow"
-                            chartData={lineChartData}
-                            height={450}
-                            showHeader={false}
-                            showLegend={true}
-                            smoothLines={true}
-                            showGrid={true}
-                            gridMargins={{ bottom: '0%', top: '10%' }}
-                            emptyStateText="No Data Available"
-                            xAxis={{ type: 'category', boundaryGap: true }}
-                            yAxis={{ type: 'value', name: 'Users' }}
-                          />
-                        </div>
-                      </div>
+                      <LineChart
+                        title="User Flow"
+                        chartData={lineChartData}
+                        height={PANEL_HEIGHT}
+                        showHeader={false}
+                        showLegend={true}
+                        smoothLines={true}
+                        showGrid={true}
+                        gridMargins={{ 
+                          top: "10%",
+                          bottom: "1%"
+                        }}
+                      />
                     )}
                   </div>
                 )}

@@ -102,6 +102,18 @@
   text-overflow: ellipsis;
 }
 
+/* Remove LineChart internal border/shadow only in Funnel detail charts */
+.funnel-no-inner-border .bg-white.border.rounded-lg.shadow-sm,
+.funnel-no-inner-border .dark\:bg-gray-800.dark\:border-gray-700 {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Also normalize empty/loader states inside the scoped wrapper */
+.funnel-no-inner-border .border-2.border-dashed {
+  border-width: 0 !important;
+}
+
 /* Funnel Summary table styles (align with FTUE) */
 .funnel-metrics-table .p-datatable-thead > tr > th {
   background-color: #f8fafc;
