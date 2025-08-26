@@ -39,7 +39,7 @@ export default function MyDateRangePicker({
   onStartDateChange,
   onEndDateChange,
   vertical,          // optional
-  zIndex = Z_SUPER_TOP, // mặc định: cao hơn mọi thứ
+  zIndex = 45, // mặc định: cao hơn mọi thứ
   pad = 8,           // khoảng cách so với anchor khi mở
 }) {
   const [open, setOpen] = useState(false);
@@ -173,7 +173,7 @@ export default function MyDateRangePicker({
             position: 'absolute',           // bám document
             top: ready ? pos.top : -99999,  // trước khi ready: để khỏi nhấp nháy
             left: ready ? pos.left : -99999,
-            zIndex: Math.max(zIndex, Z_SUPER_TOP), // luôn cao hơn modal/overlay
+            zIndex: Math.max(zIndex, 45), // luôn cao hơn modal/overlay
             visibility: ready ? 'visible' : 'hidden',
           }}
         >
