@@ -77,6 +77,8 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
 
   // Ref for the table container to detect clicks outside
   const tableRef = useRef(null);
+  // Guard: ensure default select-all runs only once
+  const initialSelectionAppliedRef = useRef(false);
 
   // Sort project list to move selected items to top
   const sortProjectsBySelection = (projects, selected) => {
@@ -93,10 +95,11 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
     return [...selectedProjects, ...unselectedProjects];
   };
 
-  // Initialize sorted list when projectList changes (but not when selectedProjects change)
+  // Initialize and keep sorted list in sync: selected projects go to top
   useEffect(() => {
-    setSortedProjectList(projectList || []);
-  }, [projectList]);
+    const list = Array.isArray(projectList) ? projectList : [];
+    setSortedProjectList(sortProjectsBySelection(list, selectedProjects));
+  }, [projectList, selectedProjects]);
 
   // Handle click outside table to trigger sorting
   useEffect(() => {
@@ -168,19 +171,20 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
     setGroupBy(savedFilterValues?.groupBy ?? defaultGroupBy);
   }, [savedFilterValues, filtersLoaded]);
 
-  // Default: select all projects when there is no saved selection
+  // Default: select all projects when there is no saved selection (run once)
   useEffect(() => {
     const hasSavedSelection = Array.isArray(savedFilterValues?.appBundleIds);
     if (
       !hasSavedSelection &&
-      selectedProjects.length === 0 &&
+      !initialSelectionAppliedRef.current &&
       (sortedProjectList?.length || 0) > 0
     ) {
       setSelectedProjects(
         sortedProjectList.map((p) => ({ app_bundle_id: p.app_bundle_id }))
       );
+      initialSelectionAppliedRef.current = true;
     }
-  }, [savedFilterValues, sortedProjectList, selectedProjects]);
+  }, [savedFilterValues, sortedProjectList]);
 
   // Totals for footer (bottom, fixed, non-scrollable)
   const totals = useMemo(() => {
@@ -393,7 +397,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <div className="bg-blue-500 p-2 rounded-md">
+          <div className="p-2 rounded-md" style={{ background: 'var(--ov-primary)' }}>
             <FaFilter className="text-lg sm:text-xl text-white" />
           </div>
           <div>
@@ -407,7 +411,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
         {/* Filter Controls moved to top right */}
         <div className="flex items-center space-x-3">
           <div className="flex items-center space-x-2 py-2 rounded-md">
-            <FaCalendarAlt className="text-blue-500" />
+            <FaCalendarAlt style={{ color: 'var(--ov-primary)' }} />
             <MyDateRangePicker
               startDate={startDate}
               endDate={endDate}
@@ -436,7 +440,8 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
           <Button
             icon={<HiOutlineRefresh className="text-lg" />}
             label="Refresh"
-            className="gap-1 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white border-0 px-4 py-2 rounded-md transition-all duration-200 shadow-lg hover:shadow-xl"
+            className="gap-1 text-white border-0 px-4 py-2 rounded-md transition-all duration-200 shadow-lg hover:shadow-xl hover:opacity-95"
+            
             onClick={onRefresh}
           />
         </div>
@@ -450,11 +455,16 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
           emptyMessage="No project found."
           scrollable
           scrollHeight="500px"
+          virtualScrollerOptions={{ itemSize: 44, delay: 0, showLoader: true }}
           footerColumnGroup={footerGroup}
           selectionMode="checkbox"
           dataKey="app_bundle_id"
           selection={selectedProjects}
-          onSelectionChange={(e) => setSelectedProjects(e.value)}
+          onSelectionChange={(e) => {
+            // any user change should prevent re-auto-selecting
+            initialSelectionAppliedRef.current = true;
+            setSelectedProjects(e.value);
+          }}
           showGridlines
           className="modern-datatable compact-table-rows"
         >
@@ -487,7 +497,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
                     <Link
                       to={url}
                       className={`font-medium ${
-                        url ? "text-gray-600 hover:text-blue-800" : "text-gray-800"
+                        url ? "text-gray-600 hover:opacity-80" : "text-gray-800"
                       }`}
                     >
                       {rowData.app_full_name}
@@ -501,7 +511,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
             field="revenue"
             header={
               <div className="flex items-center space-x-1">
-                <FaDollarSign className="text-green-500" />
+                <FaDollarSign style={{ color: 'var(--ov-success)' }} />
                 <span>Total Revenue</span>
               </div>
             }
@@ -519,7 +529,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
             field="cost"
             header={
               <div className="flex items-center space-x-1">
-                <FaArrowDown className="text-red-500" />
+                <FaArrowDown style={{ color: 'var(--ov-danger)' }} />
                 <span>Total Cost</span>
               </div>
             }
@@ -537,7 +547,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
             field="profit"
             header={
               <div className="flex items-center space-x-1">
-                <IoTrendingUp className="text-green-600" />
+                <IoTrendingUp style={{ color: 'var(--ov-success)' }} />
                 <span>Profit</span>
               </div>
             }
@@ -597,7 +607,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
             field="installs"
             header={
               <div className="flex items-center space-x-1">
-                <FaChartLine className="text-indigo-500" />
+                <FaChartLine style={{ color: 'var(--ov-indigo)' }} />
                 <span>Installs</span>
               </div>
             }
@@ -636,7 +646,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
             field="eCPI"
             header={
               <div className="flex items-center space-x-1">
-                <FaArrowDown className="text-red-500" />
+                <FaArrowDown style={{ color: 'var(--ov-danger)' }} />
                 <span>eCPI</span>
               </div>
             }
@@ -657,7 +667,7 @@ const OverviewFilterPanel = React.memo(function OverviewFilterPanel({
             field="eCPM"
             header={
               <div className="flex items-center space-x-1">
-                <FaDollarSign className="text-green-500" />
+                <FaDollarSign style={{ color: 'var(--ov-success)' }} />
                 <span>eCPM</span>
               </div>
             }

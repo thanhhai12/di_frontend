@@ -38,7 +38,7 @@ function ComparativeFilterSelector({ticketDetail, ticketNewData, callbackUpdate}
         <div className="w-1/2">
           <div className="flex items-center gap-2 mb-3">
             <i className="pi pi-users text-blue-500"></i>
-            <h2 className="text-xl font-semibold text-gray-800">Primary FTUE</h2>
+            <h2 className="text-xl font-semibold text-gray-800">Primary</h2>
           </div>
           <SingleFilterSelector
             filters={filters}
@@ -56,7 +56,7 @@ function ComparativeFilterSelector({ticketDetail, ticketNewData, callbackUpdate}
         <div className="w-1/2">
           <div className="flex items-center gap-2 mb-3 relative">
             <i className="pi pi-chart-line text-red-500"></i>
-            <h2 className="text-xl font-semibold text-gray-800">Comparative FTUE</h2>
+            <h2 className="text-xl font-semibold text-gray-800">Comparative</h2>
             {additionalCohort && (
               <div style={{ position: 'relative', width: 0, height: 0 }}>
                 <Button

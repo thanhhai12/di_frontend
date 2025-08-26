@@ -37,7 +37,8 @@
     "react-spinners": "^0.17.0",
     "react-transition-group": "^4.4.5",
     "tailwind-merge": "^2.5.5",
-    "flowbite-react": "^0.12.5"
+    "flowbite-react": "^0.12.5",
+    "lodash": "^4.17.21"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",

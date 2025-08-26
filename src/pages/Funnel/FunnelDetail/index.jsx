@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import FunnelChart from '../../../components/Funnel/FunnelDetail';
+import FunnelChart from '../../../components/Exploration/Funnel/FunnelDetail';
 
 function FunnelChartPage() {
   useEffect(() => {

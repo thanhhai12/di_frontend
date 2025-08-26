@@ -11,6 +11,8 @@ import {
   FaArrowDown,
 } from "react-icons/fa";
 import { IoStatsChart, IoTrendingUp, IoTrendingDown } from "react-icons/io5";
+import { useOverviewFetch, useOverviewTheme } from "../../../hooks/overview";
+import { formatDate, getDefaultRangeLastNDaysExclToday, formatUSD } from "../../../utils/overview";
 
 const OverviewPnLChart = React.memo(function OverviewPnLChart({
   refreshCount,
@@ -33,26 +35,15 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
   const sourceOptions = ["mmp", "network"];
   const [selectedSource, setSelectedSource] = useState("mmp");
 
-  function getDefaultDateRange() {
-    const today = new Date();
-    const end = new Date(today);
-    end.setDate(end.getDate() - 1);
-    const start = new Date(end);
-    start.setDate(start.getDate() - 6);
-    return { start, end };
-  }
+  // Read theme variables via shared hook
+  const theme = useOverviewTheme('.overview-dashboard');
+  const { post } = useOverviewFetch();
+
   const getFilterValues = useMemo(() => {
-    const formatLocalDate = (date) => {
-      const d = new Date(date);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
-        2,
-        "0"
-      )}-${String(d.getDate()).padStart(2, "0")}`;
-    };
-    const defaultRange = getDefaultDateRange();
+    const defaultRange = getDefaultRangeLastNDaysExclToday(7);
     return () => ({
-      start_date: formatLocalDate(savedValues?.startDate || defaultRange.start),
-      end_date: formatLocalDate(savedValues?.endDate || defaultRange.end),
+      start_date: formatDate(savedValues?.startDate || defaultRange.start),
+      end_date: formatDate(savedValues?.endDate || defaultRange.end),
       country: (savedValues?.country || []).join(","),
       app_bundle_id: (savedValues?.appBundleIds || []).join(","),
       group_by_date: selectedGroupBy,
@@ -65,25 +56,10 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
     const fetchChartData = async () => {
       setFetchingChartData(true);
       try {
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/overview/pnl-chart`;
         const payload = getFilterValues();
-        const token = localStorage.getItem("userToken");
-        const response = await fetch(url_builder, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Token ${token}`,
-          },
-          body: JSON.stringify(payload),
-        });
-        const data = await response.json();
+        const data = await post('/api/overview/pnl-chart', payload);
         if (!ignore) {
-          if (response.ok) {
-            setChartData(data);
-          } else {
-            setError(data);
-          }
+          setChartData(data);
         }
       } catch (error) {
         if (!ignore) setError(error);
@@ -137,11 +113,17 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
     const cost = chartData.pnl_chart_data.map((item) => item["cost"]);
     const totalRev = chartData.pnl_chart_data.map((item) => item["total_rev"]);
 
+    const tooltipPrimary = theme.textPrimary || "#1f2937";
+    const tooltipSecondary = theme.textSecondary || "#6b7280";
+
     return {
       animation: true,
       animationDuration: 800,
       animationEasing: "cubicOut",
+      animationThreshold: 2000,
       backgroundColor: "transparent",
+      progressive: 3000,
+      progressiveThreshold: 4000,
       grid: {
         left: 60,
         right: 30,
@@ -159,7 +141,7 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
         textStyle: {
           fontSize: 13,
           fontFamily: "Inter, Arial",
-          color: "#374151",
+          color: theme.textSecondary || "#374151",
           fontWeight: 500,
         },
         itemGap: 20,
@@ -170,7 +152,7 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
         borderColor: "#e5e7eb",
         borderWidth: 1,
         textStyle: {
-          color: "#1f2937",
+          color: tooltipPrimary,
           fontSize: 13,
           fontFamily: "Inter, Arial",
           fontWeight: 500,
@@ -187,7 +169,7 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
               day: "numeric",
             });
           }
-          let str = `<div style="margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;"><b style="font-size: 14px; color: #1f2937;">📅 ${formatShortDate(
+          let str = `<div style="margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;"><b style="font-size: 14px; color: ${tooltipPrimary};">📅 ${formatShortDate(
             params[0].axisValue
           )}</b></div>`;
           let costVal = null,
@@ -199,7 +181,7 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
                 <span style="color:${p.color}; margin-right: 8px;">●</span>
                 ${icon} ${p.seriesName}:
               </span>
-              <b style="color: ${p.seriesName === "Cost" ? "#dc2626" : "#059669"
+              <b style="color: ${p.seriesName === "Cost" ? (theme.danger || "#dc2626") : (theme.success || "#059669")
               }; margin-left: 12px;">${formatUSD(p.data)}</b>
             </div>`;
             if (p.seriesName === "Cost") costVal = p.data;
@@ -209,10 +191,10 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
             const profitVal = revVal - costVal;
             str += `<div style="margin: 8px 0; padding-top: 8px; border-top: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between;">
               <span style="display: flex; align-items: center;">
-                <span style="color:#6366f1; margin-right: 8px;">●</span>
+                <span style="color:${theme.indigo || "#6366f1"}; margin-right: 8px;">●</span>
                 🎯 Profit:
               </span>
-              <b style="color: ${profitVal >= 0 ? "#059669" : "#dc2626"
+              <b style="color: ${profitVal >= 0 ? (theme.success || "#059669") : (theme.danger || "#dc2626")
               }; margin-left: 12px;">${formatUSD(profitVal)}</b>
             </div>`;
           }
@@ -223,7 +205,7 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
         type: "category",
         data: x,
         axisLabel: {
-          color: "#6b7280",
+          color: theme.textSecondary || "#6b7280",
           fontWeight: 500,
           fontFamily: "Inter, Arial",
           fontSize: 12,
@@ -232,7 +214,7 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
         },
         axisLine: {
           lineStyle: {
-            color: "#d1d5db",
+            color: theme.axis || "#d1d5db",
             width: 1,
           },
         },
@@ -243,7 +225,7 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
       yAxis: {
         type: "value",
         axisLabel: {
-          color: "#6b7280",
+          color: theme.textSecondary || "#6b7280",
           fontFamily: "Inter, Arial",
           fontSize: 12,
           fontWeight: 500,
@@ -254,7 +236,7 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
         },
         splitLine: {
           lineStyle: {
-            color: "#f3f4f6",
+            color: theme.gridline || "#f3f4f6",
             width: 1,
             type: "dashed",
           },
@@ -274,6 +256,8 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
           smooth: true,
           symbol: "circle",
           symbolSize: 8,
+          progressive: 3000,
+          progressiveThreshold: 4000,
           lineStyle: {
             width: 4,
             color: {
@@ -283,13 +267,13 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
               x2: 1,
               y2: 0,
               colorStops: [
-                { offset: 0, color: "#f87171" },
-                { offset: 1, color: "#dc2626" },
+                { offset: 0, color: theme.dangerGradStart || "#f87171" },
+                { offset: 1, color: theme.dangerGradEnd || "#dc2626" },
               ],
             },
           },
           itemStyle: {
-            color: "#dc2626",
+            color: theme.danger || "#dc2626",
             borderColor: "#fff",
             borderWidth: 3,
             shadowBlur: 6,
@@ -303,8 +287,8 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
               x2: 0,
               y2: 1,
               colorStops: [
-                { offset: 0, color: "rgba(248,113,113,0.4)" },
-                { offset: 1, color: "rgba(248,113,113,0.05)" },
+                { offset: 0, color: theme.dangerArea0 || "rgba(248,113,113,0.4)" },
+                { offset: 1, color: theme.dangerArea1 || "rgba(248,113,113,0.05)" },
               ],
             },
           },
@@ -317,6 +301,8 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
           smooth: true,
           symbol: "circle",
           symbolSize: 8,
+          progressive: 3000,
+          progressiveThreshold: 4000,
           lineStyle: {
             width: 4,
             color: {
@@ -326,13 +312,13 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
               x2: 1,
               y2: 0,
               colorStops: [
-                { offset: 0, color: "#34d399" },
-                { offset: 1, color: "#059669" },
+                { offset: 0, color: theme.successGradStart || "#34d399" },
+                { offset: 1, color: theme.successGradEnd || "#059669" },
               ],
             },
           },
           itemStyle: {
-            color: "#059669",
+            color: theme.success || "#059669",
             borderColor: "#fff",
             borderWidth: 3,
             shadowBlur: 6,
@@ -346,8 +332,8 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
               x2: 0,
               y2: 1,
               colorStops: [
-                { offset: 0, color: "rgba(52,211,153,0.4)" },
-                { offset: 1, color: "rgba(52,211,153,0.05)" },
+                { offset: 0, color: theme.successArea0 || "rgba(52,211,153,0.4)" },
+                { offset: 1, color: theme.successArea1 || "rgba(52,211,153,0.05)" },
               ],
             },
           },
@@ -356,7 +342,7 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
       ],
       responsive: true,
     };
-  }, [chartData]);
+  }, [chartData, theme]);
 
   // Helper: Tooltip component
   const Tooltip = ({ text, children }) => (
@@ -402,15 +388,15 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
 
   return (
     <div className="p-4">
+      <InsetSpinner loading={fetchingChartData} />
       <div className="relative">
-        <InsetSpinner loading={fetchingChartData} />
 
         {/* Header */}
         <div className="flex flex-col gap-2 mb-1">
           <div className="flex items-start justify-between">
             {/* Left side: Icon + Title */}
             <div className="flex items-center space-x-4">
-              <div className="bg-blue-500 to-emerald-500 p-3 rounded-lg">
+              <div className="p-3 rounded-lg" style={{ backgroundColor: theme.primary || '#3b82f6' }}>
                 <FaChartLine className="text-sm text-white" />
               </div>
               <div>
@@ -429,12 +415,12 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
                 {/* Total Revenue Card */}
                 <div className="bg-white border border-gray-200 rounded-lg px-2 py-1 min-w-[110px]">
                   <div className="flex items-center space-x-2">
-                    <FaDollarSign className="text-green-600" />
+                    <FaDollarSign style={{ color: theme.success || '#059669' }} />
                     <div>
                       <p className="text-xs text-gray-500 font-medium">
                         Total Revenue
                       </p>
-                      <p className="text-lg font-bold text-green-600">
+                      <p className="text-lg font-bold" style={{ color: theme.success || '#059669' }}>
                         {formatUSD(totalRevenue)}
                       </p>
                     </div>
@@ -444,12 +430,12 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
                 {/* Total Cost Card */}
                 <div className="bg-white border border-gray-200 rounded-lg px-2 py-1 min-w-[110px]">
                   <div className="flex items-center space-x-2">
-                    <FaArrowDown className="text-red-600" />
+                    <FaArrowDown style={{ color: theme.danger || '#dc2626' }} />
                     <div>
                       <p className="text-xs text-gray-500 font-medium">
                         Total Cost
                       </p>
-                      <p className="text-lg font-bold text-red-600">
+                      <p className="text-lg font-bold" style={{ color: theme.danger || '#dc2626' }}>
                         {formatUSD(totalCost)}
                       </p>
                     </div>
@@ -460,18 +446,15 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
                 <div className="bg-white border border-gray-200 rounded-lg px-2 py-1 min-w-[110px]">
                   <div className="flex items-center space-x-2">
                     {totalProfit >= 0 ? (
-                      <IoTrendingUp className="text-blue-600" />
+                      <IoTrendingUp style={{ color: theme.success || '#059669' }} />
                     ) : (
-                      <IoTrendingDown className="text-red-600" />
+                      <IoTrendingDown style={{ color: theme.danger || '#dc2626' }} />
                     )}
                     <div>
                       <p className="text-xs text-gray-500 font-medium">
                         Net Profit
                       </p>
-                      <p
-                        className={`text-lg font-bold ${totalProfit >= 0 ? "text-blue-600" : "text-red-600"
-                          }`}
-                      >
+                      <p className="text-lg font-bold" style={{ color: totalProfit >= 0 ? (theme.success || '#059669') : (theme.danger || '#dc2626') }}>
                         {formatUSD(totalProfit)}
                       </p>
                     </div>
@@ -504,6 +487,7 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
       {/* Chart */}
       <div className="bg-white rounded-md border border-gray-200 p-4">
         <ReactECharts
+          className="echarts-container"
           option={{
             ...chartOptions,
             grid: {
@@ -514,6 +498,7 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
           style={{ width: "100%", height: 450 }}
           notMerge={true}
           lazyUpdate={true}
+          opts={{ renderer: "canvas", useDirtyRect: true }}
         />
       </div>
     </div>

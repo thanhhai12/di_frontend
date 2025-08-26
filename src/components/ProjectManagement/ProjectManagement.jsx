@@ -69,14 +69,14 @@ function GameList() {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64">
+      <div className="relative flex justify-center items-center h-64">
         <InsetSpinner loading={loading} />
       </div>
     );
   }
   if (error) {
     return (
-      <div className="flex justify-center items-center h-64">
+      <div className="relative flex justify-center items-center h-64">
         <span className="text-red-500 text-lg">{error}</span>
       </div>
     );
@@ -126,7 +126,7 @@ function GameList() {
 
   return (
     <div className="min-h-screen bg-slate-50 ">
-      <InsetSpinner loading={loading} />
+      {/* <InsetSpinner loading={loading} /> */}
 
       <div className="max-w-5/6 mx-auto px-2 py-4">
         {/* Statistics Overview */}
