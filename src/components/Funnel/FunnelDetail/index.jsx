@@ -1,4 +1,3 @@
-// FunnelChartPage.jsx
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import ReactECharts from 'echarts-for-react';
 import FunnelFilterPanel from './FunnelFilterPanel';
@@ -13,17 +12,59 @@ import { Row } from 'primereact/row';
 import { useNavigate, useParams } from 'react-router-dom';
 import './funnel-detail.css';
 import ComparativeFilterSelector from '../../Common/ComparativeFilterSelector';
-import { Dialog } from 'primereact/dialog';
+import { SingleSelectPicker } from "@/components/Exploration/UserFlow/UserFlowFilterPanel/EventsCheckboxPicker";
+
 
 const savedKey = { filterValue: "funnel__FilterValues", chartData: "funnel__ChartData" };
-const conditionOptions = [
-  { label: 'exacly matches', value: 'em' }, { label: 'begins with', value: 'bw' },
-  { label: 'ends with', value: 'ew' }, { label: 'contains', value: 'c' },
-  { label: 'does not exacly match', value: 'nem' }, { label: 'does not begin with', value: 'nbw' },
-  { label: 'does not ends with', value: 'new' }, { label: 'does not contain', value: 'nc' },
-  { label: '=', value: '=' }, { label: '<', value: '<' }, { label: '>', value: '>' },
-  { label: '>=', value: '>=' }, { label: '<=', value: '<=' }, { label: 'is one of', value: 'ioo' },
-];
+
+/* ===== Helpers ===== */
+const OMIT_KEYS = new Set([
+  'id', 'pk', 'project', 'user',
+  'created_at', 'updated_at', 'createdAt', 'updatedAt',
+  '__typename'
+]);
+function deepOmit(obj) {
+  if (Array.isArray(obj)) return obj.map(deepOmit);
+  if (obj && typeof obj === 'object') {
+    const out = {};
+    for (const k of Object.keys(obj)) {
+      if (OMIT_KEYS.has(k)) continue;
+      const v = obj[k];
+      out[k] = (v && typeof v === 'object') ? deepOmit(v) : v;
+    }
+    return out;
+  }
+  return obj;
+}
+
+// Parse step/params giống Panel (filters.event + filters.event_param)
+function parseStepsFromFilters(ticketDetail, ticketNewData) {
+  const src = {
+    ...(ticketDetail?.filters || {}),
+    ...(ticketNewData || {}),
+    ...(ticketNewData?.filters || {}),
+  };
+  const evStr = String(src.event || '').trim();
+  const epStr = String(src.event_param || '').trim();
+
+  const evIds = evStr.split(',').map(s => s.trim()).filter(Boolean);
+  const steps = evIds.map((id) => ({ eventId: id, params: [] }));
+
+  if (epStr) {
+    epStr.split(';').map(s => s.trim()).filter(Boolean).forEach(seg => {
+      const parts = seg.split(':'); // "i:param:cond:value"
+      const i1 = parseInt(parts[0], 10);
+      if (!Number.isFinite(i1)) return;
+      const idx = i1 - 1;
+      const pName = parts[1] ?? '';
+      const cond  = parts[2] ?? '=';
+      const val   = parts.slice(3).join(':'); // value có thể chứa ':'
+      if (!steps[idx]) steps[idx] = { eventId: evIds[idx] || '', params: [] };
+      steps[idx].params.push({ key: pName, operator: cond, value: val });
+    });
+  }
+  return steps;
+}
 
 export default function FunnelChart() {
   const { id } = useParams();
@@ -36,303 +77,396 @@ export default function FunnelChart() {
   const [refreshCount, setRefreshCount] = useState(0);
   const [error, setError] = useState(null);
 
-  const filters = useSelector((state) => state.filter.filters) || {};
-  const fetchingFilters = !filters;
+  const filters = useSelector((s) => s.filter.filters) || {};
 
   const [ticketDetail, setTicketDetail] = useState({});
-  const ticketFilters = ticketDetail.filters || {};
   const [ticketNewData, setTicketNewData] = useState({});
   const hasUpdates = Object.keys(ticketNewData).length > 0;
   const [fetchingTicket, setFetchingTicket] = useState(false);
 
-  const [openEdit, setOpenEdit] = useState(false);
-
+  // ====== Fetch ======
   const fetchChartData = async () => {
     try {
       setFetchingChartData(true);
       const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/exploration/funnel-chart/${id}`;
       const token = localStorage.getItem("userToken");
-      const response = await fetch(url_builder, {
-        method: "GET",
+      const res = await fetch(`${base_url}/api/exploration/funnel-chart/${id}`, {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       });
-      const data = await response.json();
-      if (response.ok) {
+      const data = await res.json();
+      if (res.ok) {
         setChartData(data.primary_funnel_chart_data);
         setComparativeChartData(data.comparative_funnel_chart_data);
       } else setError(data);
-    } catch (error) {
-      setError(error);
-      console.error("Error fetching projects:", error);
-    } finally {
-      setFetchingChartData(false);
-    }
+    } catch (e) { setError(e); } finally { setFetchingChartData(false); }
   };
+
   const fetchTicketDetail = async () => {
     try {
       setFetchingTicket(true);
       const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/exploration/reports/${id}`;
       const token = localStorage.getItem("userToken");
-      const response = await fetch(url_builder, {
-        method: "GET",
+      const res = await fetch(`${base_url}/api/exploration/reports/${id}`, {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       });
-      const data = await response.json();
-      if (response.ok) {
+      const data = await res.json();
+      if (res.ok) {
         setTicketDetail(data);
         if (data.filters?.event) fetchChartData();
       } else setError(data);
-    } catch (error) {
-      setError(error);
-      console.error("Error fetching projects:", error);
-    } finally {
-      setFetchingTicket(false);
-    }
+    } catch (e) { setError(e); } finally { setFetchingTicket(false); }
   };
+
   const updateTicket = async () => {
     try {
       setFetchingTicket(true);
       const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/exploration/reports/${id}`;
       const token = localStorage.getItem("userToken");
-      const response = await fetch(url_builder, {
+
+      const mergedRaw = {
+        ...(ticketDetail?.filters || {}),
+        report_type: "funnel",
+        ...(ticketNewData || {}),
+      };
+
+      if (!mergedRaw.event && ticketDetail?.filters?.event) {
+        mergedRaw.event = ticketDetail.filters.event;
+      }
+      if (!mergedRaw.event_param && ticketDetail?.filters?.event_param) {
+        mergedRaw.event_param = ticketDetail.filters.event_param;
+      }
+
+      const mergedFilters = deepOmit(mergedRaw);
+
+      const body = {
+        name: ticketDetail.name,
+        project_id: ticketDetail?.project?.id,
+        filters: mergedFilters
+      };
+
+      const res = await fetch(`${base_url}/api/exploration/reports/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          name: ticketDetail.name,
-          project_id: ticketDetail.project.id,
-          filters: { report_type: "funnel", ...ticketNewData }
-        }),
+        body: JSON.stringify(body),
       });
-      const data = await response.json();
-      if (response.ok) {
+      const data = await res.json();
+      if (res.ok) {
         setTicketDetail(data);
         setTicketNewData({});
         if (data.filters?.event) fetchChartData();
-      } else setError(data);
-    } catch (error) {
-      setError(error);
-      console.error("Error fetching projects:", error);
+      } else {
+        setError(data);
+      }
+    } catch (e) {
+      setError(e);
     } finally {
       setFetchingTicket(false);
     }
   };
+
   useEffect(() => { if (refreshCount > 0) updateTicket(); else fetchTicketDetail(); }, [refreshCount]);
 
-  // ===== Combined line chart with per-step User/Churn blocks =====
-  const buildCombinedOption = useCallback((primaryRaw = [], compRaw = []) => {
-    const categories  = (primaryRaw.length ? primaryRaw : compRaw).map(it => it.event_name);
-    const primaryRate = primaryRaw.map(it => Number((it.user_rate ?? 0) * 100));
-    const compRate    = compRaw.map(it => Number((it.user_rate ?? 0) * 100));
-    const overlap     = compRate.length ? primaryRate.map((v, i) => Math.min(v ?? 0, compRate[i] ?? v ?? 0)) : [];
+  // Steps meta (đúng nguồn panel)
+  const stepsMeta = useMemo(() => parseStepsFromFilters(ticketDetail, ticketNewData),
+    [ticketDetail, ticketNewData]);
 
-    // data cho 2 custom-series (nền mỗi step)
-    const leftBlocks  = primaryRate.map((r, i) => ({ value: [i, r] }));
-    const rightBlocks = primaryRate.map((r, i) => ({ value: [i, r, primaryRate[i + 1] ?? r] }));
+  /***** ====== Chart option (REPLACE WHOLE BLOCK) ====== *****/
+const buildFunnelOption = useCallback(
+  (primaryRaw = [], compRaw = [], stepsMetaArg = []) => {
+    // Lấy params (từ panel) gắn vào từng step để show trong label/tooltip
+    const getStepParams = (i) => (stepsMetaArg[i]?.params || [])
+      .filter(p => (p.key ?? p.paramName) && (p.value ?? '') !== '')
+      .map(p => ({
+        paramName: p.key ?? p.paramName,
+        condition: p.operator ?? p.condition,
+        value: p.value
+      }));
 
-    const COLOR_LEFT  = 'rgba(255,255,255,0.95)'; // user rate
-    const COLOR_RIGHT = 'rgba(238,243,250,0.95)'; // churn
-    const GRID = { left: 28, right: 28, top: 64, bottom: 32 };
+    // Gradient theo back-up
+    const gradPrimary = {
+      type: 'linear', x: 0, y: 0, x2: 1, y2: 0,
+      colorStops: [{ offset: 0, color: '#2563eb' }, { offset: 1, color: '#60a5fa' }]
+    };
+    const gradComparative = {
+      type: 'linear', x: 0, y: 0, x2: 1, y2: 0,
+      colorStops: [{ offset: 0, color: '#ef4444' }, { offset: 1, color: '#fca5a5' }]
+    };
 
-    // helper: rút gọn tên event để tránh quá dài
-    const clip = (s, n = 18) => (s?.length > n ? s.slice(0, n - 1) + '…' : s || '');
+    // Dữ liệu funnel + churn (so với step trước trong cùng series)
+    const toFunnelData = (raw, isPrimary) => {
+      const out = raw.map((item, idx) => {
+        const value = item.user_count ?? 0;
+        const prev = idx > 0 ? (raw[idx - 1]?.user_count ?? null) : null;
+        const churnRate = prev && prev > 0 ? 1 - (value / prev) : null;
+        return {
+          name: item.event_name,
+          value,
+          rate: item.user_rate ?? 0,
+          churnRate,
+          eventParams: getStepParams(idx),
+          itemStyle: { color: isPrimary ? gradPrimary : gradComparative }
+        };
+      });
+      return out;
+    };
+
+    const primaryData = toFunnelData(primaryRaw, true);
+    const compData    = toFunnelData(compRaw, false);
+    const hasComp     = compData.length > 0;
+
+    // Tooltip giống back-up: Users, Rate, Churn, Params
+    const tooltip = {
+      trigger: 'item',
+      backgroundColor: '#fff',
+      borderColor: '#e0e7ef',
+      borderWidth: 1,
+      textStyle: { color: '#222', fontSize: 13 },
+      extraCssText: 'box-shadow:0 2px 12px rgba(0,0,0,0.08); border-radius:10px;',
+      formatter: (p) => {
+        const d = p.data || {};
+        const paramsHtml = (d.eventParams || []).map(ep => {
+          // Nhãn điều kiện theo back-up
+          const condLabelMap = {
+            em: 'exacly matches', bw: 'begins with', ew: 'ends with', c: 'contains',
+            nem: 'does not exacly match', nbw: 'does not begin with', new: 'does not ends with',
+            nc: 'does not contain', '=': '=', '<': '<', '>': '>', '>=': '>=', '<=': '<=', ioo: 'is one of'
+          };
+          const condText = condLabelMap[ep.condition] || ep.condition || '';
+          return `<span style="color:#2563eb;font-weight:600">${ep.paramName}</span> 
+                  <span style="color:#64748b">${condText}</span> 
+                  <span style="color:#059669">${ep.value}</span>`;
+        }).join('<br/>');
+
+        const churn = d.churnRate != null
+          ? `<div style="margin:4px 0">
+               <span style="color:#64748b">💔 Churn Rate:</span>
+               <span style="font-weight:600;color:#ef4444">${(d.churnRate*100).toFixed(2)}%</span>
+             </div>` : '';
+
+        return `
+          <div style="padding:8px 0">
+            <div style="font-size:16px;font-weight:700;color:#2563eb">${d.name || ''}</div>
+            <div style="margin:4px 0"><span style="color:#64748b">👤 Users:</span>
+              <span style="font-weight:700">${d.value ?? 0}</span>
+            </div>
+            <div style="margin:4px 0"><span style="color:#64748b">📊 Rate:</span>
+              <span style="font-weight:700">${((d.rate ?? 0)*100).toFixed(2)}%</span>
+            </div>
+            ${churn}
+            ${paramsHtml ? `<div style="margin-top:8px"><span style="color:#64748b">🔎 Params:</span><br/>${paramsHtml}</div>` : ''}
+          </div>
+        `;
+      }
+    };
+
+    // Label rich-text (name, +params, Users, Rate) như back-up
+    const rich = {
+      name:   { color:'#333', fontSize:12, fontWeight:'bold', lineHeight:20 },
+      users:  { color:'#666', fontSize:10, lineHeight:20, padding:[0,0,0,0] },
+      users_v:{ color:'#666', fontSize:10, fontWeight:'bold' },
+      rate:   { color:'#666', fontSize:10, padding:[0,0,0,0] },
+      rate_v: { color:'#666', fontSize:10, fontWeight:'bold' },
+      ep:     { color:'#666', fontSize:10, padding:[0,0,0,0], fontStyle:'italic' },
+    };
+    const labelFmt = (params) => {
+      const epCount = (params?.data?.eventParams || []).length;
+      const name = params.name?.length > 18 ? params.name.slice(0, 18) + '...' : params.name;
+      return `{name|${name}} {ep|+${epCount} param${epCount > 1 ? 's' : ''}}
+{users|Users: }{users_v|${params.value}} {rate| | Rate: }{rate_v|${((params.data?.rate ?? 0)*100).toFixed(2)}%}`;
+    };
+
+    // Khi có comparative: primary bám phải, comparative bám trái (y hệt back-up);
+    // Khi KHÔNG có comparative: đặt primary hơi lệch trái cho cân khung hiện tại.
+    const primarySeries = {
+      type: 'funnel',
+      name: 'Primary',
+      left: hasComp ? '39%' : '15%',
+      top: 40,
+      bottom: 20,
+      width: hasComp ? '60%' : '70%',
+      sort: 'descending',
+      funnelAlign: hasComp ? 'right' : 'left',
+      gap: 6,
+      label: { show: true, position: 'left', fontSize: 14, color: '#fff', rich, formatter: labelFmt },
+      itemStyle: {
+        borderRadius: 8, borderColor: '#fff', borderWidth: 2,
+        shadowColor: 'rgba(0,0,0,0.10)', shadowBlur: 5
+      },
+      emphasis: { label: { fontSize: 16, fontWeight: 'bold' } },
+      data: primaryData
+    };
+
+    const series = [primarySeries];
+
+    if (hasComp) {
+      series.push({
+        type: 'funnel',
+        name: 'Comparative',
+        left: '0',
+        top: 40,
+        bottom: 20,
+        width: '60%',
+        sort: 'descending',
+        funnelAlign: 'left',
+        gap: 6,
+        label: { show: true, position: 'right', fontSize: 14, color: '#fff', rich, formatter: labelFmt },
+        itemStyle: {
+          borderRadius: 8, borderColor: '#fff', borderWidth: 2,
+          shadowColor: 'rgba(0,0,0,0.10)', shadowBlur: 5
+        },
+        emphasis: { label: { fontSize: 16, fontWeight: 'bold' } },
+        data: compData
+      });
+    }
 
     return {
-      backgroundColor: "#fff",
-      grid: GRID,
-      tooltip: {
-        trigger: "axis",
-        axisPointer: { type: "line", snap: true },
-        valueFormatter: v => `${v}%`,
-        confine: true,
-        formatter: (params) => {
-          const idx   = params[0]?.dataIndex ?? 0;
-          const ur    = primaryRate[idx] ?? 0;
-          const next  = primaryRate[idx + 1] ?? ur;
-          const churn = ur - next; // dương = giảm
-          const head  = categories[idx] ? `<div style="margin-bottom:6px;font-weight:600">${clip(categories[idx], 32)}</div>` : '';
-          const lines = params.filter(p => p.seriesType === 'line')
-            .map(p => `<div><span style="display:inline-block;width:10px;height:10px;background:${p.color};margin-right:6px;border-radius:2px"></span>${p.seriesName}: <b>${p.value}%</b></div>`).join('');
-          return `${head}${lines}${primaryRate.length ? `<div style="margin-top:6px;color:#6b7280">Churn → next: <b>${Math.abs(churn).toFixed(2)}%</b> ${churn>=0?'↓':'↑'}</div>`:''}`;
-        }
-      },
-
-      // Hai trục X: dưới (vẽ chart), trên (header Step N + event)
-      xAxis: [
-        {
-          type: "category",
-          data: categories,
-          boundaryGap: false,                      // bắt đầu đúng biên trái mỗi step
-          axisTick: { show: false, alignWithLabel: true },
-          axisLine: { lineStyle: { color: "#C3CCE2" } },
-          axisLabel: { color: "#4B5563", interval: 0 }, // hiển thị đủ label đáy (nếu cần)
-          splitLine: { show: true, lineStyle: { color: "#D6DEEF" } }, // vạch dọc mỗi step
-        },
-        {
-          type: "category",
-          data: categories.map((name, i) => `Step ${i + 1}\n${clip(name)}`),
-          position: "top",
-          boundaryGap: false,
-          axisTick: { show: false },
-          axisLine: { show: false },
-          axisLabel: {
-            color: "#374151",
-            lineHeight: 16,
-            margin: 8,
-            interval: 0,          // <-- ép hiện MỌI step
-            hideOverlap: false,   // <-- không tự ẩn
-          },
-          splitLine: { show: false },
-        }
-      ],
-
-      yAxis: {
-        type: "value",
-        min: 0, max: 100,
-        boundaryGap: [0, 0],
-        axisLabel: { formatter: val => `${val}%`, color: "#4B5563" },
-        axisLine: { show: false },
-        splitLine: { show: true, lineStyle: { color: "#EDF2FA" } },
-      },
-
-      legend: {
-        bottom: 0, left: GRID.left, itemWidth: 18, itemHeight: 10,
-        textStyle: { color: "#111827" },
-        data: [...(primaryRate.length ? ["Primary"] : []), ...(compRate.length ? ["Comparative"] : [])],
-      },
-
-      series: [
-        // NỀN STEP (trên overlap, dưới lines)
-        {
-          name: 'User rate (step-left)',
-          type: 'custom',
-          silent: true,
-          z: 2,
-          xAxisIndex: 0,
-          yAxisIndex: 0,
-          data: leftBlocks,
-          renderItem: (params, api) => {
-            const i = api.value(0), rate = api.value(1);
-            const xL = api.coord([i, 0])[0], xMid = api.coord([i + 0.5, 0])[0];
-            const y0 = api.coord([0, 0])[1], yTop = api.coord([0, rate])[1];
-            return { type: 'rect', shape: { x: xL, y: Math.min(yTop, y0), width: xMid - xL, height: Math.abs(y0 - yTop) }, style: { fill: COLOR_LEFT } };
-          }
-        },
-        {
-          name: 'Churn (step-right)',
-          type: 'custom',
-          silent: true,
-          z: 2,
-          xAxisIndex: 0,
-          yAxisIndex: 0,
-          data: rightBlocks,
-          renderItem: (params, api) => {
-            const i = api.value(0), rateL = api.value(1), rateR = api.value(2);
-            const xMid = api.coord([i + 0.5, 0])[0], xR = api.coord([i + 1, 0])[0];
-            const y0 = api.coord([0, 0])[1], yLT = api.coord([0, rateL])[1], yRT = api.coord([0, rateR])[1];
-            return { type: 'polygon', shape: { points: [[xMid, y0], [xMid, yLT], [xR, yRT], [xR, y0]] }, style: { fill: COLOR_RIGHT } };
-          }
-        },
-
-        // Overlap tím (dưới block để nền rõ)
-        ...(overlap.length ? [{
-          name: "Overlap", type: "line", data: overlap, smooth: false, symbol: "none",
-          lineStyle: { width: 0 }, areaStyle: { opacity: 0.22 }, color: "rgba(128, 90, 213, 0.65)",
-          z: 1, xAxisIndex: 0, connectNulls: true,
-        }] : []),
-
-        // Lines
-        { name: "Primary", type: "line", data: primaryRate, smooth: false, symbol: "circle", symbolSize: 4,
-          showSymbol: true, hoverAnimation: false, lineStyle: { width: 3, cap: 'butt', join: 'miter' },
-          areaStyle: { opacity: 0.06 }, color: "#1A73E8", z: 4, xAxisIndex: 0, connectNulls: true },
-        ...(compRate.length ? [{
-          name: "Comparative", type: "line", data: compRate, smooth: false, symbol: "circle", symbolSize: 4,
-          showSymbol: true, hoverAnimation: false, lineStyle: { width: 3, cap: 'butt', join: 'miter' },
-          areaStyle: { opacity: 0.05 }, color: "#EA4335", z: 3, xAxisIndex: 0, connectNulls: true
-        }] : []),
-      ],
+      backgroundColor: '#fff',
+      tooltip,
+      series
     };
-  }, []);
+  },
+  []
+);
 
-  const combinedOption = useMemo(() => buildCombinedOption(chartData || [], comparativeChartData || []), [chartData, comparativeChartData, buildCombinedOption]);
+const option = useMemo(
+  () => buildFunnelOption(chartData || [], comparativeChartData || [], stepsMeta),
+  [chartData, comparativeChartData, stepsMeta, buildFunnelOption]
+);
+/***** ====== END Chart option (REPLACE WHOLE BLOCK) ====== *****/
+
 
   const bottomTableData = useMemo(() => (chartData || []).map((item, idx) => ({
-    ...item, user_count_compare: (comparativeChartData || [])[idx]?.user_count,
-    user_rate_compare: (comparativeChartData || [])[idx]?.user_rate
+    ...item,
+    user_count_compare: (comparativeChartData || [])[idx]?.user_count,
+    user_rate_compare:  (comparativeChartData || [])[idx]?.user_rate
   })), [chartData, comparativeChartData]);
 
-  const updateTicketData = (data) => setTicketNewData(prev => ({ ...prev, ...data }));
-  const onEditSteps = () => setOpenEdit(true);
-  const onCloseEdit = () => setOpenEdit(false);
+  const updateTicketData = (d) => setTicketNewData(prev => ({ ...prev, ...d }));
 
   return (
     <div className="">
       {/* Header */}
       <div className='flex items-center gap-4 mb-4'>
-        <Button icon="pi pi-arrow-left" label='Back' outlined onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)} />
+        <Button icon="pi pi-arrow-left" label='Back' outlined
+          onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)} />
         <div className='font-bold text-sm'>{ticketDetail.name}</div>
       </div>
 
-      {/* Comparative filter strip */}
-      <ComparativeFilterSelector ticketDetail={ticketDetail} ticketNewData={ticketNewData} callbackUpdate={updateTicketData} />
+      {/* Comparative filter */}
+      <ComparativeFilterSelector
+        ticketDetail={ticketDetail}
+        ticketNewData={ticketNewData}
+        callbackUpdate={updateTicketData}
+      />
 
       {/* Toolbar */}
-      <div className='flex justify-end items-center mt-3 mb-2 gap-2'>
-        <Button label="Edit steps" icon="pi pi-pencil" outlined onClick={onEditSteps} />
-        <Button label="Apply" severity={hasUpdates ? 'danger' : ''} icon="pi pi-refresh" onClick={() => setRefreshCount(prev => prev + 1)} />
-      </div>
+<div className="mt-3 mb-2 rounded-xl border border-gray-200 bg-white px-3 py-2 flex items-center gap-3">
+  <div className="flex items-center gap-2">
+    <span className="text-sm text-gray-700">Funnel type</span>
+            <SingleSelectPicker
+                options={[
+                  { label: "Sequential", value: "sequential" },
+                  { label: "Non-sequential", value: "non_sequential" },
+                ]}
+                value={ticketNewData.funnel_type ?? ticketDetail?.filters?.funnel_type ?? "non_sequential"}
+                onChange={(v) => setTicketNewData((p) => ({ ...p, funnel_type: v }))}
+                grouping={false}     // list phẳng, không Ungrouped/+/-
+                showSearch={false}   // ẩn search
+                minWidth={230}
+                maxWidth={200}
+                panelMin={160}
+                panelMax={200}
+              />
+          </div>
+
+          {/* các nút bên phải giữ nguyên */}
+          <div className="ml-auto flex items-center gap-2">
+            <Button
+              label="Step editor"
+              icon="pi pi-pencil"
+              outlined
+              onClick={() =>
+                window.dispatchEvent(new CustomEvent("open-funnel-step-editor"))
+              }
+            />
+            <Button
+              label="Apply"
+              severity={hasUpdates ? "danger" : ""}
+              icon="pi pi-check"
+              onClick={() => setRefreshCount((p) => p + 1)}
+            />
+          </div>
+        </div>
+
+
+      {/* Panel headless để giữ logic */}
+      <FunnelFilterPanel
+        filters={filters}
+        localKey={savedKey}
+        ticketDetail={ticketDetail}
+        callbackUpdate={(data) => { updateTicketData(data); }}
+        headless
+      />
 
       {/* Chart */}
-      <div className="w-full shadow-2xl rounded-3xl p-6 bg-white/90 border border-gray-100 transition-all duration-300 hover:shadow-2xl relative">
+      <div className="funnel-chart-wrap w-full shadow-2xl rounded-3xl p-6 bg-white/90 border border-gray-100 relative">
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <InsetSpinner loading={fetchingChartData} />
         </div>
         {(chartData || []).length === 0
           ? "Select at least one event to view the funnel chart."
-          : <ReactECharts option={combinedOption} style={{ height: '70vh', width: '100%' }} />}
+          : <ReactECharts option={option} style={{ height: '70vh', width: '100%' }} opts={{ renderer: 'canvas' }} notMerge lazyUpdate />}
       </div>
 
-      {/* Table */}
-      {(chartData || []).length > 0 && (
-        <div className="funnel-table flex rounded-xl shadow max-w-screen overflow-x-auto justify-center bg-white mt-5">
-          <DataTable value={bottomTableData} size="small" className='w-full'
-            headerColumnGroup={
-              comparativeChartData?.length > 0 ? (
-                <ColumnGroup>
-                  <Row>
-                    <Column header="Name" rowSpan={2} />
-                    <Column header="Primary" colSpan={2} />
-                    <Column header="Comparative" colSpan={2} />
-                  </Row>
-                  <Row>
-                    <Column header="User Count" />
-                    <Column header="User Rate" />
-                    <Column header="User Count" />
-                    <Column header="User Rate" />
-                  </Row>
-                </ColumnGroup>
-              ) : null
-            }>
-            <Column field="event_name" header="Event Name" body={(rowData) => <span className='flex justify-center'>{rowData.event_name}</span>} />
-            <Column field="user_count" header="User Count" sortable body={(rowData) => <span className='flex justify-center'>{rowData.user_count}</span>} />
-            <Column field="user_rate" header="User Rate" sortable body={(rowData) => <span className='flex justify-center'>{(rowData.user_rate * 100).toFixed(2)}%</span>} />
-            <Column field="user_count_compare" body={(rowData) => <span className='flex justify-center'>{rowData.user_count_compare}</span>} />
-            <Column field="user_rate_compare" body={(rowData) => rowData.user_rate_compare ? <span className='flex justify-center'>{(rowData.user_rate_compare * 100).toFixed(2)}%</span> : null} />
-          </DataTable>
-        </div>
-      )}
+        {(chartData || []).length > 0 && (
+          <div className="funnel-metrics mt-5 rounded-xl border border-gray-100 bg-white overflow-x-auto">
+            {/* PRIMARY */}
+            <div className="fm-title">Primary data</div>
+            <div className="fm-row">
+              {(chartData || []).map((it, idx) => {
+                const userRate = ((it.user_rate ?? 0) * 100).toFixed(0);
+                const churnRate = (100 - Number(userRate)).toFixed(0);
+                return (
+                  <div className="fm-cell" key={`p-${idx}`}>
+                    <div className="fm-item">
+                      <div className="fm-label">User rate</div>
+                      <div className="fm-val">{userRate}%</div>
+                    </div>
+                    <div className="fm-item">
+                      <div className="fm-label">Churn rate</div>
+                      <div className="fm-val">{churnRate}%</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
 
-      {/* Edit dialog */}
-      <Dialog header="Edit steps" visible={openEdit} style={{ width: '70vw', maxWidth: 1000 }} modal draggable={false} onHide={onCloseEdit}>
-        <FunnelFilterPanel filters={filters} localKey={savedKey} ticketDetail={ticketDetail} callbackUpdate={(data) => { updateTicketData(data); }} />
-        <div className="flex justify-end gap-2 mt-3">
-          <Button label="Close" outlined onClick={onCloseEdit} />
-          <Button label="Apply" icon="pi pi-check" onClick={() => { onCloseEdit(); setRefreshCount(prev => prev + 1); }} />
-        </div>
-      </Dialog>
-
+            {/* COMPARATIVE (nếu có) */}
+            {(comparativeChartData || []).length > 0 && (
+              <>
+                <div className="fm-title fm-title--secondary">Comparative data</div>
+                <div className="fm-row">
+                  {(comparativeChartData || []).map((it, idx) => {
+                    const userRate = ((it.user_rate ?? 0) * 100).toFixed(0);
+                    const churnRate = (100 - Number(userRate)).toFixed(0);
+                    return (
+                      <div className="fm-cell" key={`c-${idx}`}>
+                        <div className="fm-item">
+                          <div className="fm-label">User rate</div>
+                          <div className="fm-val fm-val--secondary">{userRate}%</div>
+                        </div>
+                        <div className="fm-item">
+                          <div className="fm-label">Churn rate</div>
+                          <div className="fm-val fm-val--secondary">{churnRate}%</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+        )}
       <ErrorMessage message={error} onClose={() => setError(null)} duration={10000} />
     </div>
   );

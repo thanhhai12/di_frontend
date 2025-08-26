@@ -3,3 +3,84 @@
   display: flex;
   justify-content: center;
 }
+
+
+.funnel-chart-wrap { min-width: 0 !important; }
+.funnel-chart-wrap .echarts-for-react { min-width: 0 !important; }
+.funnel-chart-wrap .echarts-for-react > div { min-width: 0 !important; }
+.funnel-chart-wrap canvas { min-width: 0 !important; }
+
+
+/* Wrapper */
+.funnel-metrics {
+  --cell-w: 140px;        /* độ rộng mỗi ô dưới 1 step */
+  --cell-pad: 10px;
+}
+
+/* Tiêu đề dải (Primary / Comparative) */
+.funnel-metrics .fm-title {
+  text-align: center;
+  font-weight: 600;
+  color: #1a73e8;
+  padding: 8px 12px;
+  border-top: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f8fafc;
+}
+.funnel-metrics .fm-title--secondary {
+  color: #ea4335;
+}
+
+/* Hàng các ô (theo số step) */
+.funnel-metrics .fm-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(var(--cell-w), 1fr);
+  gap: 0;
+}
+
+/* Ô một step */
+.funnel-metrics .fm-cell {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  border-right: 1px solid #eef2f7;
+  background:
+    linear-gradient(0deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 100%),
+    repeating-linear-gradient(
+      90deg,
+      #ffffff 0, #ffffff 100%
+    );
+}
+.funnel-metrics .fm-cell:first-child { border-left: 1px solid #eef2f7; }
+
+/* Mỗi dòng trong ô */
+.funnel-metrics .fm-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--cell-pad);
+  border-bottom: 1px solid #f1f5f9;
+}
+.funnel-metrics .fm-item:last-child { border-bottom: 0; }
+
+.funnel-metrics .fm-label {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.funnel-metrics .fm-val {
+  font-weight: 700;
+  font-size: 18px;
+  color: #111827;
+}
+.funnel-metrics .fm-val--secondary {
+  color: #ea4335;
+}
+
+/* Cho khối chart/metrics co vô hạn */
+.funnel-chart-wrap,
+.funnel-chart-wrap .echarts-for-react,
+.funnel-chart-wrap .echarts-for-react > div,
+.funnel-chart-wrap canvas {
+  min-width: 0 !important;
+}

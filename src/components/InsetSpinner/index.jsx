@@ -10,7 +10,7 @@ import { HashLoader } from 'react-spinners';
 function InsetSpinner({
   loading,
   blockClicks = false,   // true = chặn click; false = cho click xuyên qua (fix lỗi khó click)
-  zIndex = 40,           // đủ cao để nằm trên nội dung, nhưng thấp hơn dropdown panel
+  zIndex = 35,           // đủ cao để nằm trên nội dung, nhưng thấp hơn dropdown panel
   dimBackground = true,  // có phủ nền mờ hay không
   spinnerColor = '#3B82F6',
 }) {

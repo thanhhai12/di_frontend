@@ -2,7 +2,6 @@ import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import 'primereact/resources/themes/saga-blue/theme.css';
 import 'primereact/resources/primereact.min.css';
 import 'primeicons/primeicons.css';
-import { Dropdown } from 'primereact/dropdown';
 import { Button } from 'primereact/button';
 import SteppedEventParamSelector from '../../../Common/SteppedEventParamSelector';
 
@@ -24,6 +23,7 @@ const FunnelFilterPanel = ({
   renderChart,
   // hoặc truyền children để hiển thị chart (children sẽ ở dưới Steps Row)
   children,
+  headless = false,
 }) => {
   const stepEditorRef = useRef(null);
   const ticketFilters = ticketDetail?.filters || {};
@@ -102,11 +102,18 @@ const FunnelFilterPanel = ({
     onDrawerClose?.();
   };
 
-  // ESC để đóng drawer
+  // ESC để đóng drawer + listener mở từ trang ngoài
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') closeDrawer(); };
+    const open = () => setDrawerOpen(true);
+
     if (drawerOpen) window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('open-funnel-step-editor', open);
+
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('open-funnel-step-editor', open);
+    };
   }, [drawerOpen]);
 
   // ====== UI: Steps Row (nằm ngay trên chart) ======
@@ -136,7 +143,7 @@ const FunnelFilterPanel = ({
     </div>
   );
 
-  // ====== Sidebar Editor (bên phải, không popup/overlay) ======
+  // ====== Sidebar Editor (bên phải) ======
   const Drawer = (
     <>
       {/* backdrop có thể tắt qua withBackdrop */}
@@ -145,25 +152,15 @@ const FunnelFilterPanel = ({
         onClick={closeDrawer}
       />
       <aside
-        className={`fixed right-0 top-0 h-svh max-h-svh w-[960px] max-w-[96vw] z-[100] bg-white border-l border-gray-200 shadow-2xl transition-transform duration-300 ease-out ${drawerOpen ? 'translate-x-0' : 'translate-x-full'}`}
+        className={`fixed right-0 top-0 h-svh max-h-svh w-[720px] max-w-[92vw] z-[100] bg-white border-l border-gray-200 shadow-2xl transition-transform duration-300 ease-out ${drawerOpen ? 'translate-x-0' : 'translate-x-full'}`}
       >
-        {/* Header: chỉ tiêu đề và Funnel type (KHÔNG có Close/Apply ở đây) */}
-        <div className="sticky top-0 px-6 py-4 bg-white/95 backdrop-blur border-b border-gray-200">
+        {/* Header */}
+        <div className="sticky top-0 px-4 py-3 bg-white/95 backdrop-blur border-b border-gray-200">
           <h2 className="text-xl font-semibold text-gray-900">Funnel step selector</h2>
-          <div className="mt-3 flex items-center gap-2">
-            <span className="text-sm text-gray-700">Funnel type</span>
-            <Dropdown
-              value={newFunnelType || funnelType}
-              options={funnelTypeOptions}
-              onChange={(e) => setNewFunnelType(e.value)}
-              placeholder="Funnel type"
-              className="w-56"
-            />
-          </div>
         </div>
 
         {/* Body */}
-        <div className="px-6 pt-6 pb-20 overflow-y-auto h-[calc(100svh-120px)]">
+        <div className="px-4 pt-4 pb-20 overflow-y-auto h-[calc(100svh-120px)]">
           <SteppedEventParamSelector
             steps_={steps}
             projectId={ticketDetail?.project?.id}
@@ -172,10 +169,10 @@ const FunnelFilterPanel = ({
           />
         </div>
 
-        {/* Footer: 1 bộ nút duy nhất */}
-        <div className="sticky bottom-0 px-6 py-3 bg-white/95 backdrop-blur border-t border-gray-200 flex items-center justify-end gap-2">
+        {/* Footer */}
+        <div className="sticky bottom-0 px-4 py-3 bg-white/95 backdrop-blur border-t border-gray-200 flex items-center justify-end gap-2">
           <Button label="Close" outlined onClick={closeDrawer} />
-          <Button label="Apply" icon="pi pi-check" onClick={apply} />
+          <Button label="Save" icon="pi pi-check" onClick={apply} />
         </div>
       </aside>
     </>
@@ -186,24 +183,25 @@ const FunnelFilterPanel = ({
     <div className="w-full">
       {Drawer}
 
-      {/* Header thanh công cụ chính (ngoài chart) */}
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <h3 className="text-lg font-semibold text-gray-900">Funnel</h3>
-          <span className="text-sm text-gray-600">
-            {(funnelTypeOptions.find(x => x.value === (newFunnelType || funnelType))?.label) || 'Sequential'} funnel
-          </span>
+      {!headless && (
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <h3 className="text-lg font-semibold text-gray-900">Funnel</h3>
+            <span className="text-sm text-gray-600">
+              {(funnelTypeOptions.find(x => x.value === (newFunnelType || funnelType))?.label) || 'Sequential'} funnel
+            </span>
+          </div>
+          <Button
+            label="Step editor"
+            icon="pi pi-pencil"
+            outlined
+            onClick={() => setDrawerOpen(true)}
+          />
         </div>
-        <Button
-          label="Step editor"
-          icon="pi pi-pencil"
-          outlined
-          onClick={() => setDrawerOpen(true)}
-        />
-      </div>
+      )}
 
       {/* HÀNG NGANG CÁC STEP (luôn ở ngay trên chart) */}
-      {StepsRow}
+      {!headless && StepsRow}
 
       {/* KHU VỰC CHART (tuỳ bạn render) */}
       <div className="w-full">

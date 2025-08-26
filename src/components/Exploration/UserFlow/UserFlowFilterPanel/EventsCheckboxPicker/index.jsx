@@ -23,6 +23,10 @@ function TreeEventPicker({
   panelMax = 420,
   /** Z-index của dropdown (để bạn tự cấu hình che/phủ) */
   dropdownZIndex = 25,
+
+  /** NEW: tuỳ chọn giao diện, mặc định giữ behavior cũ */
+  grouping = true,      // true: theo group; false: list phẳng
+  showSearch = true,    // ẩn/hiện ô search
 }) {
   const isSingle = mode === "single";
   const [open, setOpen] = useState(false);
@@ -56,31 +60,37 @@ function TreeEventPicker({
     [options]
   );
 
-  // ===== Nhóm động theo o.group (KHÔNG còn Default/Custom cứng)
+  // ===== Nhóm động theo o.group (hoặc phẳng)
   const groupOrder = useMemo(() => {
+    if (!grouping) return ["__flat__"]; // một nhóm phẳng duy nhất
     const seen = new Set();
     const order = [];
     (options || []).forEach((o) => {
       const g = o.group || "Ungrouped";
-      if (!seen.has(g)) {
-        seen.add(g);
-        order.push(g);
-      }
+      if (!seen.has(g)) { seen.add(g); order.push(g); }
     });
     if (order.length === 0) order.push("Ungrouped");
     return order;
-  }, [options]);
+  }, [options, grouping]);
 
   const groupsMap = useMemo(() => {
     const m = new Map();
     groupOrder.forEach((g) => m.set(g, []));
+    if (!grouping) {
+      // NHÁNH PHẲNG: dồn toàn bộ options vào "__flat__"
+      const arr = m.get("__flat__") || [];
+      (options || []).forEach((o) => arr.push(o));
+      m.set("__flat__", arr);
+      return m;
+    }
+    // NHÓM: theo o.group
     (options || []).forEach((o) => {
       const g = o.group || "Ungrouped";
       if (!m.has(g)) m.set(g, []);
       m.get(g).push(o);
     });
     return m;
-  }, [options, groupOrder]);
+  }, [options, groupOrder, grouping]);
 
   // Trạng thái mở/đóng theo từng nhóm
   const [openGroups, setOpenGroups] = useState({});
@@ -88,11 +98,11 @@ function TreeEventPicker({
     setOpenGroups((prev) => {
       const next = {};
       groupOrder.forEach((g) => {
-        next[g] = typeof prev[g] === "boolean" ? prev[g] : true; // mặc định mở
+        next[g] = grouping ? (typeof prev[g] === "boolean" ? prev[g] : true) : true;
       });
       return next;
     });
-  }, [groupOrder]);
+  }, [groupOrder, grouping]);
 
   // lọc theo search
   const matches = useCallback(
@@ -322,9 +332,8 @@ function TreeEventPicker({
   useLayoutEffect(() => {
     if (!open) return;
 
-    // đợi DOM mount panelRef để đo chính xác
     const rAF = requestAnimationFrame(() => placeOnceAbsolute());
-    const onResize = () => placeOnceAbsolute(); // tuỳ chọn: cập nhật nếu user thay đổi kích thước cửa sổ
+    const onResize = () => placeOnceAbsolute();
     window.addEventListener("resize", onResize);
 
     return () => {
@@ -377,48 +386,49 @@ function TreeEventPicker({
         role="listbox"
         className="bg-white border rounded-md shadow-lg p-2 overflow-auto"
         style={{
-          position: "absolute",                 // bám document, cuộn theo trang
+          position: "absolute",
           left: `${panelPos.left}px`,
           top: `${panelPos.top}px`,
           transform: panelPos.placeAbove ? "translateY(-100%)" : "none",
           width: `${panelW}px`,
           maxHeight: `${panelPos.maxH}px`,
-          zIndex: dropdownZIndex,               // bạn đã set 25 là hợp lý
+          zIndex: dropdownZIndex,
           overscrollBehavior: "contain",
         }}
         onWheel={(e) => {
-          // ngăn cuộn nền khi lăn chuột trong panel
-          e.stopPropagation();
+          e.stopPropagation(); // ngăn cuộn nền khi lăn chuột trong panel
         }}
       >
         {/* Search + bulk */}
-        <div className="flex items-center gap-2 mb-2">
-          <input
-            className="flex-1 border rounded px-2 py-1 text-xs"
-            placeholder={isSingle ? "Search..." : "Search..."}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={handleSearchKeyDown}
-          />
-          {!isSingle && (
+        {showSearch && (
+          <div className="flex items-center gap-2 mb-2">
+            <input
+              className="flex-1 border rounded px-2 py-1 text-xs"
+              placeholder="Search..."
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
+            />
+            {!isSingle && (
+              <button
+                type="button"
+                className="text-xs text-blue-600"
+                onClick={selectAll}
+              >
+                Select all
+              </button>
+            )}
             <button
               type="button"
-              className="text-xs text-blue-600"
-              onClick={selectAll}
+              className="text-xs text-gray-600"
+              onClick={clearAll}
             >
-              Select all
+              Clear
             </button>
-          )}
-          <button
-            type="button"
-            className="text-xs text-gray-600"
-            onClick={clearAll}
-          >
-            Clear
-          </button>
-        </div>
+          </div>
+        )}
 
-        {/* Nhóm động */}
+        {/* Nhóm / Phẳng */}
         {viewGroups.map((g) => {
           const isOpen = !!openGroups[g.key];
           const toggle = () =>
@@ -437,13 +447,15 @@ function TreeEventPicker({
 
           return (
             <div className="tree-group" key={`grp-${g.key}`}>
-              <GroupHeader
-                isOpen={isOpen}
-                toggle={toggle}
-                title={g.title}
-                count={g.items.length}
-              />
-              {isOpen && (
+              {grouping ? (
+                <GroupHeader
+                  isOpen={isOpen}
+                  toggle={toggle}
+                  title={g.title}
+                  count={g.items.length}
+                />
+              ) : null}
+              {(grouping ? isOpen : true) && (
                 <div className="tree-items">
                   {items.length > 0 ? (
                     items.map((opt, idx) => (
