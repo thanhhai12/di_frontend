@@ -1,9 +1,21 @@
 import { getBaseUrl, getAuthHeaders } from "@/services/core";
 
+const api = () => `${getBaseUrl()}/api/admin`;
+
+// Chuẩn hoá role theo backend:
+// - PageRole dùng 'curate' (UI có thể dùng 'curator')
+// - Các role khác giữ nguyên (admin/editor/viewer/guest)
+const normalizePageRole = (role) => {
+  if (!role) return role;
+  const v = String(role).toLowerCase().trim();
+  if (v === "curator") return "curate";     // UI gửi 'curator' -> BE cần 'curate'
+  return v; // admin | editor | curate | viewer | guest
+};
+
 export const groupApi = {
   // Get all groups
   getGroups: async () => {
-    const response = await fetch(`${getBaseUrl()}/api/admin/groups/`, {
+    const response = await fetch(`${api()}/groups/`, {
       method: 'GET',
       headers: getAuthHeaders()
     });
@@ -15,7 +27,7 @@ export const groupApi = {
 
   // Get group details
   getGroupDetail: async (groupId) => {
-    const response = await fetch(`${getBaseUrl()}/api/admin/groups/${groupId}/`, {
+    const response = await fetch(`${api()}/groups/${groupId}/`, {
       method: 'GET',
       headers: getAuthHeaders()
     });
@@ -25,7 +37,7 @@ export const groupApi = {
 
   // Create new group
   createGroup: async (groupData) => {
-    const response = await fetch(`${getBaseUrl()}/api/admin/groups/`, {
+    const response = await fetch(`${api()}/groups/`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(groupData)
@@ -36,7 +48,7 @@ export const groupApi = {
 
   // Update group
   updateGroup: async (groupId, groupData) => {
-    const response = await fetch(`${getBaseUrl()}/api/admin/groups/${groupId}/`, {
+    const response = await fetch(`${api()}/groups/${groupId}/`, {
       method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify(groupData)
@@ -47,7 +59,7 @@ export const groupApi = {
 
   // Delete group
   deleteGroup: async (groupId) => {
-    const response = await fetch(`${getBaseUrl()}/api/admin/groups/${groupId}/`, {
+    const response = await fetch(`${api()}/groups/${groupId}/`, {
       method: 'DELETE',
       headers: getAuthHeaders()
     });
@@ -57,7 +69,7 @@ export const groupApi = {
 
   // Add user to group
   addUserToGroup: async (groupId, userId) => {
-    const response = await fetch(`${getBaseUrl()}/api/admin/groups/add-user/`, {
+    const response = await fetch(`${api()}/groups/add-user/`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify({ user_id: userId, group_id: groupId })
@@ -68,7 +80,7 @@ export const groupApi = {
 
   // Remove user from group
   removeUserFromGroup: async (groupId, userId) => {
-    const response = await fetch(`${getBaseUrl()}/api/admin/groups/remove-user/`, {
+    const response = await fetch(`${api()}/groups/remove-user/`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify({ user_id: userId, group_id: groupId })
@@ -77,36 +89,37 @@ export const groupApi = {
     return response.json();
   },
 
-  // List all available page roles (new terminology)
+  // List all available page roles (giữ nguyên endpoint gốc)
   listPageRoles: async () => {
-    const response = await fetch(`${getBaseUrl()}/api/admin/roles/`, {
+    const response = await fetch(`${api()}/roles/`, {
       method: 'GET',
       headers: getAuthHeaders()
     });
     if (!response.ok) throw new Error('Failed to fetch page roles');
     const data = await response.json();
-    // Handle paginated response from Django REST Framework
+    // Trả lại nguyên vẹn cho UI cũ xử lý; UI sẽ suy ra options từ field 'role'
+    // Lưu ý: backend nên trả đủ ['admin','editor','curate','viewer','guest'] cho PageRole
     return data.results || data;
   },
 
-  // Get page roles for specific group (new terminology)
+  // Get page roles for specific group (giữ nguyên endpoint gốc)
   getPageRoles: async (groupId) => {
-    const response = await fetch(`${getBaseUrl()}/api/admin/groups/${groupId}/roles/`, {
+    const response = await fetch(`${api()}/groups/${groupId}/roles/`, {
       method: 'GET',
       headers: getAuthHeaders()
     });
     if (!response.ok) throw new Error('Failed to fetch page roles');
     const data = await response.json();
-    // Handle paginated response from Django REST Framework
     return data.results || data;
   },
 
-  // Update page role for group (new terminology)
+  // Update page role for group (giữ nguyên endpoint gốc, nhưng normalize role trước khi gửi)
   updatePageRole: async (groupId, pageCode, role) => {
-    const response = await fetch(`${getBaseUrl()}/api/admin/groups/update-role/`, {
+    const safeRole = normalizePageRole(role);
+    const response = await fetch(`${api()}/groups/update-role/`, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ group_id: groupId, page_code: pageCode, role })
+      body: JSON.stringify({ group_id: groupId, page_code: pageCode, role: safeRole })
     });
     if (!response.ok) throw new Error('Failed to update page role');
     return response.json();
@@ -114,7 +127,7 @@ export const groupApi = {
 
   // List users in group
   listUsersInGroup: async (groupId) => {
-    const response = await fetch(`${getBaseUrl()}/api/admin/groups/${groupId}/users/`, {
+    const response = await fetch(`${api()}/groups/${groupId}/users/`, {
       method: 'GET',
       headers: getAuthHeaders()
     });

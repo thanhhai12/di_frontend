@@ -15,6 +15,7 @@ import InsetSpinner from '@/components/InsetSpinner';
 import ErrorMessage from '@/components/ErrorMessage';
 import { useGroups, useUsers } from '../../hooks/useGroups';
 import { groupApi } from '../../api/groupApi';
+import { ROLE_OPTIONS, fromApiPageRole, toApiPageRole } from '../../utils/roleUtils';
 
 function GroupManagement() {
   // Use hooks for groups and users
@@ -37,7 +38,7 @@ function GroupManagement() {
   // Component state
   const [selectedGroup, setSelectedGroup] = useState(null);
   const [pageRoles, setPageRoles] = useState([]);
-  const [roleOptions, setRoleOptions] = useState([]);
+  const [roleOptions, setRoleOptions] = useState(ROLE_OPTIONS); // cố định 5 role
   const [pendingRoleChanges, setPendingRoleChanges] = useState({});
   const [isSavingRoles, setIsSavingRoles] = useState(false);
 
@@ -58,28 +59,19 @@ function GroupManagement() {
   });
   const [selectedUsers, setSelectedUsers] = useState([]);
 
-  // Fetch page roles and role options
+  // Fetch page roles and keep 5 fixed options
   useEffect(() => {
     const fetchPageRoles = async () => {
       try {
         const data = await groupApi.listPageRoles();
-        // Ensure data is an array
         const rolesArray = Array.isArray(data) ? data : [];
         setPageRoles(rolesArray);
-
-        // Extract unique role options from the page roles
-        const uniqueRoles = [...new Set(rolesArray.map(pr => pr.role))];
-        const roleOpts = uniqueRoles.map(role => ({
-          label: role.charAt(0).toUpperCase() + role.slice(1),
-          value: role
-        }));
-        setRoleOptions(roleOpts);
+        setRoleOptions(ROLE_OPTIONS);
       } catch (error) {
         console.error('Error fetching page roles:', error);
         setGroupsError(error.message);
-        // Set empty arrays on error
         setPageRoles([]);
-        setRoleOptions([]);
+        setRoleOptions(ROLE_OPTIONS);
       }
     };
 
@@ -102,7 +94,7 @@ function GroupManagement() {
     return iconMap[pageCode] || 'pi pi-file';
   };
 
-  // Map page roles to page options with icons
+  // Map page roles (catalog) to page options with icons
   const pageOptions = Array.isArray(pageRoles) ? pageRoles.map(pr => ({
     label: pr.page_name,
     value: pr.page_code,
@@ -153,8 +145,7 @@ function GroupManagement() {
       }
       setShowAddUsersDialog(false);
       setSelectedUsers([]);
-      
-      // Refresh groups data - the useEffect will update selectedGroup automatically
+
       if (refreshGroups) {
         await refreshGroups();
       } else {
@@ -170,8 +161,7 @@ function GroupManagement() {
       await removeUserFromGroup(selectedGroup.id, userId);
       setShowRemoveUserDialog(false);
       setUserToRemove(null);
-      
-      // Refresh groups data - the useEffect will update selectedGroup automatically
+
       if (refreshGroups) {
         await refreshGroups();
       } else {
@@ -196,8 +186,7 @@ function GroupManagement() {
       }
       setShowBulkDeleteDialog(false);
       setSelectedUsersForDelete([]);
-      
-      // Refresh groups data - the useEffect will update selectedGroup automatically
+
       if (refreshGroups) {
         await refreshGroups();
       } else {
@@ -213,7 +202,7 @@ function GroupManagement() {
     setShowBulkDeleteDialog(true);
   };
 
-  // Update page role function - now just stores changes locally
+  // Cập nhật lựa chọn UI (chưa lưu) cho 1 page
   const handleUpdatePageRole = (pageCode, role) => {
     setPendingRoleChanges(prev => ({
       ...prev,
@@ -221,7 +210,7 @@ function GroupManagement() {
     }));
   };
 
-  // Save all pending role changes
+  // Save all pending role changes (OPTIMISTIC UPDATE)
   const handleSavePageRoles = async () => {
     if (!selectedGroup || Object.keys(pendingRoleChanges).length === 0) {
       return;
@@ -229,14 +218,45 @@ function GroupManagement() {
 
     try {
       setIsSavingRoles(true);
-      
-      // Send all pending changes to the API
-      for (const [pageCode, role] of Object.entries(pendingRoleChanges)) {
-        await updatePageRole(selectedGroup.id, pageCode, role);
+
+      // 1) Gọi API lưu từng thay đổi
+      for (const [pageCode, uiRole] of Object.entries(pendingRoleChanges)) {
+        await updatePageRole(selectedGroup.id, pageCode, uiRole);
       }
-      
-      // Clear pending changes after successful save
+
+      // 2) Cập nhật ngay selectedGroup.page_roles theo kết quả vừa lưu (để dropdown hiển thị đúng ngay lập tức)
+      setSelectedGroup(prev => {
+        if (!prev) return prev;
+        const next = { ...prev };
+        const nextRoles = Array.isArray(prev.page_roles) ? [...prev.page_roles] : [];
+
+        for (const [pageCode, uiRole] of Object.entries(pendingRoleChanges)) {
+          const apiRole = toApiPageRole(uiRole); // ví dụ 'curator' -> 'curate'
+          const idx = nextRoles.findIndex(pr => pr.page_code === pageCode);
+          if (idx >= 0) {
+            nextRoles[idx] = { ...nextRoles[idx], role: apiRole };
+          } else {
+            const pageMeta = pageRoles.find(p => p.page_code === pageCode);
+            nextRoles.push({
+              id: undefined,
+              group: prev.id,
+              page: undefined,
+              page_code: pageCode,
+              page_name: pageMeta?.page_name || pageCode,
+              role: apiRole
+            });
+          }
+        }
+        next.page_roles = nextRoles;
+        return next;
+      });
+
+      // 3) Xoá pending để UI dùng dữ liệu mới trong selectedGroup
       setPendingRoleChanges({});
+
+      // 4) (Tùy chọn) sync lại với backend, nhưng tránh ghi đè page_roles mới cập nhật
+      await refreshGroups?.();
+
       console.log('Page roles saved successfully');
     } catch (error) {
       console.error('Error saving page roles:', error);
@@ -245,18 +265,29 @@ function GroupManagement() {
     }
   };
 
-  // Reset pending changes when group selection changes
+  // Reset pending changes khi đổi group
   useEffect(() => {
     setPendingRoleChanges({});
     setSelectedUsersForDelete([]); // Clear selection when group changes
   }, [selectedGroup?.id]);
 
-  // Update selected group when groups data changes
+  // Đồng bộ selectedGroup khi groups thay đổi, NHƯNG không ghi đè page_roles/users mới vừa cập nhật cục bộ
   useEffect(() => {
     if (selectedGroup && Array.isArray(groups)) {
       const updatedSelectedGroup = groups.find(group => group.id === selectedGroup.id);
       if (updatedSelectedGroup) {
-        setSelectedGroup(updatedSelectedGroup);
+        setSelectedGroup(prev => {
+          if (!prev) return updatedSelectedGroup;
+          const merged = { ...prev, ...updatedSelectedGroup };
+          // nếu bản từ groups thiếu page_roles/users, giữ lại bản hiện tại
+          if (!updatedSelectedGroup.page_roles || updatedSelectedGroup.page_roles.length === 0) {
+            merged.page_roles = prev.page_roles;
+          }
+          if (!updatedSelectedGroup.users || updatedSelectedGroup.users.length === 0) {
+            merged.users = prev.users;
+          }
+          return merged;
+        });
       }
     }
   }, [groups, selectedGroup?.id]);
@@ -296,13 +327,16 @@ function GroupManagement() {
 
   // Get role color
   const getRoleColor = (role) => {
+    const v = String(role).toLowerCase();
     const colors = {
       admin: 'bg-red-100 text-red-800 border-red-200',
       editor: 'bg-blue-100 text-blue-800 border-blue-200',
+      curator: 'bg-purple-100 text-purple-800 border-purple-200',
+      curate: 'bg-purple-100 text-purple-800 border-purple-200',
       viewer: 'bg-green-100 text-green-800 border-green-200',
       guest: 'bg-gray-100 text-gray-800 border-gray-200'
     };
-    return colors[role] || colors.guest;
+    return colors[v] || colors.guest;
   };
 
   return (
@@ -332,88 +366,88 @@ function GroupManagement() {
               </div>
 
               <div className="space-y-2 max-h-96 overflow-y-auto">
-              {Array.isArray(groups) && groups.map((group) => (
-                <div
-                  key={group.id}
-                  onClick={() => setSelectedGroup(group)}
-                  className={`p-3 rounded-lg border cursor-pointer transition-all hover:shadow-md ${selectedGroup?.id === group.id
-                    ? 'bg-blue-50 border-blue-300 shadow-sm'
-                    : 'bg-white border-gray-200 hover:border-gray-300'
-                    }`}
-                >
-                  <div className="flex justify-between items-start">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-medium text-gray-900">{group.name}</h4>
-                        {group.description && (
-                          <>
-                            <i 
-                              className={`pi pi-info-circle text-gray-400 text-sm cursor-help hover:text-blue-500 transition-colors group-info-${group.id}`}
-                              data-pr-tooltip={group.description}
-                              data-pr-position="top"
-                              data-pr-at="center top-8"
-                            />
-                            <Tooltip target={`.group-info-${group.id}`} />
-                          </>
-                        )}
+                {Array.isArray(groups) && groups.map((group) => (
+                  <div
+                    key={group.id}
+                    onClick={() => setSelectedGroup(group)}
+                    className={`p-3 rounded-lg border cursor-pointer transition-all hover:shadow-md ${selectedGroup?.id === group.id
+                      ? 'bg-blue-50 border-blue-300 shadow-sm'
+                      : 'bg-white border-gray-200 hover:border-gray-300'
+                      }`}
+                  >
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-medium text-gray-900">{group.name}</h4>
+                          {group.description && (
+                            <>
+                              <i
+                                className={`pi pi-info-circle text-gray-400 text-sm cursor-help hover:text-blue-500 transition-colors group-info-${group.id}`}
+                                data-pr-tooltip={group.description}
+                                data-pr-position="top"
+                                data-pr-at="center top-8"
+                              />
+                              <Tooltip target={`.group-info-${group.id}`} />
+                            </>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 mt-2">
+                          <Badge
+                            value={`${group.users?.length || 0} users`}
+                            severity="info"
+                            className="text-xs"
+                          />
+                          <span className={`px-2 py-1 rounded text-xs font-medium ${group.is_active
+                            ? 'bg-green-100 text-green-800'
+                            : 'bg-gray-100 text-gray-800'
+                            }`}>
+                            {group.is_active ? 'Active' : 'Inactive'}
+                          </span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2 mt-2">
-                        <Badge
-                          value={`${group.users?.length || 0} users`}
-                          severity="info"
-                          className="text-xs"
+                      <div className="flex gap-1 ml-2">
+                        <Button
+                          icon="pi pi-pencil"
+                          rounded
+                          text
+                          size="small"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openEditGroupDialog(group);
+                          }}
+                          tooltip="Edit Group"
                         />
-                        <span className={`px-2 py-1 rounded text-xs font-medium ${group.is_active
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-gray-100 text-gray-800'
-                          }`}>
-                          {group.is_active ? 'Active' : 'Inactive'}
-                        </span>
+                        <Button
+                          icon="pi pi-trash"
+                          rounded
+                          text
+                          severity="danger"
+                          size="small"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openDeleteDialog(group);
+                          }}
+                          tooltip="Delete Group"
+                        />
                       </div>
-                    </div>
-                    <div className="flex gap-1 ml-2">
-                      <Button
-                        icon="pi pi-pencil"
-                        rounded
-                        text
-                        size="small"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openEditGroupDialog(group);
-                        }}
-                        tooltip="Edit Group"
-                      />
-                      <Button
-                        icon="pi pi-trash"
-                        rounded
-                        text
-                        severity="danger"
-                        size="small"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openDeleteDialog(group);
-                        }}
-                        tooltip="Delete Group"
-                      />
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
 
-              {(!Array.isArray(groups) || groups.length === 0) && (
-                <div className="text-center py-8 text-gray-500">
-                  <i className="pi pi-users text-3xl mb-3 block"></i>
-                  <p>No groups found</p>
-                  <Button
-                    label="Create First Group"
-                    icon="pi pi-plus"
-                    onClick={openNewGroupDialog}
-                    className="p-button-text mt-2"
-                  />
-                </div>
-              )}
+                {(!Array.isArray(groups) || groups.length === 0) && (
+                  <div className="text-center py-8 text-gray-500">
+                    <i className="pi pi-users text-3xl mb-3 block"></i>
+                    <p>No groups found</p>
+                    <Button
+                      label="Create First Group"
+                      icon="pi pi-plus"
+                      onClick={openNewGroupDialog}
+                      className="p-button-text mt-2"
+                    />
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
           </Card>
         </div>
 
@@ -434,53 +468,56 @@ function GroupManagement() {
                       stripedRows
                       showGridlines
                     >
-                    <Column
-                      field="label"
-                      header="Page"
-                      body={(rowData) => (
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                            <i className={`${rowData.icon} text-blue-600 text-sm`}></i>
+                      <Column
+                        field="label"
+                        header="Page"
+                        body={(rowData) => (
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                              <i className={`${rowData.icon} text-blue-600 text-sm`}></i>
+                            </div>
+                            <div>
+                              <span className="font-medium text-gray-900">{rowData.label}</span>
+                              <div className="text-sm text-gray-500">({rowData.value})</div>
+                            </div>
                           </div>
-                          <div>
-                            <span className="font-medium text-gray-900">{rowData.label}</span>
-                            <div className="text-sm text-gray-500">({rowData.value})</div>
-                          </div>
-                        </div>
-                      )}
-                      style={{ width: '60%' }}
-                    />
-                    <Column
-                      field="role"
-                      header="Role"
-                      body={(rowData) => {
-                        // Get current role - either from pending changes or existing group roles
-                        const currentRole = pendingRoleChanges[rowData.value] || 
-                          selectedGroup.page_roles?.find(pr => pr.page_code === rowData.value)?.role || 
-                          'guest';
-                        
-                        return (
-                          <Dropdown
-                            value={currentRole}
-                            options={roleOptions}
-                            onChange={(e) => handleUpdatePageRole(rowData.value, e.value)}
-                            className="w-full"
-                          />
-                        );
-                      }}
-                      style={{ width: '40%' }}
-                    />
-                  </DataTable>
-                  <div className="flex justify-end mt-4">
-                    <Button
-                      label="Save"
-                      icon="pi pi-save"
-                      className="p-button-primary"
-                      onClick={handleSavePageRoles}
-                      disabled={Object.keys(pendingRoleChanges).length === 0 || isSavingRoles}
-                      loading={isSavingRoles}
-                    />
-                  </div>
+                        )}
+                        style={{ width: '60%' }}
+                      />
+                      <Column
+                        field="role"
+                        header="Role"
+                        body={(rowData) => {
+                          // Role hiện tại: ưu tiên pending (UI value), nếu không có thì map từ backend value sang UI
+                          const backendRole = selectedGroup.page_roles?.find(pr => pr.page_code === rowData.value)?.role;
+                          const currentRole =
+                            pendingRoleChanges[rowData.value] ||
+                            (backendRole ? fromApiPageRole(backendRole) : 'guest');
+
+                          return (
+                            <Dropdown
+                              value={currentRole}
+                              options={roleOptions} // 5 role cố định (admin/editor/curator/viewer/guest)
+                              optionLabel="label"
+                              optionValue="value"
+                              onChange={(e) => handleUpdatePageRole(rowData.value, e.value)}
+                              className="w-full"
+                            />
+                          );
+                        }}
+                        style={{ width: '40%' }}
+                      />
+                    </DataTable>
+                    <div className="flex justify-end mt-4">
+                      <Button
+                        label="Save"
+                        icon="pi pi-save"
+                        className="p-button-primary"
+                        onClick={handleSavePageRoles}
+                        disabled={Object.keys(pendingRoleChanges).length === 0 || isSavingRoles}
+                        loading={isSavingRoles}
+                      />
+                    </div>
                   </div>
                 </Card>
               </div>
@@ -513,54 +550,54 @@ function GroupManagement() {
                       </div>
                     </div>
 
-                  {selectedGroup.users && selectedGroup.users.length > 0 ? (
-                    <DataTable
-                      value={selectedGroup.users}
-                      className="p-datatable-sm"
-                      stripedRows
-                      showGridlines
-                      selection={selectedUsersForDelete}
-                      onSelectionChange={(e) => setSelectedUsersForDelete(e.value)}
-                      dataKey="id"
-                      selectionMode="multiple"
-                    >
-                      <Column 
-                        selectionMode="multiple" 
-                        headerStyle={{ width: '3rem' }}
-                      />
-                      <Column
-                        field="email"
-                        header="Email"
-                        className="text-gray-600"
-                      />
-                      <Column
-                        header="Actions"
-                        body={(rowData) => (
-                          <Button
-                            icon="pi pi-trash"
-                            rounded
-                            text
-                            severity="danger"
-                            size="small"
-                            onClick={() => openRemoveUserDialog(rowData)}
-                            tooltip="Remove from group"
-                          />
-                        )}
-                        style={{ width: '80px' }}
-                      />
-                    </DataTable>
-                  ) : (
-                    <div className="text-center py-8 text-gray-500">
-                      <i className="pi pi-users text-3xl mb-3 block"></i>
-                      <p>No users in this group</p>
-                      <Button
-                        label="Add First User"
-                        icon="pi pi-plus"
-                        onClick={() => openAddUsersDialog(selectedGroup)}
-                        className="p-button-text mt-2"
-                      />
-                    </div>
-                  )}
+                    {selectedGroup.users && selectedGroup.users.length > 0 ? (
+                      <DataTable
+                        value={selectedGroup.users}
+                        className="p-datatable-sm"
+                        stripedRows
+                        showGridlines
+                        selection={selectedUsersForDelete}
+                        onSelectionChange={(e) => setSelectedUsersForDelete(e.value)}
+                        dataKey="id"
+                        selectionMode="multiple"
+                      >
+                        <Column
+                          selectionMode="multiple"
+                          headerStyle={{ width: '3rem' }}
+                        />
+                        <Column
+                          field="email"
+                          header="Email"
+                          className="text-gray-600"
+                        />
+                        <Column
+                          header="Actions"
+                          body={(rowData) => (
+                            <Button
+                              icon="pi pi-trash"
+                              rounded
+                              text
+                              severity="danger"
+                              size="small"
+                              onClick={() => openRemoveUserDialog(rowData)}
+                              tooltip="Remove from group"
+                            />
+                          )}
+                          style={{ width: '80px' }}
+                        />
+                      </DataTable>
+                    ) : (
+                      <div className="text-center py-8 text-gray-500">
+                        <i className="pi pi-users text-3xl mb-3 block"></i>
+                        <p>No users in this group</p>
+                        <Button
+                          label="Add First User"
+                          icon="pi pi-plus"
+                          onClick={() => openAddUsersDialog(selectedGroup)}
+                          className="p-button-text mt-2"
+                        />
+                      </div>
+                    )}
                   </div>
                 </Card>
               </div>
