@@ -172,11 +172,6 @@ const MyFilterBoard = memo(function MyFilterBoard({
 }) {
   /* -------------------------------------------------------
      KEY SHIELD (fix gốc): chặn ancestor nuốt phím gõ chữ
-     -------------------------------------------------------
-     - Ở capture phase, nếu target là input/textarea/contentEditable
-       thì NGĂN lan truyền (stopImmediatePropagation nếu có),
-       NHƯNG KHÔNG preventDefault => trình duyệt vẫn chèn ký tự.
-     - Chỉ tác dụng khi modal (fullscreen) đang mount ở trang này.
   ------------------------------------------------------- */
   useEffect(() => {
     const keyShield = (e) => {
@@ -201,9 +196,7 @@ const MyFilterBoard = memo(function MyFilterBoard({
   }, []);
   /* ----------------------------------------------------- */
 
-  const portalWithin = fullscreen
-    ? document.getElementById("date-range-picker-button")
-    : null;
+  // ✅ BỎ portalWithin vào button — để DatePicker portal ra document.body
   const filterConfigMemo = useMemo(() => getFilterConfig(), []);
   const defaultTabs = useMemo(
     () => ({
@@ -618,14 +611,15 @@ const MyFilterBoard = memo(function MyFilterBoard({
                 <label className="block font-medium mb-1 text-gray-600">
                   {isActivity ? "Activity" : "Install"} Date Range
                 </label>
-                <div style={{ position: "relative", zIndex: 99999 }}>
+                {/* Wrapper không còn quan trọng cho z-index vì dropdown đã portal ra body */}
+                <div style={{ position: "relative" }}>
                   <MyDateRangePicker
                     startDate={currentStartDate}
                     endDate={currentEndDate}
                     onStartDateChange={(d) => handleValueChange("startDate", d)}
                     onEndDateChange={(d) => handleValueChange("endDate", d)}
                     vertical={true}
-                    portalWithin={portalWithin}
+                    zIndex={38}
                   />
                 </div>
               </div>
@@ -650,6 +644,7 @@ const MyFilterBoard = memo(function MyFilterBoard({
                     }
                     onEndDateChange={(d) => handleValueChange("optEndDate", d)}
                     vertical={true}
+                    zIndex={38}
                   />
                   {(filterValues.optStartDate || filterValues.optEndDate) && (
                     <Button
@@ -1296,6 +1291,7 @@ const MyFilterBoard = memo(function MyFilterBoard({
                     endDate={filterValues.endDate}
                     onStartDateChange={(d) => handleValueChange("startDate", d)}
                     onEndDateChange={(d) => handleValueChange("endDate", d)}
+                    zIndex={38}
                   />
                 </div>
               </div>
@@ -1362,12 +1358,12 @@ const MyFilterBoard = memo(function MyFilterBoard({
 
   if (fullscreen) {
     // Add responsive modal width
-    const portalWithin = document.getElementById("modal-root");
+    // ❌ Bỏ biến portalWithin thừa
     return createPortal(
       <AnimatePresence>
         <motion.div
           className="fixed inset-0 bg-gray-600/50 flex items-center justify-center"
-          style={{ zIndex: "var(--modal-z,1050)" }}
+          style={{ zIndex: 35 }}
           {...overlayVariants}
         >
           <div
@@ -1376,7 +1372,7 @@ const MyFilterBoard = memo(function MyFilterBoard({
           />
           <motion.div
             className="w-full max-w-full sm:w-[990px]"
-            style={{ zIndex: "calc(var(--modal-z,1050) + 1)" }}
+            style={{ zIndex: 36 }}
             {...modalVariants}
           >
             {filterBoard}

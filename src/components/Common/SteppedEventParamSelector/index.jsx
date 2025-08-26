@@ -3,31 +3,31 @@ import { InputText } from "primereact/inputtext";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 
-// 🔽 sử dụng dropdown mới (thiết kế từ EventsCheckboxPicker/index.jsx)
+// 🔽 sử dụng dropdown mới (đã portal lên fixed-layer & khóa vị trí khi mở)
 import { SingleSelectPicker } from "@/components/Exploration/UserFlow/UserFlowFilterPanel/EventsCheckboxPicker";
 
 export const conditionOptions = [
-  { label: 'exacly matches', value: 'em' },
-  { label: 'begins with', value: 'bw' },
-  { label: 'ends with', value: 'ew' },
-  { label: 'contains', value: 'c' },
-  { label: 'does not exacly match', value: 'nem' },
-  { label: 'does not begin with', value: 'nbw' },
-  { label: 'does not ends with', value: 'new' },
-  { label: 'does not contain', value: 'nc' },
-  { label: '=', value: '=' },
-  { label: '<', value: '<' },
-  { label: '>', value: '>' },
-  { label: '>=', value: '>=' },
-  { label: '<=', value: '<=' },
-  { label: 'is one of', value: 'ioo' },
+  { label: "exacly matches", value: "em" },
+  { label: "begins with", value: "bw" },
+  { label: "ends with", value: "ew" },
+  { label: "contains", value: "c" },
+  { label: "does not exacly match", value: "nem" },
+  { label: "does not begin with", value: "nbw" },
+  { label: "does not ends with", value: "new" },
+  { label: "does not contain", value: "nc" },
+  { label: "=", value: "=" },
+  { label: "<", value: "<" },
+  { label: ">", value: ">" },
+  { label: ">=", value: ">=" },
+  { label: "<=", value: "<=" },
+  { label: "is one of", value: "ioo" },
 ];
 
 function makeUid() {
   try { return crypto.randomUUID(); } catch { return `uid_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,8)}`; }
 }
 function withUid(step) {
-  if (!step) return { uid: makeUid(), eventName: '', params: [] };
+  if (!step) return { uid: makeUid(), eventName: "", params: [] };
   return { uid: step.uid || makeUid(), ...step, params: Array.isArray(step.params) ? step.params : [] };
 }
 function reorder(list, from, to) {
@@ -58,8 +58,8 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
 
     // prefetch ep-values cho các param đang có
     const uniq = new Set();
-    init.forEach(st => (st.params || []).forEach(p => p?.paramName && uniq.add(p.paramName)));
-    uniq.forEach(k => getEpValues(k));
+    init.forEach((st) => (st.params || []).forEach((p) => p?.paramName && uniq.add(p.paramName)));
+    uniq.forEach((k) => getEpValues(k));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepsProp]);
 
@@ -74,68 +74,82 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       });
       const data = await response.json();
-      if (response.ok) setEpValues(prev => ({ ...prev, [epKey]: data }));
+      if (response.ok) setEpValues((prev) => ({ ...prev, [epKey]: data }));
     } catch (e) {
       console.error("Error fetching ep-values:", e);
     }
   };
 
   const eventOptions = useMemo(() => {
-    const events = (filters.event_metric || [])
-      .map(item => ({ value: item.event_id, label: item.event_name, group: "Default Event" }));
-    const custom_events = (filters.custom_metric || [])
-      .map(item => ({ value: item.metric_id, label: item.metric_name, group: "Custom Event" }));
+    const events = (filters.event_metric || []).map((item) => ({
+      value: item.event_id,
+      label: item.event_name,
+      group: "Default Event",
+    }));
+    const custom_events = (filters.custom_metric || []).map((item) => ({
+      value: item.metric_id,
+      label: item.metric_name,
+      group: "Custom Event",
+    }));
     return events.concat(custom_events);
   }, [filters]);
 
-  const eventParamOptions = useCallback((eventId) => {
-    return (filters.event_params || [])
-      .filter(item => item.event_name == eventId)
-      .map(item => ({ value: item.event_params_key, label: item.event_params_key }));
-  }, [filters]);
+  const eventParamOptions = useCallback(
+    (eventId) =>
+      (filters.event_params || [])
+        .filter((item) => item.event_name == eventId)
+        .map((item) => ({ value: item.event_params_key, label: item.event_params_key })),
+    [filters]
+  );
 
   // Step handlers
   const addStep = () => {
     if (steps.length >= maxSteps) return;
-    const next = [...steps, withUid({ eventName: '', params: [] })];
-    setSteps(next); onStepsChange?.(next.map(({ uid, ...rest }) => rest));
+    const next = [...steps, withUid({ eventName: "", params: [] })];
+    setSteps(next);
+    onStepsChange?.(next.map(({ uid, ...rest }) => rest));
   };
   const removeStep = (idx) => {
     const next = steps.filter((_, i) => i !== idx);
-    setSteps(next); onStepsChange?.(next.map(({ uid, ...rest }) => rest));
+    setSteps(next);
+    onStepsChange?.(next.map(({ uid, ...rest }) => rest));
   };
   const duplicateStep = (idx) => {
     const s = steps[idx];
-    const clone = withUid({ ...s, uid: undefined }); // tạo uid mới
+    const clone = withUid({ ...s, uid: undefined });
     const next = [...steps.slice(0, idx + 1), clone, ...steps.slice(idx + 1)];
-    setSteps(next); onStepsChange?.(next.map(({ uid, ...rest }) => rest));
+    setSteps(next);
+    onStepsChange?.(next.map(({ uid, ...rest }) => rest));
   };
   const changeEvent = (idx, eventName) => {
-    const next = steps.map((st, i) => i === idx ? { ...st, eventName } : st);
-    setSteps(next); onStepsChange?.(next.map(({ uid, ...rest }) => rest));
+    const next = steps.map((st, i) => (i === idx ? { ...st, eventName } : st));
+    setSteps(next);
+    onStepsChange?.(next.map(({ uid, ...rest }) => rest));
   };
 
   // Param handlers
   const addParam = (stepIdx) => {
-    const next = steps.map((st, i) => i === stepIdx
-      ? { ...st, params: [...(st.params || []), { paramName: '', condition: 'em', value: '' }] }
-      : st
+    const next = steps.map((st, i) =>
+      i === stepIdx ? { ...st, params: [...(st.params || []), { paramName: "", condition: "em", value: "" }] } : st
     );
-    setSteps(next); onStepsChange?.(next.map(({ uid, ...rest }) => rest));
+    setSteps(next);
+    onStepsChange?.(next.map(({ uid, ...rest }) => rest));
   };
   const removeParam = (stepIdx, paramIdx) => {
-    const next = steps.map((st, i) => i === stepIdx
-      ? { ...st, params: (st.params || []).filter((_, j) => j !== paramIdx) }
-      : st
+    const next = steps.map((st, i) =>
+      i === stepIdx ? { ...st, params: (st.params || []).filter((_, j) => j !== paramIdx) } : st
     );
-    setSteps(next); onStepsChange?.(next.map(({ uid, ...rest }) => rest));
+    setSteps(next);
+    onStepsChange?.(next.map(({ uid, ...rest }) => rest));
   };
   const changeParam = (stepIdx, paramIdx, field, value) => {
-    const next = steps.map((st, i) => i === stepIdx
-      ? { ...st, params: (st.params || []).map((p, j) => j === paramIdx ? { ...p, [field]: value } : p) }
-      : st
+    const next = steps.map((st, i) =>
+      i === stepIdx
+        ? { ...st, params: (st.params || []).map((p, j) => (j === paramIdx ? { ...p, [field]: value } : p)) }
+        : st
     );
-    setSteps(next); onStepsChange?.(next.map(({ uid, ...rest }) => rest));
+    setSteps(next);
+    onStepsChange?.(next.map(({ uid, ...rest }) => rest));
   };
 
   // Drag & drop handlers
@@ -143,7 +157,7 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
     setDragIdx(idx);
     setOverIdx(idx);
     e.dataTransfer.effectAllowed = "move";
-    e.dataTransfer.setData("text/plain", String(idx)); // để Firefox cho phép drop
+    e.dataTransfer.setData("text/plain", String(idx));
   };
   const onDragOver = (idx, e) => {
     e.preventDefault();
@@ -179,67 +193,52 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
           return (
             <div
               key={step.uid || stepIndex}
-              className={`relative transition-all ${isOver ? 'ring-2 ring-gray-300 rounded-xl' : ''} ${isDragging ? 'opacity-80' : ''}`}
+              className={`relative transition-all ${isOver ? "ring-2 ring-gray-300 rounded-xl" : ""} ${isDragging ? "opacity-80" : ""}`}
               draggable
               onDragStart={(e) => onDragStart(stepIndex, e)}
               onDragOver={(e) => onDragOver(stepIndex, e)}
               onDrop={(e) => onDrop(stepIndex, e)}
               onDragEnd={onDragEnd}
             >
-              {/* index bubble (drag handle visual) */}
+              {/* index bubble */}
               <div className="absolute -left-8 top-2 w-6 h-6 rounded-md bg-white border border-gray-400 text-gray-800 flex items-center justify-center text-[11px] font-semibold cursor-grab active:cursor-grabbing select-none">
                 {stepIndex + 1}
               </div>
 
               {/* Step card */}
-              <div className="rounded-xl border border-gray-200 bg-white">
-                {/* Header: CHỈ còn 3 nút (kéo-thả, duplicate, thùng rác) */}
-                <div className="px-3 py-1.5 border-b border-gray-200 flex items-center justify-end gap-2">
-                  {/* drag handle icon (visual; drag bind ở container) */}
-                  <span
-                    className="w-8 h-8 rounded-md border border-gray-300 flex items-center justify-center cursor-grab select-none"
-                    title="Drag to reorder"
-                  >
-                    <i className="pi pi-bars" />
+              <div className="rounded-xl border border-gray-200 bg-white relative">
+                {/* Header buttons (thu nhỏ) */}
+                <div className="absolute top-2 right-2 flex flex-col items-center gap-1.5">
+                  <span className="w-7 h-7 rounded-md border border-gray-300 flex items-center justify-center cursor-grab select-none" title="Drag to reorder">
+                    <i className="pi pi-bars text-xs" />
                   </span>
-
-                  <button
-                    type="button"
-                    className="w-8 h-8 rounded-md border border-gray-300 flex items-center justify-center hover:bg-gray-50"
-                    title="Duplicate"
-                    onClick={() => duplicateStep(stepIndex)}
-                  >
-                    <i className="pi pi-clone" />
+                  <button type="button" className="w-7 h-7 rounded-md border border-gray-300 flex items-center justify-center hover:bg-gray-50" title="Duplicate" onClick={() => duplicateStep(stepIndex)}>
+                    <i className="pi pi-clone text-xs" />
                   </button>
-
-                  <button
-                    type="button"
-                    className="w-8 h-8 rounded-md border border-gray-300 flex items-center justify-center hover:bg-red-50 text-red-600"
-                    title="Remove step"
-                    onClick={() => removeStep(stepIndex)}
-                  >
-                    <i className="pi pi-trash" />
+                  <button type="button" className="w-7 h-7 rounded-md border border-gray-300 flex items-center justify-center hover:bg-red-50 text-red-600" title="Remove step" onClick={() => removeStep(stepIndex)}>
+                    <i className="pi pi-trash text-xs" />
                   </button>
                 </div>
 
-                {/* Body */}
-                <div className="px-3 pt-3 pb-3">
-                  {/* Event select (SingleSelectPicker) */}
-                  <div className="mb-3">
+                {/* Body: chừa làn phải cho icon bằng pr-14 */}
+                <div className="px-3 pt-3 pb-3 pr-14">
+                  {/* Event select (compact, dropdown đã fixed khi mở) */}
+                  <div className="mb-2">
                     <label className="block text-xs font-medium text-gray-600 mb-1">Event</label>
-                    <SingleSelectPicker
-                      options={eventOptions}
-                      value={step.eventName || ""}
-                      onChange={(v) => changeEvent(stepIndex, v)}
-                      placeholder="Select an Event"
-                      // cấu hình riêng cho sidebar popup
-                      minWidth={180}
-                      maxWidth={360}
-                      panelMin={260}
-                      panelMax={360}
-                      dropdownZIndex={11000}
-                      useFixed={true}
-                    />
+                    <div className="w-[180px]">
+                      <SingleSelectPicker
+                        options={eventOptions}
+                        value={step.eventName || ""}
+                        onChange={(v) => changeEvent(stepIndex, v)}
+                        placeholder="Event"
+                        minWidth={140}
+                        maxWidth={180}
+                        panelMin={220}
+                        panelMax={300}
+                        dropdownZIndex={11000}
+                        className="text-sm truncate"
+                      />
+                    </div>
                   </div>
 
                   {/* Param list */}
@@ -250,60 +249,67 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
                         const hasSuggest = values.length > 0 && p.condition !== "ioo";
                         return (
                           <div key={pIdx} className="relative rounded-lg border border-gray-200 bg-white px-2.5 py-2">
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 items-center">
+                            {/* Lưới compact: 160px / 130px / auto */}
+                            <div className="grid grid-cols-[160px_130px_minmax(120px,1fr)] gap-2 items-center">
                               {/* Param name */}
-                              <SingleSelectPicker
-                                options={eventParamOptions(step.eventName)}
-                                value={p.paramName || ""}
-                                onChange={(v) => {
-                                  changeParam(stepIndex, pIdx, 'paramName', v);
-                                  if (v) getEpValues(v);
-                                }}
-                                placeholder="Select parameter"
-                                minWidth={180}
-                                maxWidth={360}
-                                panelMin={260}
-                                panelMax={360}
-                                dropdownZIndex={11000}
-                                useFixed={true}
-                              />
+                              <div className="w-[160px]">
+                                <SingleSelectPicker
+                                  options={eventParamOptions(step.eventName)}
+                                  value={p.paramName || ""}
+                                  onChange={(v) => {
+                                    changeParam(stepIndex, pIdx, "paramName", v);
+                                    if (v) getEpValues(v);
+                                  }}
+                                  placeholder="Param"
+                                  minWidth={130}
+                                  maxWidth={160}
+                                  panelMin={220}
+                                  panelMax={300}
+                                  dropdownZIndex={11000}
+                                  className="text-sm truncate"
+                                />
+                              </div>
 
                               {/* Condition */}
-                              <SingleSelectPicker
-                                options={conditionOptions}
-                                value={p.condition || ""}
-                                onChange={(v) => changeParam(stepIndex, pIdx, 'condition', v)}
-                                placeholder="Condition"
-                                minWidth={180}
-                                maxWidth={360}
-                                panelMin={260}
-                                panelMax={360}
-                                dropdownZIndex={11000}
-                                useFixed={true}
-                              />
-
-                              {/* Value: gợi ý => dropdown, không thì InputText */}
-                              {hasSuggest ? (
+                              <div className="w-[130px]">
                                 <SingleSelectPicker
-                                  options={values.map(v => ({ value: String(v), label: String(v) }))}
-                                  value={p.value || ""}
-                                  onChange={(v) => changeParam(stepIndex, pIdx, 'value', v)}
-                                  placeholder="Select value"
-                                  minWidth={180}
-                                  maxWidth={360}
-                                  panelMin={260}
-                                  panelMax={360}
+                                  options={conditionOptions}
+                                  value={p.condition || ""}
+                                  onChange={(v) => changeParam(stepIndex, pIdx, "condition", v)}
+                                  placeholder="Cond."
+                                  minWidth={110}
+                                  maxWidth={130}
+                                  panelMin={200}
+                                  panelMax={260}
                                   dropdownZIndex={11000}
-                                  useFixed={true}
+                                  className="text-sm truncate"
                                 />
-                              ) : (
-                                <InputText
-                                  value={p.value || ""}
-                                  onChange={(e) => changeParam(stepIndex, pIdx, 'value', e.target.value)}
-                                  placeholder="Value"
-                                  className="h-[26px] w-full"
-                                />
-                              )}
+                              </div>
+
+                              {/* Value */}
+                              <div className="min-w-[120px]">
+                                {hasSuggest ? (
+                                  <SingleSelectPicker
+                                    options={values.map((v) => ({ value: String(v), label: String(v) }))}
+                                    value={p.value || ""}
+                                    onChange={(v) => changeParam(stepIndex, pIdx, "value", v)}
+                                    placeholder="Value"
+                                    minWidth={140}
+                                    maxWidth={220}
+                                    panelMin={220}
+                                    panelMax={300}
+                                    dropdownZIndex={11000}
+                                    className="text-sm truncate"
+                                  />
+                                ) : (
+                                  <InputText
+                                    value={p.value || ""}
+                                    onChange={(e) => changeParam(stepIndex, pIdx, "value", e.target.value)}
+                                    placeholder="Value"
+                                    className="h-[28px] w-full text-sm"
+                                  />
+                                )}
+                              </div>
                             </div>
 
                             {/* remove param */}
@@ -321,15 +327,15 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
                     </div>
                   )}
 
-                  {/* Add parameter */}
+                  {/* Add parameter (compact) */}
                   <div className="mt-2">
                     <button
                       type="button"
-                      className="text-sm inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-gray-300 text-gray-800 hover:bg-gray-50"
+                      className="text-xs inline-flex items-center gap-1.5 px-2 py-1.5 rounded-md border border-gray-300 text-gray-800 hover:bg-gray-50"
                       onClick={() => addParam(stepIndex)}
                     >
-                      <i className="pi pi-plus" />
-                      Add event parameter
+                      <i className="pi pi-plus text-xs" />
+                      Add param
                     </button>
                   </div>
                 </div>

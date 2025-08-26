@@ -1,4 +1,5 @@
-// MyDateRangePicker — “lock-on-open”, bám trang (absolute), không đuổi theo
+// MyDateRangePicker — lock-on-open, bám TRANG (document, absolute), không đuổi theo,
+// và luôn nổi trên MyFilterBoard nhờ z-index cực cao.
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { DateRange } from 'react-date-range';
@@ -29,20 +30,24 @@ const fmt = (s, e) => {
   return a === b ? a : `${a} → ${b}`;
 };
 
+// z-index cực cao để luôn nổi trên mọi modal/overlay
+const Z_SUPER_TOP = 2147483001; // ~2^31, vẫn an toàn cho trình duyệt
+
 export default function MyDateRangePicker({
   startDate,
   endDate,
   onStartDateChange,
   onEndDateChange,
-  vertical,             // optional
-  portalWithin = null,  // optional: DOM node để portal (mặc định: document.body)
-  zIndex = 1000,        // để header dễ che (đảm bảo header > zIndex này)
+  vertical,          // optional
+  zIndex = Z_SUPER_TOP, // mặc định: cao hơn mọi thứ
+  pad = 8,           // khoảng cách so với anchor khi mở
 }) {
   const [open, setOpen] = useState(false);
   const [range, setRange] = useState([{ startDate, endDate, key: 'selection' }]);
-  const [pos, setPos] = useState({ top: -9999, left: -9999 });
+  const [pos, setPos] = useState({ top: -99999, left: -99999 });
   const [ready, setReady] = useState(false);
   const [direction, setDirection] = useState('horizontal');
+  const [mountEl, setMountEl] = useState(null);
 
   const anchorRef = useRef(null);
   const dropdownRef = useRef(null);
@@ -74,27 +79,27 @@ export default function MyDateRangePicker({
     return 'horizontal';
   };
 
-  // Đặt vị trí tuyệt đối (so với document) MỘT LẦN khi mở
-  const placeOnceAbsolute = () => {
+  // Tính toạ độ theo DOCUMENT (absolute bám trang) MỘT LẦN khi mở
+  const computeDocumentPositionOnce = () => {
     if (!anchorRef.current || !dropdownRef.current) return;
-    const pad = 8;
+
     const r = anchorRef.current.getBoundingClientRect();
-    const dw = dropdownRef.current.offsetWidth || 760;
+    const dw = dropdownRef.current.offsetWidth  || 760;
     const dh = dropdownRef.current.offsetHeight || 420;
 
-    let left = r.left + window.scrollX;   // chuyển sang hệ tọa độ document
+    let left = r.left + window.scrollX;
     let top  = r.bottom + window.scrollY + pad;
 
-    // Kẹp biên theo chiều ngang của viewport hiện tại (để khỏi “tràn” khi vừa mở)
+    // Clamp một lần theo viewport lúc mở (tránh tràn khung nhìn)
     const vw = window.innerWidth;
-    if (r.left + dw + pad > vw) {
-      left = Math.max(window.scrollX + pad, window.scrollX + vw - dw - pad);
-    }
-    // Nếu thiếu chỗ bên dưới tại thời điểm mở, lật lên trên (vẫn tuyệt đối theo document)
     const vh = window.innerHeight;
+
+    if (r.left + dw + pad > vw) {
+      left = Math.max(window.scrollX + 8, window.scrollX + vw - dw - pad);
+    }
     if (r.bottom + dh + pad > vh) {
       const flipped = r.top + window.scrollY - dh - pad;
-      if (flipped > window.scrollY + pad) top = flipped;
+      if (flipped > window.scrollY + 8) top = flipped;
     }
 
     setPos({ top, left });
@@ -103,37 +108,44 @@ export default function MyDateRangePicker({
   useLayoutEffect(() => {
     if (!open) return;
 
+    // Portal mount vào body để thoát mọi stacking/overflow
+    const el = document.createElement('div');
+    document.body.appendChild(el);
+    setMountEl(el);
+
     setReady(false);
     setDirection(resolveDirection());
 
-    requestAnimationFrame(() => {
-      placeOnceAbsolute();
-      requestAnimationFrame(() => setReady(true));
+    // Chờ DOM mount -> đo kích thước -> tính vị trí -> hiển thị
+    let raf1 = requestAnimationFrame(() => {
+      computeDocumentPositionOnce();
+      const raf2 = requestAnimationFrame(() => setReady(true));
+      // cleanup nested raf
+      raf1 = () => cancelAnimationFrame(raf2);
     });
 
-    // Không theo dõi scroll => không đuổi theo nút
     const onDocClick = (e) => {
       const t = e.target;
-      if (!dropdownRef.current || !anchorRef.current) return;
-      const inside = dropdownRef.current.contains(t);
-      const onAnchor = anchorRef.current.contains(t);
+      const inside = dropdownRef.current?.contains(t);
+      const onAnchor = anchorRef.current?.contains(t);
       if (!inside && !onAnchor) setOpen(false);
     };
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+
     document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
 
-    // Tuỳ chọn: cập nhật nếu resize để tránh vỡ layout sau khi user thay đổi kích thước
-    const onResize = () => {
-      placeOnceAbsolute();
-    };
-    window.addEventListener('resize', onResize);
-
+    // ❌ KHÔNG nghe scroll/resize —> không “đuổi theo”, yên vị trí đã tính
     return () => {
+      if (typeof raf1 === 'number') cancelAnimationFrame(raf1);
+      else if (typeof raf1 === 'function') raf1();
       document.removeEventListener('mousedown', onDocClick);
-      window.removeEventListener('resize', onResize);
+      document.removeEventListener('keydown', onKey);
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+      setMountEl(null);
     };
-  }, [open, vertical]);
-
-  const portalTarget = portalWithin || document.body;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, vertical, zIndex, pad]);
 
   return (
     <div className="inline-block">
@@ -141,24 +153,27 @@ export default function MyDateRangePicker({
         ref={anchorRef}
         type="button"
         onClick={() => setOpen(v => !v)}
-        className="flex items-center  min-w-[200px] gap-2 bg-white rounded-xl p-button p-button-outlined shadow border border-gray-300 hover:border-blue-400 transition"
+        className="flex items-center min-w-[200px] gap-2 bg-white rounded-xl p-button p-button-outlined shadow border border-gray-300 hover:border-blue-400 transition"
         aria-label="Select date range"
-        id='date-range-picker-button'
+        aria-haspopup="dialog"
+        aria-expanded={open}
       >
         <FaCalendarAlt className="text-blue-500" />
         <span className="text-gray-800 font-medium text-sm">{fmt(startDate, endDate)}</span>
         <FaChevronDown className="ml-auto text-gray-400" />
       </button>
 
-      {open && createPortal(
+      {open && mountEl && createPortal(
         <div
           ref={dropdownRef}
+          role="dialog"
+          aria-modal="true"
           className="bg-white rounded-xl shadow-xl border border-gray-200 flex flex-col md:flex-row p-4 gap-4"
           style={{
-            position: 'absolute', // bám document (cuộn theo trang)
-            top: pos.top,
-            left: pos.left,
-            zIndex: 38,
+            position: 'absolute',           // bám document
+            top: ready ? pos.top : -99999,  // trước khi ready: để khỏi nhấp nháy
+            left: ready ? pos.left : -99999,
+            zIndex: Math.max(zIndex, Z_SUPER_TOP), // luôn cao hơn modal/overlay
             visibility: ready ? 'visible' : 'hidden',
           }}
         >
@@ -208,7 +223,7 @@ export default function MyDateRangePicker({
             </div>
           </div>
         </div>,
-        portalTarget
+        mountEl
       )}
     </div>
   );

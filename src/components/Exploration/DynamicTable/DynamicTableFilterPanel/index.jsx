@@ -9,7 +9,6 @@ import { Dialog } from "primereact/dialog";
 import MyFilterBoard from "../../../MyFilterBoard";
 import MyDateRangePicker from "../../../AbTestTicket/AbTestNewTicket/MyDateRangePicker";
 import { formatLocalDate } from "../../../../utils/datetime";
-import { createPortal } from "react-dom";
 import "./filter-panel.css";
 
 const groupByOptions = [
@@ -37,16 +36,8 @@ const calculationOptions = [
   { label: "Conversion", value: "cvr", group: "Rates & Ratios" },
   { label: "Mean", value: "avg_rate", group: "Rates & Ratios" },
   { label: "Ratio", value: "ratio", group: "Rates & Ratios" },
-  {
-    label: "Event occurrences",
-    value: "event_count_numerator",
-    group: "Counts",
-  },
-  {
-    label: "Users who triggered event",
-    value: "user_count_numerator",
-    group: "Counts",
-  },
+  { label: "Event occurrences", value: "event_count_numerator", group: "Counts" },
+  { label: "Users who triggered event", value: "user_count_numerator", group: "Counts" },
 ];
 const numeratorOptions = [
   { label: "Event occurrences", value: "event_count" },
@@ -65,8 +56,8 @@ const getDefaultDates = () => {
 };
 
 function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
-  // Dùng đúng 1 host: div bọc ngoài Card do trang cha truyền xuống
-  const portalTarget = overlayHostRef?.current || null;
+  // KHÔNG truyền portalTarget nữa để ép component render panel lên document.body
+  const portalTarget = null;
 
   const [additionalGroupByOptions, setAdditionalGroupByOptions] = useState([]);
   const [selectedGroupBy, setSelectedGroupBy] = useState([]);
@@ -106,6 +97,61 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
 
   const filters = useSelector((state) => state.filter.filters) || {};
   const fetchingFilters = !filters;
+
+  // 🔧 Sanitize overlayHostRef nếu trang cha truyền vào một container có transform/scroll/contain
+  useEffect(() => {
+    const el = overlayHostRef?.current;
+    if (!el) return;
+
+    const prev = {
+      transform: el.style.transform,
+      contain: el.style.contain,
+      filter: el.style.filter,
+      perspective: el.style.perspective,
+      overflow: el.style.overflow,
+      overflowX: el.style.overflowX,
+      overflowY: el.style.overflowY,
+      willChange: el.style.willChange,
+      position: el.style.position,
+    };
+
+    // nếu container có scroll/transform => xóa để không ảnh hưởng tới panel fixed
+    const cs = window.getComputedStyle(el);
+    const needFix =
+      cs.transform !== "none" ||
+      cs.perspective !== "none" ||
+      cs.filter !== "none" ||
+      /(auto|scroll|overlay)/.test(`${cs.overflow}${cs.overflowX}${cs.overflowY}`) ||
+      /(layout|paint|strict|content|size)/.test(cs.contain || "");
+
+    if (needFix) {
+      el.style.transform = "none";
+      el.style.contain = "initial";
+      el.style.filter = "none";
+      el.style.perspective = "none";
+      el.style.overflow = "visible";
+      el.style.overflowX = "visible";
+      el.style.overflowY = "visible";
+      // tránh tạo containing block mới
+      if (cs.position === "static" || !cs.position) {
+        el.style.position = "relative";
+      }
+      el.style.willChange = "auto";
+    }
+
+    return () => {
+      // khôi phục
+      el.style.transform = prev.transform;
+      el.style.contain = prev.contain;
+      el.style.filter = prev.filter;
+      el.style.perspective = prev.perspective;
+      el.style.overflow = prev.overflow;
+      el.style.overflowX = prev.overflowX;
+      el.style.overflowY = prev.overflowY;
+      el.style.willChange = prev.willChange;
+      el.style.position = prev.position;
+    };
+  }, [overlayHostRef]);
 
   useEffect(() => {
     const f = ticketDetail.filters || {};
@@ -207,9 +253,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
   // === GroupBy handler for CSV-based EventsCheckboxPicker
   const onGroupByCsvChange = useCallback(
     (csv) => {
-      const arr = String(csv || "")
-        .split(",")
-        .filter(Boolean);
+      const arr = String(csv || "").split(",").filter(Boolean);
       setSelectedGroupBy(arr);
       const addToOptions = [...additionalGroupByOptions];
       arr.forEach((key) => {
@@ -250,25 +294,13 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
   const refresh = () => {
     let finalCalculation = "";
     if (isRatioCalculation) {
-      if (
-        selectedNumerator == "event_count" &&
-        selectedDenominator == "event_count"
-      ) {
+      if (selectedNumerator == "event_count" && selectedDenominator == "event_count") {
         finalCalculation = "ecn_ecd";
-      } else if (
-        selectedNumerator == "user_count" &&
-        selectedDenominator == "user_count"
-      ) {
+      } else if (selectedNumerator == "user_count" && selectedDenominator == "user_count") {
         finalCalculation = "ucn_ecd";
-      } else if (
-        selectedNumerator == "event_count" &&
-        selectedDenominator == "user_count"
-      ) {
+      } else if (selectedNumerator == "event_count" && selectedDenominator == "user_count") {
         finalCalculation = "ecn_ucd";
-      } else if (
-        selectedNumerator == "user_count" &&
-        selectedDenominator == "event_count"
-      ) {
+      } else if (selectedNumerator == "user_count" && selectedDenominator == "event_count") {
         finalCalculation = "ucn_ecd";
       }
     } else if (selectedCalculation === "event_count_numerator") {
@@ -312,12 +344,8 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
       campaign: (current?.campaign || "").split(",").filter(Boolean),
       adgroup: (current?.adgroup || "").split(",").filter(Boolean),
       creative: (current?.creative || "").split(",").filter(Boolean),
-      includeSegment: (current?.include_segment || "")
-        .split(",")
-        .filter(Boolean),
-      excludeSegment: (current?.exclude_segment || "")
-        .split(",")
-        .filter(Boolean),
+      includeSegment: (current?.include_segment || "").split(",").filter(Boolean),
+      excludeSegment: (current?.exclude_segment || "").split(",").filter(Boolean),
       segmentDateDiff: current?.segment_date_diff,
     };
   }, [generalFilters]);
@@ -381,13 +409,13 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
   }, [selectedGroupBy]);
 
   return (
-    <div className="w-full mt-[-20px]">
-      {/* CSS: khóa chiều cao panel + scrollbar + đảm bảo click + giới hạn bề ngang trigger */}
+    <div className="dtfp-root w-full mt-[-20px]">
+      {/* CSS phụ trợ trang: không tạo containing block, tránh trượt panel */}
       <style>{`
+        .dtfp-root { position: relative; isolation: isolate; }
         .dtfp-pickers { position: relative; z-index: 10000; overflow: visible; }
         .dtfp-compact { width: 100%; max-width: 260px; box-sizing: border-box; }
         @media (min-width: 1024px) { .dtfp-compact { max-width: 240px; } }
-
 
         .breakdown-dimensions-section { position: relative; isolation: isolate; }
         .breakdown-picker { position: relative; overflow: visible !important; }
@@ -411,13 +439,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
           background: #fff;
           z-index: 1;
         }
-        .ecp-panel .p-multiselect-item,
-        .ecp-panel .p-dropdown-item,
-        .ecp-panel .p-checkbox,
-        .ecp-panel .p-checkbox-box,
-        .ecp-panel *{
-          pointer-events: auto !important;
-        }
+        .ecp-panel *{ pointer-events: auto !important; }
       `}</style>
 
       <div className="flex items-center justify-between mb-4">
@@ -431,18 +453,12 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
 
       <div className="space-y-6">
         {/* Date Range Section */}
-        <div
-          className="filter-section space-y-3"
-          style={{ position: "relative", zIndex: 1000 }}
-        >
+        <div className="filter-section space-y-3" style={{ position: "relative", zIndex: 1000 }}>
           <label className="text-sm font-semibold text-gray-800 flex items-center gap-2">
             <div className="w-2 h-2 bg-orange-500 rounded-full section-indicator"></div>
             Filters
           </label>
-          <div
-            className="flex items-center gap-4"
-            style={{ position: "relative", zIndex: 1001 }}
-          >
+          <div className="flex items-center gap-4" style={{ position: "relative", zIndex: 1001 }}>
             <MyDateRangePicker
               startDate={startDate}
               endDate={endDate}
@@ -460,19 +476,9 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
             {(() => {
               const current = JSON.parse(generalFilters || "{}");
               const filterKeys = [
-                "date_diff",
-                "session",
-                "ab_test",
-                "variant",
-                "version",
-                "country",
-                "channel",
-                "campaign",
-                "adgroup",
-                "creative",
-                "include_segment",
-                "exclude_segment",
-                "segment_date_diff",
+                "date_diff","session","ab_test","variant","version","country",
+                "channel","campaign","adgroup","creative","include_segment",
+                "exclude_segment","segment_date_diff",
               ];
               let count = 0;
               filterKeys.forEach((key) => {
@@ -505,16 +511,13 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
             maxWidth={220}
             panelMin={220}
             panelMax={300}
-            appendTo={portalTarget || undefined}
+            // appendTo={portalTarget}  // ❌ bỏ: để component tự portal lên body
             panelClassName="ecp-panel"
           />
         </div>
 
         {/* Metrics Configuration */}
-        <div
-          className="filter-section bg-gray-50 rounded-xl p-4 space-y-4"
-          style={{ position: "relative", zIndex: 100 }}
-        >
+        <div className="filter-section bg-gray-50 rounded-xl p-4 space-y-4" style={{ position: "relative", zIndex: 100 }}>
           <div className="text-base font-semibold text-gray-800 flex items-center gap-2">
             Metrics Configuration
           </div>
@@ -544,7 +547,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
                         maxWidth={220}
                         panelMin={220}
                         panelMax={300}
-                        appendTo={portalTarget || undefined}
+                        // appendTo={portalTarget} // ❌
                         panelClassName="ecp-panel"
                       />
                     </div>
@@ -572,9 +575,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
                 </div>
 
                 {/* Fraction line */}
-                {!isSpecificNumeratorCalculation && (
-                  <div className="border-t border-gray-400 w-full my-2"></div>
-                )}
+                {!isSpecificNumeratorCalculation && <div className="border-t border-gray-400 w-full my-2"></div>}
 
                 {/* Denominator */}
                 {!isSpecificNumeratorCalculation && (
@@ -589,8 +590,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
                           valueCsv={selectedDenominatorCsv}
                           onChange={(csv) => {
                             const v = (csv || "").split(",")[0] || "";
-                            if (v !== selectedDenominator)
-                              setSelectedDenominator(v);
+                            if (v !== selectedDenominator) setSelectedDenominator(v);
                             if ((csv || "") !== selectedDenominatorCsv)
                               setSelectedDenominatorCsv(csv || "");
                           }}
@@ -599,7 +599,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
                           maxWidth={220}
                           panelMin={220}
                           panelMax={300}
-                          appendTo={portalTarget || undefined}
+                          // appendTo={portalTarget} // ❌
                           panelClassName="ecp-panel"
                         />
                       </div>
@@ -615,9 +615,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
 
             {/* Equals sign */}
             <div className="flex items-center justify-center flex-shrink-0 lg:mt-2">
-              <span className="text-2xl lg:text-3xl text-gray-500 font-bold">
-                =
-              </span>
+              <span className="text-2xl lg:text-3xl text-gray-500 font-bold">=</span>
             </div>
 
             {/* Right side - Fraction 2 (Events) */}
@@ -626,11 +624,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
                 {/* Numerator Event */}
                 <div className="w-full mb-2">
                   <div className="text-xs font-medium text-gray-700 text-left">
-                    {isRatioCalculation
-                      ? "Numerator"
-                      : isSpecificNumeratorCalculation
-                      ? "Event"
-                      : "Numerator"}
+                    {isRatioCalculation ? "Numerator" : isSpecificNumeratorCalculation ? "Event" : "Numerator"}
                   </div>
                   <div
                     className="w-full bg-transparent border border-gray-300 rounded-lg shadow-sm flex items-center justify-between p-2 cursor-pointer min-h-[42px] hover:border-blue-400 transition-colors duration-200"
@@ -640,16 +634,9 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
                       <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1 max-w-full overflow-hidden">
                         <span className="truncate">
                           {(() => {
-                            const metricLabel =
-                              eventOptions.find(
-                                (x) => x.value === selectedMetric
-                              )?.label || "";
-                            const paramCount = (selectedParams || "")
-                              .split(";")
-                              .filter(Boolean).length;
-                            return `${metricLabel}${
-                              paramCount > 0 ? ` +${paramCount} filters` : ""
-                            }`;
+                            const metricLabel = eventOptions.find((x) => x.value === selectedMetric)?.label || "";
+                            const paramCount = (selectedParams || "").split(";").filter(Boolean).length;
+                            return `${metricLabel}${paramCount > 0 ? ` +${paramCount} filters` : ""}`;
                           })()}
                         </span>
                         <button
@@ -666,17 +653,13 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
                         </button>
                       </div>
                     ) : (
-                      <span className="text-gray-400 truncate">
-                        Select event...
-                      </span>
+                      <span className="text-gray-400 truncate">Select event...</span>
                     )}
                   </div>
                 </div>
 
                 {/* Fraction line */}
-                {!isSpecificNumeratorCalculation && (
-                  <div className="border-t border-gray-400 w-full my-2"></div>
-                )}
+                {!isSpecificNumeratorCalculation && <div className="border-t border-gray-400 w-full my-2"></div>}
 
                 {/* Denominator Event */}
                 {!isSpecificNumeratorCalculation && (
@@ -693,18 +676,9 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
                           <div className="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1 max-w-full overflow-hidden">
                             <span className="truncate">
                               {(() => {
-                                const metricLabel =
-                                  eventOptions.find(
-                                    (x) => x.value === selectedMetric2
-                                  )?.label || "";
-                                const paramCount = (selectedParams2 || "")
-                                  .split(";")
-                                  .filter(Boolean).length;
-                                return `${metricLabel}${
-                                  paramCount > 0
-                                    ? ` +${paramCount} filters`
-                                    : ""
-                                }`;
+                                const metricLabel = eventOptions.find((x) => x.value === selectedMetric2)?.label || "";
+                                const paramCount = (selectedParams2 || "").split(";").filter(Boolean).length;
+                                return `${metricLabel}${paramCount > 0 ? ` +${paramCount} filters` : ""}`;
                               })()}
                             </span>
                             <button
@@ -721,9 +695,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
                             </button>
                           </div>
                         ) : (
-                          <span className="text-gray-400 truncate">
-                            Select event...
-                          </span>
+                          <span className="text-gray-400 truncate">Select event...</span>
                         )}
                       </div>
                     ) : (
@@ -760,7 +732,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
                 maxWidth={220}
                 panelMin={220}
                 panelMax={300}
-                appendTo={portalTarget || undefined}
+                // appendTo={portalTarget} // ❌
                 panelClassName="ecp-panel"
               />
             </div>
@@ -811,12 +783,8 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
         }}
       >
         <DTParamSelector
-          selectedMetric={
-            openParamSelector === "numerator" ? selectedMetric : selectedMetric2
-          }
-          selectedParams={
-            openParamSelector === "numerator" ? selectedParams : selectedParams2
-          }
+          selectedMetric={openParamSelector === "numerator" ? selectedMetric : selectedMetric2}
+          selectedParams={openParamSelector === "numerator" ? selectedParams : selectedParams2}
           projectId={ticketDetail?.project?.id}
           callbackUpdate={paramSelectorCallback}
         />
