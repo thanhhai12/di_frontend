@@ -15,7 +15,7 @@ import { SingleSelectPicker } from "@/components/Exploration/UserFlow/UserFlowFi
 import CollapsiblePanel from "@/components/Common/CollapsiblePanel";
 import LineChart from "@/components/Common/Charts/LineChart";
 
-// Shared visual constant to keep Funnel and Summary heights in sync
+// Shared visual baseline height; will be adapted responsively below
 const PANEL_HEIGHT = 400; // px
 
 const savedKey = { filterValue: "funnel__FilterValues", chartData: "funnel__ChartData" };
@@ -42,13 +42,13 @@ function deepOmit(obj) {
 
 // Mapping for condition labels, hoisted to module scope to avoid re-creation
 const CONDITION_LABELS = {
-  em: 'exacly matches',
+  em: 'exactly matches',
   bw: 'begins with',
   ew: 'ends with',
   c: 'contains',
-  nem: 'does not exacly match',
+  nem: 'does not exactly match',
   nbw: 'does not begin with',
-  new: 'does not ends with',
+  new: 'does not end with',
   nc: 'does not contain',
   '=': '=',
   '<': '<',
@@ -92,8 +92,8 @@ function parseStepsFromFilters(ticketDetail, ticketNewData) {
       if (!Number.isFinite(i1)) return;
       const idx = i1 - 1;
       const pName = parts[1] ?? '';
-      const cond  = parts[2] ?? '=';
-      const val   = parts.slice(3).join(':'); // value có thể chứa ':'
+      const cond = parts[2] ?? '=';
+      const val = parts.slice(3).join(':'); // value có thể chứa ':'
       if (!steps[idx]) steps[idx] = { eventId: evIds[idx] || '', params: [] };
       steps[idx].params.push({ key: pName, operator: cond, value: val });
     });
@@ -111,15 +111,41 @@ export default function FunnelChart() {
   const [fetchingChartData, setFetchingChartData] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const [chartType, setChartType] = useState('funnel'); // 'funnel' | 'line'
-  const [isTransitioning, setIsTransitioning] = useState(false);
   const [error, setError] = useState(null);
 
   const filters = useSelector((s) => s.filter.filters) || {};
+
+  // Responsive panel height (keeps chart and table in sync across viewports)
+  const [panelHeight, setPanelHeight] = useState(PANEL_HEIGHT);
+  useEffect(() => {
+    const compute = () => {
+      const w = window.innerWidth || 1280;
+      // Tuned breakpoints for better mobile/tablet/desktop sizing
+      if (w < 480) return 300;      // small phones
+      if (w < 640) return 320;      // phones
+      if (w < 768) return 340;      // large phones / small tablets
+      if (w < 1024) return 360;     // tablets
+      if (w < 1280) return 400;     // small desktops
+      if (w < 1536) return 440;     // large desktops
+      return 480;                   // xl and above
+    };
+    const apply = () => setPanelHeight(compute());
+    apply();
+    window.addEventListener('resize', apply);
+    return () => window.removeEventListener('resize', apply);
+  }, []);
 
   const [ticketDetail, setTicketDetail] = useState({});
   const [ticketNewData, setTicketNewData] = useState({});
   const hasUpdates = Object.keys(ticketNewData).length > 0;
   const [fetchingTicket, setFetchingTicket] = useState(false);
+
+  // Whether comparative cohort is enabled (mirror logic from ComparativeFilterSelector)
+  const comparativeEnabled = useMemo(() => {
+    const v = ticketNewData?.comparative_filter;
+    if (v === undefined) return !!ticketDetail?.filters?.comparative_filter;
+    return v !== "";
+  }, [ticketDetail, ticketNewData]);
 
   // ====== Fetch ======
   const fetchChartData = async () => {
@@ -139,7 +165,13 @@ export default function FunnelChart() {
       const { res, data } = await apiFetch(`/api/exploration/reports/${id}`);
       if (res.ok) {
         setTicketDetail(data);
-        if (data.filters?.event) fetchChartData();
+        if (data.filters?.event) {
+          fetchChartData();
+        } else {
+          // No steps configured -> clear any existing chart to avoid stale display
+          setChartData([]);
+          setComparativeChartData([]);
+        }
       } else setError(data);
     } catch (e) { setError(e); } finally { setFetchingTicket(false); }
   };
@@ -156,10 +188,12 @@ export default function FunnelChart() {
         ...(ticketNewData || {}),
       };
 
-      if (!mergedRaw.event && ticketDetail?.filters?.event) {
+      // Only backfill from existing filters when the field is truly undefined.
+      // This allows users to clear steps by setting empty strings "" (valid intent).
+      if (mergedRaw.event === undefined && ticketDetail?.filters?.event) {
         mergedRaw.event = ticketDetail.filters.event;
       }
-      if (!mergedRaw.event_param && ticketDetail?.filters?.event_param) {
+      if (mergedRaw.event_param === undefined && ticketDetail?.filters?.event_param) {
         mergedRaw.event_param = ticketDetail.filters.event_param;
       }
 
@@ -178,7 +212,13 @@ export default function FunnelChart() {
       if (res.ok) {
         setTicketDetail(data);
         setTicketNewData({});
-        if (data.filters?.event) fetchChartData();
+        if (data.filters?.event) {
+          fetchChartData();
+        } else {
+          // Steps cleared -> clear chart data to reflect empty state
+          setChartData([]);
+          setComparativeChartData([]);
+        }
       } else {
         setError(data);
       }
@@ -236,8 +276,8 @@ export default function FunnelChart() {
       };
 
       const primaryData = toFunnelData(primaryRaw, true);
-      const compData    = toFunnelData(compRaw, false);
-      const hasComp     = compData.length > 0;
+      const compData = toFunnelData(compRaw, false);
+      const hasComp = comparativeEnabled && compData.length > 0;
 
       // Tooltip giống back-up: Users, Rate, Churn, Params
       const tooltip = {
@@ -259,7 +299,7 @@ export default function FunnelChart() {
           const churn = d.churnRate != null
             ? `<div style="margin:4px 0">
                  <span style="color:#64748b">💔 Churn Rate:</span>
-                 <span style="font-weight:600;color:#ef4444">${(d.churnRate*100).toFixed(2)}%</span>
+                 <span style="font-weight:600;color:#ef4444">${(d.churnRate * 100).toFixed(2)}%</span>
                </div>` : '';
 
           return `
@@ -269,7 +309,7 @@ export default function FunnelChart() {
                 <span style="font-weight:700">${d.value ?? 0}</span>
               </div>
               <div style="margin:4px 0"><span style="color:#64748b">📊 Rate:</span>
-                <span style="font-weight:700">${((d.rate ?? 0)*100).toFixed(2)}%</span>
+                <span style="font-weight:700">${((d.rate ?? 0) * 100).toFixed(2)}%</span>
               </div>
               ${churn}
               ${paramsHtml ? `<div style="margin-top:8px"><span style="color:#64748b">🔎 Params:</span><br/>${paramsHtml}</div>` : ''}
@@ -280,39 +320,41 @@ export default function FunnelChart() {
 
       // Label rich-text (name, +params, Users, Rate)
       const rich = {
-        name:   { color:'#111827', fontSize:12, fontWeight:'bold', lineHeight:20 },
-        users:  { color:'#111827', fontSize:10, lineHeight:20, padding:[0,0,0,0] },
-        users_v:{ color:'#111827', fontSize:10, fontWeight:'bold' },
-        rate:   { color:'#111827', fontSize:10, padding:[0,0,0,0] },
-        rate_v: { color:'#111827', fontSize:10, fontWeight:'bold' },
-        ep:     { color:'#111827', fontSize:10, padding:[0,0,0,0], fontStyle:'italic' },
+        name: { color: '#111827', fontSize: 12, fontWeight: 'bold', lineHeight: 20 },
+        users: { color: '#111827', fontSize: 10, lineHeight: 20, padding: [0, 0, 0, 0] },
+        users_v: { color: '#111827', fontSize: 10, fontWeight: 'bold' },
+        rate: { color: '#111827', fontSize: 10, padding: [0, 0, 0, 0] },
+        rate_v: { color: '#111827', fontSize: 10, fontWeight: 'bold' },
+        ep: { color: '#111827', fontSize: 10, padding: [0, 0, 0, 0], fontStyle: 'italic' },
       };
       const labelFmt = (params) => {
         const epCount = (params?.data?.eventParams || []).length;
         const name = params.name?.length > 18 ? params.name.slice(0, 18) + '...' : params.name;
         return `{name|${name}} {ep|+${epCount} param${epCount > 1 ? 's' : ''}}
-{users|Users: }{users_v|${params.value}} {rate| | Rate: }{rate_v|${((params.data?.rate ?? 0)*100).toFixed(2)}%}`;
+{users|Users: }{users_v|${params.value}} {rate| | Rate: }{rate_v|${((params.data?.rate ?? 0) * 100).toFixed(2)}%}`;
       };
 
       // Series layout: Primary on LEFT, Comparative on RIGHT
       const primarySeries = {
-          type: 'funnel',
-          name: 'Primary',
-          left: hasComp ? '10%' : '10%',
-          top: 40,
-          bottom: 20,
-          width: hasComp ? '40%' : '50%',
-          sort: 'descending',
-          funnelAlign: hasComp ? 'right' : 'left',
-          gap: 6,
-          label: { show: true, position: hasComp ? 'left' : 'right', fontSize: 14, color: '#111827', rich, formatter: labelFmt },
-          itemStyle: {
-            borderRadius: 8, borderColor: '#fff', borderWidth: 2,
-            shadowColor: 'rgba(0,0,0,0.10)', shadowBlur: 5
-          },
-          emphasis: { label: { fontSize: 16, fontWeight: 'bold' } },
-          data: primaryData,
-          z: 2
+        type: 'funnel',
+        name: 'Primary',
+        left: hasComp ? '10%' : '55%',
+        top: 40,
+        bottom: 20,
+        width: hasComp ? '40%' : '40%',
+        sort: 'descending',
+        // When only Primary exists, reverse orientation to point leftwards
+        funnelAlign: hasComp ? 'right' : 'right',
+        gap: 6,
+        // Also flip label side accordingly
+        label: { show: true, position: hasComp ? 'left' : 'left', fontSize: 14, color: '#111827', rich, formatter: labelFmt },
+        itemStyle: {
+          borderRadius: 8, borderColor: '#fff', borderWidth: 2,
+          shadowColor: 'rgba(0,0,0,0.10)', shadowBlur: 5
+        },
+        emphasis: { label: { fontSize: 16, fontWeight: 'bold' } },
+        data: primaryData,
+        z: 2
       };
 
       const series = [primarySeries];
@@ -344,38 +386,38 @@ export default function FunnelChart() {
         tooltip,
         legend: hasComp
           ? [
-              {
-                show: true,
-                top: 8,
-                left: '20%',
-                icon: 'circle',
-                itemWidth: 10,
-                itemHeight: 10,
-                data: ['Primary'],
-              },
-              {
-                show: true,
-                top: 8,
-                left: '70%',
-                icon: 'circle',
-                itemWidth: 10,
-                itemHeight: 10,
-                data: ['Comparative'],
-              },
-            ]
-          : {
+            {
               show: true,
               top: 8,
-              left: 'center',
+              left: '20%',
               icon: 'circle',
               itemWidth: 10,
               itemHeight: 10,
               data: ['Primary'],
             },
+            {
+              show: true,
+              top: 8,
+              left: '70%',
+              icon: 'circle',
+              itemWidth: 10,
+              itemHeight: 10,
+              data: ['Comparative'],
+            },
+          ]
+          : {
+            show: true,
+            top: 8,
+            left: 'center',
+            icon: 'circle',
+            itemWidth: 10,
+            itemHeight: 10,
+            data: ['Primary'],
+          },
         series
       };
     },
-    []
+    [comparativeEnabled],
   );
 
   const option = useMemo(
@@ -437,7 +479,7 @@ export default function FunnelChart() {
   const bottomTableData = useMemo(() => (chartData || []).map((item, idx) => ({
     ...item,
     user_count_compare: (comparativeChartData || [])[idx]?.user_count,
-    user_rate_compare:  (comparativeChartData || [])[idx]?.user_rate
+    user_rate_compare: (comparativeChartData || [])[idx]?.user_rate
   })), [chartData, comparativeChartData]);
 
   // Line chart data derived from funnel steps
@@ -449,11 +491,11 @@ export default function FunnelChart() {
     if (x.length && primaryY.length) {
       series.push({ name: 'Primary Users', x, y: primaryY });
     }
-    if (x.length && compY.length) {
+    if (comparativeEnabled && x.length && compY.length) {
       series.push({ name: 'Comparative Users', x, y: compY });
     }
     return { data: series };
-  }, [chartData, comparativeChartData]);
+  }, [chartData, comparativeChartData, comparativeEnabled]);
 
   // ===== Funnel Summary Table (align with FTUE Summary) =====
   const funnelSummaryRows = useMemo(() => {
@@ -541,24 +583,24 @@ export default function FunnelChart() {
   const updateTicketData = (d) => setTicketNewData(prev => ({ ...prev, ...d }));
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
+    <div className="min-h-screen bg-white">
       <div className="mx-auto px-4 sm:px-4 lg:px-4 py-2">
         {/* Enhanced Header */}
         <div className="mb-4">
           <div className="flex items-center gap-4">
-          <Button
-            icon="pi pi-arrow-left"
-            label='Back to Exploration'
-            outlined
-            size="small"
-            className="text-gray-600 border-gray-300 hover:bg-gray-50 transition-all duration-200 text-sm"
-            onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)}
-          />
+            <Button
+              icon="pi pi-arrow-left"
+              label='Back to Exploration'
+              outlined
+              size="small"
+              className="text-gray-600 border-gray-300 hover:bg-gray-50 transition-colors duration-150 text-sm"
+              onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)}
+            />
           </div>
         </div>
 
         {/* Enhanced Comparative Filter */}
-        <div className="mb-6">
+        <div className="mb-4">
           <ComparativeFilterSelector
             ticketDetail={ticketDetail}
             ticketNewData={ticketNewData}
@@ -567,7 +609,7 @@ export default function FunnelChart() {
         </div>
 
         {/* Enhanced Toolbar with Better Mobile Layout */}
-        <div className="mb-6 bg-white/90 backdrop-blur-sm rounded-2xl border border-white/30 shadow-xl overflow-hidden">
+        <div className="bg-white border border-gray-200 shadow-sm overflow-hidden">
           <div className="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
               <div className="flex items-center gap-3">
@@ -579,6 +621,9 @@ export default function FunnelChart() {
                   <p className="text-xs text-gray-500">Choose your analysis type</p>
                 </div>
               </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
               <div className="flex items-center gap-2 ml-0 sm:ml-4">
                 <span className="text-sm text-gray-600 font-medium">Type:</span>
                 <SingleSelectPicker
@@ -590,31 +635,27 @@ export default function FunnelChart() {
                   onChange={(v) => setTicketNewData((p) => ({ ...p, funnel_type: v }))}
                   grouping={false}
                   showSearch={false}
-                  minWidth={200}
-                  maxWidth={200}
+                  minWidth={150}
+                  maxWidth={150}
                   panelMin={160}
                   panelMax={200}
                 />
               </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
               <Button
-                label="Configure Steps"
+                label="Step Editor"
                 icon="pi pi-pencil"
-                className="bg-white/80 border border-gray-200 hover:bg-white hover:border-gray-300 hover:shadow-md transition-all duration-300 text-sm"
+                className="bg-white border border-gray-200 hover:bg-gray-50 transition-colors duration-150 text-sm"
                 onClick={() =>
                   window.dispatchEvent(new CustomEvent("open-funnel-step-editor"))
                 }
+                outlined
               />
               <Button
-                label={hasUpdates ? "Apply Changes" : "Refresh"}
-                icon={hasUpdates ? "pi pi-check" : "pi pi-refresh"}
-                className={hasUpdates 
-                  ? "bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 border-0 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 text-sm"
-                  : "bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 text-sm"
-                }
+                label="Refresh"
+                icon="pi pi-refresh"
+                className="bg-blue-600 hover:bg-blue-700 border-0 text-white transition-colors duration-150 text-sm"
                 onClick={() => setRefreshCount((p) => p + 1)}
+                outlined
               />
             </div>
           </div>
@@ -634,173 +675,176 @@ export default function FunnelChart() {
         <CollapsiblePanel
           title="Funnel Analysis"
           initiallyCollapsed={false}
-          className="shadow-lg border-0 bg-white/80 backdrop-blur-sm"
+          className="shadow-sm border-0 bg-white"
         >
           <div className="space-y-0">
             {/* Responsive layout: Mobile stacked, Desktop side-by-side */}
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8">
-          {/* Left: Enhanced Detailed Metrics (1/3) */}
-          <div className="xl:col-span-1 order-2 xl:order-1">
-            <div className="py-4 bg-white rounded-xl border border-gray-200/60 shadow-lg overflow-hidden backdrop-blur-sm">
-              {/* Enhanced Table Header */}
-              <div className="px-2 py-2 border-b border-gray-200/60 bg-gradient-to-r from-gray-50 to-indigo-50/30">
-                <div className="flex items-center gap-3">
-                  <h3 className="font-semibold text-gray-900">Summary</h3>
-                </div>
-              </div>
+              {/* Left: Enhanced Detailed Metrics (1/3) */}
+              <div className="xl:col-span-1 order-2 xl:order-1">
+                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                  {/* Enhanced Table Header */}
+                  <div className="px-2 py-2 border-b border-gray-200 bg-gray-50">
+                    <div className="flex items-center gap-3">
+                      <h3 className="font-semibold text-gray-900">Summary</h3>
+                    </div>
+                  </div>
 
-              {/* Enhanced Table Content */}
-              <div className="overflow-x-auto bg-gradient-to-br from-white to-gray-50/30">
-                {(chartData || []).length > 0 ? (
-                  <DataTable
-                    value={funnelSummaryRows}
-                    size="small"
-                    className="p-datatable-sm funnel-metrics-table border-0"
-                    scrollable
-                    scrollHeight={`${PANEL_HEIGHT}px`}
-                    emptyMessage="No funnel metrics available"
-                    style={{ height: `${PANEL_HEIGHT +20}px` }}
-                    sortMode="multiple"
-                    // stripedRows
-                  >
-                    <Column
-                      field="event_name"
-                      header="Event"
-                      body={eventNameBodyTemplate}
-                      style={{ maxWidth: '130px' }}
-                    />
-                    <Column
-                      field="primary_rate"
-                      header="Primary"
-                      body={primaryBodyTemplate}
-                      sortable
-                    />
-                    {(comparativeChartData || []).length > 0 && (
-                      <Column
-                        field="comparative_rate"
-                        header="Comparative"
-                        body={comparativeBodyTemplate}
-                        sortable
-                      />
+                  {/* Enhanced Table Content */}
+                  <div className="overflow-x-auto bg-white">
+                    <InsetSpinner loading={fetchingChartData} />
+                    {(chartData || []).length > 0 ? (
+                      <DataTable
+                        value={funnelSummaryRows}
+                        size="small"
+                        className="p-datatable-sm funnel-metrics-table border-0"
+                        scrollable
+                        scrollHeight={`${panelHeight + 50}px`}
+                        emptyMessage="No funnel metrics available"
+                        style={{ height: `${panelHeight + 50}px` }}
+                        sortMode="multiple"
+                      // stripedRows
+                      >
+                        <Column
+                          field="event_name"
+                          header="Event"
+                          body={eventNameBodyTemplate}
+                          style={{ maxWidth: '130px' }}
+                        />
+                        <Column
+                          field="primary_rate"
+                          header="Primary"
+                          body={primaryBodyTemplate}
+                          sortable
+                        />
+                        {comparativeEnabled && (comparativeChartData || []).length > 0 && (
+                          <Column
+                            field="comparative_rate"
+                            header="Comparative"
+                            body={comparativeBodyTemplate}
+                            sortable
+                          />
+                        )}
+                      </DataTable>
+                    ) : (
+                      <div className="text-center py-16 px-4 h-125">
+                        <div className="relative mx-auto mb-6">
+                          <div className="w-20 h-20 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto">
+                            <i className="pi pi-table text-indigo-500 text-3xl"></i>
+                          </div>
+                          <div className="absolute -top-1 -right-1 w-6 h-6 bg-yellow-100 rounded-full flex items-center justify-center">
+                            <i className="pi pi-info text-yellow-600 text-xs"></i>
+                          </div>
+                        </div>
+                        <h3 className="text-xl font-bold text-gray-900 mb-2">No Metrics Available</h3>
+                        <p className="text-gray-600 mb-6 max-w-sm mx-auto leading-relaxed text-sm">
+                          Configure your funnel steps to see detailed conversion metrics and insights.
+                        </p>
+                        <Button
+                          label="Configure Steps"
+                          icon="pi pi-plus"
+                          className="bg-indigo-600 hover:bg-indigo-700 border-0 text-white transition-colors duration-150 text-sm px-4 py-2"
+                          onClick={() => window.dispatchEvent(new CustomEvent("open-funnel-step-editor"))}
+                        />
+                      </div>
                     )}
-                  </DataTable>
-                ) : (
-                  <div className="text-center py-16 px-4">
-                    <div className="relative mx-auto mb-6">
-                      <div className="w-20 h-20 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-2xl flex items-center justify-center mx-auto shadow-lg">
-                        <i className="pi pi-table text-indigo-500 text-3xl"></i>
-                      </div>
-                      <div className="absolute -top-1 -right-1 w-6 h-6 bg-yellow-100 rounded-full flex items-center justify-center">
-                        <i className="pi pi-info text-yellow-600 text-xs"></i>
-                      </div>
-                    </div>
-                    <h3 className="text-xl font-bold text-gray-900 mb-2">No Metrics Available</h3>
-                    <p className="text-gray-600 mb-6 max-w-sm mx-auto leading-relaxed text-sm">
-                      Configure your funnel steps to see detailed conversion metrics and insights.
-                    </p>
-                    <Button
-                      label="Configure Steps"
-                      icon="pi pi-plus"
-                      className="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 text-sm px-4 py-2"
-                      onClick={() => window.dispatchEvent(new CustomEvent("open-funnel-step-editor"))}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Enhanced Funnel Visualization (2/3) */}
-          <div className="xl:col-span-2 order-1 xl:order-2">
-            <div className="bg-white rounded-xl border border-gray-200/60 shadow-lg overflow-hidden backdrop-blur-sm">
-              {/* Enhanced Chart Header with Icon-based Toggle */}
-              <div className="px-2 py-2 border-b border-gray-200 bg-gradient-to-r from-gray-50 to-blue-50/30">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <h3 className="font-semibold text-gray-900">Funnel</h3>
-                  </div>
-                  
-                  {/* Enhanced Chart Type Selector - Icon-only segmented */}
-                  <div className="flex items-center gap-3">
-                    <Tooltip target=".seg-funnel" content="Funnel Chart" position="top" />
-                    <Tooltip target=".seg-line" content="Line Chart" position="top" />
-                    <IconSegmented
-                      value={chartType}
-                      onChange={(next) => {
-                        if (next !== chartType) setChartType(next);
-                      }}
-                    />
                   </div>
                 </div>
               </div>
 
-              {/* Enhanced Chart Content with Smooth Transitions */}
-              <div className="relative bg-gradient-to-br from-white to-gray-50/30 funnel-no-inner-border" style={{ minHeight: `${PANEL_HEIGHT}px` }}>
-                <InsetSpinner loading={fetchingChartData} />
-                
-                {(chartData || []).length === 0 ? (
-                  <div className="text-center py-20">
-                    <div className="relative mx-auto mb-8">
-                      <div className="w-24 h-24 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-2xl flex items-center justify-center mx-auto shadow-lg">
-                        <i className="pi pi-chart-line text-blue-500 text-4xl"></i>
+              {/* Right: Enhanced Funnel Visualization (2/3) */}
+              <div className="xl:col-span-2 order-1 xl:order-2">
+                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                  {/* Enhanced Chart Header with Icon-based Toggle */}
+                  <div className="px-2 py-2 border-b border-gray-200 bg-gray-50">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <h3 className="font-semibold text-gray-900">Funnel</h3>
                       </div>
-                      <div className="absolute -top-2 -right-2 w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center">
-                        <i className="pi pi-exclamation text-orange-500 text-sm"></i>
+
+                      {/* Enhanced Chart Type Selector - Icon-only segmented */}
+                      <div className="flex items-center gap-3">
+                        <Tooltip target=".seg-funnel" content="Funnel Chart" position="top" />
+                        <Tooltip target=".seg-line" content="Line Chart" position="top" />
+                        <IconSegmented
+                          value={chartType}
+                          onChange={(next) => {
+                            if (next !== chartType) setChartType(next);
+                          }}
+                        />
                       </div>
                     </div>
-                    <h3 className="text-2xl font-bold text-gray-900 mb-3">No Data Available</h3>
-                    <p className="text-gray-600 mb-8 max-w-lg mx-auto leading-relaxed">
-                      Ready to analyze your conversion funnel? Configure your steps to see how users flow through your application.
-                    </p>
-                    <Button
-                      label="Configure Steps"
-                      icon="pi pi-plus"
-                      className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 border-0 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 px-6 py-3"
-                      onClick={() => window.dispatchEvent(new CustomEvent("open-funnel-step-editor"))}
-                    />
                   </div>
-                ) : (
-                  <div >
-                    {chartType === 'funnel' ? (
-                      <div className='p-4'>
-                      <ReactECharts
-                        option={option}
-                        style={{ height: `${PANEL_HEIGHT}px`, width: '100%' }}
-                        opts={{ renderer: 'canvas' }}
-                        notMerge
-                        lazyUpdate
-                        gridMargins={{
-                          top: "10%",
-                          bottom: "0%",
-                          right: "10%",
-                          left: "10%"
-                        }}
-                      />
+
+                  {/* Enhanced Chart Content with Smooth Transitions */}
+                  <div className="relative bg-white funnel-no-inner-border" style={{ minHeight: `${panelHeight}px` }}>
+                    <InsetSpinner loading={fetchingChartData} />
+
+                    {(chartData || []).length === 0 ? (
+                      <div className="text-center py-20">
+                        <div className="relative mx-auto mb-8">
+                          <div className="w-24 h-24 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto">
+                            <i className="pi pi-chart-line text-blue-500 text-4xl"></i>
+                          </div>
+                          <div className="absolute -top-2 -right-2 w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center">
+                            <i className="pi pi-exclamation text-orange-500 text-sm"></i>
+                          </div>
+                        </div>
+                        <h3 className="text-2xl font-bold text-gray-900 mb-3">No Data Available</h3>
+                        <p className="text-gray-600 mb-8 max-w-lg mx-auto leading-relaxed">
+                          Ready to analyze your conversion funnel? Configure your steps to see how users flow through your application.
+                        </p>
+                        <Button
+                          label="Configure Steps"
+                          icon="pi pi-plus"
+                          className="bg-blue-600 hover:bg-blue-700 border-0 text-white transition-colors duration-150 px-6 py-3"
+                          onClick={() => window.dispatchEvent(new CustomEvent("open-funnel-step-editor"))}
+                        />
                       </div>
                     ) : (
-                      <LineChart
-                        title="User Flow"
-                        chartData={lineChartData}
-                        height={PANEL_HEIGHT}
-                        showHeader={false}
-                        showLegend={true}
-                        smoothLines={true}
-                        showGrid={true}
-                        gridMargins={{ 
-                          top: "10%",
-                          bottom: "1%"
-                        }}
-                      />
+                      <div >
+                        {chartType === 'funnel' ? (
+                          <div className='p-4'>
+                            <ReactECharts
+                              option={option}
+                              style={{ height: `${panelHeight}px`, width: '100%' }}
+                              opts={{ renderer: 'canvas' }}
+                              notMerge
+                              lazyUpdate
+                              gridMargins={{
+                                top: "10%",
+                                bottom: "0%",
+                                right: "10%",
+                                left: "10%"
+                              }}
+                            />
+                          </div>
+                        ) : (
+                          <LineChart
+                            title="User Flow"
+                            key={`${comparativeEnabled ? 'comp' : 'primary'}-${lineChartData?.data?.length || 0}`}
+                            chartId={`user-flow-${comparativeEnabled ? 'comp' : 'primary'}-${lineChartData?.data?.map?.(d => d.name).join('|') || 'none'}`}
+                            chartData={lineChartData}
+                            height={panelHeight}
+                            showHeader={false}
+                            showLegend={true}
+                            smoothLines={true}
+                            showGrid={true}
+                            gridMargins={{
+                              top: "10%",
+                              bottom: "1%"
+                            }}
+                          />
+                        )}
+                      </div>
                     )}
                   </div>
-                )}
+                </div>
               </div>
             </div>
-          </div>
-        </div>
 
-      </div>
-    </CollapsiblePanel>
+          </div>
+        </CollapsiblePanel>
 
         <ErrorMessage message={error} onClose={() => setError(null)} duration={10000} />
       </div>

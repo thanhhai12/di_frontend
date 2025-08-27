@@ -82,6 +82,7 @@ function ComparativeFilterSelector({ticketDetail, ticketNewData, callbackUpdate}
               fetchingFilters={fetchingFilters}
 
               filterkey="comparative_filter"
+              isSecondary={true}
               ticketDetail={ticketFilters}
               ticketNewData={ticketNewData}
               callbackUpdate={callbackUpdate}

@@ -33,6 +33,7 @@ function TreeEventPicker({
   const [q, setQ] = useState("");
   const rootRef = useRef(null);
   const panelRef = useRef(null);
+  const searchInputRef = useRef(null);
 
   const [panelW, setPanelW] = useState(panelMin);
 
@@ -129,6 +130,10 @@ function TreeEventPicker({
     if (open) {
       if (isSingle) setSnapshotSingle(selectedVal || "");
       else setSnapshotMulti(new Set(selectedSet || []));
+      // focus search input khi mở
+      requestAnimationFrame(() => {
+        try { searchInputRef.current && searchInputRef.current.focus(); } catch {}
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -212,16 +217,30 @@ function TreeEventPicker({
   };
   const clearAll = () => onChange?.("");
 
-  // click outside => close (kể cả khi panel render qua portal)
+  // close on outside (pointerdown + focusin) and on Escape
   useEffect(() => {
     if (!open) return;
-    const onDocMouseDown = (e) => {
+    const onDocDown = (e) => {
       const inTrigger = rootRef.current && rootRef.current.contains(e.target);
       const inPanel = panelRef.current && panelRef.current.contains(e.target);
       if (!inTrigger && !inPanel) setOpen(false);
     };
-    document.addEventListener("mousedown", onDocMouseDown);
-    return () => document.removeEventListener("mousedown", onDocMouseDown);
+    const onFocusIn = (e) => {
+      const inTrigger = rootRef.current && rootRef.current.contains(e.target);
+      const inPanel = panelRef.current && panelRef.current.contains(e.target);
+      if (!inTrigger && !inPanel) setOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDocDown, true);
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDocDown, true);
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
   // đang search thì auto expand tất cả nhóm
@@ -395,6 +414,9 @@ function TreeEventPicker({
           zIndex: dropdownZIndex,
           overscrollBehavior: "contain",
         }}
+        onPointerDown={(e) => { e.stopPropagation(); }}
+        onMouseDown={(e) => { e.stopPropagation(); }}
+        onClick={(e) => { e.stopPropagation(); }}
         onWheel={(e) => {
           e.stopPropagation(); // ngăn cuộn nền khi lăn chuột trong panel
         }}
@@ -408,6 +430,9 @@ function TreeEventPicker({
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={handleSearchKeyDown}
+              onPointerDown={(e) => { e.stopPropagation(); }}
+              onMouseDown={(e) => { e.stopPropagation(); }}
+              ref={searchInputRef}
             />
             {!isSingle && (
               <button

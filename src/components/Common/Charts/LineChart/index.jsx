@@ -1103,6 +1103,8 @@ const LineChart = ({
                 ref={chartRef}
                 key={instanceId}
                 option={createChartOption()}
+                notMerge
+                replaceMerge={["series", "legend", "xAxis", "yAxis"]}
                 style={{
                   height: `${height}px`,
                   width: "100%",

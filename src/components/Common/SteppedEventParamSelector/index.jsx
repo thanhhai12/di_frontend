@@ -1,19 +1,19 @@
 // SteppedEventParamSelector.jsx
 import { InputText } from "primereact/inputtext";
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useState } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 
 // 🔽 sử dụng dropdown mới (thiết kế từ EventsCheckboxPicker/index.jsx)
 import { SingleSelectPicker } from "@/components/Exploration/UserFlow/UserFlowFilterPanel/EventsCheckboxPicker";
 
 export const conditionOptions = [
-  { label: 'exacly matches', value: 'em' },
+  { label: 'exactly matches', value: 'em' },
   { label: 'begins with', value: 'bw' },
   { label: 'ends with', value: 'ew' },
   { label: 'contains', value: 'c' },
-  { label: 'does not exacly match', value: 'nem' },
+  { label: 'does not exactly match', value: 'nem' },
   { label: 'does not begin with', value: 'nbw' },
-  { label: 'does not ends with', value: 'new' },
+  { label: 'does not end with', value: 'new' },
   { label: 'does not contain', value: 'nc' },
   { label: '=', value: '=' },
   { label: '<', value: '<' },
@@ -41,6 +41,12 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
   const filters = useSelector((state) => state.filter.filters) || {};
   const [steps, setSteps] = useState([]);
   const [epValues, setEpValues] = useState({});
+  // highlight states kept but visually minimized
+  const [dupGlow, setDupGlow] = useState({});
+  const [dupEnter, setDupEnter] = useState({});
+
+  // container ref to detect outside clicks
+  const containerRef = useRef(null);
 
   // drag state
   const [dragIdx, setDragIdx] = useState(null);
@@ -51,15 +57,34 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
     reset: () => setSteps([]),
   }));
 
-  // init from steps_
+  // helper to update steps and notify parent in one place
+  const emit = useCallback((next) => {
+    setSteps(next);
+    onStepsChange?.(next.map(({ uid, ...rest }) => rest));
+  }, [onStepsChange]);
+
+  // init/sync from steps_ but do NOT overwrite if there is any local pending step (newly added with no selections)
   useEffect(() => {
     const init = (Array.isArray(stepsProp) ? stepsProp : []).map(withUid);
-    setSteps(init);
+    let shouldPrefetch = false;
+    setSteps((current) => {
+      const hasPendingLocal = current.some(
+        (st) => !st.eventName && (!st.params || st.params.length === 0)
+      );
+      if (hasPendingLocal) {
+        // Keep local draft so the panel doesn't disappear
+        return current;
+      }
+      shouldPrefetch = true;
+      return init;
+    });
 
-    // prefetch ep-values cho các param đang có
-    const uniq = new Set();
-    init.forEach(st => (st.params || []).forEach(p => p?.paramName && uniq.add(p.paramName)));
-    uniq.forEach(k => getEpValues(k));
+    if (shouldPrefetch) {
+      // prefetch ep-values cho các param đang có
+      const uniq = new Set();
+      init.forEach((st) => (st.params || []).forEach((p) => p?.paramName && uniq.add(p.paramName)));
+      uniq.forEach((k) => getEpValues(k));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepsProp]);
 
@@ -98,21 +123,36 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
   const addStep = () => {
     if (steps.length >= maxSteps) return;
     const next = [...steps, withUid({ eventName: '', params: [] })];
-    setSteps(next); onStepsChange?.(next.map(({ uid, ...rest }) => rest));
+    // Keep this addition local until the user selects something to avoid parent clobbering
+    setSteps(next);
   };
   const removeStep = (idx) => {
     const next = steps.filter((_, i) => i !== idx);
-    setSteps(next); onStepsChange?.(next.map(({ uid, ...rest }) => rest));
+    emit(next);
   };
   const duplicateStep = (idx) => {
     const s = steps[idx];
     const clone = withUid({ ...s, uid: undefined }); // tạo uid mới
     const next = [...steps.slice(0, idx + 1), clone, ...steps.slice(idx + 1)];
-    setSteps(next); onStepsChange?.(next.map(({ uid, ...rest }) => rest));
+    emit(next);
+    // transient minimal state for the new clone (no heavy animations)
+    const newUid = clone.uid;
+    setDupGlow((prev) => ({ ...prev, [newUid]: true }));
+    setDupEnter((prev) => ({ ...prev, [newUid]: true }));
+    requestAnimationFrame(() => {
+      setDupEnter((prev) => ({ ...prev, [newUid]: false }));
+    });
+    setTimeout(() => {
+      setDupGlow((prev) => {
+        const nx = { ...prev };
+        delete nx[newUid];
+        return nx;
+      });
+    }, 300);
   };
   const changeEvent = (idx, eventName) => {
     const next = steps.map((st, i) => i === idx ? { ...st, eventName } : st);
-    setSteps(next); onStepsChange?.(next.map(({ uid, ...rest }) => rest));
+    emit(next);
   };
 
   // Param handlers
@@ -121,21 +161,21 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
       ? { ...st, params: [...(st.params || []), { paramName: '', condition: 'em', value: '' }] }
       : st
     );
-    setSteps(next); onStepsChange?.(next.map(({ uid, ...rest }) => rest));
+    emit(next);
   };
   const removeParam = (stepIdx, paramIdx) => {
     const next = steps.map((st, i) => i === stepIdx
       ? { ...st, params: (st.params || []).filter((_, j) => j !== paramIdx) }
       : st
     );
-    setSteps(next); onStepsChange?.(next.map(({ uid, ...rest }) => rest));
+    emit(next);
   };
   const changeParam = (stepIdx, paramIdx, field, value) => {
     const next = steps.map((st, i) => i === stepIdx
       ? { ...st, params: (st.params || []).map((p, j) => j === paramIdx ? { ...p, [field]: value } : p) }
       : st
     );
-    setSteps(next); onStepsChange?.(next.map(({ uid, ...rest }) => rest));
+    emit(next);
   };
 
   // Drag & drop handlers
@@ -154,8 +194,7 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
     if (dragIdx == null) return;
     if (idx === dragIdx) return;
     const next = reorder(steps, dragIdx, idx);
-    setSteps(next);
-    onStepsChange?.(next.map(({ uid, ...rest }) => rest));
+    emit(next);
     setDragIdx(null);
     setOverIdx(null);
   };
@@ -164,48 +203,104 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
     setOverIdx(null);
   };
 
+  // Remove empty param rows when clicking outside the component
+  const pruneEmptyParams = useCallback(() => {
+    let changed = false;
+    const next = steps.map((st) => {
+      const oldParams = Array.isArray(st.params) ? st.params : [];
+      const filtered = oldParams.filter((p) => {
+        const hasName = !!(p?.paramName && String(p.paramName).trim());
+        const hasValue = !!(p?.value && String(p.value).trim());
+        return hasName || hasValue; // keep only if something entered
+      });
+      if (filtered.length !== oldParams.length) changed = true;
+      return filtered.length !== oldParams.length ? { ...st, params: filtered } : st;
+    });
+    if (changed) emit(next);
+  }, [steps, emit]);
+
+  // Remove empty draft steps (no event selected and no params)
+  const pruneEmptySteps = useCallback(() => {
+    const filtered = steps.filter((st) => {
+      const hasEvent = !!(st?.eventName && String(st.eventName).trim());
+      const hasParams = Array.isArray(st?.params) && st.params.length > 0;
+      return hasEvent || hasParams;
+    });
+    if (filtered.length !== steps.length) emit(filtered);
+  }, [steps, emit]);
+
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (!containerRef.current) return;
+      const target = e.target;
+      const inside = containerRef.current.contains(target);
+      // Ignore clicks inside common popup/dropdown panels so inputs (search) can be focused
+      const inDropdownPanel = !!(
+        target.closest('.p-dropdown-panel') ||
+        target.closest('.p-overlaypanel') ||
+        target.closest('[role="listbox"]') ||
+        target.closest('[role="dialog"]') ||
+        target.closest('[data-floating-ui-portal]') ||
+        target.closest('.select-panel') ||
+        target.closest('.picker-panel') ||
+        target.closest('[data-dropdown-panel]')
+      );
+      if (!inside && !inDropdownPanel) {
+        // Defer slightly to not interfere with focus/selection
+        window.requestAnimationFrame(() => {
+          pruneEmptyParams();
+          pruneEmptySteps();
+        });
+      }
+    };
+    document.addEventListener('click', onDocClick, true);
+    return () => document.removeEventListener('click', onDocClick, true);
+  }, [pruneEmptyParams, pruneEmptySteps]);
+
   return (
     <div className="w-full relative">
       {/* Left rail (xám, mảnh) */}
-      <div className="absolute left-0 top-1 bottom-0 w-8">
+      <div className="hidden sm:block absolute left-0 top-1 bottom-0 w-6 sm:w-8">
         <div className="absolute left-1/2 -translate-x-1/2 top-4 bottom-4 border-l border-gray-300 border-dashed" />
       </div>
 
-      <div className="ml-8 space-y-3 max-w-[760px]">
+      <div className="ml-0 sm:ml-8 space-y-3 max-w-full lg:max-w-[760px] pr-2" ref={containerRef}>
         {steps.map((step, stepIndex) => {
           const paramCount = (step.params || []).length;
           const isDragging = dragIdx === stepIndex;
           const isOver = overIdx === stepIndex && dragIdx !== null && !isDragging;
+          const glow = !!dupGlow[step.uid];
+          const entering = !!dupEnter[step.uid];
           return (
-            <div
+              <div
               key={step.uid || stepIndex}
-              className={`relative transition-all ${isOver ? 'ring-2 ring-gray-300 rounded-xl' : ''} ${isDragging ? 'opacity-80' : ''}`}
-              draggable
-              onDragStart={(e) => onDragStart(stepIndex, e)}
+              className={`relative transition-all duration-150 ${isOver ? 'ring-1 ring-gray-300 rounded-xl' : ''} ${isDragging ? 'opacity-90' : ''} ${glow ? 'ring-1 ring-blue-300 rounded-xl' : ''} ${entering ? 'opacity-0 translate-y-0.5' : 'opacity-100 translate-y-0'}`}
+              style={glow ? { willChange: 'transform' } : undefined}
               onDragOver={(e) => onDragOver(stepIndex, e)}
               onDrop={(e) => onDrop(stepIndex, e)}
-              onDragEnd={onDragEnd}
             >
               {/* index bubble (drag handle visual) */}
-              <div className="absolute -left-8 top-2 w-6 h-6 rounded-md bg-white border border-gray-400 text-gray-800 flex items-center justify-center text-[11px] font-semibold cursor-grab active:cursor-grabbing select-none">
+              <div className="hidden sm:flex absolute left-[-24px] sm:left-[-28px] top-1 w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-white border border-gray-400 text-gray-800 items-center justify-center text-[10px] sm:text-[11px] font-semibold cursor-grab active:cursor-grabbing select-none" draggable onDragStart={(e) => onDragStart(stepIndex, e)} onDragEnd={onDragEnd}>
                 {stepIndex + 1}
               </div>
 
-              {/* Step card */}
-              <div className="rounded-xl border border-gray-200 bg-white">
+              <div className="rounded-xl border border-gray-200 shadow-sm bg-white">
                 {/* Header: 3 nút dựng dọc bên phải */}
-                  <div className="absolute top-2 right-2 flex flex-col items-center gap-2">
+                  <div className="absolute top-2 right-2 flex flex-col items-center gap-1 sm:gap-2">
                     {/* drag handle icon */}
                     <span
-                      className="w-8 h-8 rounded-md border border-gray-300 flex items-center justify-center cursor-grab select-none"
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-md border border-gray-300 flex items-center justify-center cursor-grab select-none"
                       title="Drag to reorder"
+                      draggable
+                      onDragStart={(e) => onDragStart(stepIndex, e)}
+                      onDragEnd={onDragEnd}
                     >
                       <i className="pi pi-bars" />
                     </span>
 
                     <button
                       type="button"
-                      className="w-8 h-8 rounded-md border border-gray-300 flex items-center justify-center hover:bg-gray-50"
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-md border border-gray-300 flex items-center justify-center hover:bg-gray-50"
                       title="Duplicate"
                       onClick={() => duplicateStep(stepIndex)}
                     >
@@ -214,7 +309,7 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
 
                     <button
                       type="button"
-                      className="w-8 h-8 rounded-md border border-gray-300 flex items-center justify-center hover:bg-red-50 text-red-600"
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-md border border-gray-300 flex items-center justify-center hover:bg-red-50 text-red-600"
                       title="Remove step"
                       onClick={() => removeStep(stepIndex)}
                     >
@@ -224,7 +319,7 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
 
 
                 {/* Body */}
-                <div className="px-3 pt-3 pb-3">
+                <div className="px-2 sm:px-3 pt-3 pb-3">
                   {/* Event select (SingleSelectPicker) */}
                   <div className="mb-3">
                     <label className="block text-xs font-medium text-gray-600 mb-1">Event</label>
@@ -234,8 +329,8 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
                       onChange={(v) => changeEvent(stepIndex, v)}
                       placeholder="Select an Event"
                       // cấu hình riêng cho sidebar popup
-                      minWidth={180}
-                      maxWidth={360}
+                      minWidth={150}
+                      maxWidth={200}
                       panelMin={260}
                       panelMax={360}
                       dropdownZIndex={11000}
@@ -250,8 +345,8 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
                         const values = epValues[p.paramName] || [];
                         const hasSuggest = values.length > 0 && p.condition !== "ioo";
                         return (
-                          <div key={pIdx} className="relative rounded-lg border border-gray-200 bg-white px-2.5 py-2">
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 items-center">
+                          <div key={pIdx} className="relative rounded-lg border border-gray-200 bg-white px-2 sm:px-2.5 py-2 max-w-140">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 sm:gap-2.5 items-center">
                               {/* Param name */}
                               <SingleSelectPicker
                                 options={eventParamOptions(step.eventName)}
@@ -261,12 +356,13 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
                                   if (v) getEpValues(v);
                                 }}
                                 placeholder="Select parameter"
-                                minWidth={180}
+                                minWidth={150}
                                 maxWidth={360}
                                 panelMin={260}
-                                panelMax={360}
+                                panelMax={300}
                                 dropdownZIndex={11000}
                                 useFixed={true}
+                                grouping={false}
                               />
 
                               {/* Condition */}
@@ -275,12 +371,13 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
                                 value={p.condition || ""}
                                 onChange={(v) => changeParam(stepIndex, pIdx, 'condition', v)}
                                 placeholder="Condition"
-                                minWidth={180}
+                                minWidth={150}
                                 maxWidth={360}
                                 panelMin={260}
                                 panelMax={360}
                                 dropdownZIndex={11000}
                                 useFixed={true}
+                                grouping={false}
                               />
 
                               {/* Value: gợi ý => dropdown, không thì InputText */}
@@ -290,19 +387,20 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
                                   value={p.value || ""}
                                   onChange={(v) => changeParam(stepIndex, pIdx, 'value', v)}
                                   placeholder="Select value"
-                                  minWidth={180}
+                                  minWidth={150}
                                   maxWidth={360}
                                   panelMin={260}
                                   panelMax={360}
                                   dropdownZIndex={11000}
                                   useFixed={true}
+                                  grouping={false}
                                 />
                               ) : (
                                 <InputText
                                   value={p.value || ""}
                                   onChange={(e) => changeParam(stepIndex, pIdx, 'value', e.target.value)}
                                   placeholder="Value"
-                                  className="h-[26px] w-full"
+                                  className="h-full w-full"
                                 />
                               )}
                             </div>
@@ -326,11 +424,11 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
                   <div className="mt-2">
                     <button
                       type="button"
-                      className="text-sm inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-gray-300 text-gray-800 hover:bg-gray-50"
+                      className="text-xs inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-gray-300 text-gray-800 hover:bg-gray-50"
                       onClick={() => addParam(stepIndex)}
                     >
                       <i className="pi pi-plus" />
-                      Add event parameter
+                      Add parameter
                     </button>
                   </div>
                 </div>
@@ -347,7 +445,7 @@ const SteppedEventParamSelector = forwardRef(({ steps_: stepsProp, projectId, ma
               className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-gray-300 text-gray-900 hover:bg-gray-50"
               onClick={addStep}
             >
-              <span className="text-base leading-none">+</span>
+              <i className="pi pi-plus" />
               <span className="text-sm font-medium">Add new step</span>
             </button>
           </div>

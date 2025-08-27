@@ -1,7 +1,4 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import 'primereact/resources/themes/saga-blue/theme.css';
-import 'primereact/resources/primereact.min.css';
-import 'primeicons/primeicons.css';
 import { Button } from 'primereact/button';
 import SteppedEventParamSelector from '../../../../Common/SteppedEventParamSelector';
 
@@ -42,15 +39,15 @@ const FunnelFilterPanel = ({
   }, [drawerOpenProp]);
 
   // ====== Parse filters -> steps ban đầu ======
-  useEffect(() => {
+  const parseStepsFromTicketFilters = useCallback((tf) => {
     const s = [];
     try {
       // parse list event
-      for (const event of (ticketFilters.event || '').split(',').filter(Boolean)) {
+      for (const event of (tf?.event || '').split(',').filter(Boolean)) {
         s.push({ eventName: event, params: [] });
       }
       // parse event params
-      for (const ep of (ticketFilters.event_param || '').split(';').filter(Boolean)) {
+      for (const ep of (tf?.event_param || '').split(';').filter(Boolean)) {
         const [index1, epName, epCond, epVal] = ep.split(':');
         const i = (parseInt(index1, 10) || 1) - 1;
         if (!s[i]) s[i] = { eventName: '', params: [] };
@@ -59,9 +56,14 @@ const FunnelFilterPanel = ({
     } catch (e) {
       console.error('Parse steps error:', e);
     }
+    return s;
+  }, []);
+
+  useEffect(() => {
+    const s = parseStepsFromTicketFilters(ticketFilters);
     setSteps(s);
     setFunnelType(ticketFilters.funnel_type || 'sequential');
-  }, [ticketFilters]);
+  }, [ticketFilters, parseStepsFromTicketFilters]);
 
   // ====== Options để hiển thị label event trong Steps Row ======
   const eventOptions = useMemo(() => {
@@ -82,15 +84,32 @@ const FunnelFilterPanel = ({
   );
 
   // ====== Save funnel filters ======
-  const apply = () => {
+  const closeDrawer = useCallback((revertDraft = false) => {
+    if (revertDraft) {
+      // Revert local edits to the original filters
+      const initialSteps = parseStepsFromTicketFilters(ticketFilters);
+      setSteps(initialSteps);
+      setNewFunnelType(null);
+      setFunnelType(ticketFilters.funnel_type || 'sequential');
+      // Ensure child editor clears any pending local state
+      stepEditorRef.current?.reset?.();
+    }
+    setDrawerOpen(false);
+    onDrawerClose?.();
+  }, [onDrawerClose, parseStepsFromTicketFilters, ticketFilters]);
+
+  const handleOpenDrawer = useCallback(() => {
+    setDrawerOpen(true);
+  }, []);
+
+  const handleStepsChange = useCallback((next) => setSteps(next), []);
+
+  const apply = useCallback(() => {
     const s = stepEditorRef.current?.getSteps?.() ?? steps;
 
-    const eventParams = [];
-    for (let i = 0; i < s.length; i++) {
-      for (const ep of (s[i].params || [])) {
-        eventParams.push(`${i + 1}:${ep.paramName}:${ep.condition}:${ep.value}`);
-      }
-    }
+    const eventParams = s.flatMap((st, i) =>
+      (st.params || []).map(ep => `${i + 1}:${ep.paramName}:${ep.condition}:${ep.value}`)
+    );
 
     callbackUpdate?.({
       event: s.map(st => st.eventName).join(','),
@@ -100,16 +119,11 @@ const FunnelFilterPanel = ({
     // Notify parent and close drawer for better UX
     onSaved?.();
     closeDrawer();
-  };
-
-  const closeDrawer = () => {
-    setDrawerOpen(false);
-    onDrawerClose?.();
-  };
+  }, [steps, callbackUpdate, newFunnelType, funnelType, onSaved, closeDrawer]);
 
   // ESC để đóng drawer + listener mở từ trang ngoài
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') closeDrawer(); };
+    const onKey = (e) => { if (e.key === 'Escape') closeDrawer(true); };
     const open = () => setDrawerOpen(true);
 
     if (drawerOpen) window.addEventListener('keydown', onKey);
@@ -119,7 +133,7 @@ const FunnelFilterPanel = ({
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('open-funnel-step-editor', open);
     };
-  }, [drawerOpen]);
+  }, [drawerOpen, closeDrawer]);
 
   // Focus the drawer for accessibility when it opens
   useEffect(() => {
@@ -129,7 +143,7 @@ const FunnelFilterPanel = ({
   }, [drawerOpen]);
 
   // ====== UI: Steps Row (nằm ngay trên chart) ======
-  const StepsRow = (
+  const StepsRow = useMemo(() => (
     <div className="w-full">
       <div className="flex w-full items-stretch rounded-lg overflow-x-auto border border-gray-200 bg-white">
         {steps.length === 0 ? (
@@ -140,7 +154,7 @@ const FunnelFilterPanel = ({
                 label="Add first step"
                 icon="pi pi-plus"
                 className="p-button-sm"
-                onClick={() => setDrawerOpen(true)}
+                onClick={handleOpenDrawer}
               />
             </div>
           </div>
@@ -166,15 +180,15 @@ const FunnelFilterPanel = ({
         )}
       </div>
     </div>
-  );
+  ), [steps, labelOfEvent, handleOpenDrawer]);
 
   // ====== Sidebar Editor (bên phải) ======
-  const Drawer = (
+  const Drawer = useMemo(() => (
     <>
       {/* backdrop có thể tắt qua withBackdrop */}
       <div
-        className={`${withBackdrop ? 'fixed inset-0 z-[99] bg-black/40' : 'hidden'} transition-opacity duration-200 ${drawerOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-        onClick={closeDrawer}
+        className={`${withBackdrop ? 'fixed inset-0 z-[99] bg-black/30' : 'hidden'} transition-opacity duration-100 ${drawerOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        onClick={() => closeDrawer(true)}
       />
       <aside
         ref={drawerRef}
@@ -183,10 +197,10 @@ const FunnelFilterPanel = ({
         aria-modal="true"
         aria-labelledby="funnel-step-editor-title"
         tabIndex={-1}
-        className={`fixed right-0 top-0 h-svh max-h-svh w-[720px] max-w-[92vw] z-[100] bg-white border-l border-gray-200 shadow-2xl transition-transform duration-300 ease-out ${drawerOpen ? 'translate-x-0' : 'translate-x-full'}`}
+        className={`fixed right-0 top-0 h-svh max-h-svh w-[720px] max-w-[92vw] z-[100] bg-white border-l border-gray-200 shadow-lg transition-transform duration-150 ease-linear ${drawerOpen ? 'translate-x-0' : 'translate-x-full'}`}
       >
         {/* Header */}
-        <div className="sticky top-0 px-4 py-3 bg-white/95 backdrop-blur border-b border-gray-200">
+        <div className="sticky top-0 px-4 py-3 bg-white border-b border-gray-200">
           <h2 id="funnel-step-editor-title" className="text-xl font-semibold text-gray-900">Funnel step selector</h2>
         </div>
 
@@ -196,18 +210,18 @@ const FunnelFilterPanel = ({
             steps_={steps}
             projectId={ticketDetail?.project?.id}
             ref={stepEditorRef}
-            onStepsChange={(next) => setSteps(next)}
+            onStepsChange={handleStepsChange}
           />
         </div>
 
         {/* Footer */}
-        <div className="sticky bottom-0 px-4 py-3 bg-white/95 backdrop-blur border-t border-gray-200 flex items-center justify-end gap-2">
-          <Button label="Close" outlined onClick={closeDrawer} />
+        <div className="sticky bottom-0 px-4 py-3 bg-white border-t border-gray-200 flex items-center justify-end gap-2">
+          <Button label="Close" outlined onClick={() => closeDrawer(true)} />
           <Button label="Save" icon="pi pi-check" onClick={apply} />
         </div>
       </aside>
     </>
-  );
+  ), [withBackdrop, drawerOpen, closeDrawer, steps, ticketDetail?.project?.id, handleStepsChange, apply]);
 
   // ====== Render tổng ======
   return (
@@ -223,22 +237,41 @@ const FunnelFilterPanel = ({
               role="group"
               aria-label="Funnel type"
             >
-              <button
-                type="button"
-                className={`px-3 py-1.5 text-xs rounded-full ${((newFunnelType || funnelType) === 'sequential') ? 'bg-indigo-600 text-white shadow' : 'text-gray-700 hover:bg-gray-50'}`}
-                onClick={() => { setNewFunnelType('sequential'); callbackUpdate?.({ funnel_type: 'sequential' }); }}
-                aria-pressed={(newFunnelType || funnelType) === 'sequential'}
-              >
-                Sequential
-              </button>
-              <button
-                type="button"
-                className={`px-3 py-1.5 text-xs rounded-full ${((newFunnelType || funnelType) === 'non_sequential') ? 'bg-indigo-600 text-white shadow' : 'text-gray-700 hover:bg-gray-50'}`}
-                onClick={() => { setNewFunnelType('non_sequential'); callbackUpdate?.({ funnel_type: 'non_sequential' }); }}
-                aria-pressed={(newFunnelType || funnelType) === 'non_sequential'}
-              >
-                Non‑sequential
-              </button>
+              {(() => {
+                const currentType = newFunnelType || funnelType;
+                const handleSetSequential = () => {
+                  if (currentType !== 'sequential') {
+                    setNewFunnelType('sequential');
+                    callbackUpdate?.({ funnel_type: 'sequential' });
+                  }
+                };
+                const handleSetNonSequential = () => {
+                  if (currentType !== 'non_sequential') {
+                    setNewFunnelType('non_sequential');
+                    callbackUpdate?.({ funnel_type: 'non_sequential' });
+                  }
+                };
+                return (
+                  <>
+                    <button
+                      type="button"
+                      className={`px-3 py-1.5 text-xs rounded-full ${currentType === 'sequential' ? 'bg-indigo-600 text-white shadow' : 'text-gray-700 hover:bg-gray-50'}`}
+                      onClick={handleSetSequential}
+                      aria-pressed={currentType === 'sequential'}
+                    >
+                      Sequential
+                    </button>
+                    <button
+                      type="button"
+                      className={`px-3 py-1.5 text-xs rounded-full ${currentType === 'non_sequential' ? 'bg-indigo-600 text-white shadow' : 'text-gray-700 hover:bg-gray-50'}`}
+                      onClick={handleSetNonSequential}
+                      aria-pressed={currentType === 'non_sequential'}
+                    >
+                      Non‑sequential
+                    </button>
+                  </>
+                );
+              })()}
             </div>
             <span className="sr-only">
               Current funnel type: {(funnelTypeOptions.find(x => x.value === (newFunnelType || funnelType))?.label) || 'Sequential'}
@@ -249,7 +282,7 @@ const FunnelFilterPanel = ({
             icon="pi pi-pencil"
             tooltip="Configure funnel steps"
             className="px-3 py-2 bg-gradient-to-r from-indigo-600 to-cyan-500 text-white border-0 hover:opacity-90 focus:ring-2 focus:ring-indigo-400 rounded-lg"
-            onClick={() => setDrawerOpen(true)}
+            onClick={handleOpenDrawer}
             aria-haspopup="dialog"
             aria-controls="funnel-step-editor-drawer"
           />
