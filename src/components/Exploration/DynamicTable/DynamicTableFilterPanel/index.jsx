@@ -796,7 +796,7 @@ function DynamicTableFilterPanel({ ticketDetail, onRefresh, overlayHostRef }) {
           fetchingFilters={fetchingFilters}
           savedFilterValues_={savedFilterValues}
           onClose={onFilterBoardClose}
-          showDatePicker={false}
+          keyDateFilterType={null}
           datePickerClassName="dtfp-calendar-dropdown"
         />
       )}
