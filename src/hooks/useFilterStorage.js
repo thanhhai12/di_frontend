@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useStorage } from './useStorage';
+import { useLocalStorage } from './useStorage';
 
 /**
  * Custom hook for managing filters with persistence
@@ -8,16 +8,7 @@ import { useStorage } from './useStorage';
  * @returns {Object} Filter management methods
  */
 export const useFilterStorage = (storageKey, defaultFilters = {}) => {
-  const { getValue, setValue } = useStorage();
-  const [filters, setFilters] = useState(() => {
-    const stored = getValue(storageKey);
-    return stored ? JSON.parse(stored) : defaultFilters;
-  });
-
-  // Save filters to localStorage whenever they change
-  useEffect(() => {
-    setValue(storageKey, JSON.stringify(filters));
-  }, [filters, storageKey, setValue]);
+  const [filters, setFilters] = useLocalStorage(storageKey, defaultFilters);
 
   const updateFilter = (key, value) => {
     setFilters(prev => ({

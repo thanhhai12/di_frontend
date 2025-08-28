@@ -90,27 +90,28 @@ export default function ChartSettingPanel({
 }) {
   const didDefaultSelectRef = useRef(false);
 
-  // ===== AUTO RELOAD: đúng 1 lần mỗi lần vào trang =====
-  useEffect(() => {
-    try {
-      const url = new URL(window.location.href);
-      if (!url.searchParams.has("_once")) {
-        url.searchParams.set("_once", "1");
-        window.history.replaceState(null, "", url.toString());
-        window.location.reload();
-        return;
-      } else {
-        // Lần mount sau reload: dọn URL cho sạch (không reload)
-        setTimeout(() => {
-          const clean = new URL(window.location.href);
-          clean.searchParams.delete("_once");
-          window.history.replaceState(null, "", clean.toString());
-        }, 0);
-      }
-    } catch (_) {
-      // an toàn: nếu lỗi vì URL API, không reload để tránh loop
-    }
-  }, []);
+  // ===== REMOVED AUTO RELOAD LOGIC to prevent chart settings loss =====
+  // This auto-reload was causing chart settings to be lost on refresh
+  // useEffect(() => {
+  //   try {
+  //     const url = new URL(window.location.href);
+  //     if (!url.searchParams.has("_once")) {
+  //       url.searchParams.set("_once", "1");
+  //       window.history.replaceState(null, "", url.toString());
+  //       window.location.reload();
+  //       return;
+  //     } else {
+  //       // Lần mount sau reload: dọn URL cho sạch (không reload)
+  //       setTimeout(() => {
+  //         const clean = new URL(window.location.href);
+  //         clean.searchParams.delete("_once");
+  //         window.history.replaceState(null, "", clean.toString());
+  //       }, 0);
+  //     }
+  //   } catch (_) {
+  //     // an toàn: nếu lỗi vì URL API, không reload để tránh loop
+  //   }
+  // }, []);
 
   // Auto-select ALL events đúng 1 lần nếu chưa có lựa chọn
   useEffect(() => {
@@ -197,9 +198,9 @@ export default function ChartSettingPanel({
           <div className="flex items-center gap-3">
             <div className="w-28 text-xs text-gray-700">Events:</div>
             <div className="flex-1 max-w-[360px]">
-              {/* Ép remount khi options/csv đổi để đồng bộ selection khi quay lại trang */}
+              {/* Stable key to prevent unnecessary remounting that causes loss of selection */}
               <EventsCheckboxPicker
-                key={`ecp-${eventOptions?.length || 0}-${eventsCsv || ""}`}
+                key={`ecp-stable-${eventOptions?.length || 0}`}
                 options={eventOptions}
                 valueCsv={eventsCsv}
                 onChange={onChangeEventsCsv}

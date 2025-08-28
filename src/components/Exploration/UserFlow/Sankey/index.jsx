@@ -14,6 +14,11 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
   const width = stepWidth * steps;
   const height = 600;
   const [activeNodeId, setActiveNodeId] = useState(null);
+  // Tooltip/hover control refs
+  const showTimerRef = useRef(null);
+  const hideTimerRef = useRef(null);
+  const rafRef = useRef(null);
+  const lastEventRef = useRef(null);
 
   const totalWidth = width + 200;    // giữ nguyên logic width đang dùng cho header + svg
   const totalHeight = height + 600;  // giữ nguyên như code gốc
@@ -21,24 +26,39 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
   const tooltipStyles = `
   .sankey-tooltip {
     position: absolute;
-    padding: 8px;
-    background: rgba(0,0,0,0.8);
-    color: #fff;
-    border-radius: 4px;
+    padding: 10px 12px;
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 8px;
     font-size: 12px;
+    line-height: 1.4;
     pointer-events: none;
     z-index: 100;
-    max-width: 320px;
+    max-width: 360px;
     white-space: normal;
     overflow-wrap: anywhere;
+    border: 1px solid rgba(15,23,42,0.06);
+    box-shadow: 0 8px 24px rgba(15,23,42,0.12), 0 2px 6px rgba(15,23,42,0.06);
+    transform: translateY(4px) scale(0.98);
+    opacity: 0;
+    transition: opacity 120ms ease, transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform, opacity;
+    backdrop-filter: saturate(120%) blur(2px);
   }
+  .sankey-tooltip.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  .sankey-tooltip .tt-title { font-weight: 600; margin-bottom: 4px; }
+  .sankey-tooltip .tt-muted { color: #475569; }
+  .sankey-tooltip .tt-section { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(15,23,42,0.08); }
 `;
 
   useEffect(() => {
     if (!data || !data.nodes || data.nodes.length === 0) return;
 
     const DEFAULT_NODE_COLOR = 'steelblue';
-    const DEFAULT_LINK_COLOR = '#4682b4';
+    const DEFAULT_LINK_COLOR = '#c5d4e6';
     const HIGHLIGHT_COLOR = '#f59e0b'; // orange-500
 
     const svg = d3.select(svgRef.current);
@@ -125,7 +145,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
     const host = containerRef.current;
     const tooltip = d3.select(host)
       .append("div").attr("class", "sankey-tooltip")
-      .style("opacity", 0).style("position", "absolute");
+      .style("position", "absolute");
 
     if (!document.getElementById("sankey-tooltip-style")) {
       const style = document.createElement("style");
@@ -136,17 +156,44 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
 
     function positionTooltip(event) {
       const rect = host.getBoundingClientRect();
-      tooltip.style("left", "-9999px").style("top", "-9999px");
+      // Avoid forced reflow while moving; measure once on show
       const tw = tooltip.node().offsetWidth || 240;
       const th = tooltip.node().offsetHeight || 80;
-
       const rawX = event.clientX - rect.left + 10;
       const rawY = event.clientY - rect.top - 28;
-
       const x = Math.max(0, Math.min(rawX, rect.width - tw - 8));
       const y = Math.max(0, Math.min(rawY, rect.height - th - 8));
-
       tooltip.style("left", `${x}px`).style("top", `${y}px`);
+    }
+
+    function schedulePosition(event) {
+      lastEventRef.current = event;
+      if (rafRef.current) return;
+      rafRef.current = requestAnimationFrame(() => {
+        if (lastEventRef.current) positionTooltip(lastEventRef.current);
+        rafRef.current = null;
+      });
+    }
+
+    function showTooltip(html, event) {
+      if (hideTimerRef.current) { clearTimeout(hideTimerRef.current); hideTimerRef.current = null; }
+      if (showTimerRef.current) clearTimeout(showTimerRef.current);
+      tooltip.html(html);
+      // Measure once to get correct width/height before positioning
+      const rect = host.getBoundingClientRect();
+      void tooltip.node().offsetWidth; // trigger layout once
+      positionTooltip(event);
+      showTimerRef.current = setTimeout(() => {
+        tooltip.classed('show', true);
+      }, 60);
+    }
+
+    function hideTooltip() {
+      if (showTimerRef.current) { clearTimeout(showTimerRef.current); showTimerRef.current = null; }
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = setTimeout(() => {
+        tooltip.classed('show', false);
+      }, 120);
     }
 
     // Helpers
@@ -186,6 +233,32 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
             html += `<div style="margin-left:8px;">→ ${l.target.name}: <b>${l.value}</b> (${pct}%)</div>`;
           });
         }
+      }
+      return html;
+    }
+
+    function buildTooltipHtmlForNode(d) {
+      let html = `<div class="tt-title">${d.name}</div><div class="tt-muted">Value: ${d.value}</div>`;
+      const relHtml = calcRelationsHtml(d);
+      if (relHtml) html += `<div class="tt-section">${relHtml}</div>`;
+      const linksHtml = stepLinksHtml(d);
+      if (linksHtml) html += `<div class="tt-section">${linksHtml}</div>`;
+      if (d.step > 0) {
+        const b = getBranchPercent(d);
+        if (b) html += `<div class="tt-section"><b>Branch % from previous step:</b>${b}</div>`;
+      }
+      return html;
+    }
+
+    function buildTooltipHtmlForLink(d) {
+      let html = `<div class="tt-title">${d.target.name}</div><div class="tt-muted">Value: ${d.target.value}</div>`;
+      const relHtml = calcRelationsHtml(d.target);
+      if (relHtml) html += `<div class="tt-section">${relHtml}</div>`;
+      const linksHtml = stepLinksHtml(d.target);
+      if (linksHtml) html += `<div class="tt-section">${linksHtml}</div>`;
+      if (d.target.step > 0) {
+        const b = getBranchPercent(d.target);
+        if (b) html += `<div class="tt-section"><b>Branch % from previous step:</b>${b}</div>`;
       }
       return html;
     }
@@ -233,13 +306,14 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
       return { nodeIds, links };
     }
     function applyHighlight(node) {
-      const { nodeIds, links } = collectUpstream(node);
+      const { /* nodeIds, */ links } = collectUpstream(node);
+      // Keep node colors unchanged; only dim unrelated links
       svg.selectAll('[data-sankey-node="1"] rect')
-        .attr('fill', d => nodeIds.has(d.id) ? HIGHLIGHT_COLOR : DEFAULT_NODE_COLOR)
-        .style('filter', d => nodeIds.has(d.id) ? 'url(#glow)' : null);
+        .style('filter', null)
+        .attr('fill', DEFAULT_NODE_COLOR);
       svg.selectAll('.sankey-link')
-        .attr('stroke', d => links.has(d) ? HIGHLIGHT_COLOR : DEFAULT_LINK_COLOR)
-        .attr('stroke-opacity', d => links.has(d) ? 0.8 : 0.2);
+        .attr('stroke', DEFAULT_LINK_COLOR)
+        .attr('stroke-opacity', d => links.has(d) ? 0.85 : 0.08);
     }
     function clearHighlight() {
       svg.selectAll('[data-sankey-node="1"] rect')
@@ -262,6 +336,7 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
       .attr("stroke", DEFAULT_LINK_COLOR)
       .attr("stroke-width", d => Math.max(1, d.width))
       .attr("cursor", "pointer")
+      .style("transition", "stroke-opacity 160ms ease")
       .each(function (d) {
         if (activeNodeId && d.source.id === activeNodeId) {
           const L = this.getTotalLength();
@@ -273,18 +348,15 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
             });
         }
       })
-      .on("mousemove", function (event, d) {
-        let html = `
-          <div><strong>${d.target.name}</strong><br/>Value: ${d.target.value}<br/></div>
-        `;
-        html += calcRelationsHtml(d.target);
-        html += stepLinksHtml(d.target);
-        if (d.target.step > 0) {
-          const b = getBranchPercent(d.target);
-          if (b) html += `<div style="margin-top:6px;"><b>Branch % from previous step:</b>${b}</div>`;
-        }
-        tooltip.html(html).style("opacity", .95);
-        positionTooltip(event);
+      .on("mouseenter", function (event, d) {
+        const html = buildTooltipHtmlForLink(d);
+        showTooltip(html, event);
+      })
+      .on("mousemove", function (event) {
+        schedulePosition(event);
+      })
+      .on("mouseleave", function () {
+        hideTooltip();
       });
 
     // --- Nodes ---
@@ -295,17 +367,17 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
       .attr("data-sankey-node", "1")
       .attr("transform", d => `translate(${d.x0},${d.y0})`)
       .on("click", (_event, d) => { setActiveNodeId(d.id); onNodeClick && onNodeClick(d); })
-      .on("mousemove", (event, d) => {
+      .on("mouseenter", (event, d) => {
         applyHighlight(d);
-        let html = `<div><strong>${d.name}</strong><br/>Value: ${d.value}<br/></div>`;
-        html += calcRelationsHtml(d);
-        html += stepLinksHtml(d);
-        if (d.step > 0) {
-          const b = getBranchPercent(d);
-          if (b) html += `<div style="margin-top:6px;"><b>Branch % from previous step:</b>${b}</div>`;
-        }
-        tooltip.html(html).style("opacity", .95);
-        positionTooltip(event);
+        const html = buildTooltipHtmlForNode(d);
+        showTooltip(html, event);
+      })
+      .on("mousemove", (event) => {
+        schedulePosition(event);
+      })
+      .on("mouseleave", () => {
+        hideTooltip();
+        clearHighlight();
       });
 
     node.append("rect")
@@ -331,16 +403,19 @@ const SankeyDiagram = ({ data, steps, onNodeClick, currentPath, isLastStep = fal
       const onNode = t.closest && t.closest('[data-sankey-node="1"]');
       const onLink = t.closest && t.closest('.sankey-link');
       if (!onNode && !onLink) {
-        tooltip.style("opacity", 0);
+        hideTooltip();
         clearHighlight();
       }
-      positionTooltip(event);
+      schedulePosition(event);
     });
 
     return () => {
       d3.select(host).on("mousemove.hideTooltip", null);
       d3.select(host).selectAll(".sankey-tooltip").remove();
       svg.selectAll('*').remove();
+      if (showTimerRef.current) clearTimeout(showTimerRef.current);
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
   }, [data, steps, isLastStep, activeNodeId]);
 

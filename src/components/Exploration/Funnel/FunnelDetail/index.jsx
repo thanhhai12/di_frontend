@@ -732,9 +732,6 @@ export default function FunnelChart() {
                           <div className="w-20 h-20 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto">
                             <i className="pi pi-table text-indigo-500 text-3xl"></i>
                           </div>
-                          <div className="absolute -top-1 -right-1 w-6 h-6 bg-yellow-100 rounded-full flex items-center justify-center">
-                            <i className="pi pi-info text-yellow-600 text-xs"></i>
-                          </div>
                         </div>
                         <h3 className="text-xl font-bold text-gray-900 mb-2">No Metrics Available</h3>
                         <p className="text-gray-600 mb-6 max-w-sm mx-auto leading-relaxed text-sm">
@@ -783,15 +780,12 @@ export default function FunnelChart() {
                     {(chartData || []).length === 0 ? (
                       <div className="text-center py-20">
                         <div className="relative mx-auto mb-8">
-                          <div className="w-24 h-24 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto">
+                          <div className="w-20 h-20 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto">
                             <i className="pi pi-chart-line text-blue-500 text-4xl"></i>
                           </div>
-                          <div className="absolute -top-2 -right-2 w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center">
-                            <i className="pi pi-exclamation text-orange-500 text-sm"></i>
-                          </div>
                         </div>
-                        <h3 className="text-2xl font-bold text-gray-900 mb-3">No Data Available</h3>
-                        <p className="text-gray-600 mb-8 max-w-lg mx-auto leading-relaxed">
+                        <h3 className="text-xl font-bold text-gray-900 mb-3">No Data Available</h3>
+                        <p className="text-gray-600 text-sm mb-8 max-w-lg mx-auto leading-relaxed">
                           Ready to analyze your conversion funnel? Configure your steps to see how users flow through your application.
                         </p>
                         <Button
