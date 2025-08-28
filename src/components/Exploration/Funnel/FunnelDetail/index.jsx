@@ -148,13 +148,19 @@ export default function FunnelChart() {
   }, [ticketDetail, ticketNewData]);
 
   // ====== Fetch ======
+  // Remove trailing _[number] from event_name in all chart data arrays
+  const stripSuffix = (name) => typeof name === 'string' ? name.replace(/_\d+$/, '') : name;
+  const cleanEventNames = (arr) => Array.isArray(arr)
+    ? arr.map((d) => ({ ...d, event_name: stripSuffix(d.event_name) }))
+    : arr;
+
   const fetchChartData = async () => {
     try {
       setFetchingChartData(true);
       const { res, data } = await apiFetch(`/api/exploration/funnel-chart/${id}`);
       if (res.ok) {
-        setChartData(data.primary_funnel_chart_data);
-        setComparativeChartData(data.comparative_funnel_chart_data);
+        setChartData(cleanEventNames(data.primary_funnel_chart_data));
+        setComparativeChartData(cleanEventNames(data.comparative_funnel_chart_data));
       } else setError(data);
     } catch (e) { setError(e); } finally { setFetchingChartData(false); }
   };
@@ -247,6 +253,9 @@ export default function FunnelChart() {
           value: p.value
         }));
 
+      // Remove _[number] suffix from event name
+      const stripSuffix = (name) => typeof name === 'string' ? name.replace(/_\d+$/, '') : name;
+
       // Gradient theo back-up
       const gradPrimary = {
         type: 'linear', x: 0, y: 0, x2: 1, y2: 0,
@@ -264,7 +273,7 @@ export default function FunnelChart() {
           const prev = idx > 0 ? (raw[idx - 1]?.user_count ?? null) : null;
           const churnRate = prev && prev > 0 ? 1 - (value / prev) : null;
           return {
-            name: item.event_name,
+            name: stripSuffix(item.event_name),
             value,
             rate: item.user_rate ?? 0,
             churnRate,
@@ -282,7 +291,7 @@ export default function FunnelChart() {
       // Tooltip giống back-up: Users, Rate, Churn, Params
       const tooltip = {
         trigger: 'item',
-        backgroundColor: '#fff',
+        backgroundColor: '#fff', // ensure tooltip background is white
         borderColor: '#e0e7ef',
         borderWidth: 1,
         textStyle: { color: '#222', fontSize: 13 },
@@ -338,16 +347,28 @@ export default function FunnelChart() {
       const primarySeries = {
         type: 'funnel',
         name: 'Primary',
-        left: hasComp ? '10%' : '55%',
+        left: hasComp ? '16%' : '60%', // increased left margin for labels
+        right: hasComp ? '16%' : '10%', // increased right margin for labels
         top: 40,
         bottom: 20,
-        width: hasComp ? '40%' : '40%',
+        width: hasComp ? '32%' : '30%', // slightly reduced width
         sort: 'descending',
         // When only Primary exists, reverse orientation to point leftwards
         funnelAlign: hasComp ? 'right' : 'right',
         gap: 6,
         // Also flip label side accordingly
-        label: { show: true, position: hasComp ? 'left' : 'left', fontSize: 14, color: '#111827', rich, formatter: labelFmt },
+        label: {
+          show: true,
+          position: hasComp ? 'left' : 'left',
+          align: 'right', // align text to the right, outside
+          verticalAlign: 'middle', // center label vertically with step
+          fontSize: 14,
+          color: '#111827',
+          rich,
+          formatter: labelFmt,
+          overflow: 'break',
+          ellipsis: '...'
+        },
         itemStyle: {
           borderRadius: 8, borderColor: '#fff', borderWidth: 2,
           shadowColor: 'rgba(0,0,0,0.10)', shadowBlur: 5
@@ -363,14 +384,26 @@ export default function FunnelChart() {
         series.push({
           type: 'funnel',
           name: 'Comparative',
-          left: '50%',
+          left: '52%',
+          right: '16%',
           top: 40,
           bottom: 20,
-          width: '40%',
+          width: '32%',
           sort: 'descending',
           funnelAlign: 'left',
           gap: 6,
-          label: { show: true, position: 'right', fontSize: 14, color: '#111827', rich, formatter: labelFmt },
+          label: {
+            show: true,
+            position: 'right',
+            align: 'left', // align text to the left, outside
+            verticalAlign: 'middle', // center label vertically with step
+            fontSize: 14,
+            color: '#111827',
+            rich,
+            formatter: labelFmt,
+            overflow: 'break',
+            ellipsis: '...'
+          },
           itemStyle: {
             borderRadius: 8, borderColor: '#fff', borderWidth: 2,
             shadowColor: 'rgba(0,0,0,0.10)', shadowBlur: 5
@@ -385,35 +418,33 @@ export default function FunnelChart() {
         backgroundColor: '#fff',
         tooltip,
         legend: hasComp
-          ? [
-            {
+          ? {
               show: true,
               top: 8,
-              left: '20%',
+              left: 'center',
               icon: 'circle',
               itemWidth: 10,
               itemHeight: 10,
-              data: ['Primary'],
-            },
-            {
-              show: true,
-              top: 8,
-              left: '70%',
-              icon: 'circle',
-              itemWidth: 10,
-              itemHeight: 10,
-              data: ['Comparative'],
-            },
-          ]
+              data: [
+                { name: 'Primary', icon: 'circle', textStyle: { color: '#2563eb' }, itemStyle: { color: '#2563eb' } },
+                { name: 'Comparative', icon: 'circle', textStyle: { color: '#ef4444' }, itemStyle: { color: '#ef4444' } },
+              ],
+              textStyle: { fontWeight: 500 },
+              selectedMode: false,
+            }
           : {
-            show: true,
-            top: 8,
-            left: 'center',
-            icon: 'circle',
-            itemWidth: 10,
-            itemHeight: 10,
-            data: ['Primary'],
-          },
+              show: true,
+              top: 8,
+              left: 'center',
+              icon: 'circle',
+              itemWidth: 10,
+              itemHeight: 10,
+              data: [
+                { name: 'Primary', icon: 'circle', textStyle: { color: '#2563eb' }, itemStyle: { color: '#2563eb' } },
+              ],
+              textStyle: { fontWeight: 500 },
+              selectedMode: false,
+            },
         series
       };
     },
@@ -476,26 +507,89 @@ export default function FunnelChart() {
     );
   });
 
-  const bottomTableData = useMemo(() => (chartData || []).map((item, idx) => ({
-    ...item,
-    user_count_compare: (comparativeChartData || [])[idx]?.user_count,
-    user_rate_compare: (comparativeChartData || [])[idx]?.user_rate
-  })), [chartData, comparativeChartData]);
+  const bottomTableData = useMemo(() => {
+    const stripSuffix = (name) => typeof name === 'string' ? name.replace(/_\d+$/, '') : name;
+    const primary = chartData || [];
+    const comp = comparativeChartData || [];
+    const maxLen = Math.max(primary.length, comp.length);
+    const out = [];
+    for (let i = 0; i < maxLen; i++) {
+      const p = primary[i] || {};
+      const c = comp[i] || {};
+      out.push({
+        event_name: stripSuffix(p.event_name ?? c.event_name ?? ''),
+        user_count: p.user_count ?? null,
+        user_rate: p.user_rate ?? null,
+        user_count_compare: c.user_count ?? null,
+        user_rate_compare: c.user_rate ?? null,
+        // keep original id if present on primary, else index+1
+        id: p.id ?? (c.id ?? (i + 1)),
+      });
+    }
+    return out;
+  }, [chartData, comparativeChartData]);
 
   // Line chart data derived from funnel steps
   const lineChartData = useMemo(() => {
-    const x = (chartData || []).map((d) => d.event_name);
-    const primaryY = (chartData || []).map((d) => Number(d.user_count || 0));
-    const compY = (comparativeChartData || []).map((d) => Number(d.user_count || 0));
+    // Lấy x từ cả primary và comparative để đảm bảo có x cho comparative nếu primary rỗng
+    const stripSuffix = (name) => typeof name === 'string' ? name.replace(/_\d+$/, '') : name;
+    // Build unique x labels by appending step index if duplicate
+    const buildUniqueLabels = (arr) => {
+      const counts = {};
+      return arr.map((d, i) => {
+        const base = stripSuffix(d.event_name);
+        counts[base] = (counts[base] || 0) + 1;
+        // Only append index if this base name appears more than once
+        if (arr.filter(x => stripSuffix(x.event_name) === base).length > 1) {
+          return `${base} (${i + 1})`;
+        }
+        return base;
+      });
+    };
+    let x = (chartData || []).length > 0
+      ? buildUniqueLabels(chartData)
+      : (comparativeChartData && comparativeChartData.length > 0
+        ? buildUniqueLabels(comparativeChartData)
+        : []);
+    // Convert user_rate to percent (0-100)
+    const primaryY = (chartData || []).map((d) => Number(d.user_rate || 0) * 100);
+    const compY = (comparativeChartData || []).map((d) => Number(d.user_rate || 0) * 100);
     const series = [];
-    if (x.length && primaryY.length) {
-      series.push({ name: 'Primary Users', x, y: primaryY });
+    if (x.length && primaryY.length > 0) {
+      series.push({
+        name: 'Primary Users',
+        x,
+        y: primaryY,
+        color: '#2563eb',
+        lineStyle: { color: '#2563eb', width: 3 },
+        itemStyle: { color: '#2563eb', borderColor: '#2563eb' },
+        symbol: 'circle',
+        symbolSize: 8,
+      });
     }
-    if (comparativeEnabled && x.length && compY.length) {
-      series.push({ name: 'Comparative Users', x, y: compY });
+    if (comparativeEnabled && x.length && compY.length > 0) {
+      series.push({
+        name: 'Comparative Users',
+        x,
+        y: compY,
+        color: '#ef4444', // red
+        lineStyle: { color: '#ef4444', width: 3 },
+        itemStyle: { color: '#ef4444', borderColor: '#ef4444' },
+        symbol: 'circle',
+        symbolSize: 8,
+      });
     }
     return { data: series };
   }, [chartData, comparativeChartData, comparativeEnabled]);
+
+  // Map series names -> colors so a lone Comparative series still renders red
+  const lineChartColors = useMemo(() => {
+    return (lineChartData?.data || []).map((s) => {
+      const n = (s?.name || '').toLowerCase();
+      if (n.includes('comparative')) return '#ef4444';
+      return '#2563eb';
+    });
+  }, [lineChartData]);
 
   // ===== Funnel Summary Table (align with FTUE Summary) =====
   const funnelSummaryRows = useMemo(() => {
@@ -530,16 +624,17 @@ export default function FunnelChart() {
     const percentage = Number(rowData.primary_rate || 0) * 100;
     const percentageStr = percentage.toFixed(1);
     const userCount = (rowData.primary_count || 0).toLocaleString();
+    // Blue gradient: #2563eb (left), #60a5fa (right)
     return (
       <div className="text-left">
         <div className="flex items-center gap-1">
-          <div className="font-semibold text-gray-800">{percentageStr}%</div>
+          <div className="font-semibold" style={{ color: '#2563eb' }}>{percentageStr}%</div>
           <div className="text-xs text-gray-400">{userCount} users</div>
         </div>
         <div className="w-full bg-gray-100 dark:bg-gray-700 rounded h-2 mt-2 overflow-hidden">
           <div
             className="h-2 rounded"
-            style={{ width: `${Math.min(100, Math.max(0, percentage))}%`, background: 'linear-gradient(90deg,#60a5fa,#2563eb)' }}
+            style={{ width: `${Math.min(100, Math.max(0, percentage))}%`, background: 'linear-gradient(90deg,#2563eb,#60a5fa)' }}
             title={`${percentageStr}%`}
           />
         </div>
@@ -556,10 +651,11 @@ export default function FunnelChart() {
     const diffPercentage = Math.abs(diff * 100).toFixed(1);
     const isPositive = diff > 0;
     const showDiff = Math.abs(diff) >= 0.001;
+    // Red gradient: #ef4444 (left), #fca5a5 (right)
     return (
       <div className="text-left">
         <div className="flex items-center justify-between gap-1">
-          <div className="font-semibold text-gray-800">{percentageStr}%</div>
+          <div className="font-semibold" style={{ color: '#ef4444' }}>{percentageStr}%</div>
           <div className="flex items-center gap-1">
             {showDiff && (
               <div className={`text-xs font-medium px-0.5 py-0.5 rounded ${isPositive ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`} title={`${isPositive ? '+' : '-'}${diffPercentage}%`}>
@@ -572,7 +668,7 @@ export default function FunnelChart() {
         <div className="w-full bg-gray-100 dark:bg-gray-700 rounded h-2 mt-2 overflow-hidden">
           <div
             className="h-2 rounded"
-            style={{ width: `${Math.min(100, Math.max(0, percentage))}%`, background: 'linear-gradient(90deg,#34d399,#059669)' }}
+            style={{ width: `${Math.min(100, Math.max(0, percentage))}%`, background: 'linear-gradient(90deg,#ef4444,#fca5a5)' }}
             title={`${percentageStr}%`}
           />
         </div>
@@ -693,7 +789,7 @@ export default function FunnelChart() {
                   {/* Enhanced Table Content */}
                   <div className="overflow-x-auto bg-white">
                     <InsetSpinner loading={fetchingChartData} />
-                    {(chartData || []).length > 0 ? (
+                    {(chartData || []).length > 0 || (comparativeEnabled && (comparativeChartData || []).length > 0) ? (
                       <DataTable
                         value={funnelSummaryRows}
                         size="small"
@@ -711,12 +807,14 @@ export default function FunnelChart() {
                           body={eventNameBodyTemplate}
                           style={{ maxWidth: '130px' }}
                         />
-                        <Column
-                          field="primary_rate"
-                          header="Primary"
-                          body={primaryBodyTemplate}
-                          sortable
-                        />
+                        {(chartData || []).length > 0 && (
+                          <Column
+                            field="primary_rate"
+                            header="Primary"
+                            body={primaryBodyTemplate}
+                            sortable
+                          />
+                        )}
                         {comparativeEnabled && (comparativeChartData || []).length > 0 && (
                           <Column
                             field="comparative_rate"
@@ -777,7 +875,8 @@ export default function FunnelChart() {
                   <div className="relative bg-white funnel-no-inner-border" style={{ minHeight: `${panelHeight}px` }}>
                     <InsetSpinner loading={fetchingChartData} />
 
-                    {(chartData || []).length === 0 ? (
+                    {((chartType === 'funnel' && (chartData || []).length === 0 && (!comparativeEnabled || (comparativeChartData || []).length === 0))
+                      || (chartType === 'line' && (!lineChartData.data || lineChartData.data.length === 0))) ? (
                       <div className="text-center py-20">
                         <div className="relative mx-auto mb-8">
                           <div className="w-20 h-20 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto">
@@ -828,7 +927,15 @@ export default function FunnelChart() {
                               top: "10%",
                               bottom: "1%"
                             }}
-                          />
+                            customColors={lineChartColors}
+                             tooltipOptions={{
+                               backgroundColor: '#fff',
+                               borderColor: '#e0e7ef',
+                               borderWidth: 1,
+                               textStyle: { color: '#222', fontSize: 13 },
+                               extraCssText: 'box-shadow:0 2px 12px rgba(0,0,0,0.08); border-radius:10px;'
+                             }}
+                           />
                         )}
                       </div>
                     )}

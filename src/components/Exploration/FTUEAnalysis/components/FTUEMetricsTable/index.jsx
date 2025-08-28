@@ -127,7 +127,7 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
           <div className="font-semibold text-gray-800">{percentageStr}%</div>
           <div className="flex items-center gap-1">
             {showDiff && (
-              <div className={`text-xs font-medium px-0.5 py-0.5 rounded ${isPositive ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`} title={`${isPositive ? '+' : '-'}${diffPercentage}%`}>
+              <div className={`text-xs font-medium px-0.5 py-0.5 rounded ${isPositive ? 'bg-red-50 text-red-700' : 'bg-red-50 text-red-700'}`} title={`${isPositive ? '+' : '-'}${diffPercentage}%`}>
                 {isPositive ? '▲' : '▼'} {diffPercentage}%
               </div>
             )}
@@ -138,7 +138,7 @@ const FTUEMetricsTable = ({ primaryData = [], comparativeData = [], loading = fa
         <div className="w-full bg-gray-100 dark:bg-gray-700 rounded h-2 mt-2 overflow-hidden">
           <div
             className="h-2 rounded"
-            style={{ width: `${Math.min(100, percentage)}%`, background: 'linear-gradient(90deg,#34d399,#059669)' }}
+            style={{ width: `${Math.min(100, percentage)}%`, background: 'linear-gradient(90deg,#f7a2a2,#ef4444)' }}
             title={`${percentageStr}%`}
           />
         </div>

@@ -495,7 +495,8 @@ function MELineChart({ tableData, cellColumn, calculationList }) {
             </div>`;
           }
         },
-        legend: { data: [getCalculationDisplayName(cellColumn)] },
+        // Không hiển thị legend khi không chọn Compare by
+        legend: { show: false },
         xAxis: {
           type: "category",
           data: pivotedTableData.map(row => {
@@ -533,8 +534,8 @@ function MELineChart({ tableData, cellColumn, calculationList }) {
       console.log("pivotedTableData result:", pivotedTableData?.slice(0, 3));
       
       // Multiple lines: each pivot value is a line
-      const keys = Object.keys(pivotedTableData[0] || {});
-      const seriesKeys = keys.filter(k => k !== xAxis && !calculationList.includes(k));
+      // Lấy đúng các giá trị thực tế của cột pivotColumn làm seriesKeys để legend không bị thừa
+      const seriesKeys = [...new Set(processedTableData.map(item => item[pivotColumn]))].sort();
       return {
         tooltip: { 
           trigger: "axis",
