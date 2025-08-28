@@ -1939,7 +1939,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
   }, [currentTicket]);
 
   return (
-    <div className="filter-board fixed inset-0 z-[99] flex items-center justify-center bg-black/40 backdrop-blur-sm">
+    <div className="filter-board fixed inset-0 z-[30] flex items-center justify-center bg-black/40 backdrop-blur-sm">
       <div
         className="absolute z-[-1] w-full h-full"
         onClick={() => onClose({ status: "CANCEL" })}
