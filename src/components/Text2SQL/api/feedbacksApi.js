@@ -68,3 +68,19 @@ export const updateFeedback = async (id, data) => {
   );
   return response.data;
 };
+
+
+/**
+ * Export all feedbacks for fine-tuning
+ * @returns {Promise<Array>} List of feedback export objects
+ */
+export const exportFeedbacks = async () => {
+  const response = await axios.get(
+    createApiUrl("/api/text2sql/feedback/export/"),
+    {
+      headers: getAuthHeaders(),
+      responseType: "json",
+    }
+  );
+  return response.data;
+};

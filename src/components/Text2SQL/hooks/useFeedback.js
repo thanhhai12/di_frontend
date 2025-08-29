@@ -2,7 +2,12 @@
  * useFeedback hook
  */
 import { useState } from "react";
-import { createFeedback, fetchFeedbacks, updateFeedback } from "../api";
+import {
+  createFeedback,
+  fetchFeedbacks,
+  updateFeedback,
+  exportFeedbacks,
+} from "../api";
 
 export default function useFeedback(messageId) {
   const [loading, setLoading] = useState(false);
@@ -51,5 +56,19 @@ export default function useFeedback(messageId) {
     return Array.isArray(payload) ? payload : [];
   };
 
-  return { loading, error, send, fetchAll };
+  const exportAll = async () => {
+    setLoading(true);
+    try {
+      const res = await exportFeedbacks();
+      setError(null);
+      return res;
+    } catch (e) {
+      setError(e);
+      throw e;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return { loading, error, send, fetchAll, exportAll };
 }
