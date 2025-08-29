@@ -1,0 +1,25 @@
+.my-event-selector-panel .p-multiselect-item {
+    margin-left: 20px;
+}
+
+.my-event-selector-panel .p-multiselect-item::before {
+    content: "";
+    width: 1px;
+    height: 40px;
+    background: #aaa;
+    position: absolute;
+    left: 7px
+}
+
+.my-event-selector-panel .p-virtualscroller-content {
+    padding-top: 0px;
+}
+
+.my-event-selector-panel .p-checkbox-box {
+    width: 20px;
+    height: 20px;
+}
+
+.my-event-selector-panel .p-multiselect-item-group {
+    padding: 6px;
+}

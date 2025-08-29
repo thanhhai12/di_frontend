@@ -1,16 +1,15 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { DataTable } from 'primereact/datatable';
-import { Column } from 'primereact/column';
-import { Button } from 'primereact/button';
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { DataTable } from "primereact/datatable";
+import { Column } from "primereact/column";
+import { Button } from "primereact/button";
 import { useSelector, useDispatch } from "react-redux";
-import { useNavigate } from 'react-router-dom';
-import ErrorMessage from '../ErrorMessage';
-import { Paginator } from 'primereact/paginator';
-import InsetSpinner from '../InsetSpinner';
-import { selectUserPersona } from '../../action/UserPersonaSelect';
-import UserPersonaFilterBoard from './UserPersonaFilterBoard';
-import { InputText } from 'primereact/inputtext';
-
+import { useNavigate } from "react-router-dom";
+import ErrorMessage from "../ErrorMessage";
+import { Paginator } from "primereact/paginator";
+import InsetSpinner from "../InsetSpinner";
+import { selectUserPersona } from "../../action/UserPersonaSelect";
+import { InputText } from "primereact/inputtext";
+import MyFilterBoard from "../MyFilterBoard";
 
 function useDebounce(value, delay = 300) {
   const [debounced, setDebounced] = useState(value);
@@ -39,34 +38,31 @@ function UserPersonaUserList() {
   const [showFilter, setShowFilter] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const isFirstRun = useRef(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 1500);
   const [sortField, setSortField] = useState(null);
   const [sortOrder, setSortOrder] = useState(null);
 
-  const [filters, setFilters] = useState({});
-  const [fetchingFilters, setFetchingFilters] = useState(false);
+  const filters = useSelector((state) => state.filter.filters) || {};
+  const fetchingFilters = !filters;
 
   const saveFilterKey = {
     filterValue: "savedUserPersonaFilterValues",
-    filterId: "savedUserPersonaFilterId"
-  }
+    filterId: "savedUserPersonaFilterId",
+  };
   useEffect(() => {
     const params = new URLSearchParams(location.search);
-    const settingLs = [
-      saveFilterKey.filterValue,
-      saveFilterKey.filterId,
-    ]
-    let settingsFromUrl = false
+    const settingLs = [saveFilterKey.filterValue, saveFilterKey.filterId];
+    let settingsFromUrl = false;
     for (const settingKey of settingLs) {
-      const settingVal = params.get(settingKey)
+      const settingVal = params.get(settingKey);
       if (settingVal) {
-        settingsFromUrl = true
+        settingsFromUrl = true;
       }
     }
     if (settingsFromUrl) {
       for (const settingKey of settingLs) {
-        const settingVal = params.get(settingKey)
+        const settingVal = params.get(settingKey);
         if (settingVal) {
           localStorage.setItem(settingKey, settingVal);
         }
@@ -78,40 +74,64 @@ function UserPersonaUserList() {
       }
       window.history.replaceState(
         {},
-        '',
+        "",
         `${window.location.pathname}?${params.toString()}`
       );
     }
   }, []);
+  useEffect(() => {
+    if (selectedGame?.id !== prevGameIdRef.current) {
+      if (prevGameIdRef.current) {
+        const settingLs = [saveFilterKey.filterValue, saveFilterKey.filterId];
+        for (const settingKey of settingLs) {
+          localStorage.removeItem(settingKey);
+        }
+      }
+    }
+  }, [selectedGame]);
 
   const formatLocalDate = useCallback((date) => {
     const d = new Date(date);
-    return d.getFullYear() + '-' +
-      String(d.getMonth() + 1).padStart(2, '0') + '-' +
-      String(d.getDate()).padStart(2, '0');
+    return (
+      d.getFullYear() +
+      "-" +
+      String(d.getMonth() + 1).padStart(2, "0") +
+      "-" +
+      String(d.getDate()).padStart(2, "0")
+    );
   }, []);
 
   const getFilterValues = useCallback(() => {
-    const savedValues = JSON.parse(localStorage.getItem(saveFilterKey.filterValue));
+    const savedValues = JSON.parse(
+      localStorage.getItem(saveFilterKey.filterValue)
+    );
     const filterId = JSON.parse(localStorage.getItem(saveFilterKey.filterId));
-    return [{
-      project: selectedGame?.id,
-      start_date: formatLocalDate(savedValues?.startDate || new Date()),
-      end_date: formatLocalDate(savedValues?.endDate || new Date()),
-      date_diff: (savedValues?.dateDiff || []).join(","),
-      session: (savedValues?.session || []).join(","),
-      ab_test: savedValues?.experiment,
-      variant: (savedValues?.variant || []).join(","),
-      version: (savedValues?.version || []).join(","),
-      country: (savedValues?.country || []).join(","),
-      channel: (savedValues?.channel || []).join(","),
-      campaign: (savedValues?.campaign || []).join(","),
-      adgroup: (savedValues?.adgroup || []).join(","),
-      creative: (savedValues?.creative || []).join(","),
-      include_segment: (savedValues?.includeSegment || []).join(","),
-      exclude_segment: (savedValues?.excludeSegment || []).join(","),
-      segment_date_diff: savedValues?.segmentDateDiff,
-    }, filterId];
+
+    // For UserPersona, we use standard startDate/endDate since keyDateFilterType="install"
+    const startDateValue = savedValues?.startDate || new Date();
+    const endDateValue = savedValues?.endDate || new Date();
+
+    return [
+      {
+        project: selectedGame?.id,
+        start_date: formatLocalDate(startDateValue),
+        end_date: formatLocalDate(endDateValue),
+        date_diff: (savedValues?.dateDiff || []).join(","),
+        session: (savedValues?.session || []).join(","),
+        ab_test: savedValues?.experiment,
+        variant: (savedValues?.variant || []).join(","),
+        version: (savedValues?.version || []).join(","),
+        country: (savedValues?.country || []).join(","),
+        channel: (savedValues?.channel || []).join(","),
+        campaign: (savedValues?.campaign || []).join(","),
+        adgroup: (savedValues?.adgroup || []).join(","),
+        creative: (savedValues?.creative || []).join(","),
+        include_segment: (savedValues?.includeSegment || []).join(","),
+        exclude_segment: (savedValues?.excludeSegment || []).join(","),
+        segment_date_diff: savedValues?.segmentDateDiff,
+      },
+      filterId,
+    ];
   }, [saveFilterKey, selectedGame, formatLocalDate]);
 
   useEffect(() => {
@@ -130,16 +150,18 @@ function UserPersonaUserList() {
           url_builder += `&search=${encodeURIComponent(debouncedSearch)}`;
         }
         if (sortField && sortOrder) {
-          url_builder += `&sort_column=${sortField}&sort_direction=${sortOrder == 1 ? 'asc' : 'desc'}`;
+          url_builder += `&sort_column=${sortField}&sort_direction=${
+            sortOrder == 1 ? "asc" : "desc"
+          }`;
         }
-        const token = localStorage.getItem('userToken');
+        const token = localStorage.getItem("userToken");
         const response = await fetch(url_builder, {
-          method: 'POST',
+          method: "POST",
           headers: {
-            'Content-Type': 'application/json',
-            "Authorization": `Token ${token}`,
+            "Content-Type": "application/json",
+            Authorization: `Token ${token}`,
           },
-          body: JSON.stringify(body)
+          body: JSON.stringify(body),
         });
         if (response.ok) {
           const data = await response.json();
@@ -155,39 +177,25 @@ function UserPersonaUserList() {
       } finally {
         setFetchingList(false);
       }
-    }
+    };
 
     fetchTickets(page, ticketPerPage);
     dispatch(selectUserPersona(null));
-  }, [page, ticketPerPage, selectedGame, refreshCount, debouncedSearch, sortField, sortOrder]);
+  }, [
+    page,
+    ticketPerPage,
+    selectedGame,
+    refreshCount,
+    debouncedSearch,
+    sortField,
+    sortOrder,
+  ]);
 
   useEffect(() => {
-    const fetchFilterValues = async () => {
-      try {
-        if (!selectedGame) return
-        setFetchingFilters(true);
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/ab-test/filter-values`
-        url_builder += `?project_id=${selectedGame?.id}`;
-        const response = await fetch(url_builder);
-        if (response.ok) {
-          const data = await response.json();
-          setFilters(data);
-          setFetchingFilters(false);
-        } else {
-          const errorData = await response.json();
-          setError(errorData);
-        }
-      } catch (error) {
-        console.error("Error fetching projects:", error);
-      }
-    };
-
     if (selectedGame?.id !== prevGameIdRef.current) {
       if (selectedGame?.id) {
-        fetchFilterValues();
         if (prevGameIdRef.current) {
-          navigate(`/${selectedGame.app_id}/user-persona`)
+          navigate(`/${selectedGame.app_id}/user-persona`);
         }
       }
       prevGameIdRef.current = selectedGame?.id;
@@ -206,7 +214,7 @@ function UserPersonaUserList() {
       setSortOrder(-1);
     } else {
       // Toggle sort order if the same column is clicked again
-      setSortOrder(prev => (prev === -1 ? 1 : -1));
+      setSortOrder((prev) => (prev === -1 ? 1 : -1));
     }
     setFirst(0);
     setPage(1);
@@ -214,42 +222,74 @@ function UserPersonaUserList() {
 
   const closeFilterBoard = useCallback((e) => {
     setShowFilter(false);
-    if (e.status === "SAVED") setRefreshCount(c => c + 1);
+    if (e.status === "SAVED") setRefreshCount((c) => c + 1);
   }, []);
 
-  const rowSelected = useCallback((e) => {
-    dispatch(selectUserPersona(e.value));
-    navigate(`/${selectedGame.app_id}/user-persona/detail?user_pseudo_id=${e.value.user_pseudo_id}&install_date=${e.value.install_date}`);
-  }, [dispatch, navigate, selectedGame]);
+  const rowSelected = useCallback(
+    (e) => {
+      dispatch(selectUserPersona(e.value));
+      navigate(
+        `/${selectedGame.app_id}/user-persona/detail?user_pseudo_id=${e.value.user_pseudo_id}&install_date=${e.value.install_date}`
+      );
+    },
+    [dispatch, navigate, selectedGame]
+  );
 
-
-  const savedValues = JSON.parse(localStorage.getItem(saveFilterKey.filterValue));
+  const savedValues = JSON.parse(
+    localStorage.getItem(saveFilterKey.filterValue)
+  );
   useEffect(() => {
     if (!savedValues) {
       const getDefaultDates = () => {
         const end = new Date();
-        end.setDate(end.getDate() - 0); // yesterday
+        end.setDate(end.getDate() - 0); // today
         const start = new Date(end);
-        start.setDate(start.getDate() - 1); // 7 days before yesterday
-        return { startDate: start, endDate: end };
+        start.setDate(start.getDate() - 1); // yesterday
+        // For UserPersona, use standard startDate/endDate since keyDateFilterType="install"
+        return {
+          startDate: start,
+          endDate: end,
+        };
       };
       const init = getDefaultDates();
-      localStorage.setItem(saveFilterKey.filterValue, JSON.stringify(init))
+      localStorage.setItem(saveFilterKey.filterValue, JSON.stringify(init));
+    } else {
+      // Migration: if savedValues has installStartDate but no startDate, migrate the data
+      if (savedValues.installStartDate && !savedValues.startDate) {
+        const migratedValues = {
+          ...savedValues,
+          startDate: savedValues.installStartDate,
+          endDate: savedValues.installEndDate,
+          // Remove old install-specific fields
+          installStartDate: undefined,
+          installEndDate: undefined,
+          dateFilterType: undefined,
+        };
+        localStorage.setItem(
+          saveFilterKey.filterValue,
+          JSON.stringify(migratedValues)
+        );
+      }
     }
   }, []);
   // Get startDate and endDate from localStorage or use yesterday
   const getInstalledAtRange = useCallback(() => {
-    let startDateObj = savedValues?.startDate ? new Date(savedValues.startDate) : new Date();
-    let endDateObj = savedValues?.endDate ? new Date(savedValues.endDate) : new Date();
+    // For UserPersona, we use standard startDate/endDate since keyDateFilterType="install"
+    const startDateValue = savedValues?.startDate;
+    const endDateValue = savedValues?.endDate;
+
+    let startDateObj = startDateValue ? new Date(startDateValue) : new Date();
+    let endDateObj = endDateValue ? new Date(endDateValue) : new Date();
+
     // Format yyyy-mm-dd
-    const start = savedValues?.startDate
-      ? formatLocalDate(savedValues.startDate)
+    const start = startDateValue
+      ? formatLocalDate(startDateValue)
       : formatLocalDate(startDateObj);
-    const end = savedValues?.endDate
-      ? formatLocalDate(savedValues.endDate)
+    const end = endDateValue
+      ? formatLocalDate(endDateValue)
       : formatLocalDate(endDateObj);
     return start === end ? start : `${start} - ${end}`;
-  }, [savedValues]);
+  }, [savedValues, formatLocalDate]);
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
@@ -257,68 +297,81 @@ function UserPersonaUserList() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-4">
         <div className="flex flex-col md:flex-row md:items-center gap-2">
           <div>
-            <h2 className="text-2xl font-bold text-gray-800 mb-1">User Persona List</h2>
-            <span className="text-gray-500 text-sm">Manage and search user personas</span>
+            <h2 className="text-2xl font-bold text-gray-800 mb-1">
+              User Persona List
+            </h2>
+            <span className="text-gray-500 text-sm">
+              Manage and search user personas
+            </span>
           </div>
         </div>
         <div className="flex gap-2 items-center">
           <div className="text-gray-700 text-sm mr-2 flex flex-col leading-tight text-right">
-            <span className='text-gray-700 text-xs'>Installed at:</span>
-            <span className='text-gray-700 text-sm font-semibold'>{getInstalledAtRange()}</span>
+            <span className="text-gray-700 text-xs">Installed at:</span>
+            <span className="text-gray-700 text-sm font-semibold">
+              {getInstalledAtRange()}
+            </span>
           </div>
           <Button
             icon="pi pi-filter"
             className="p-button-outlined p-button-sm"
             onClick={() => setShowFilter(true)}
             tooltip="Edit filter"
-            tooltipOptions={{ position: 'bottom' }}
+            tooltipOptions={{ position: "bottom" }}
             label="Filter"
           />
           <Button
             icon="pi pi-refresh"
             className="p-button-outlined p-button-sm"
-            onClick={() => setRefreshCount(c => c + 1)}
+            onClick={() => setRefreshCount((c) => c + 1)}
             tooltip="Refresh"
-            tooltipOptions={{ position: 'bottom' }}
+            tooltipOptions={{ position: "bottom" }}
             label="Refresh"
           />
         </div>
       </div>
 
       {/* Filter Board */}
-      {showFilter &&
-        <div className='fixed inset-0 bg-gray-900/50 z-[999] flex items-center justify-center'>
-          <div className='absolute z-[-1] w-full h-full' onClick={closeFilterBoard}></div>
-          <div className="w-[900px]">
-            <UserPersonaFilterBoard
-              localKey={saveFilterKey}
-              onClose={closeFilterBoard}
-              filters={filters}
-              fetchingFilters={fetchingFilters}
-            />
-          </div>
-        </div>
-      }
+      {showFilter && (
+        <MyFilterBoard
+          localKey={saveFilterKey}
+          onClose={closeFilterBoard}
+          filters={filters}
+          fetchingFilters={fetchingFilters}
+          keyDateFilterType="install"
+          tabs_={{
+            "General filters": [
+              "dateDiff",
+              "session",
+              "experiment",
+              "variant",
+              "version",
+              "country",
+            ],
+          }}
+        />
+      )}
 
       {/* Data Table */}
       <div className="relative ring-1 ring-gray-200 rounded-xl bg-white shadow-sm mb-8 overflow-hidden">
         <InsetSpinner loading={fetchingList} />
         <div className="flex flex-col md:flex-row md:items-center md:justify-between bg-white px-4 py-3 border-b border-gray-100 gap-2">
           <div className="text-gray-700 text-sm font-medium">
-            {totalItems > 0 ? `Users found: ${totalItems}` : 'No users found.'}
+            {totalItems > 0 ? `Users found: ${totalItems}` : "No users found."}
           </div>
           <div className="flex items-center">
             <span className="relative">
               <InputText
                 value={search}
-                onChange={e => setSearch(e.target.value)}
+                onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search User ID"
                 className="w-44 md:w-56 p-inputtext-sm pr-8 rounded-lg border-gray-200"
                 aria-label="Search by User ID"
                 style={{ fontSize: 14 }}
               />
               {search && (
-                <span className="absolute inset-y-0 right-7 flex items-center cursor-pointer"
+                <span
+                  className="absolute inset-y-0 right-7 flex items-center cursor-pointer"
                   onClick={() => setSearch("")}
                 >
                   <i className="pi pi-times text-gray-800" />
@@ -340,9 +393,9 @@ function UserPersonaUserList() {
           className="p-datatable-sm border-0"
           scrollable
           scrollHeight="600px"
-          style={{ borderRadius: 0, border: 'none' }}
-          tableStyle={{ minWidth: '900px' }}
-          rowClassName={() => 'hover:bg-blue-500 transition'}
+          style={{ borderRadius: 0, border: "none" }}
+          tableStyle={{ minWidth: "900px" }}
+          rowClassName={() => "hover:bg-blue-500 transition"}
           sortField={sortField}
           sortOrder={sortOrder}
           onSort={onSort}
@@ -351,17 +404,19 @@ function UserPersonaUserList() {
             field="user_pseudo_id"
             header="User ID"
             sortable
-            style={{ minWidth: 100, justifyItems: 'left', paddingLeft: '2rem' }}
-            body={rowData => (
-              <span className="text-grey-700 flex ">{rowData.user_pseudo_id}</span>
+            style={{ minWidth: 100, justifyItems: "left", paddingLeft: "2rem" }}
+            body={(rowData) => (
+              <span className="text-grey-700 flex ">
+                {rowData.user_pseudo_id}
+              </span>
             )}
           />
           <Column
             field="install_date"
             header="Install Date"
             sortable
-            style={{ minWidth: 130, justifyItems: 'center' }}
-            body={rowData => (
+            style={{ minWidth: 130, justifyItems: "center" }}
+            body={(rowData) => (
               <span className="text-gray-700 flex">{rowData.install_date}</span>
             )}
           />
@@ -369,8 +424,8 @@ function UserPersonaUserList() {
             field="last_online"
             header="Last Online"
             sortable
-            style={{ minWidth: 130, justifyItems: 'center' }}
-            body={rowData => (
+            style={{ minWidth: 130, justifyItems: "center" }}
+            body={(rowData) => (
               <span className="text-gray-700 flex">{rowData.last_online}</span>
             )}
           />
@@ -378,8 +433,12 @@ function UserPersonaUserList() {
             field="iap_count"
             header="IAP"
             sortable
-            style={{ minWidth: 100, textAlign: 'center', justifyItems: 'center' }}
-            body={rowData => (
+            style={{
+              minWidth: 100,
+              textAlign: "center",
+              justifyItems: "center",
+            }}
+            body={(rowData) => (
               <span className="text-gray-700 flex">{rowData.iap_count}</span>
             )}
           />
@@ -387,8 +446,12 @@ function UserPersonaUserList() {
             field="total_revenue"
             header="Revenue"
             sortable
-            style={{ minWidth: 100, textAlign: 'center', justifyItems: 'center' }}
-            body={rowData => (
+            style={{
+              minWidth: 100,
+              textAlign: "center",
+              justifyItems: "center",
+            }}
+            body={(rowData) => (
               <span className="text-green-700 flex">
                 {rowData.total_revenue}
               </span>
@@ -398,9 +461,15 @@ function UserPersonaUserList() {
             field="total_active_days_since_install"
             header="Active Days"
             sortable
-            style={{ minWidth: 100, textAlign: 'center', justifyItems: 'center' }}
-            body={rowData => (
-              <span className="text-gray-700">{rowData.total_active_days_since_install}</span>
+            style={{
+              minWidth: 100,
+              textAlign: "center",
+              justifyItems: "center",
+            }}
+            body={(rowData) => (
+              <span className="text-gray-700">
+                {rowData.total_active_days_since_install}
+              </span>
             )}
           />
           {/* <Column

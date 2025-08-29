@@ -1,8 +1,93 @@
-# Free Tailwind admin dashboard template
+# DI Platform Frontend
 
-![Mosaic Tailwind admin template preview](https://github.com/cruip/tailwind-dashboard-template/assets/2683512/ef306423-3b89-4d0c-be80-9c5c682478d1)
+Data Intelligence Platform - Frontend application built with React, Vite, and Tailwind CSS.
 
-**Mosaic Lite** is a responsive admin dashboard template built on top of Tailwind CSS and fully coded in React. It comes with several pre-coded charts (built with Chart.js 3) and widgets, and it's a great starting for anyone who wants to create a user interface for SaaS products, administrator dashboards, modern web apps, and more.
+## Overview
+
+This is the frontend application for the Data Intelligence Platform, providing comprehensive analytics and insights for gaming data. Built with modern React technologies and optimized for performance.
+
+## Tech Stack
+
+- **React 18** - Modern UI library
+- **Vite** - Fast build tool and dev server
+- **Tailwind CSS** - Utility-first CSS framework
+- **PrimeReact** - Rich UI component library
+- **ECharts** - Powerful charting library
+- **React Router** - Client-side routing
+- **Redux** - State management
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 16+ 
+- npm or pnpm
+
+### Installation
+
+```bash
+# Install dependencies
+npm install
+# or
+pnpm install
+```
+
+### Development
+
+```bash
+# Start development server
+npm run dev
+# or
+pnpm dev
+```
+
+Open [http://localhost:5173](http://localhost:5173) to view it in the browser.
+
+### Build
+
+```bash
+# Build for production
+npm run build
+# or
+pnpm build
+```
+
+### Environment Configuration
+
+Copy `.env.example` to `.env` and configure your environment variables:
+
+```env
+VITE_API_URL=your_api_url
+VITE_GOOGLE_CLIENT_ID=your_google_client_id
+```
+
+## Project Structure
+
+```
+src/
+├── components/     # Reusable UI components
+├── pages/         # Page components
+├── layout/        # Layout components
+├── utils/         # Utility functions
+├── services/      # API services
+├── context/       # React contexts
+├── reducers/      # Redux reducers
+├── action/        # Redux actions
+└── css/          # Global styles
+```
+
+## Features
+
+- **Overview Dashboard** - Key metrics and analytics
+- **A/B Testing** - Experiment management and analysis
+- **Funnel Analysis** - User conversion tracking
+- **User Persona** - User segmentation and analysis
+- **Project Management** - Platform and integration management
+- **Admin Tools** - User and group management
+
+## License
+
+Private project - All rights reserved.
 
 **UPDATE 2025-02-02** Added Tailwind v4 support!
 

@@ -10,10 +10,10 @@ import { InputText } from "primereact/inputtext";
 import { Button } from "primereact/button";
 import { Message } from "primereact/message";
 import { Divider } from "primereact/divider";
-import JsonBlock from "../../../Common/JsonBlock";
-import { PLATFORM_OPTIONS, DEFAULT_PLATFORM_DATA, FORM_MODES } from "../../constants";
-import { validatePlatformForm, createFormDataFromPlatform } from "../../utils";
-import { usePlatform } from "../../hooks";
+import JsonBlock from "@/components/Common/CodeBlocks/JsonBlock";
+import { PLATFORM_OPTIONS, DEFAULT_PLATFORM_DATA, FORM_MODES } from "@/components/ProjectManagement/constants";
+import { validatePlatformForm, createFormDataFromPlatform } from "@/components/ProjectManagement/utils";
+import { usePlatform } from "@/components/ProjectManagement/hooks";
 
 const PlatformForm = ({ mode = FORM_MODES.CREATE, platform = null, projectId, onClose, onSuccess, className = "" }) => {
   const isEditMode = mode === FORM_MODES.EDIT;

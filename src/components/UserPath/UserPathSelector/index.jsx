@@ -1,8 +1,9 @@
-import UserPathFilterBoard from "./UserPathFilterBoard"
 import { useState, useEffect } from 'react';
 import { Button } from 'primereact/button';
+import MyFilterBoard from "../../MyFilterBoard";
+import { formatLocalDate } from '../../../utils/datetime';
 
-function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters }) {
+function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters, filterPanelLoadCount }) {
   const [openFilterBoard, setOpenFilterBoard] = useState(false)
   const savedFilterValues = JSON.parse(localStorage.getItem(saveFilterKey.filterValue))
   useEffect(() => {
@@ -17,18 +18,34 @@ function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters
       const init = getDefaultDates();
       localStorage.setItem(saveFilterKey.filterValue, JSON.stringify(init))
     }
-  }, []);
+    setOpenFilterBoard(false)
+  }, [filterPanelLoadCount]);
 
 
-  const formatLocalDate = (date) => {
-    const d = new Date(date);
-    return d.getFullYear() + '-' +
-      String(d.getMonth() + 1).padStart(2, '0') + '-' +
-      String(d.getDate()).padStart(2, '0');
-  };
+  const getOptionsLabelValue = (key) => {
+    let options = []
+    if (["includeSegment", "excludeSegment", "event"].includes(key)) {
+      const events = (filters.event_metric || [])
+        .map(item => ({ value: item.event_id, label: item.event_name }));
+      const custom_events = (filters.custom_metric || [])
+        .map(item => ({ value: item.metric_id, label: item.metric_name }));
+      options = events.concat(custom_events)
+    } else if (key == "customEvent") {
+      options = (filters.custom_metric || [])
+        .map(item => ({ value: item.metric_id, label: item.metric_name }));
+    } else if (["dateDiff", "session"].includes(key)) {
+      options = [...Array(30)]
+        .map((item, idx) => ({ value: String(idx), label: String(idx) }))
+    } else if (key == "segmentDateDiff") options = [];
+    else {
+      options = (filters[key] || [])
+        .map((item) => ({ value: item, label: item }));
+    }
+    return options
+  }
 
   return (
-    <div className="w-full h-full flex items-start">
+    <div className={`h-full flex items-start ${openFilterBoard ? "absolute w-[45%] z-23" : "z-22"} `}>
       <div
         className="bg-white hover:bg-gray-50 transition-colors duration-200
         shadow-sm hover:shadow-md rounded-xl p-4
@@ -40,7 +57,7 @@ function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters
           <h3 className="text-base font-semibold text-gray-800 dark:text-gray-200">
             {isSecondary ? (
               <span className="flex items-center gap-2">
-                <i className="pi pi-chart-line text-purple-500"></i>
+                <i className="pi pi-chart-line text-red-500"></i>
                 Comparative's filters
               </span>
             ) : (
@@ -64,12 +81,19 @@ function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters
         </div>
 
         {openFilterBoard ? (
-          <UserPathFilterBoard
-            onClose={() => setOpenFilterBoard(false)}
-            localKey={saveFilterKey}
-            filters={filters}
-            fetchingFilters={fetchingFilters}
-          />
+          <>
+            <div className='fixed inset-0'
+              onClick={() => setOpenFilterBoard(false)}
+            ></div>
+            <MyFilterBoard
+              onClose={() => setOpenFilterBoard(false)}
+              localKey={saveFilterKey}
+              filters={filters}
+              fetchingFilters={fetchingFilters}
+              fullscreen={false}
+              showDatePicker={"vertical"}
+            />
+          </>
         ) : (
           <div className="flex flex-wrap gap-2 p-2 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-xs min-h-[44px]">
             {(() => {
@@ -117,6 +141,12 @@ function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters
                       age: "pi pi-calendar",
                     };
                     const icon = iconMap[key] || "pi pi-filter";
+
+                    // display label instead of value
+                    if (Array.isArray(value)) {
+                      value = getOptionsLabelValue(key).filter(x => value.includes(x.value))
+                        .map(item => item.label);
+                    }
 
                     return (
                       <div

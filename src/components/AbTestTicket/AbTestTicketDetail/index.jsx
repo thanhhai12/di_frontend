@@ -7,10 +7,16 @@ import ConfirmDeletion from '../../ConfirmDeletion';
 import ErrorMessage from '../../ErrorMessage';
 import AbTestChart from './AbTestChart';
 import { Dropdown } from 'primereact/dropdown';
-import { selectTicket, clearTicket } from '../../../action/TicketSelect';
-import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
+// import { selectTicket, clearTicket } from '../../../action/TicketSelect';
+// import { selectExperiment, deselectExperiment } from '../../../action/ExperimentSelect';
 import InsetSpinner from '../../InsetSpinner';
 
+const formatLocalDate = (date) => {
+  const d = new Date(date);
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+};
 
 function AbTestTicketDetail() {
   const navigate = useNavigate();
@@ -25,8 +31,8 @@ function AbTestTicketDetail() {
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
   const [error, setError] = useState(null);
 
-  const [fetchingFilters, setFetchingFilters] = useState(false);
-  const [filters, setFilters] = useState({});
+  const filters = useSelector((state) => state.filter.filters) || {}
+  const fetchingFilters = !filters
 
   const handleDelete = async () => {
     const base_url = window.env.API_URL;
@@ -41,7 +47,7 @@ function AbTestTicketDetail() {
     if (response.ok) {
       console.log('Item deleted!');
       setShowConfirmDelete(false);
-      navigate(`/${ticketInfo.project.app_id}/ab-test-custom-report/`);
+      navigate(`/${ticketInfo.project.app_id}/ab-test-advanced-analysis/`);
     } else {
       const errorData = await response.json()
       setError(errorData);
@@ -64,45 +70,24 @@ function AbTestTicketDetail() {
       }
       const data = await response.json();
       setTicketInfo(data);
-      dispatch(selectTicket(data))
+      // dispatch(selectTicket(data))
 
-      dispatch(selectExperiment(data.experiment))
+      // dispatch(selectExperiment(data.experiment))
       // dispatch(selectApp(data.project))
       const gameId = data.project?.id
       if (gameId != prevGameIdRef.current) {
         prevGameIdRef.current = gameId;
-        fetchFilterValues(gameId);
       }
       setFetchingTicketInfo(false);
     } catch (error) {
       console.error('Error fetching projects:', error);
     }
   };
-  const fetchFilterValues = async (gameId) => {
-    try {
-      setFetchingFilters(true);
-      const base_url = window.env.API_URL;
-      let url_builder = `${base_url}/api/ab-test/custom-report-ticket/filter-list`;
-      url_builder += `?project_id=${gameId}`;
-      // url_builder += `&refresh=true`;
-      const response = await fetch(url_builder);
-      if (response.ok) {
-        const data = await response.json();
-        setFilters(data);
-        setFetchingFilters(false);
-      } else {
-        const errorData = await response.json();
-        setError(errorData);
-      }
-    } catch (error) {
-      console.error("Error fetching projects:", error);
-    }
-  };
 
   useEffect(() => {
     fetchTicketInfo();
     return () => {
-      dispatch(selectTicket(null))
+      // dispatch(selectTicket(null))
     };
   }, [id]);
 
@@ -118,9 +103,43 @@ function AbTestTicketDetail() {
       return ""
     }
     const metricName = metric.split(',')
-    const take = metricName.slice(0, 10)
+    const take = metricName.slice(0, 3)
     const finalString = take.join(', ') + (metricName.length > 3 ? ',...' : '')
     return finalString
+  }
+  const displayEvents = (value) => {
+    if (!value) return ""
+    const events = (filters.event_metric || [])
+      .map(item => ({ value: item.event_id, label: item.event_name }));
+    const custom_events = (filters.custom_metric || [])
+      .map(item => ({ value: item.metric_id, label: item.metric_name }));
+    const options = events.concat(custom_events)
+    const metricName = value.split(',')
+    const take = metricName.slice(0, 3)
+    const finalString = take.map(item => {
+      const found = options.find(opt => opt.value === item);
+      return found ? found.label : item;
+    }).join(', ') + (metricName.length > 3 ? ',...' : '');
+    return finalString;
+  }
+
+  const displayInvalidUsers = (value) => {
+    if (!value) return ""
+    const invalidUserOptions = [
+      { value: "user_contain_first_open", label: "No `first_open` event" },
+      { value: "user_multi_ab_experiment", label: "Multiple AB Experiments" },
+      { value: "user_multi_variant", label: "Multiple Variants" },
+      { value: "user_success_config", label: "Load config failed" },
+      { value: "non_multi_user_id", label: "Multi User ID" },
+      { value: "valid_country_user", label: "Invalid Country Users" },
+    ];
+    const filterNames = value.split(',')
+    const take = filterNames.slice(0, 3)
+    const finalString = take.map(item => {
+      const found = invalidUserOptions.find(opt => opt.value === item);
+      return found ? found.label : item;
+    }).join(', ') + (filterNames.length > 3 ? ',...' : '');
+    return finalString;
   }
 
   return (
@@ -148,7 +167,7 @@ function AbTestTicketDetail() {
                 className="p-button-text hover:scale-105 transition-transform"
                 tooltip="Back to List"
                 tooltipOptions={{ position: 'bottom' }}
-                onClick={() => navigate(`/${ticketInfo.project.app_id}/ab-test-custom-report`)} />
+                onClick={() => navigate(`/${ticketInfo.project.app_id}/ab-test-advanced-analysis`)} />
               <Button
                 icon="pi pi-filter"
                 label="Filter"
@@ -174,8 +193,19 @@ function AbTestTicketDetail() {
               {[
                 { label: "Date Range", value: `${ticketInfo.start_date} to ${ticketInfo.end_date}`, icon: "pi-calendar-plus" },
                 { label: "Experiment", value: ticketInfo.experiment, icon: "pi-filter" },
+                { label: "Variants", value: ticketInfo.variant, icon: "pi-filter" },
+                { label: "Date diff", value: ticketInfo.date_diff, icon: "pi-filter" },
+                { label: "Session", value: ticketInfo.session, icon: "pi-filter" },
                 { label: "Countries", value: shorten(ticketInfo.country), icon: "pi-globe" },
                 { label: "Version", value: ticketInfo.version, icon: "pi-tag" },
+                { label: "Channel", value: shorten(ticketInfo.channel), icon: "pi-filter" },
+                { label: "Campaign", value: shorten(ticketInfo.campaign), icon: "pi-filter" },
+                { label: "Adgroup", value: shorten(ticketInfo.adgroup), icon: "pi-filter" },
+                { label: "Creative", value: shorten(ticketInfo.creative), icon: "pi-filter" },
+                { label: "Include event", value: displayEvents(ticketInfo.include_segment), icon: "pi-filter" },
+                { label: "Exclude event", value: displayEvents(ticketInfo.exclude_segment), icon: "pi-filter" },
+                { label: "Segment date diff", value: ticketInfo.segment_date_diff, icon: "pi-filter" },
+                { label: "Exclude invalid users", value: displayInvalidUsers(ticketInfo.exclude_invalid_users), icon: "pi-user-minus" },
                 { label: "Baseline", value: ticketInfo.baseline || "0", icon: "pi-compass" },
                 { label: "Significance", value: `${ticketInfo.significant_interval}%`, icon: "pi-chart-pie" }
               ].filter(item => item.value).map(item => (
@@ -274,7 +304,7 @@ function AbTestTicketDetail() {
 
           <div className="flex flex-wrap gap-4 mb-6">
             {[
-              { color: "bg-slate-300", label: "Not Significant", icon: "pi-pause-circle" },
+              { color: "bg-slate-300", label: "INSIGNIFICANT", icon: "pi-pause-circle" },
               { color: "bg-red-300", label: "Negative Impact", icon: "pi-arrow-down" },
               { color: "bg-green-300", label: "Positive Impact", icon: "pi-arrow-up" }
             ].map(item => (

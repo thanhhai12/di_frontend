@@ -20,6 +20,7 @@
 .p-treenode,
 .p-treenode-content {
     padding: 0px;
+    padding-left: 4px;
     font-size: small;
 }
 
@@ -34,6 +35,67 @@
     overflow-y: auto;
 }
 
+/* Enhanced Cohort Tree Styling */
+.cohort-tree {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 8px;
+    padding: 8px;
+}
+
+.cohort-tree .p-tree-container {
+    background: transparent;
+}
+
+.cohort-tree .p-treenode-content {
+    border-radius: 6px;
+    transition: all 0.2s ease;
+    padding: 2px 4px;
+}
+
+.cohort-tree .p-treenode-content:hover {
+    background-color: rgba(99, 102, 241, 0.05);
+}
+
+.cohort-tree .p-checkbox-box {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 2px solid #d1d5db;
+    transition: all 0.2s ease;
+}
+
+.cohort-tree .p-checkbox-box.p-highlight {
+    background-color: #6366f1;
+    border-color: #6366f1;
+}
+
+.cohort-tree .p-checkbox-box:hover {
+    border-color: #6366f1;
+    background-color: rgba(99, 102, 241, 0.1);
+}
+
+.cohort-tree .p-treenode-children {
+    padding-left: 20px;
+    border-left: 2px solid #e5e7eb;
+    margin-left: 10px;
+}
+
+/* Tree node spacing */
+.cohort-tree .p-treenode {
+    margin: 1px 0;
+}
+
+/* Parent node styling */
+.cohort-tree .p-treenode-selectable .p-treenode-content {
+    padding: 4px 8px;
+}
+
+/* Selected state for leaf nodes */
+.cohort-tree .p-treenode-content.p-treenode-selectable.p-highlight {
+    background-color: rgba(99, 102, 241, 0.1);
+    border: 1px solid rgba(99, 102, 241, 0.3);
+}
+
 .p-tree-filter {
     padding: 0 5px;
     font-size: small;
@@ -46,6 +108,114 @@
 
 .my-option {
     padding: 4px !important;
+}
+
+/* Modern Animations */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideIn {
+    from {
+        width: 0;
+        opacity: 0;
+    }
+    to {
+        width: 1.5rem;
+        opacity: 1;
+    }
+}
+
+@keyframes pulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.05);
+    }
+}
+
+@keyframes shimmer {
+    0% {
+        background-position: -200px 0;
+    }
+    100% {
+        background-position: calc(200px + 100%) 0;
+    }
+}
+
+.animate-fadeIn {
+    animation: fadeIn 0.5s ease-out forwards;
+}
+
+.animate-slideIn {
+    animation: slideIn 0.3s ease-out forwards;
+}
+
+.animate-pulse {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Enhanced hover effects */
+.metric-card {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+}
+
+/* Smooth transitions for tab buttons */
+.tab-button {
+    position: relative;
+    overflow: hidden;
+}
+
+.tab-button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transition: left 0.5s;
+}
+
+.tab-button:hover::before {
+    left: 100%;
+}
+
+/* Enhanced tree styling */
+.metric-tree {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 12px;
+    padding: 8px;
+}
+
+.metric-tree .p-treenode-content {
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+
+.metric-tree .p-treenode-content:hover {
+    background-color: rgba(59, 130, 246, 0.1);
+    transform: translateX(2px);
+}
+
+/* Loading shimmer effect */
+.shimmer {
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 200px 100%;
+    animation: shimmer 1.5s infinite;
 }
 
 .my-option .p-checkbox-box {

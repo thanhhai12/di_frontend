@@ -1,0 +1,173 @@
+/*
+  APIs for Custom Event Report
+*/
+
+import { getBaseUrl, getAuthHeaders } from "@/services/core" ;
+import { triggerDagRun } from "@/services/airflow";
+
+export const triggerCustomEventDag = async (dagId, formData, airflowToken = null) => {
+  try {
+    const result = await triggerDagRun(dagId, formData, airflowToken);
+    return result;
+  } catch (error) {
+    console.error("Failed to trigger custom event DAG:", error);
+    throw new Error(`Failed to trigger DAG: ${error.message}`);
+  }
+};
+
+// If appId is provided, fetch custom metrics for that app. If not, fetch all custom metrics for all apps.
+export const fetchCustomEvents = async (appId) => {
+  try {
+    const base_url = getBaseUrl();
+    let url = `${base_url}/api/ab-test/metrics?metric_category=custom`;
+    if (appId) {
+      url += `&app=${encodeURIComponent(appId)}`;
+    }
+    const response = await fetch(url, {
+      method: "GET",
+      headers: getAuthHeaders()
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.detail || "Failed to fetch custom metrics");
+    }
+
+    const data = await response.json();
+    // Since pagination is disabled, data should be the direct array of metrics
+    const metrics = Array.isArray(data) ? data : [];
+    return metrics.map((metric) => ({
+      ...metric,
+      label: metric.metric_name,
+      value: metric.metric_id,
+    }));
+  } catch (error) {
+    throw new Error(`Failed to fetch custom metrics: ${error.message}`);
+  }
+};
+
+export const createCustomEvent = async (data) => {
+  const baseUrl = getBaseUrl();
+
+  const formattedData = {
+    metric_name: data.metric_name,
+    metric_category: "custom",
+    event_name: data.event_name,
+    event_params: data.event_params || null,
+    sql: data.sql,
+    start_date: data.start_date?.toISOString().split("T")[0] || null,
+    app: data.selectedApp?.id,
+    agg: data.aggregation_method,
+  };
+
+  try {
+    const response = await fetch(`${baseUrl}/api/ab-test/metrics`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(formattedData),
+    });
+
+    const responseData = await response.json();
+
+    if (!response.ok) {
+      throw new Error(responseData.detail || "Failed to create custom event");
+    }
+
+    return responseData;
+  } catch (err) {
+    console.error("createCustomEvent error:", err);
+    throw new Error(`Custom event creation failed: ${err.message}`);
+  }
+};
+
+export const validateSqlQuery = async (sql) => {
+  try {
+    const base_url = getBaseUrl();
+    const response = await fetch(`${base_url}/api/ab-test/validate-sql`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ sql }),
+    });
+
+    // Check if response is actually JSON
+    const contentType = response.headers.get("content-type");
+    if (!contentType || !contentType.includes("application/json")) {
+      const textResponse = await response.text();
+      console.error("Non-JSON response received:", {
+        status: response.status,
+        statusText: response.statusText,
+        contentType,
+        body: textResponse,
+      });
+      throw new Error(`Server returned non-JSON response (${response.status}): ${response.statusText}`);
+    }
+
+    if (!response.ok) {
+      try {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || errorData.message || "Failed to validate SQL query");
+      } catch (parseError) {
+        // If we can't parse the error response as JSON
+        const textResponse = await response.text();
+        console.error("Failed to parse error response:", {
+          status: response.status,
+          statusText: response.statusText,
+          body: textResponse,
+          parseError: parseError.message,
+        });
+        throw new Error(`Server error (${response.status}): ${response.statusText}`);
+      }
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("SQL validation error:", error);
+    throw new Error(`Failed to validate SQL query: ${error.message}`);
+  }
+};
+
+// Updated API Functions for separate event endpoints
+//
+// API Endpoints:
+// GET /api/ab-test/event-names/?firebase_app_id=xxx - Returns {"event_names": ["event1", "event2", ...]} for the app
+// GET /api/ab-test/event-params/?firebase_app_id=xxx&event_name=yyy - Returns event parameters for specific event
+// POST /api/ab-test/validate-sql/ - Validates SQL queries using BigQuery dry run
+//
+// All endpoints require IsAuthenticated permission
+
+// Add update and delete API functions for custom metrics
+// Note: updateCustomMetric and deleteCustomMetric expect the Django PK 'id' as the first argument, not 'metric_id'.
+export const updateCustomMetric = async (metricId, data) => {
+  try {
+    const base_url = getBaseUrl();
+    const response = await fetch(`${base_url}/api/ab-test/metrics/${metricId}`, {
+      method: "PATCH",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.detail || "Failed to update custom metric");
+    }
+    return response.json();
+  } catch (error) {
+    throw new Error(`Failed to update custom metric: ${error.message}`);
+  }
+};
+
+export const deleteCustomEvent = async (metricId) => {
+  try {
+    const base_url = getBaseUrl();
+    const response = await fetch(`${base_url}/api/ab-test/metrics/${metricId}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    });
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.detail || "Failed to delete custom event");
+    }
+    return true;
+  } catch (error) {
+    throw new Error(`Failed to delete custom event: ${error.message}`);
+  }
+};

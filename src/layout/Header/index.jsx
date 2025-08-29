@@ -14,12 +14,13 @@ const DATE_VERSION = import.meta.env.VITE_DATE_VERSION;
 // import ThemeToggle from '../lib/ThemeToggle';
 import UserMenu from "./DropdownProfile";
 import AppSelector from "./AppSelector";
-import logo from "../../images/Logo.png";
+import logo from "../../images/logo.png";
 
-function Header({ sidebarOpen = false, setSidebarOpen = () => {}, variant = "default" }) {
+function Header({ showProjectSelector, sidebarOpen = false, setSidebarOpen = () => {}, variant = "default" }) {
   const location = useLocation();
   const hideAppSelector = useMemo(() => {
-    const hideOn = ["/projects", "/admin", "/project-list"]
+    if (!showProjectSelector) return true
+    const hideOn = ["/projects", "/admin", "/project-list", "/overview"]
     for (const path of hideOn) {
       if (location.pathname.includes(path)) {
         return true
@@ -28,7 +29,7 @@ function Header({ sidebarOpen = false, setSidebarOpen = () => {}, variant = "def
   }, [location.pathname]);
   
   return (
-    <header className="fixed top-0 left-0 right-0 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm border-b border-gray-200 dark:border-gray-700 z-40 shadow-sm">
+    <header className="fixed top-0 left-0 right-0 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm border-b border-gray-200 dark:border-gray-700 z-[50] shadow-sm">
       <div className="px-3 sm:px-4 lg:px-6">
         <div className="flex items-center justify-between h-16">
           {/* Header: Left side */}

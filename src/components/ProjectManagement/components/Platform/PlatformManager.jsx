@@ -8,7 +8,6 @@ import PropTypes from 'prop-types';
 import { Dialog } from 'primereact/dialog';
 import PlatformForm from './PlatformForm';
 import PlatformList from './PlatformList';
-import AlertMessage from '../../../Common/AlertMessage';
 import { FORM_MODES } from '../../constants';
 import { usePlatform } from '../../hooks';
 
@@ -104,23 +103,6 @@ const PlatformManager = ({
 
   return (
     <div className={`space-y-4 ${className}`}>
-      {/* Success Message */}
-      {successMessage && (
-        <AlertMessage 
-          type="success" 
-          message={successMessage}
-          onClose={() => setSuccessMessage('')}
-        />
-      )}
-
-      {/* Error Message */}
-      {error && (
-        <AlertMessage 
-          type="error" 
-          message={error}
-          onClose={clearMessages}
-        />
-      )}
 
       {/* Header with Add Button */}
       {showAddButton && editable && projectId && (

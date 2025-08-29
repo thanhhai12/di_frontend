@@ -1,0 +1,28 @@
+/* ProjectTabs styles */
+.project-tabs .tab-item {
+  display: inline-block;
+}
+
+.project-tabs .animate-fadeIn {
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Additional animations for project tabs */
+.project-tabs .tab-item:hover .tab-content {
+  transform: translateY(-1px);
+}
+
+.project-tabs .tab-content {
+  transition: transform 0.1s ease-in-out;
+}

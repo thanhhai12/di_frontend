@@ -1,30 +1,30 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { Panel } from 'primereact/panel';
-import { Button } from 'primereact/button';
-import { Tag } from 'primereact/tag';
-import { Badge } from 'primereact/badge';
-import { Card } from 'primereact/card';
-import { Divider } from 'primereact/divider';
-import { InputTextarea } from 'primereact/inputtextarea';
-import { Dropdown } from 'primereact/dropdown';
-import { Toast } from 'primereact/toast';
-import { ProgressSpinner } from 'primereact/progressspinner';
-import { Accordion, AccordionTab } from 'primereact/accordion';
-import { TabView, TabPanel } from 'primereact/tabview';
-import PlatformForm from '../Platform/PlatformForm';
-import JsonBlock from "../../../Common/JsonBlock";
-import ConfirmDialog from "../../../Common/ConfirmDialog";
-import ProjectUpdateForm from './ProjectUpdateForm';
-import { Dialog } from 'primereact/dialog';
+import { Panel } from "primereact/panel";
+import { Button } from "primereact/button";
+import { Tag } from "primereact/tag";
+import { Badge } from "primereact/badge";
+import { Card } from "primereact/card";
+import { Divider } from "primereact/divider";
+import { InputTextarea } from "primereact/inputtextarea";
+import { Dropdown } from "primereact/dropdown";
+import { Toast } from "primereact/toast";
+import { ProgressSpinner } from "primereact/progressspinner";
+import { Accordion, AccordionTab } from "primereact/accordion";
+import { TabView, TabPanel } from "primereact/tabview";
+import PlatformForm from "@/components/ProjectManagement/components/Platform/PlatformForm";
+import JsonBlock from "@/components/Common/CodeBlocks/JsonBlock";
+import ConfirmDialog from "@/components/Common/ConfirmDialog";
+import ProjectUpdateForm from "./ProjectUpdateForm";
+import { Dialog } from "primereact/dialog";
 
 // Sidebar summary panel
 const ProjectSidebar = ({ project }) => (
   <aside className="w-full md:w-80 bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 p-6 flex flex-col items-center md:items-start gap-6">
     <div className="flex flex-col items-center w-full">
       <img
-        src={project.icon_url || 'https://img.icons8.com/?size=100&id=63788&format=png&color=000000'}
+        src={project.icon_url || "https://img.icons8.com/?size=100&id=63788&format=png&color=000000"}
         alt={project.app_name}
         className="h-24 w-24 rounded-full border border-gray-200 dark:border-gray-700 object-cover mb-2"
       />
@@ -41,23 +41,33 @@ const ProjectSidebar = ({ project }) => (
       <div className="flex items-center gap-2 text-sm">
         <i className="pi pi-database text-gray-400" />
         <span className="font-medium text-gray-700 dark:text-gray-300">Firebase App ID:</span>
-        <span className="text-gray-900 dark:text-gray-100">{project.firebase_app_id || '-'}</span>
+        <span className="text-gray-900 dark:text-gray-100">{project.firebase_app_id || "-"}</span>
       </div>
       <div className="flex items-center gap-2 text-sm">
         <i className="pi pi-mobile text-gray-400" />
         <span className="font-medium text-gray-700 dark:text-gray-300">App Bundle ID:</span>
-        <span className="text-gray-900 dark:text-gray-100">{project.app_bundle_id || '-'}</span>
+        <span className="text-gray-900 dark:text-gray-100">{project.app_bundle_id || "-"}</span>
       </div>
       <div className="flex items-center gap-2 text-sm">
         <i className="pi pi-map-marker text-gray-400" />
         <span className="font-medium text-gray-700 dark:text-gray-300">Location:</span>
-        <span className="text-gray-900 dark:text-gray-100">{project.location || 'N/A'}</span>
+        <span className="text-gray-900 dark:text-gray-100">{project.location || "N/A"}</span>
       </div>
     </div>
     <Divider className="!my-2" />
     <div className="w-full flex flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
-      <div>Created: <span className="text-gray-900 dark:text-gray-100">{project.created_at ? new Date(project.created_at).toLocaleString() : '-'}</span></div>
-      <div>Updated: <span className="text-gray-900 dark:text-gray-100">{project.updated_at ? new Date(project.updated_at).toLocaleString() : '-'}</span></div>
+      <div>
+        Created:{" "}
+        <span className="text-gray-900 dark:text-gray-100">
+          {project.created_at ? new Date(project.created_at).toLocaleString() : "-"}
+        </span>
+      </div>
+      <div>
+        Updated:{" "}
+        <span className="text-gray-900 dark:text-gray-100">
+          {project.updated_at ? new Date(project.updated_at).toLocaleString() : "-"}
+        </span>
+      </div>
     </div>
   </aside>
 );
@@ -82,8 +92,18 @@ const ProjectMainTabs = ({
     <div className="flex justify-between items-center mb-6">
       <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">{project.app_name}</div>
       <div className="flex gap-2">
-        <Button label="Integration Status" icon="pi pi-check-circle" className="p-button-outlined p-button-sm" onClick={onIntegrationStatus} />
-        <Button label="Add Platform" icon="pi pi-plus" className="p-button-outlined p-button-sm" onClick={onAddPlatform} />
+        <Button
+          label="Integration Status"
+          icon="pi pi-check-circle"
+          className="p-button-outlined p-button-sm"
+          onClick={onIntegrationStatus}
+        />
+        <Button
+          label="Add Platform"
+          icon="pi pi-plus"
+          className="p-button-outlined p-button-sm"
+          onClick={onAddPlatform}
+        />
         <Button label="Edit Project" icon="pi pi-pencil" className="p-button-sm" onClick={onEditProject} />
       </div>
     </div>
@@ -92,13 +112,15 @@ const ProjectMainTabs = ({
         <Card className="mb-4">
           <div className="flex flex-col md:flex-row gap-6 items-center md:items-start">
             <img
-              src={project.icon_url || 'https://img.icons8.com/?size=100&id=63788&format=png&color=000000'}
+              src={project.icon_url || "https://img.icons8.com/?size=100&id=63788&format=png&color=000000"}
               alt={project.app_name}
               className="h-20 w-20 rounded-lg border border-gray-200 dark:border-gray-700 object-cover"
             />
             <div className="flex-1 space-y-2">
               <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">{project.app_name}</div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">{project.description || 'No description provided.'}</div>
+              <div className="text-sm text-gray-500 dark:text-gray-400">
+                {project.description || "No description provided."}
+              </div>
               <div className="flex flex-wrap gap-2 mt-2">
                 <Tag value={project.app_project_id} severity="info" />
                 <Tag value={project.app_property_id} severity="success" />
@@ -106,7 +128,7 @@ const ProjectMainTabs = ({
             </div>
           </div>
         </Card>
-        
+
         {/* Excluded Events Section */}
         <Card className="mb-4">
           <div className="space-y-3">
@@ -117,18 +139,11 @@ const ProjectMainTabs = ({
             {project.excluded_events && project.excluded_events.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {project.excluded_events.map((event, index) => (
-                  <Badge
-                    key={index}
-                    value={event}
-                    severity="warning"
-                    className="px-3 py-1 text-sm"
-                  />
+                  <Badge key={index} value={event} severity="warning" className="px-3 py-1 text-sm" />
                 ))}
               </div>
             ) : (
-              <div className="text-sm text-gray-500 dark:text-gray-400 italic">
-                No excluded events configured
-              </div>
+              <div className="text-sm text-gray-500 dark:text-gray-400 italic">No excluded events configured</div>
             )}
             <div className="text-xs text-gray-400 dark:text-gray-500 mt-2">
               Events listed here will be excluded from analysis and reporting
@@ -139,37 +154,62 @@ const ProjectMainTabs = ({
       <TabPanel header="Platform Configuration">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {platforms.map((platform) => (
-            <Card key={platform.id} className="shadow-sm border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
+            <Card
+              key={platform.id}
+              className="shadow-sm border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900"
+            >
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-2">
-                  <Tag value={platform.platform} severity={platform.platform === 'ANDROID' ? 'success' : 'info'} icon="pi pi-mobile" />
+                  <Tag
+                    value={platform.platform}
+                    severity={platform.platform === "ANDROID" ? "success" : "info"}
+                    icon="pi pi-mobile"
+                  />
                   <span className="font-medium text-gray-900 dark:text-gray-100">{platform.app_name}</span>
                 </div>
-                <div className="text-xs text-gray-500 dark:text-gray-400">App ID: <span className="font-mono text-gray-900 dark:text-gray-100">{platform.app_id}</span></div>
-                <div className="text-xs text-gray-500 dark:text-gray-400">Bundle ID: <span className="font-mono text-gray-900 dark:text-gray-100">{platform.app_bundle_id}</span></div>
-                <div className="text-xs text-gray-500 dark:text-gray-400">Firebase App ID: <span className="font-mono text-gray-900 dark:text-gray-100">{platform.firebase_app_id}</span></div>
+                <div className="text-xs text-gray-500 dark:text-gray-400">
+                  App ID: <span className="font-mono text-gray-900 dark:text-gray-100">{platform.app_id}</span>
+                </div>
+                <div className="text-xs text-gray-500 dark:text-gray-400">
+                  Bundle ID:{" "}
+                  <span className="font-mono text-gray-900 dark:text-gray-100">{platform.app_bundle_id}</span>
+                </div>
+                <div className="text-xs text-gray-500 dark:text-gray-400">
+                  Firebase App ID:{" "}
+                  <span className="font-mono text-gray-900 dark:text-gray-100">{platform.firebase_app_id}</span>
+                </div>
                 <div className="flex gap-2 mt-2">
-                  <Button icon="pi pi-pencil" className="p-button-sm p-button-outlined" onClick={() => onEditPlatform(platform)} tooltip="Edit" />
-                  <Button icon="pi pi-trash" className="p-button-sm p-button-outlined p-button-danger" onClick={() => onDeletePlatform(platform)} tooltip="Delete" />
+                  <Button
+                    icon="pi pi-pencil"
+                    className="p-button-sm p-button-outlined"
+                    onClick={() => onEditPlatform(platform)}
+                    tooltip="Edit"
+                  />
+                  <Button
+                    icon="pi pi-trash"
+                    className="p-button-sm p-button-outlined p-button-danger"
+                    onClick={() => onDeletePlatform(platform)}
+                    tooltip="Delete"
+                  />
                 </div>
               </div>
             </Card>
           ))}
         </div>
         <Dialog
-          header={editingPlatform ? 'Edit Platform' : 'Add Platform'}
+          header={editingPlatform ? "Edit Platform" : "Add Platform"}
           visible={showPlatformDialog}
-          style={{ width: '40vw', maxWidth: 600 }}
+          style={{ width: "40vw", maxWidth: 600 }}
           onHide={handleClosePlatformDialog}
           className="dark:bg-gray-900"
-          breakpoints={{ '960px': '90vw', '640px': '100vw' }}
+          breakpoints={{ "960px": "90vw", "640px": "100vw" }}
           draggable={false}
           resizable={false}
           blockScroll
           modal
         >
           <PlatformForm
-            mode={editingPlatform ? 'EDIT' : 'CREATE'}
+            mode={editingPlatform ? "EDIT" : "CREATE"}
             platform={editingPlatform}
             projectId={project.id}
             onClose={handleClosePlatformDialog}
@@ -185,7 +225,7 @@ const ProjectMainTabs = ({
           {Object.entries(tableIds).map(([label, value]) => (
             <Card key={label} className="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4">
               <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">{label}</div>
-              <div className="font-mono text-gray-900 dark:text-gray-100 break-all">{value || '-'}</div>
+              <div className="font-mono text-gray-900 dark:text-gray-100 break-all">{value || "-"}</div>
             </Card>
           ))}
         </div>
@@ -314,14 +354,10 @@ const DagConfigForm = ({ dagType, config, onSubmit, onCancel }) => {
               onChange={(e) => handleChange(field.code, e.target.value)}
               rows={4}
               placeholder={`Enter ${field.label.toLowerCase()}`}
-              className={`w-full ${errors[field.code] ? 'p-invalid' : ''}`}
+              className={`w-full ${errors[field.code] ? "p-invalid" : ""}`}
             />
-            {field.description && (
-              <small className="text-gray-500 mt-1 block">{field.description}</small>
-            )}
-            {errors[field.code] && (
-              <small className="p-error mt-1 block">{errors[field.code]}</small>
-            )}
+            {field.description && <small className="text-gray-500 mt-1 block">{field.description}</small>}
+            {errors[field.code] && <small className="p-error mt-1 block">{errors[field.code]}</small>}
           </div>
         ))}
 
@@ -337,7 +373,9 @@ const DagConfigForm = ({ dagType, config, onSubmit, onCancel }) => {
           </div>
         )}
 
-        <div className="flex justify-end gap-2 pt-4">          <Button
+        <div className="flex justify-end gap-2 pt-4">
+          {" "}
+          <Button
             type="button"
             label="Cancel"
             icon="pi pi-times"
@@ -621,21 +659,26 @@ const DagConfigSection = ({ projectId }) => {
     }));
   };
 
-  if (loading) return <ProgressSpinner style={{ width: '50px', height: '50px' }} />;
+  if (loading) return <ProgressSpinner style={{ width: "50px", height: "50px" }} />;
   if (error) return <div className="p-4 text-center text-red-500">Error: {error}</div>;
 
-  const dagTypeOptions = dagTypes.map(type => ({ label: type.name, value: type.id }));
+  const dagTypeOptions = dagTypes.map((type) => ({ label: type.name, value: type.id }));
 
   return (
     <div className="space-y-6">
-      <Toast ref={(el) => el && notification && el.show({ severity: notification.type === 'success' ? 'success' : 'error', summary: notification.message, life: 3000 })} />
-        <div className="flex justify-end">
-        <Button
-          label="Add DAG Config"
-          icon="pi pi-plus"
-          onClick={handleAddConfig}
-          className="p-button-primary"
-        />
+      <Toast
+        ref={(el) =>
+          el &&
+          notification &&
+          el.show({
+            severity: notification.type === "success" ? "success" : "error",
+            summary: notification.message,
+            life: 3000,
+          })
+        }
+      />
+      <div className="flex justify-end">
+        <Button label="Add DAG Config" icon="pi pi-plus" onClick={handleAddConfig} className="p-button-primary" />
       </div>
 
       {/* New Configuration Panel */}
@@ -655,7 +698,6 @@ const DagConfigSection = ({ projectId }) => {
                 className="w-full"
               />
             </div>
-            
             <div className="field">
               <div className="flex justify-between items-center mb-2">
                 <label htmlFor="dag-config" className="block text-sm font-medium text-gray-700">
@@ -664,9 +706,11 @@ const DagConfigSection = ({ projectId }) => {
                 <div className="flex items-center gap-2">
                   <label className="text-sm text-gray-600">Format JSON</label>
                   <Button
-                    icon={`pi ${isFormatted ? 'pi-check' : 'pi-times'}`}
+                    icon={`pi ${isFormatted ? "pi-check" : "pi-times"}`}
                     onClick={handleToggleFormat}
-                    className={`p-button-sm ${isFormatted ? 'p-button-success' : 'p-button-secondary'} p-button-outlined`}
+                    className={`p-button-sm ${
+                      isFormatted ? "p-button-success" : "p-button-secondary"
+                    } p-button-outlined`}
                     tooltip="Toggle JSON formatting"
                   />
                 </div>
@@ -676,13 +720,12 @@ const DagConfigSection = ({ projectId }) => {
                 value={newConfig.config}
                 onChange={handleConfigChange}
                 rows={10}
-                className={`w-full font-mono ${configError ? 'p-invalid' : ''}`}
+                className={`w-full font-mono ${configError ? "p-invalid" : ""}`}
                 placeholder="Enter JSON configuration"
               />
-              {configError && (
-                <small className="p-error">{configError}</small>
-              )}
-            </div>            <div className="flex justify-end gap-x-2">
+              {configError && <small className="p-error">{configError}</small>}
+            </div>{" "}
+            <div className="flex justify-end gap-x-2">
               <Button
                 label="Cancel"
                 icon="pi pi-times"
@@ -722,26 +765,31 @@ const DagConfigSection = ({ projectId }) => {
         }}
         onConfirm={confirmDeleteDagConfig}
         title="Delete DAG Configuration"
-        message={`Are you sure you want to delete the DAG configuration for ${configToDelete?.dag_type?.name || 'this type'}?`}
+        message={`Are you sure you want to delete the DAG configuration for ${
+          configToDelete?.dag_type?.name || "this type"
+        }?`}
         type="danger"
       />
 
       {/* Existing Configurations */}
-      <Accordion multiple activeIndex={Object.keys(expandedConfigs).filter(id => expandedConfigs[id]).map(Number)}>
+      <Accordion
+        multiple
+        activeIndex={Object.keys(expandedConfigs)
+          .filter((id) => expandedConfigs[id])
+          .map(Number)}
+      >
         {dagConfigs.map((config, index) => (
           <AccordionTab
             key={config.id}
             header={
               <div className="flex justify-between items-center w-full">
                 <div className="flex items-center gap-3">
-                  <Tag 
-                    value={config.dag_type?.name || "Unknown Type"} 
-                    severity="info"
-                  />
+                  <Tag value={config.dag_type?.name || "Unknown Type"} severity="info" />
                   <span className="text-sm text-gray-500">
                     Last updated: {new Date(config.updated_at).toLocaleDateString()}
                   </span>
-                </div>                <div className="flex gap-x-2" onClick={(e) => e.stopPropagation()}>
+                </div>{" "}
+                <div className="flex gap-x-2" onClick={(e) => e.stopPropagation()}>
                   <Button
                     icon="pi pi-pencil"
                     onClick={() => handleEditConfig(config)}
@@ -766,7 +814,8 @@ const DagConfigSection = ({ projectId }) => {
                 readOnly={true}
                 rows={8}
               />
-            </Card>          </AccordionTab>
+            </Card>{" "}
+          </AccordionTab>
         ))}
       </Accordion>
     </div>
@@ -791,7 +840,8 @@ const ProjectDetail = () => {
 
   useEffect(() => {
     if (!userProfile) {
-      navigate("/login");      return;
+      navigate("/login");
+      return;
     }
     fetchProjectDetails();
     // eslint-disable-next-line
@@ -806,11 +856,11 @@ const ProjectDetail = () => {
       }
 
       const base_url = window.env.API_URL;
-      
+
       // First, check if id is numeric (database ID) or string (app_project_id)
       const isNumeric = /^\d+$/.test(id);
       let response;
-      
+
       if (isNumeric) {
         // Fetch by database ID (legacy support)
         response = await fetch(`${base_url}/api/game-list/projects/${id}/`, {
@@ -840,14 +890,14 @@ const ProjectDetail = () => {
       } else {
         const projectsData = await response.json();
         const projects = projectsData.results || projectsData;
-        
+
         if (!projects || projects.length === 0) {
           throw new Error("Project not found");
         }
-        
+
         data = projects[0]; // Get the first (and should be only) project
       }
-      
+
       setProject(data);
       setProjectId(data.id); // Store the database ID for other API calls
 
@@ -874,7 +924,8 @@ const ProjectDetail = () => {
         setPlatforms([]);
       }
 
-      setLoading(false);    } catch (error) {
+      setLoading(false);
+    } catch (error) {
       setError(error.message || "Failed to fetch project details. Please try again.");
       setLoading(false);
     }
@@ -883,7 +934,7 @@ const ProjectDetail = () => {
   const handleUpdatePlatformConfiguration = async (formData) => {
     // If formData is not a valid object or does not have an 'id', treat it as a refresh request.
     // This handles cases where onUpdate is called without arguments, or with an object missing 'id'.
-    if (!formData || typeof formData !== 'object' || !formData.id) {
+    if (!formData || typeof formData !== "object" || !formData.id) {
       await fetchProjectDetails();
       return;
     }
@@ -951,11 +1002,11 @@ const ProjectDetail = () => {
       await fetchProjectDetails();
       setShowDeleteConfirm(false);
       setPlatformToDelete(null);
-      toastRef?.show({ severity: 'success', summary: 'Platform deleted', life: 2000 });
+      toastRef?.show({ severity: "success", summary: "Platform deleted", life: 2000 });
     } catch (error) {
       setShowDeleteConfirm(false);
       setPlatformToDelete(null);
-      toastRef?.show({ severity: 'error', summary: error.message || 'Error deleting platform', life: 3000 });
+      toastRef?.show({ severity: "error", summary: error.message || "Error deleting platform", life: 3000 });
     }
   };
 
@@ -969,15 +1020,15 @@ const ProjectDetail = () => {
       if (editingPlatform) {
         // Edit mode
         await handleUpdatePlatformConfiguration({ ...formData, id: editingPlatform.id });
-        toastRef?.show({ severity: 'success', summary: 'Platform updated', life: 2000 });
+        toastRef?.show({ severity: "success", summary: "Platform updated", life: 2000 });
       } else {
         // Add mode
         await handleSaveNewPlatform(formData);
-        toastRef?.show({ severity: 'success', summary: 'Platform added', life: 2000 });
+        toastRef?.show({ severity: "success", summary: "Platform added", life: 2000 });
       }
       handleClosePlatformDialog();
     } catch (error) {
-      toastRef?.show({ severity: 'error', summary: error.message || 'Error saving platform', life: 3000 });
+      toastRef?.show({ severity: "error", summary: error.message || "Error saving platform", life: 3000 });
       throw error;
     }
   };
@@ -1043,7 +1094,7 @@ const ProjectDetail = () => {
     setShowProjectUpdateDialog(false);
     // Refresh project data
     await fetchProjectDetails();
-    toastRef?.show({ severity: 'success', summary: 'Project updated successfully', life: 2000 });
+    toastRef?.show({ severity: "success", summary: "Project updated successfully", life: 2000 });
   };
 
   if (loading) {
@@ -1052,7 +1103,7 @@ const ProjectDetail = () => {
         <div className="max-w-9xl mx-auto">
           <div className="flex items-center justify-center h-[60vh]">
             <div className="flex flex-col items-center space-y-4">
-              <ProgressSpinner style={{ width: '50px', height: '50px' }} />
+              <ProgressSpinner style={{ width: "50px", height: "50px" }} />
               <p className="text-gray-600 text-sm">Loading project details...</p>
             </div>
           </div>
@@ -1072,7 +1123,8 @@ const ProjectDetail = () => {
                 <h3 className="text-lg font-medium">Error Loading Project</h3>
                 <p className="text-sm">{error}</p>
               </div>
-            </div>            <div className="flex gap-x-3">
+            </div>{" "}
+            <div className="flex gap-x-3">
               <Button
                 label="Try Again"
                 icon="pi pi-refresh"
@@ -1102,7 +1154,8 @@ const ProjectDetail = () => {
               <h3 className="text-lg font-medium text-gray-900">Project Not Found</h3>
               <p className="mt-2 text-sm text-gray-500">
                 The project you're looking for doesn't exist or you don't have permission to view it.
-              </p>              <Button
+              </p>{" "}
+              <Button
                 label="Back to Projects"
                 icon="pi pi-arrow-left"
                 onClick={() => navigate("/projects")}
@@ -1113,7 +1166,8 @@ const ProjectDetail = () => {
         </div>
       </div>
     );
-  }  return (
+  }
+  return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col md:flex-row gap-8 p-6">
       <Toast ref={setToastRef} position="top-right" />
       <ProjectSidebar project={project} />
@@ -1126,10 +1180,10 @@ const ProjectDetail = () => {
         onEditProject={() => setShowProjectUpdateDialog(true)}
         onIntegrationStatus={() => navigate("/projects/integration-status")}
         tableIds={{
-          'All Table Event': project.all_table_event_tid,
-          'AB Event': project.ab_event_tid,
-          'AB Date Metric': project.ab_date_metric_tid,
-          'AB Cohort Metric': project.ab_cohort_metric_tid,
+          "All Table Event": project.all_table_event_tid,
+          "AB Event": project.ab_event_tid,
+          "AB Date Metric": project.ab_date_metric_tid,
+          "AB Cohort Metric": project.ab_cohort_metric_tid,
         }}
         showPlatformDialog={showPlatformDialog}
         editingPlatform={editingPlatform}
@@ -1145,10 +1199,12 @@ const ProjectDetail = () => {
         }}
         onConfirm={confirmDeletePlatform}
         title="Delete Platform"
-        message={`Are you sure you want to delete the platform '${platformToDelete?.app_name || ''}'? This action cannot be undone.`}
+        message={`Are you sure you want to delete the platform '${
+          platformToDelete?.app_name || ""
+        }'? This action cannot be undone.`}
         type="danger"
       />
-      
+
       {/* Project Update Dialog */}
       {showProjectUpdateDialog && (
         <ProjectUpdateForm

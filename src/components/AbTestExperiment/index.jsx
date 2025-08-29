@@ -1,92 +1,102 @@
-import { useState, useEffect, useRef } from 'react';
-import { DataTable } from 'primereact/datatable';
-import { Column } from 'primereact/column';
-import { Button } from 'primereact/button';
-import { useSelector, useDispatch } from "react-redux";
-import { useNavigate } from 'react-router-dom';
-import ErrorMessage from '../ErrorMessage';
-import { Paginator } from 'primereact/paginator';
-import { selectExperiment, deselectExperiment } from '../../action/ExperimentSelect';
-import InsetSpinner from '../InsetSpinner'
+import { useEffect, useRef, useCallback } from "react";
+import { useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import ErrorMessage from "@/components/ErrorMessage";
+import AbTestExperimentList from "./components/AbTestExperimentList";
+import { useExperiments, useExperimentFilters } from "./hooks";
 
-function AbTestExperiment() {
+// Constants
+const STORAGE_KEYS = {
+  filterValue: "abOverview__FilterValues",
+  filterId: "abOverview__FilterId",
+};
+
+/**
+ * Main A/B Test Experiment management component
+ * Handles fetching, filtering, and displaying experiments
+ */
+function AbTestExperiment({ 
+  searchFilter, 
+  statusFilter, 
+  onRefreshReady, 
+  onExperimentCountsChange,
+  onLatestSyncTimeChange 
+}) {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const prevGameIdRef = useRef();
-  const [experimentList, setExperimentList] = useState([null, null, null, null, null]);
-  const [totalTickets, setTotalTickets] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
 
-  const [first, setFirst] = useState(0);
-  const [page, setPage] = useState(1);
-  const [ticketPerPage, setTicketPerPage] = useState(10);
+  // Custom hooks for data management
+  const {
+    experiments,
+    loading,
+    error,
+    fetchExperiments,
+    clearError,
+    experimentCounts,
+  } = useExperiments(selectedGame?.id);
 
+  const filteredExperiments = useExperimentFilters(experiments, searchFilter, statusFilter);
 
-  const rowSelected = (e) => {
-    console.log(e);
-    dispatch(selectExperiment(e.value.ab_test))
-    navigate(`/${selectedGame.app_id}/ab-test-overview/${e.value.ab_test}`);
-  }
-
+  // Clear localStorage when game changes
   useEffect(() => {
-    const fetchExperiments = async (page, ticketPerPage) => {
-      try {
-        if (!selectedGame) return
-        setLoading(true)
-        const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/ab-test/experiments`
-        url_builder += `?project_id=${selectedGame.id}`
-
-        const response = await fetch(url_builder);
-        if (response.ok) {
-          const data = await response.json();
-          setExperimentList(data);
-          setLoading(false)
-        } else {
-          const errorData = await response.json();
-          setError(errorData);
-          setLoading(false)
-          return;
-        }
-      } catch (error) {
-        console.error('Error fetching projects:', error);
-      }
-    };
-
-    fetchExperiments(page, ticketPerPage);
-    if (selectedGame?.id !== prevGameIdRef.current) {
-      if (prevGameIdRef.current && selectedGame?.id) {
-        navigate(`/${selectedGame.app_id}/ab-test-overview`)
-      }
-      prevGameIdRef.current = selectedGame?.id;
+    if (selectedGame?.id !== prevGameIdRef.current && prevGameIdRef.current) {
+      Object.values(STORAGE_KEYS).forEach(key => {
+        localStorage.removeItem(key);
+      });
     }
-  }, [page, ticketPerPage, selectedGame]);
+    prevGameIdRef.current = selectedGame?.id;
+  }, [selectedGame?.id]);
 
-  const test = () => {
-    console.log(experimentList);
+  // Handle navigation when game changes
+  useEffect(() => {
+    if (selectedGame?.id !== prevGameIdRef.current && prevGameIdRef.current && selectedGame?.id) {
+      navigate(`/${selectedGame.app_id}/ab-test-experiments`);
+    }
+  }, [selectedGame?.id, selectedGame?.app_id, navigate]);
 
+  // Update experiment counts in parent component
+  useEffect(() => {
+    if (typeof onExperimentCountsChange === "function") {
+      onExperimentCountsChange(experimentCounts);
+    }
+  }, [experimentCounts, onExperimentCountsChange]);
+
+  // Expose refresh function to parent component
+  useEffect(() => {
+    if (typeof onRefreshReady === "function") {
+      onRefreshReady(fetchExperiments);
+    }
+  }, [onRefreshReady, fetchExperiments]);
+
+  // Fetch experiments when game changes
+  useEffect(() => {
+    fetchExperiments();
+  }, [fetchExperiments]);
+
+  // Early return for no game selected
+  if (!selectedGame) {
+    return (
+      <div className="p-4 text-center text-gray-500 dark:text-gray-400">
+        Please select an app to view experiments.
+      </div>
+    );
   }
 
   return (
-    <div >
-      <div className='relative'>
-        <InsetSpinner loading={loading} />
-        <DataTable
-          value={experimentList}
-          selectionMode="single"
-          onSelectionChange={rowSelected}
-        >
-          <Column field="ab_test" header="Experiment"></Column>
-        </DataTable>
-      </div>
-
+    <div className="p-0">
+      <AbTestExperimentList 
+        experiments={filteredExperiments} 
+        loading={loading} 
+        onRefresh={fetchExperiments}
+        onLatestSyncTimeChange={onLatestSyncTimeChange}
+      />
+      
       {error && (
-        <ErrorMessage
-          message={error}
-          onClose={() => setError(null)}
-          duration={10000}
+        <ErrorMessage 
+          message={error} 
+          onClose={clearError} 
+          duration={10000} 
         />
       )}
     </div>

@@ -1,11 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useLocation, Link } from "react-router-dom";
 import { NavLink } from "react-router-dom";
-import ExperimentSelector from "./ExperimentSelector";
-import TicketSelector from "./TicketSelector";
 import { useSelector } from "react-redux";
-import './tabs.css'
-
 
 const Tabs = () => {
   const location = useLocation();
@@ -15,11 +11,15 @@ const Tabs = () => {
   const lastScrollY = useRef(0);
   const ticking = useRef(false);
   const selectedGame = useSelector((state) => state.game.selectedGame); // Scroll handler for auto-hide functionality with throttling
+  const userProfile = useSelector((state) => state.user.userProfile);
+  const [navItems, setNavItems] = useState([]);
+
   const handleScroll = () => {
     if (!ticking.current) {
       requestAnimationFrame(() => {
         const currentScrollY = window.scrollY;
-        const scrollDirection = currentScrollY > lastScrollY.current ? "down" : "up";
+        const scrollDirection =
+          currentScrollY > lastScrollY.current ? "down" : "up";
 
         // Show tabs when scrolling up, at the top, or scrolling direction changes
         if (scrollDirection === "up" || currentScrollY <= 50) {
@@ -54,32 +54,83 @@ const Tabs = () => {
     lastScrollY.current = 0;
   }, [pathname]);
 
-  const navItems = [
-    {
-      to: `/${selectedGame?.app_id}/user-path`,
-      glow: "/user-path",
-      label: "User Path",
-    },
-    {
-      to: `/${selectedGame?.app_id}/user-persona`,
-      glow: "/user-persona",
-      label: "Users Persona",
-    },
-    {
-      to: `/${selectedGame?.app_id}/user-flow`,
-      glow: "/user-flow",
-      label: "User Flow",
-    },
-    {
-      to: `/${selectedGame?.app_id}/ab-test-overview`,
-      glow: "/ab-test",
-      label: "A/B tests",
-      subItems: [
-        { to: `/${selectedGame?.app_id}/ab-test-overview`, label: "Overview" },
-        { to: `/${selectedGame?.app_id}/ab-test-custom-report`, label: "Custom Report" },
-      ],
-    },
-  ];
+  useEffect(() => {
+    const navItems = [];
+    let configItem = null;
+    let settingsItem = null;
+    const isAdmin = userProfile?.role == "Administrator";
+    const permissions = userProfile?.permissions || {};
+
+    // Helper function to check if user has access to a page
+    const hasPageAccess = (pageCode, requiredRole = "viewer") => {
+      const userRole = permissions[pageCode];
+      if (!userRole) return false;
+
+      // Role hierarchy (higher index = higher permission)
+      const roleHierarchy = ["guest", "viewer", "curate", "editor", "admin"];
+      const userRoleIndex = roleHierarchy.indexOf(userRole);
+      const requiredRoleIndex = roleHierarchy.indexOf(requiredRole);
+
+      return userRoleIndex >= requiredRoleIndex;
+    };
+
+    if (hasPageAccess("exploration") || isAdmin) {
+      navItems.push({
+        to: `/${selectedGame?.app_id}/exploration`,
+        glow: "/exploration",
+        label: "Exploration",
+      });
+    }
+    if (hasPageAccess("user_persona") || isAdmin) {
+      navItems.push({
+        to: `/${selectedGame?.app_id}/user-persona`,
+        glow: "/user-persona",
+        label: "Users Persona",
+      });
+    }
+    const abTestSubItems = [];
+    if (hasPageAccess("ab_experiments") || isAdmin) {
+      abTestSubItems.push({
+        to: `/${selectedGame?.app_id}/ab-test-experiments`,
+        label: "Experiments",
+      });
+    }
+    if (hasPageAccess("ab_custom") || isAdmin) {
+      abTestSubItems.push({
+        to: `/${selectedGame?.app_id}/ab-test-advanced-analysis`,
+        label: "Advanced analysis",
+      });
+    }
+    if (abTestSubItems.length > 0) {
+      navItems.push({
+        glow: "/ab-test",
+        label: "A/B Testing",
+        subItems: abTestSubItems,
+      });
+    }
+    if (hasPageAccess("project_management") || isAdmin) {
+      configItem = {
+        glow: "/config",
+        label: "Configuration",
+        icon: "pi pi-sliders-h",
+        subItems: [
+          {
+            to: `/${selectedGame?.app_id}/config-custom-events`,
+            label: "Metric management",
+          },
+        ],
+      };
+    }
+    if (hasPageAccess("settings") || isAdmin) {
+      settingsItem = {
+        to: `/${selectedGame?.app_id}/settings`,
+        glow: "/settings",
+        label: "Settings",
+        icon: "pi pi-cog",
+      };
+    }
+    setNavItems([navItems, configItem, settingsItem].flat().filter(Boolean));
+  }, [userProfile]);
 
   const visible = !["/login", "/invitation"].includes(pathname);
 
@@ -87,65 +138,111 @@ const Tabs = () => {
   return (
     <>
       <div
-        className={`fixed top-16 left-0 right-0 z-30 bg-blue-500 shadow-sm transition-transform duration-300 ease-in-out ${
+        className={`fixed top-16 left-0 right-0 z-40 bg-blue-500 shadow-sm transition-transform duration-300 ease-in-out ${
           isTabsVisible ? "translate-y-0" : "-translate-y-full"
-        } h-16`}
-        style={{ minHeight: "3rem", height: "3rem" }}
+        }`}
       >
-        <div className="flex items-center justify-between h-full px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between px-4">
           <div className="flex items-center space-x-0">
-            {" "}
-            {navItems.map((item) => (
-              <div
-                key={item.label}
-                className="relative tab-item"
-                onMouseEnter={() => setHoveredItem(item.label)}
-                onMouseLeave={() => setHoveredItem(null)}
-              >
-                {" "}
-                <NavLink to={item.to} className="block">
-                  <div
-                    className={`px-6 py-3 text-sm font-medium transition-all duration-200 border-b-2 
+            {/* Render all navItems except Configuration */}
+            {navItems
+              .filter(
+                (item) =>
+                  item.label !== "Settings" && item.label !== "Configuration"
+              )
+              .map((item, idx, arr) => {
+                // Insert selectors right after A/B Testing tab
+                const isAbTestTab = item.label === "A/B Testing";
+                return (
+                  <React.Fragment key={item.label}>
+                    <div
+                      className="relative tab-item"
+                      onMouseEnter={() => setHoveredItem(item.label)}
+                      onMouseLeave={() => setHoveredItem(null)}
+                    >
+                      <NavLink to={item.to} className="block">
+                        <div
+                          className={`px-6 ${
+                            pathname.includes(item.glow) ? "py-1.5" : "py-3"
+                          } text-sm font-medium transition-all duration-50 border-b-2 
                 ${
                   pathname.includes(item.glow)
-                    ? "text-white bg-blue-600 border-white"
+                    ? "bg-white rounded-lg text-blue-500 border-white shadow"
                     : "text-blue-100 hover:text-white border-transparent"
                 }
               `}
-                  >
-                    {item.label}
-                  </div>
-                </NavLink>
-                {/* Dropdown Menu */}
-                {hoveredItem === item.label && item.subItems && (
-                  <div className="absolute top-full left-0 w-48 bg-white dark:bg-gray-800 shadow-lg rounded-lg border border-gray-200 dark:border-gray-700 py-2 z-50 animate-fadeIn">
-                    {item.subItems.map((subItem) => (
-                      <NavLink
-                        key={subItem.label}
-                        to={subItem.to}
-                        className="block px-4 py-2 text-gray-800 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors duration-200 text-sm"
-                      >
-                        {subItem.label}
+                        >
+                          {item.label}
+                        </div>
                       </NavLink>
-                    ))}
-                  </div>
-                )}{" "}
-              </div>
-            ))}
+                      {/* Dropdown Menu */}
+                      {hoveredItem === item.label && item.subItems && (
+                        <div className="absolute top-full left-0 w-48 bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700 py-2 z-50 animate-fadeIn">
+                          {item.subItems.map((subItem) => (
+                            <NavLink
+                              key={subItem.label}
+                              to={subItem.to}
+                              className="block px-4 py-2 text-gray-800 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors duration-10 text-sm"
+                            >
+                              {subItem.label}
+                            </NavLink>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </React.Fragment>
+                );
+              })}
           </div>
 
+          {/* Configuration and Settings tabs on the far right */}
           <div className="flex items-center gap-x-3 tab-selectors">
-            {" "}
-            {pathname.includes("/ab-test-custom-report/") && (
-              <div className="rounded py-1">
-                <TicketSelector />
-              </div>
-            )}
-            {pathname.includes("/ab-test") && (
-              <div className="rounded py-1">
-                <ExperimentSelector />
-              </div>
-            )}
+            {navItems
+              .filter(
+                (item) =>
+                  item.label === "Configuration" || item.label === "Settings"
+              )
+              .map((item) => (
+                <div
+                  key={item.label}
+                  className="relative tab-item"
+                  onMouseEnter={() => setHoveredItem(item.label)}
+                  onMouseLeave={() => setHoveredItem(null)}
+                >
+                  <NavLink to={item.to} className="block">
+                    <div
+                      className={`px-6 ${
+                        pathname.includes(item.glow) ? "py-1.5" : "py-3"
+                      } text-sm font-medium transition-all duration-50 border-b-2 flex items-center gap-2
+                        ${
+                          pathname.includes(item.glow)
+                            ? "bg-white rounded-lg text-blue-500 border-white shadow"
+                            : "text-blue-100 hover:text-white border-transparent"
+                        }
+                      `}
+                    >
+                      {item.icon && <i className={`${item.icon} text-base`} />}
+                      {item.label}
+                    </div>
+                  </NavLink>
+                  {/* Dropdown Menu */}
+                  {hoveredItem === item.label &&
+                    item.subItems &&
+                    item.subItems.length > 0 && (
+                      <div className="absolute top-full left-0 w-48 bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700 py-2 z-50 animate-fadeIn">
+                        {item.subItems.map((subItem) => (
+                          <NavLink
+                            key={subItem.label}
+                            to={subItem.to}
+                            className="block px-4 py-2 text-gray-800 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors duration-10 text-sm"
+                          >
+                            {subItem.label}
+                          </NavLink>
+                        ))}
+                      </div>
+                    )}
+                </div>
+              ))}
           </div>
         </div>
       </div>

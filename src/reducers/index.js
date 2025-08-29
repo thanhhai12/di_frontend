@@ -7,6 +7,7 @@ import { ticketSelectReducer } from './TicketSelect';
 import userProfileReducer from './UserProfileReduce'
 import userPersonaReducer from "./UserPersonaReduce";
 import sankeyReducer from "./UserFlowReduce";
+import filterReducer from "./FilterReduce";
 
 const allReducers = combineReducers({
   counter,
@@ -16,6 +17,7 @@ const allReducers = combineReducers({
   user: userProfileReducer,
   userPersonaPage: userPersonaReducer,
   sankey: sankeyReducer,
+  filter: filterReducer,
 });
 
 

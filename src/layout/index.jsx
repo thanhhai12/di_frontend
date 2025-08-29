@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import Header from "./Header";
 import Tabs from "./Tabs";
 import { Outlet, useLocation } from "react-router-dom";
@@ -7,17 +7,18 @@ function GeneralLayout() {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Hide Tabs on /project-list
-  const hideTabs = location.pathname === "/project-list";
-
   return (
-    <>
-      <Header sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
-      {!hideTabs && <Tabs />}{" "}
-      <div className={`main-content ${hideTabs ? "pt-16" : "pt-[112px]"}`}>
+    <div className="min-h-screen flex flex-col">
+      <Header
+        showProjectSelector={true}
+        sidebarOpen={sidebarOpen}
+        setSidebarOpen={setSidebarOpen}
+      />
+      <Tabs />
+      <main className="flex-1 pt-[80px] md:pt-[96px] lg:pt-[100px]">
         <Outlet />
-      </div>
-    </>
+      </main>
+    </div>
   );
 }
 

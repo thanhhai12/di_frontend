@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
-import SqlCodeBlock from '../../../Common/SqlCodeBlock';
-import JsonBlock from '../../../Common/JsonBlock';
+import SqlCodeBlock from '@/components/Common/CodeBlocks/SqlCodeBlock';
+import JsonBlock from '@/components/Common/CodeBlocks/JsonBlock';
 
 const IntegrationStatusCard = ({ 
   title, 

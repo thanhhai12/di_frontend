@@ -1,41 +1,18 @@
-
-import AdminUserList from "../../components/Admin/UserList";
+import React from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import AdminDashboard from '../../components/Admin/components/AdminDashboard';
+import UserList from '../../components/Admin/components/UserList';
+import GroupManagement from '../../components/Admin/components/GroupManagement';
 
 function AdminPage() {
-
   return (
-    <div className="flex">
-
-      {/* Content area */}
-      <div className="relative flex flex-col flex-1">
-
-        {/*  Site header */}
-
-        <main className="grow">
-          <div className="px-4 sm:px-6 lg:px-8 py-8 w-full max-w-9xl mx-auto">
-
-            {/* Dashboard actions */}
-            <div className="sm:flex sm:justify-between sm:items-center mb-8">
-
-              {/* Left: Title */}
-              <div className="mb-4 sm:mb-0">
-                <h1 className="text-2xl md:text-3xl text-gray-800 dark:text-gray-100 font-bold">User List</h1>
-              </div>
-
-            </div>
-
-
-            {/* Cards */}
-            <div>
-              <AdminUserList />
-            </div>
-
-          </div>
-        </main>
-
-
-
-      </div>
+    <div className="min-h-screen bg-gray-50 py-6 px-6">
+      <Routes>
+        <Route path="/" element={<AdminDashboard />} />
+        <Route path="/users" element={<UserList />} />
+        <Route path="/groups" element={<GroupManagement />} />
+        <Route path="*" element={<Navigate to="/admin" replace />} />
+      </Routes>
     </div>
   );
 }

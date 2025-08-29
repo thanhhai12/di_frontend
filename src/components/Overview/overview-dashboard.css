@@ -1,0 +1,415 @@
+/* Overview Dashboard Styles */
+.overview-dashboard .p-dropdown-label,
+.overview-dashboard .p-multiselect-label {
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.overview-dashboard .p-dropdown,
+.overview-dashboard .p-multiselect {
+    box-shadow: none;
+    border: 1px solid var(--ov-axis);
+    border-radius: 12px;
+    transition: all 0.2s ease;
+}
+
+.overview-dashboard .p-dropdown:hover,
+.overview-dashboard .p-multiselect:hover {
+    border-color: var(--ov-indigo);
+    box-shadow: 0 0 0 3px var(--ov-primary-100);
+}
+
+/* Modern DataTable Styles */
+.modern-datatable .p-datatable-header {
+    background: linear-gradient(135deg, var(--ov-primary) 0%, var(--ov-indigo) 100%);
+    color: white;
+    border-radius: 12px 12px 0 0;
+}
+
+.modern-datatable .p-datatable-thead > tr > th {
+    background-color: var(--ov-surface);
+    border-bottom: 2px solid var(--ov-axis);
+    font-weight: 600;
+    color: var(--ov-text-primary);
+    padding: 12px 16px;
+}
+
+.modern-datatable .p-datatable-tbody > tr {
+    transition: background-color 0.12s ease;
+}
+
+.modern-datatable .p-datatable-tbody > tr:hover {
+    background-color: var(--ov-primary-100);
+}
+
+/* Enhanced GPU acceleration for smooth interactions */
+.overview-dashboard button,
+.overview-dashboard .p-button,
+.overview-dashboard .modern-dropdown,
+.overview-dashboard .modern-multiselect {
+    transition: background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.overview-dashboard button:hover,
+.overview-dashboard .p-button:hover {
+    box-shadow: none;
+}
+
+.overview-dashboard button:active,
+.overview-dashboard .p-button:active {
+    transition-duration: 0.1s;
+}
+
+/* Smooth card transitions */
+.overview-dashboard .bg-white\/70 {
+    transition: box-shadow 0.15s ease;
+}
+
+.overview-dashboard .bg-white\/70:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.modern-datatable .p-datatable-tbody > tr > td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--ov-gridline);
+}
+
+/* Modern Dropdown Styles */
+.modern-dropdown,
+.modern-multiselect {
+    border: 1px solid var(--ov-axis);
+    border-radius: 12px;
+    transition: all 0.2s ease;
+    background: white;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.modern-dropdown:hover,
+.modern-multiselect:hover {
+    border-color: var(--ov-indigo);
+    box-shadow: 0 0 0 3px var(--ov-primary-100);
+}
+
+.modern-dropdown .p-dropdown-label,
+.modern-multiselect .p-multiselect-label {
+    padding: 8px 12px;
+    font-weight: 500;
+    color: var(--ov-text-primary);
+}
+
+/* Themed compact panel styles for all Overview dropdowns/multiselects */
+.compact-dropdown-panel {
+    border-radius: 16px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    border: 1px solid var(--ov-surface-border);
+    backdrop-filter: blur(10px);
+    background: var(--ov-surface);
+    padding: 8px;
+}
+
+.compact-dropdown-panel .p-dropdown-item,
+.compact-dropdown-panel .p-multiselect-item {
+    padding: 8px 12px;
+    font-size: 14px;
+    min-height: 32px;
+    line-height: 1.4;
+    transition: background-color 0.12s ease, color 0.12s ease;
+    border-radius: 8px;
+    margin: 2px 4px;
+}
+
+.compact-dropdown-panel .p-dropdown-item:hover,
+.compact-dropdown-panel .p-multiselect-item:hover {
+    background: linear-gradient(135deg, var(--ov-primary) 0%, var(--ov-indigo) 100%);
+    color: white;
+}
+
+.compact-dropdown-panel .p-dropdown-item.p-highlight,
+.compact-dropdown-panel .p-multiselect-item.p-highlight {
+    background: linear-gradient(135deg, var(--ov-success-grad-start) 0%, var(--ov-success-grad-end) 100%);
+    color: white;
+}
+
+/* Glass morphism effect */
+.glass-card {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+}
+
+/* Gradient backgrounds */
+.gradient-bg-primary {
+    background: linear-gradient(135deg, var(--ov-primary) 0%, var(--ov-indigo) 100%);
+}
+
+.gradient-bg-secondary {
+    background: linear-gradient(135deg, var(--ov-danger-grad-start) 0%, var(--ov-danger-grad-end) 100%);
+}
+
+.gradient-bg-success {
+    background: linear-gradient(135deg, var(--ov-success-grad-start) 0%, var(--ov-success-grad-end) 100%);
+}
+
+/* Enhanced Animation classes */
+.fade-in {
+    animation: none;
+}
+
+@keyframes fadeIn {
+    from { opacity: 1; }
+    to { opacity: 1; }
+}
+
+.slide-up {
+    animation: none;
+}
+
+@keyframes slideUp {
+    from { opacity: 1; }
+    to { opacity: 1; }
+}
+
+/* Smooth content transitions */
+.content-fade-in {
+    animation: none;
+}
+
+@keyframes contentFadeIn {
+    from { opacity: 1; }
+    to { opacity: 1; }
+}
+
+/* Staggered grid animations */
+.grid-item-animate {
+    opacity: 1;
+    transform: none;
+    animation: none;
+}
+
+@keyframes gridItemAppear {
+    from { opacity: 1; }
+    to { opacity: 1; }
+}
+
+/* Chart container smooth transitions */
+.chart-container {
+    transition: opacity 0.15s ease;
+}
+
+.chart-container:hover {
+    box-shadow: none;
+}
+
+/* Responsive improvements */
+@media (max-width: 768px) {
+    .overview-dashboard .grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+    
+    .modern-datatable .p-datatable-tbody > tr > td {
+        padding: 8px 12px;
+        font-size: 14px;
+    }
+}
+
+/* Enhanced dashboard with smooth performance */
+.overview-dashboard {
+    /* Theme variables synced with Overview Filter Panel */
+    --ov-primary: #3b82f6; /* blue-500 */
+    --ov-primary-100: rgba(59, 130, 246, 0.12);
+    --ov-primary-200: rgba(59, 130, 246, 0.25);
+    --ov-success: #059669; /* emerald-600 */
+    --ov-success-grad-start: #34d399; /* green-400 */
+    --ov-success-grad-end: #059669;   /* emerald-600 */
+    --ov-success-area-0: rgba(52, 211, 153, 0.4);
+    --ov-success-area-1: rgba(52, 211, 153, 0.05);
+    --ov-danger: #dc2626;  /* red-600 */
+    --ov-danger-grad-start: #f87171; /* red-400 */
+    --ov-danger-grad-end: #dc2626;   /* red-600 */
+    --ov-danger-area-0: rgba(248, 113, 113, 0.4);
+    --ov-danger-area-1: rgba(248, 113, 113, 0.05);
+    --ov-indigo: #6366f1;  /* indigo-500 */
+    --ov-text-primary: #1f2937;   /* gray-800 */
+    --ov-text-secondary: #6b7280; /* gray-500 */
+    --ov-axis: #d1d5db;     /* gray-300 */
+    --ov-gridline: #f3f4f6; /* gray-100 */
+    --ov-surface: rgba(255, 255, 255, 0.7);
+    --ov-surface-border: rgba(255, 255, 255, 0.2);
+    --ov-bg-gradient: linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #eef2ff 100%);
+
+    max-width: 100vw;
+    overflow-x: hidden;
+    background: var(--ov-bg-gradient);
+    
+    /* Enhanced performance optimizations */
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    perspective: 1000px;
+}
+
+/* Smooth scrolling */
+.overview-dashboard {
+    scroll-behavior: smooth;
+}
+
+/* Optimize rendering performance */
+.overview-dashboard .grid > * {
+    contain: layout style paint;
+    will-change: transform;
+}
+
+.overview-dashboard * {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* Responsive containers */
+@media (max-width: 1280px) {
+    .overview-dashboard .xl\\:grid-cols-3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 1024px) {
+    .overview-dashboard .lg\\:grid-cols-2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Charts responsive sizing */
+.overview-dashboard .echarts-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden;
+}
+
+/* DataTable responsive */
+.modern-datatable .p-datatable-wrapper {
+    overflow-x: auto;
+    max-width: 100%;
+}
+
+.modern-datatable .p-datatable {
+    min-width: 100%;
+    max-width: 100%;
+}
+
+/* Mobile responsive text */
+@media (max-width: 640px) {
+    .overview-dashboard h1 {
+        font-size: 1.5rem;
+    }
+    
+    .overview-dashboard h2 {
+        font-size: 1.25rem;
+    }
+    
+    .overview-dashboard h3 {
+        font-size: 1.125rem;
+    }
+    
+    .overview-dashboard .text-3xl {
+        font-size: 1.5rem;
+    }
+    
+    .overview-dashboard .text-2xl {
+        font-size: 1.25rem;
+    }
+    
+    .overview-dashboard .text-xl {
+        font-size: 1.125rem;
+    }
+}
+
+/* Force width containment */
+.overview-dashboard .container,
+.overview-dashboard .max-w-8xl,
+.overview-dashboard .max-w-7xl,
+.overview-dashboard .max-w-6xl {
+    max-width: 100vw !important;
+    padding-left: clamp(0.5rem, 2vw, 1.5rem);
+    padding-right: clamp(0.5rem, 2vw, 1.5rem);
+}
+
+/* Grid responsive breakpoints */
+@media (max-width: 1536px) {
+    .overview-dashboard .grid-cols-1.xl\\:grid-cols-3 {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+}
+
+@media (min-width: 1280px) and (max-width: 1535px) {
+    .overview-dashboard .grid-cols-1.xl\\:grid-cols-3 {
+        grid-template-columns: 2fr 1fr;
+        gap: 1.5rem;
+    }
+}
+
+/* Ensure no element exceeds viewport */
+.overview-dashboard .w-full {
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+.overview-dashboard .min-w-0 {
+    min-width: 0 !important;
+}
+
+/* Loading state transitions */
+.loading-fade-out {
+    animation: loadingFadeOut 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes loadingFadeOut {
+    from {
+        opacity: 1;
+        transform: scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: scale(0.95);
+        pointer-events: none;
+    }
+}
+
+/* Micro-interactions for better UX */
+.overview-dashboard .transition-all {
+    transition-property: opacity, background-color, border-color, box-shadow;
+    transition-timing-function: ease;
+    transition-duration: 120ms;
+}
+
+/* Enhanced hover states */
+.overview-dashboard [class*="hover:scale-"] {
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Smooth focus states */
+.overview-dashboard *:focus {
+    outline: 2px solid var(--ov-primary);
+    outline-offset: 2px;
+    transition: outline 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Performance optimizations for charts */
+.overview-dashboard .echarts-container,
+.overview-dashboard canvas {
+    will-change: transform;
+    transform: translateZ(0);
+}
+
+/* Reduce motion for accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .overview-dashboard *,
+    .overview-dashboard *::before,
+    .overview-dashboard *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

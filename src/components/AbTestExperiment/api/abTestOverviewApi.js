@@ -1,0 +1,41 @@
+/**
+ * API functions for AB Test Overview
+ */
+
+/**
+ * Fetch AB test overview chart data
+ * @param {Object} filterValues - Filter values to apply
+ * @param {boolean} refresh - Whether to force refresh the data
+ * @returns {Promise<Object>} Chart data
+ */
+export const fetchAbTestOverviewChartData = async (filterValues, refresh = false) => {
+  const base_url = window.env.API_URL;
+  let url_builder = `${base_url}/api/ab-test/overview-charts?`;
+  
+  const filterId = localStorage.getItem("overviewFilterValuesID");
+  if (filterId) {
+    url_builder += `filter_id=${filterId}`;
+  }
+  
+  if (refresh) {
+    url_builder += "&refresh=true";
+  }
+  
+  const token = localStorage.getItem("userToken");
+  const response = await fetch(url_builder, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Token ${token}`,
+    },
+    body: JSON.stringify(filterValues),
+  });
+  
+  const data = await response.json();
+  
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to fetch chart data');
+  }
+  
+  return data;
+};

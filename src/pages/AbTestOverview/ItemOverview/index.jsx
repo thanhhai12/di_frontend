@@ -1,36 +1,26 @@
-import React, { useState, useEffect } from 'react';
-import { useSelector, useDispatch } from "react-redux";
-import { useNavigate } from 'react-router-dom';
-import AbTestItemOverview from '../../../components/AbTestExperiment/AbTestItemOverview';
+import React from "react";
+import AbTestItemOverview from "../../../components/AbTestExperiment/components/AbTestItemOverview";
 
 function AbTestItemOverviewPage() {
-    const navigate = useNavigate();
-
-    useEffect(() => {
-    }, []);
-
-    return (
-        <div className="flex w-full">
-            {/* Sidebar */}
-            {/* <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} /> */}
-            {/* Content area */}
-            <div className="relative flex flex-col flex-1 p-6">
-                {/* Main content */}
-                {/* Page header */}
-                <div className="sm:flex sm:justify-between sm:items-center mb-8">
-                    <div className="mb-4 sm:mb-0">
-                        <h1 className="text-2xl md:text-3xl text-gray-800 dark:text-gray-100 font-bold">
-                            A/B Test Overview
-                        </h1>
-                    </div>
-                </div>
-
-                {/* Content */}
-                <AbTestItemOverview />
-
+  return (
+    <div className="flex w-full min-h-screen dark:bg-gray-950 flex-col items-center justify-start">
+      <div className="w-full">
+        {/* Header */}
+        <div className="p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h1 className="text-xl font-bold text-gray-900 dark:text-white">A/B Test Experiment</h1>
+              <p className="text-sm text-gray-600 dark:text-gray-400">Detailed analysis of experiment results and variants</p>
             </div>
+          </div>
         </div>
-    );
+        {/* Main Content */}
+        <div className="relative flex flex-col flex-1 p-4">
+          <AbTestItemOverview />
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default AbTestItemOverviewPage;
