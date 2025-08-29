@@ -23,6 +23,7 @@ function TreeEventPicker({
   panelMax = 420,
   /** Z-index của dropdown (để bạn tự cấu hình che/phủ) */
   dropdownZIndex = 25,
+  
 
   /** NEW: tuỳ chọn giao diện, mặc định giữ behavior cũ */
   grouping = true,      // true: theo group; false: list phẳng
@@ -39,6 +40,7 @@ function TreeEventPicker({
 
   // các value người dùng tự thêm (không có trong options), newest first
   const [addedTop, setAddedTop] = useState([]);
+
 
   const ToggleIcon = ({ open }) => (
     <span className="tree-toggle" aria-hidden="true">
@@ -114,10 +116,12 @@ function TreeEventPicker({
   // selections hiện tại
   const selectedVal = isSingle ? String(value || "") : "";
   const selectedSet = useMemo(
-    () =>
-      isSingle
-        ? null
-        : new Set((valueCsv || "").split(",").filter(Boolean).map(String)),
+    () => {
+      if (isSingle) return null;
+      const result = new Set((valueCsv || "").split(",").filter(Boolean).map(String));
+      
+      return result;
+    },
     [isSingle, valueCsv]
   );
 
@@ -137,6 +141,8 @@ function TreeEventPicker({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  
 
   // value đã chọn nhưng không nằm trong options (user gõ thêm)
   const typedSelectedSingle = useMemo(() => {
@@ -286,6 +292,7 @@ function TreeEventPicker({
       return lbl || placeholder;
     }
     const count = (selectedSet || new Set()).size;
+    
     return count > 0 ? `${count} selected` : placeholder;
   }, [isSingle, selectedVal, optionMap, selectedSet, placeholder]);
 

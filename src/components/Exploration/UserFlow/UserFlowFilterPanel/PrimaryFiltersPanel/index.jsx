@@ -1,4 +1,4 @@
-import SingleFilterSelector from "../SingleFilterSelector";
+import SingleFilterSelector from "../../../../Common/ComparativeFilterSelector/SingleFilterSelector";
 
 
 export default function PrimaryFiltersPanel({

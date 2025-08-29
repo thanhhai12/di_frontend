@@ -298,16 +298,18 @@ function UserFlowDetail2() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
-      <div className="px-4 py-6 max-w-[1600px] mx-auto">
+      <div className="px-2 py-2 w-auto mx-auto">
         {/* Enhanced Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 mb-6 sm:mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 mb-4">
           <div className="flex items-center gap-3 sm:gap-4">
             <Button
-              icon="pi pi-arrow-left"
-              label="Back"
-              className="p-button-outlined p-button-secondary shadow-sm hover:shadow-md transition-all duration-200 text-sm"
-              onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)}
-            />
+            icon="pi pi-arrow-left"
+            label='Back'
+            outlined
+            size="small"
+            className="text-gray-600 border-gray-300 hover:bg-gray-50 transition-all duration-200 text-sm"
+            onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)}
+          />
             <div className="flex flex-col">
               <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
                 {ticketDetail.name || 'User Flow Analysis'}
@@ -324,14 +326,18 @@ function UserFlowDetail2() {
           {/* Enhanced Sidebar */}
           <div className="w-full xl:w-[440px] 2xl:w-[480px] xl:shrink-0">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-              <div className="bg-gradient-to-r from-blue-600 to-indigo-600 px-4 sm:px-6 py-4">
-                <h2 className="text-white font-semibold text-base sm:text-lg flex items-center gap-2">
-                  <span className="w-2 h-2 bg-white rounded-full animate-pulse"></span>
-                  Configuration Panel
-                </h2>
-                <p className="text-blue-100 text-xs sm:text-sm mt-1">
-                  Configure your user flow analysis
-                </p>
+              <div className="px-4 sm:px-6 py-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 flex items-center justify-center rounded-lg bg-blue-50">
+                    <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 5h18M8 5v11a1 1 0 001 1h6a1 1 0 001-1V5m-6 7v6" />
+                    </svg>
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-gray-900 font-semibold text-sm sm:text-base truncate">Analysis Configuration</h2>
+                    <p className="text-gray-500 text-xs mt-0.5 truncate">Configure your user flow analysis</p>
+                  </div>
+                </div>
               </div>
               <div className="p-4 sm:p-6">
                 <UserFlowFilterPanel
@@ -349,7 +355,7 @@ function UserFlowDetail2() {
 
           {/* Enhanced Chart Area */}
           <div className="flex-1 min-w-0 w-full">
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden min-h-[500px] sm:min-h-[600px] xl:min-h-[700px]">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden min-h-[500px] sm:min-h-[600px] xl:min-h-[825px]">
               {/* Chart Header */}
               <div className="bg-gradient-to-r from-gray-50 to-gray-100/50 px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">

@@ -88,45 +88,11 @@ export default function ChartSettingPanel({
   firstOrLastLabel,
   onApply,
 }) {
-  const didDefaultSelectRef = useRef(false);
-
-  // ===== REMOVED AUTO RELOAD LOGIC to prevent chart settings loss =====
-  // This auto-reload was causing chart settings to be lost on refresh
-  // useEffect(() => {
-  //   try {
-  //     const url = new URL(window.location.href);
-  //     if (!url.searchParams.has("_once")) {
-  //       url.searchParams.set("_once", "1");
-  //       window.history.replaceState(null, "", url.toString());
-  //       window.location.reload();
-  //       return;
-  //     } else {
-  //       // Lần mount sau reload: dọn URL cho sạch (không reload)
-  //       setTimeout(() => {
-  //         const clean = new URL(window.location.href);
-  //         clean.searchParams.delete("_once");
-  //         window.history.replaceState(null, "", clean.toString());
-  //       }, 0);
-  //     }
-  //   } catch (_) {
-  //     // an toàn: nếu lỗi vì URL API, không reload để tránh loop
-  //   }
-  // }, []);
-
-  // Auto-select ALL events đúng 1 lần nếu chưa có lựa chọn
-  useEffect(() => {
-    if (didDefaultSelectRef.current) return;
-    const hasSelection = !!(eventsCsv && eventsCsv.trim());
-    if (hasSelection) {
-      didDefaultSelectRef.current = true;
-      return;
-    }
-    const allCsv = (eventOptions || []).map((o) => String(o.value)).join(",");
-    if (allCsv) {
-      onChangeEventsCsv?.(allCsv);
-      didDefaultSelectRef.current = true;
-    }
-  }, [eventOptions]); // không phụ thuộc eventsCsv để không re-select sau khi user chỉnh
+  // NOTE: Auto-select-all behavior removed to avoid selecting every event on page refresh.
+  // The previous implementation would set all events into `eventsCsv` once on mount
+  // when the CSV was empty; that caused unexpected selection after a refresh.
+  // Intentionally left no automatic selection here — selection is now fully driven
+  // by parent props and user interaction.
 
   // ===== Cố định chiều cao theo 8 DÒNG (không còn theo 8 item) =====
   const TAGS_LINE_HEIGHT = 30; // px (chip + gap)
@@ -138,7 +104,9 @@ export default function ChartSettingPanel({
     if (Array.isArray(selectedEventLabels) && selectedEventLabels.length > 0) {
       return selectedEventLabels;
     }
-    if (!eventsCsv || !eventOptions?.length) return [];
+    if (!eventsCsv || !eventOptions?.length) {
+      return [];
+    }
     const ids = eventsCsv
       .split(",")
       .map((s) => s.trim())
@@ -147,7 +115,9 @@ export default function ChartSettingPanel({
       (eventOptions || []).map((o) => [String(o.value), o.label ?? String(o.value)])
     );
     // giữ theo thứ tự trong CSV
-    return ids.map((id) => labelMap.get(id) ?? id);
+    const result = ids.map((id) => labelMap.get(id) ?? id);
+    
+    return result;
   }, [selectedEventLabels, eventsCsv, eventOptions]);
 
   return (
