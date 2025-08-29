@@ -131,6 +131,7 @@ const AbTestFunnelForm = ({
   
   // Refs for step components
   const stepSelectorRefs = useRef({});
+  const updateTimeoutRef = useRef(null);
 
   // Debug: Log the funnels data
   console.log("AbTestFunnelForm - funnels prop:", funnels);
@@ -147,6 +148,35 @@ const AbTestFunnelForm = ({
   // Drag and drop state
   const [draggedStepIndex, setDraggedStepIndex] = useState(null);
   const [dragOverStepIndex, setDragOverStepIndex] = useState(null);
+
+  // Local state to prevent excessive parent updates
+  const [localFunnels, setLocalFunnels] = useState(funnels || []);
+
+  // Debounced update to parent
+  const debouncedUpdateParent = useCallback((newFunnels) => {
+    if (updateTimeoutRef.current) {
+      clearTimeout(updateTimeoutRef.current);
+    }
+    
+    updateTimeoutRef.current = setTimeout(() => {
+      if (setFunnels) {
+        setFunnels(newFunnels);
+      }
+    }, 100); // 100ms debounce
+  }, [setFunnels]);
+
+  // Update local funnels and notify parent with debounce
+  const updateFunnels = useCallback((newFunnels) => {
+    setLocalFunnels(newFunnels);
+    debouncedUpdateParent(newFunnels);
+  }, [debouncedUpdateParent]);
+
+  // Sync local state with prop changes
+  useEffect(() => {
+    if (funnels && JSON.stringify(funnels) !== JSON.stringify(localFunnels)) {
+      setLocalFunnels(funnels);
+    }
+  }, [funnels]); // Remove localFunnels dependency to prevent loops
 
   // Helper to get event parameter values
   const getEpValues = async (epKey) => {
@@ -185,7 +215,7 @@ const AbTestFunnelForm = ({
    */
   const addFunnel = () => {
     const newFunnels = [...safeFunnels, defaultFunnel(safeFunnels.length)];
-    setFunnels(newFunnels);
+    updateFunnels(newFunnels);
     // Only switch to new funnel if explicitly adding (not during initialization)
     setActiveFunnel(safeFunnels.length);
   };
@@ -210,7 +240,7 @@ const AbTestFunnelForm = ({
     }
     // If removing a tab after current active, keep the same index
     
-    setFunnels(updated);
+    updateFunnels(updated);
     if (newActive !== activeFunnel) {
       setActiveFunnel(newActive);
     }
@@ -222,7 +252,7 @@ const AbTestFunnelForm = ({
    * @param {string} name - New funnel name
    */
   const updateFunnelName = (idx, name) => {
-    setFunnels(safeFunnels.map((f, i) => (i === idx ? { ...f, name } : { ...f })));
+    updateFunnels(safeFunnels.map((f, i) => (i === idx ? { ...f, name } : { ...f })));
   };
 
   /**
@@ -231,7 +261,7 @@ const AbTestFunnelForm = ({
    * @param {'S'|'NS'} funnelType - New funnel type
    */
   const updateFunnelType = (idx, funnelType) => {
-    setFunnels(safeFunnels.map((f, i) => (i === idx ? { ...f, funnel_type: funnelType } : { ...f })));
+    updateFunnels(safeFunnels.map((f, i) => (i === idx ? { ...f, funnel_type: funnelType } : { ...f })));
   };
 
   /**
@@ -244,7 +274,7 @@ const AbTestFunnelForm = ({
     const updated = safeFunnels.map((f, i) =>
       i === funnelIdx ? { ...f, steps: apiSteps } : { ...f }
     );
-    setFunnels(updated);
+    updateFunnels(updated);
   };
 
   /**
@@ -484,10 +514,26 @@ const AbTestFunnelForm = ({
     }
   }, [formData.app?.id, eventOptionsFormatted.length, eventLoading]);
 
-  // Add fallback for funnels
-  const safeFunnels = funnels || [];
+  // Add fallback for funnels - use local state
+  const safeFunnels = localFunnels || [];
 
   // In Add Mode, ensure we have a new funnel and set it as active
+  useEffect(() => {
+    if (isAddMode && updateFunnels) {
+      // Filter out existing funnels (those with id) and ensure we have at least one new funnel
+      const newFunnels = safeFunnels.filter((funnel) => !funnel.id);
+      if (newFunnels.length === 0) {
+        updateFunnels([defaultFunnel(0)]);
+        setActiveFunnel(0);
+      } else {
+        // Set the first new funnel as active only if no active funnel is set
+        const firstNewFunnelIndex = safeFunnels.findIndex((funnel) => !funnel.id);
+        if (firstNewFunnelIndex !== -1 && activeFunnel < 0) {
+          setActiveFunnel(firstNewFunnelIndex);
+        }
+      }
+    }
+  }, [isAddMode, updateFunnels]); // Removed safeFunnels dependency to prevent unwanted re-runs
   useEffect(() => {
     if (isAddMode && setFunnels) {
       // Filter out existing funnels (those with id) and ensure we have at least one new funnel
