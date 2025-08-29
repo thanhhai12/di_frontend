@@ -8,7 +8,7 @@ function HeaderOnly() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Show ProjectTabs on /, /project-list and /overview pages
-  const showProjectTabs = ["/", "/project-list", "/overview"].includes(location.pathname);
+  const showProjectTabs = ["/", "/project-list", "/overview", "/text2sql"].includes(location.pathname);
 
   return (
     <>

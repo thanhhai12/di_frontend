@@ -1,10 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useLocation, Link } from "react-router-dom";
 import { NavLink } from "react-router-dom";
-// import ExperimentSelector from "./ExperimentSelector";
-// import TicketSelector from "./TicketSelector";
 import { useSelector } from "react-redux";
-import "./tabs.css";
 
 const Tabs = () => {
   const location = useLocation();
@@ -21,7 +18,8 @@ const Tabs = () => {
     if (!ticking.current) {
       requestAnimationFrame(() => {
         const currentScrollY = window.scrollY;
-        const scrollDirection = currentScrollY > lastScrollY.current ? "down" : "up";
+        const scrollDirection =
+          currentScrollY > lastScrollY.current ? "down" : "up";
 
         // Show tabs when scrolling up, at the top, or scrolling direction changes
         if (scrollDirection === "up" || currentScrollY <= 50) {
@@ -115,7 +113,12 @@ const Tabs = () => {
         glow: "/config",
         label: "Configuration",
         icon: "pi pi-sliders-h",
-        subItems: [{ to: `/${selectedGame?.app_id}/config-custom-events`, label: "Metric management" }],
+        subItems: [
+          {
+            to: `/${selectedGame?.app_id}/config-custom-events`,
+            label: "Metric management",
+          },
+        ],
       };
     }
     if (hasPageAccess("settings") || isAdmin) {
@@ -143,7 +146,10 @@ const Tabs = () => {
           <div className="flex items-center space-x-0">
             {/* Render all navItems except Configuration */}
             {navItems
-              .filter((item) => item.label !== "Settings" && item.label !== "Configuration")
+              .filter(
+                (item) =>
+                  item.label !== "Settings" && item.label !== "Configuration"
+              )
               .map((item, idx, arr) => {
                 // Insert selectors right after A/B Testing tab
                 const isAbTestTab = item.label === "A/B Testing";
@@ -184,21 +190,6 @@ const Tabs = () => {
                         </div>
                       )}
                     </div>
-                    {/* Insert selectors immediately after A/B Testing tab
-                    {isAbTestTab && (
-                      <>
-                        {pathname.includes("/ab-test") && (
-                          <div className="rounded py-1 ml-2 p-5">
-                            <ExperimentSelector />
-                          </div>
-                        )}
-                        {pathname.includes("/ab-test-advanced-analysis/") && (
-                          <div className="rounded py-1 ml-2">
-                            <TicketSelector />
-                          </div>
-                        )}
-                      </>
-                    )} */}
                   </React.Fragment>
                 );
               })}
@@ -207,7 +198,10 @@ const Tabs = () => {
           {/* Configuration and Settings tabs on the far right */}
           <div className="flex items-center gap-x-3 tab-selectors">
             {navItems
-              .filter((item) => item.label === "Configuration" || item.label === "Settings")
+              .filter(
+                (item) =>
+                  item.label === "Configuration" || item.label === "Settings"
+              )
               .map((item) => (
                 <div
                   key={item.label}
@@ -232,19 +226,21 @@ const Tabs = () => {
                     </div>
                   </NavLink>
                   {/* Dropdown Menu */}
-                  {hoveredItem === item.label && item.subItems && item.subItems.length > 0 && (
-                    <div className="absolute top-full left-0 w-48 bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700 py-2 z-50 animate-fadeIn">
-                      {item.subItems.map((subItem) => (
-                        <NavLink
-                          key={subItem.label}
-                          to={subItem.to}
-                          className="block px-4 py-2 text-gray-800 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors duration-10 text-sm"
-                        >
-                          {subItem.label}
-                        </NavLink>
-                      ))}
-                    </div>
-                  )}
+                  {hoveredItem === item.label &&
+                    item.subItems &&
+                    item.subItems.length > 0 && (
+                      <div className="absolute top-full left-0 w-48 bg-white dark:bg-gray-800 shadow-lg rounded-sm border border-gray-200 dark:border-gray-700 py-2 z-50 animate-fadeIn">
+                        {item.subItems.map((subItem) => (
+                          <NavLink
+                            key={subItem.label}
+                            to={subItem.to}
+                            className="block px-4 py-2 text-gray-800 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors duration-10 text-sm"
+                          >
+                            {subItem.label}
+                          </NavLink>
+                        ))}
+                      </div>
+                    )}
                 </div>
               ))}
           </div>

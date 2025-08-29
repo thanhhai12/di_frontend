@@ -1,5 +1,11 @@
 import React, { useEffect } from "react";
-import { Routes, Route, useLocation, useNavigate, Navigate } from "react-router-dom";
+import {
+  Routes,
+  Route,
+  useLocation,
+  useNavigate,
+  Navigate,
+} from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { setUserProfile } from "./action/UserProfile";
 
@@ -42,6 +48,7 @@ import DynamicTablePage from "./pages/Exploration/DynamicTable";
 import UserFlowDetail2 from "./components/Exploration/UserFlow";
 import FTUEAnalysisChart from "./components/Exploration/FTUEAnalysis";
 import TimelineAnalysisPage from "./pages/Exploration/TimelineAnalysis";
+import Text2SQLPage from "./pages/Text2SQL";
 
 function App() {
   const location = useLocation();
@@ -134,16 +141,25 @@ function App() {
           </Route>
 
           <Route exact path="overview" element={<OverviewPage />} />
-
+          {/* Admin Routes */}
           <Route path="admin/*" element={<AdminPage />} />
+
+          {/* Project List Route */}
           <Route exact path="project-list" element={<ProjectListPage />} />
+
           {/* Project Management Routes */}
           <Route path="projects/*" element={<ProjectManagementPage />} />
+
+          {/* Text to SQL Route */}
+          <Route path="text2sql" element={<Text2SQLPage />} />
         </Route>
 
         <Route path="/:projectId" element={<GeneralLayout />}>
           {/* Custom Metrics List Route */}
-          <Route path="config-custom-events" element={<CustomEventMngmtPage />} />
+          <Route
+            path="config-custom-events"
+            element={<CustomEventMngmtPage />}
+          />
 
           <Route index element={<BlankPage />} />
           <Route path="settings" element={<BlankPage />} />
@@ -154,7 +170,10 @@ function App() {
             <Route path="funnel/:id" element={<FunnelChartPage />} />
             <Route path="user-flow/:id" element={<UserFlowDetail2 />} />
             <Route path="ftue-analysis/:id" element={<FTUEAnalysisChart />} />
-            <Route path="timeline-analysis/:id" element={<TimelineAnalysisPage />} />
+            <Route
+              path="timeline-analysis/:id"
+              element={<TimelineAnalysisPage />}
+            />
           </Route>
 
           <Route path="funnel" element={<FunnelListPage />}>
@@ -171,12 +190,18 @@ function App() {
             <Route index element={<></>} />
             <Route path=":id" element={<AbTestItemOverviewPage />} />
           </Route>
-          <Route path="ab-test/experiment-config/:id" element={<ExperimentConfig />} />
+          <Route
+            path="ab-test/experiment-config/:id"
+            element={<ExperimentConfig />}
+          />
           <Route path="ab-test-advanced-analysis" element={<CustomReport />}>
             <Route index element={<></>} />
             <Route path=":id" element={<CustomReportItem />} />
           </Route>
-          <Route path="ab-test/custom-metrics" element={<CustomEventMngmtPage />} />
+          <Route
+            path="ab-test/custom-metrics"
+            element={<CustomEventMngmtPage />}
+          />
         </Route>
       </Routes>
     </>

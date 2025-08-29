@@ -60,7 +60,7 @@ export const getHeaders = (customHeaders = {}) => ({
 export const createApiUrl = (endpoint) => {
   const baseUrl = getBaseUrl();
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint.slice(1) : endpoint;
-  return `${baseUrl}${cleanEndpoint}`;
+  return `${baseUrl}/${cleanEndpoint}`;
 };
 
 /**
