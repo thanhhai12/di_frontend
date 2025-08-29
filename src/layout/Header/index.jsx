@@ -14,7 +14,7 @@ const DATE_VERSION = import.meta.env.VITE_DATE_VERSION;
 // import ThemeToggle from '../lib/ThemeToggle';
 import UserMenu from "./DropdownProfile";
 import AppSelector from "./AppSelector";
-import logo from "../../images/logo.png";
+import Logo from "../../images/Logo.png";
 
 function Header({ showProjectSelector, sidebarOpen = false, setSidebarOpen = () => {}, variant = "default" }) {
   const location = useLocation();
@@ -37,7 +37,7 @@ function Header({ showProjectSelector, sidebarOpen = false, setSidebarOpen = () 
             {/* Logo */}
             <div className="flex items-center">
               <NavLink to="/project-list" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                <img src={logo} alt="Logo" className="h-12 w-auto" />
+                <img src={Logo} alt="Logo" className="h-12 w-auto" />
               </NavLink>
             </div>
 
