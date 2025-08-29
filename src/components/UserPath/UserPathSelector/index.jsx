@@ -57,7 +57,7 @@ function UserPathSelector({ isSecondary, saveFilterKey, filters, fetchingFilters
           <h3 className="text-base font-semibold text-gray-800 dark:text-gray-200">
             {isSecondary ? (
               <span className="flex items-center gap-2">
-                <i className="pi pi-chart-line text-purple-500"></i>
+                <i className="pi pi-chart-line text-red-500"></i>
                 Comparative's filters
               </span>
             ) : (

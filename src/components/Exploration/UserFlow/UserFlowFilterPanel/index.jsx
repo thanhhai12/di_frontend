@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Button } from "primereact/button";
 import { formatLocalDate } from "../../../../utils/datetime";
+import { useFilterStorage } from '../../../../hooks/useFilterStorage';
 
 import PrimaryFiltersPanel from "./PrimaryFiltersPanel";
 import ChartSettingPanel from "./ChartSettingPanel";
@@ -33,6 +34,14 @@ function UserFlowFilterPanel({
     return defaultMetric.concat(customMetric);
   }, [filters]);
 
+  // Use persistent storage for filter values
+  const storageKey = `userFlowFilters_${ticketDetail?.id || 'default'}`;
+  const defaultPersistentFilters = {
+    selectFirstOrLast: "first",
+    firstOrLastEvent: ""
+  };
+  const { filters: persistentFilters, updateFilter } = useFilterStorage(storageKey, defaultPersistentFilters);
+
   // Local states
   const [selectFirstOrLast, setSelectFirstOrLast] = useState("");
   const [firstOrLastEvent, setFirstOrLastEvent] = useState("");
@@ -41,20 +50,29 @@ function UserFlowFilterPanel({
   const [generalFilters, setGeneralFilters] = useState(""); // JSON string (Primary filters)
   const [hasUpdates, setHasUpdates] = useState(false);
 
-  // Init 1 lần từ ticketFilters; lần sau chỉ cập nhật generalFilters để không reset Chart settings
+  // Init 1 lần từ ticketFilters hoặc persistent storage; lần sau chỉ cập nhật generalFilters để không reset Chart settings
   const didInit = useRef(false);
   useEffect(() => {
     if (!didInit.current) {
-      setSelectFirstOrLast(ticketFilters.select_first_or_last || "");
-      setFirstOrLastEvent(ticketFilters.first_or_last_event || "");
-      setChartType(ticketFilters.chart_type || "1");
-      setEvents(ticketFilters.event_id || "");
-      setGeneralFilters(ticketFilters.general_filter || "");
+      // Priority: ticketFilters (from server) > persistentFilters (from localStorage) > defaults
+      const serverSelectFirstOrLast = ticketFilters.select_first_or_last;
+      const serverFirstOrLastEvent = ticketFilters.first_or_last_event;
+      const serverChartType = ticketFilters.chart_type;
+      const serverEvents = ticketFilters.event_id;
+      const serverGeneralFilters = ticketFilters.general_filter;
+
+      // Use server values if available, otherwise use persistent values
+      setSelectFirstOrLast(serverSelectFirstOrLast || persistentFilters.selectFirstOrLast);
+      setFirstOrLastEvent(serverFirstOrLastEvent || persistentFilters.firstOrLastEvent);
+      setChartType(serverChartType || "1");
+      setEvents(serverEvents || "");
+      setGeneralFilters(serverGeneralFilters || "");
       didInit.current = true;
       return;
     }
+    // Only update generalFilters on subsequent changes to preserve chart settings
     setGeneralFilters(ticketFilters.general_filter || "");
-  }, [ticketFilters]);
+  }, [ticketFilters, persistentFilters]);
 
   useEffect(() => {
     onHasUpdatesChange && onHasUpdatesChange(hasUpdates);
@@ -68,8 +86,15 @@ function UserFlowFilterPanel({
   // Apply -> gọi API cha
   const refresh = useCallback(
     (sfol, fole) => {
-      const select_first_or_last = sfol || selectFirstOrLast;
+      const select_first_or_last = sfol || selectFirstOrLast || "first";
       const first_or_last_event = fole || firstOrLastEvent;
+      
+      // Validate required fields before making API call
+      if (!first_or_last_event) {
+        console.warn("First/Last event is required but not selected");
+        return;
+      }
+      
       onRefresh({
         general_filter: generalFilters,
         event_id: events,
@@ -81,6 +106,19 @@ function UserFlowFilterPanel({
     },
     [generalFilters, events, selectFirstOrLast, firstOrLastEvent, chartType, onRefresh]
   );
+
+  // Handlers that also persist to localStorage
+  const handleSelectFirstOrLastChange = useCallback((value) => {
+    setSelectFirstOrLast(value);
+    updateFilter('selectFirstOrLast', value);
+    setHasUpdates(true);
+  }, [updateFilter]);
+
+  const handleFirstOrLastEventChange = useCallback((value) => {
+    setFirstOrLastEvent(value);
+    updateFilter('firstOrLastEvent', value);
+    setHasUpdates(true);
+  }, [updateFilter]);
 
   // Handler từ PrimaryFiltersPanel
   const handlePrimaryUpdate = useCallback((payload) => {
@@ -124,9 +162,9 @@ function UserFlowFilterPanel({
         chartType={chartType || "1"}
         onChangeChartType={(v) => { setChartType(v); setHasUpdates(true); }}
         selectFirstOrLast={selectFirstOrLast || "first"}
-        onChangeSelectFirstOrLast={(v) => { setSelectFirstOrLast(v); setHasUpdates(true); }}
+        onChangeSelectFirstOrLast={handleSelectFirstOrLastChange}
         firstOrLastEvent={firstOrLastEvent}
-        onChangeFirstOrLastEvent={(v) => { setFirstOrLastEvent(v); setHasUpdates(true); }}
+        onChangeFirstOrLastEvent={handleFirstOrLastEventChange}
         eventsCsv={events}
         onChangeEventsCsv={(csv) => { setEvents(csv); setHasUpdates(true); }}
         selectedEventLabels={selectedEventLabels}
@@ -144,3 +182,5 @@ function UserFlowFilterPanel({
 }
 
 export default UserFlowFilterPanel;
+
+

@@ -145,12 +145,12 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
           areaStyle: {}, // Empty object - color will be auto-generated
           lineStyle: {
             width: 3,
-            color: '#059669ff'
+            color: '#ef4444'
           },
           symbol: 'circle',
           symbolSize: 8,
           itemStyle: {
-            color: '#059669ff',
+            color: '#ef4444',
             borderColor: '#FFFFFF',
             borderWidth: 2
           }
@@ -162,7 +162,7 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
   }, [primaryData, comparativeData, compareMode]);
 
   // Custom colors to match the original design
-  const customColors = ["#3B82F6", "#059669ff"];
+  const customColors = ["#3B82F6", "#ef4444"];
 
   // Custom tooltip formatter for percentage values - optimized version
   const customTooltipFormatter = (params) => {
@@ -365,7 +365,6 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
 
       <LineChart
         title={compareMode === "time_intervals" ? "FTUE Time Intervals Chart" : "FTUE Retention"}
-        // subtitle={compareMode === "time_intervals" ? "Time intervals for each event in the funnel" : "First Time User Experience Analysis"}
         chartData={chartData}
         height={426}
         loading={loading}
@@ -373,7 +372,7 @@ const FTUEConvChart = ({ primaryData = [], comparativeData = [], loading = false
         xAxis={{ ...xAxisConfig }}
         gridMargins={{ bottom: '0%', top: '10%' }}
         tooltipText={compareMode === "time_intervals" ? "Shows time intervals for each event" : "Hover over points to see detailed information about user rates for each event"}
-        customColors={customColors}
+        customColors={compareMode === 'user_rate' ? ['#2563eb', '#ef4444'] : undefined}
         tooltip={
           disableTooltip ? { show: false } : {
             trigger: "axis",

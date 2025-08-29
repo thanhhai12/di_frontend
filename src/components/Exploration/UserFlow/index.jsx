@@ -11,12 +11,10 @@ function UserFlowDetail2() {
   const { id } = useParams();  // Get ticket ID from URL
   const navigate = useNavigate();
   const refreshCount = useSelector((state) => state.sankey.refreshcount);
-  const prev = useRef({ refreshCount });
 
   const [chartData, setChartData] = useState([])
   const [fetchingChartData, setFetchingChartData] = useState(null)
   const [error, setError] = useState(null)
-  const [sankeySteps, setSankeySteps] = useState(0)
 
   const [expandedNodes, setExpandedNodes] = useState(["0"])
   const [chartData2, setChartData2] = useState([])
@@ -30,25 +28,12 @@ function UserFlowDetail2() {
   const moreFiltersActionRef = useRef(null)
   const applyActionRef = useRef(null)
   const ticketFilters = ticketDetail.filters || {}
-  const isChartType2 = ticketFilters.chart_type == "2"
-
-  // Determine if we should render from right to left based on select_first_or_last field
-  const isLastStep = false // ticketFilters.select_first_or_last === "last"
+  const isChartType2 = ticketFilters.chart_type === "2"
+  const isLastStepSelected = ticketFilters.select_first_or_last === "last"
 
   const sankeyNodesData = useMemo(() => {
     const step_ls = [...Array(10)]
     const nodesData = {}
-
-    // Find max step for reversing when isLastStep is true
-    let maxStepFound = 0;
-    for (let idx = 0; idx < chartData.length; idx++) {
-      const row = chartData[idx];
-      for (let step = 1; step < step_ls.length + 1; step++) {
-        if (row[`step_${step}`]) {
-          maxStepFound = Math.max(maxStepFound, step);
-        }
-      }
-    }
 
     for (let idx = 0; idx < chartData.length; idx++) {
       const row = chartData[idx];
@@ -56,15 +41,15 @@ function UserFlowDetail2() {
         const nodeId = String(row[`step_${step}_path_encoder`])
         const nodeName = row[`step_${step}`]
         if (step == 1) {
-          const beginNodeName = isLastStep ? "End" : "Begin";
-          nodesData["0"] = {
-            step: 0,
-            initialValue: 0,
-            fromNode: { id: "0", name: beginNodeName },
-            toNode: {
-              [nodeId]: { node: { id: nodeId, name: nodeName }, value: row[`step_${step}_user_count`] }
-            }
+        const beginNodeName = isLastStepSelected ? "End" : "Begin";
+        nodesData["0"] = {
+          step: 0,
+          initialValue: 0,
+          fromNode: { id: "0", name: beginNodeName },
+          toNode: {
+            [nodeId]: { node: { id: nodeId, name: nodeName }, value: row[`step_${step}_user_count`] }
           }
+        }
         }
         let nextNodeId = null
         let nextNodeName = null
@@ -91,7 +76,7 @@ function UserFlowDetail2() {
     }
 
     return nodesData
-  }, [chartData, isLastStep]);
+}, [chartData, isLastStepSelected]);
 
   const sankeyData = useMemo(() => {
     const nodes = {};
@@ -106,7 +91,7 @@ function UserFlowDetail2() {
         id: data.fromNode.id,
         name: data.fromNode.name,
         step: data.step,
-        initialValue: data.initialValue
+      initialValue: data.initialValue ?? 0
       }
       const toNodeKeys = Object.keys(data.toNode).filter(x => x != 'null')
       for (let targetIdx = 0; targetIdx < toNodeKeys.length; targetIdx++) {
@@ -125,11 +110,10 @@ function UserFlowDetail2() {
         }
       }
     }
-    setSankeySteps(maxStep + 1)
-
     return {
-      nodes: Object.values(nodes).sort((a, b) => b.initialValue - a.initialValue),
-      links: sankeyLinks
+      nodes: Object.values(nodes).sort((a, b) => (b.initialValue ?? 0) - (a.initialValue ?? 0)),
+      links: sankeyLinks,
+      steps: maxStep + 1,
     };
   }, [sankeyNodesData, expandedNodes]);
 
@@ -172,7 +156,8 @@ function UserFlowDetail2() {
     }
     return {
       nodes: Array.from(nodesMap.values()),
-      links: sankeyLinks
+      links: sankeyLinks,
+      steps: maxStep + 1,
     };
   }, [chartData2, type2MaxSteps]);
 
@@ -181,7 +166,7 @@ function UserFlowDetail2() {
     if (isChartType2) {
       setType2MaxSteps(node.step + 1)
     }
-    if (nodeId == "0") {
+  if (nodeId === "0") {
       setExpandedNodes([...expandedNodes])
       return
     }
@@ -200,7 +185,7 @@ function UserFlowDetail2() {
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/exploration/user-flow-chart/${id}`
       if (refreshCount > 0) {
-        url_builder += `&refresh=true`;
+        url_builder += `?refresh=true`;
       }
       const token = localStorage.getItem("userToken");
       const response = await fetch(url_builder, {
@@ -264,6 +249,13 @@ function UserFlowDetail2() {
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/exploration/reports/${id}`;
       const token = localStorage.getItem("userToken");
+      
+      // Validate required fields before making API call
+      if (!newData.first_or_last_event) {
+        setError({ message: "First/Last event is required. Please select an event before applying." });
+        return;
+      }
+      
       const response = await fetch(url_builder, {
         method: "PATCH",
         headers: {
@@ -282,15 +274,14 @@ function UserFlowDetail2() {
       const data = await response.json();
       if (response.ok) {
         setTicketDetail(data);
-        if (data.filters?.first_or_last_event) {
-          fetchChartData()
-        }
+        // Always fetch chart data after successful update
+        fetchChartData()
       } else {
         setError(data);
       }
     } catch (error) {
       setError(error);
-      console.error("Error fetching projects:", error);
+      console.error("Error updating ticket:", error);
     } finally {
       setFetchingTicket(false);
     }
@@ -305,61 +296,111 @@ function UserFlowDetail2() {
     setChartData2([])
   }
 
-  const test = () => {
-    setChartData([...chartData])
-  }
-
   return (
-    <div className="px-3">
-      <div className="flex items-center gap-4 mb-4 justify-between">
-        <div className="flex items-center gap-4">
-          <Button
-            icon="pi pi-arrow-left"
-            label="Back"
-            outlined
-            onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)}
-          />
-          <div className="font-bold text-sm">{ticketDetail.name}</div>
-        </div>
-        <div className="flex items-center gap-4">
-          {/* <Button label="test" onClick={test} /> */}
-        </div>
-      </div>
-
-      {/* Bố cục 2 cột: Trái = Primary's filters (panel), Phải = chart trong khung trắng */}
-      <div className="flex items-start gap-4">
-        {/* Sidebar trái */}
-        <div className="w-[420px] xl:w-[460px] shrink-0">
-          <UserFlowFilterPanel
-            ticketDetail={ticketDetail}
-            onRefresh={updateTicket}
-            onStartOver={onStartOver}
-            loading={fetchingTicket}
-            onHasUpdatesChange={setHasUpdates}
-            onMoreFiltersClick={(action) => { moreFiltersActionRef.current = action }}
-            onApplyClick={(action) => { applyActionRef.current = action }}
-          />
-        </div>
-
-        {/* Khu vẽ chart ở bên phải, KHUNG TRẮNG chỉ bọc phần chart */}
-        <div className="flex-1 min-w-0">
-          {/* CHANGED: bỏ scroll ngang ở đây để khung không bị co; giao quyền scroll cho SankeyDiagram */}
-           <div className="relative w-full min-w-0 overflow-hidden bg-white rounded-xl p-3">
-            <InsetSpinner loading={fetchingChartData} />
-
-            {(chartData.length > 0 || chartData2.length > 0) ? null : (
-              <div className="w-full text-center text-gray-500 py-4">
-                Select events to explore the user flow
-              </div>
-            )}
-
-            {/* CHANGED: bỏ wrapper min-w để không ép co/giãn, trả Sankey trực tiếp */}
-            <SankeyDiagram
-              data={isChartType2 ? sankeyData2 : sankeyData}
-              steps={isChartType2 ? type2MaxSteps : sankeySteps}
-              onNodeClick={handleOnNodeClick}
-              isLastStep={ticketDetail.filters?.select_first_or_last == "last"}
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
+      <div className="px-4 py-6 max-w-[1600px] mx-auto">
+        {/* Enhanced Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 mb-6 sm:mb-8">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <Button
+              icon="pi pi-arrow-left"
+              label="Back"
+              className="p-button-outlined p-button-secondary shadow-sm hover:shadow-md transition-all duration-200 text-sm"
+              onClick={() => navigate(`/${ticketDetail?.project?.app_id}/exploration`)}
             />
+            <div className="flex flex-col">
+              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+                {ticketDetail.name || 'User Flow Analysis'}
+              </h1>
+              <p className="text-xs sm:text-sm text-gray-500 mt-1">
+                Visualize user journey and behavior patterns
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Enhanced responsive layout */}
+        <div className="flex flex-col xl:flex-row items-start gap-6 min-h-[calc(100vh-200px)]">
+          {/* Enhanced Sidebar */}
+          <div className="w-full xl:w-[440px] 2xl:w-[480px] xl:shrink-0">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+              <div className="bg-gradient-to-r from-blue-600 to-indigo-600 px-4 sm:px-6 py-4">
+                <h2 className="text-white font-semibold text-base sm:text-lg flex items-center gap-2">
+                  <span className="w-2 h-2 bg-white rounded-full animate-pulse"></span>
+                  Configuration Panel
+                </h2>
+                <p className="text-blue-100 text-xs sm:text-sm mt-1">
+                  Configure your user flow analysis
+                </p>
+              </div>
+              <div className="p-4 sm:p-6">
+                <UserFlowFilterPanel
+                  ticketDetail={ticketDetail}
+                  onRefresh={updateTicket}
+                  onStartOver={onStartOver}
+                  loading={fetchingTicket}
+                  onHasUpdatesChange={setHasUpdates}
+                  onMoreFiltersClick={(action) => { moreFiltersActionRef.current = action }}
+                  onApplyClick={(action) => { applyActionRef.current = action }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Enhanced Chart Area */}
+          <div className="flex-1 min-w-0 w-full">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden min-h-[500px] sm:min-h-[600px] xl:min-h-[700px]">
+              {/* Chart Header */}
+              <div className="bg-gradient-to-r from-gray-50 to-gray-100/50 px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div>
+                    <h3 className="font-semibold text-gray-900 text-base sm:text-lg">
+                      User Flow Visualization
+                    </h3>
+                    <p className="text-xs sm:text-sm text-gray-600 mt-1">
+                      {isChartType2 ? 'Advanced Flow Analysis' : 'Standard Flow Analysis'}
+                      {isLastStepSelected && ' • Last Event Focus'}
+                    </p>
+                  </div>
+                  {(chartData.length > 0 || chartData2.length > 0) && (
+                    <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-500">
+                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                      Data loaded
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Chart Content */}
+              <div className="relative p-3 sm:p-6">
+                <InsetSpinner loading={fetchingChartData} />
+                
+                {(chartData.length > 0 || chartData2.length > 0) ? (
+                  <div className="transition-all duration-300 ease-in-out">
+                    <SankeyDiagram
+                      data={isChartType2 ? sankeyData2 : sankeyData}
+                      steps={isChartType2 ? sankeyData2.steps : sankeyData.steps}
+                      onNodeClick={handleOnNodeClick}
+                      isLastStep={isLastStepSelected}
+                    />
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-12 sm:py-20 text-center px-4">
+                    <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-2xl flex items-center justify-center mb-4">
+                      <svg className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                      </svg>
+                    </div>
+                    <h4 className="text-base sm:text-lg font-semibold text-gray-900 mb-2">
+                      Ready to Analyze User Flow
+                    </h4>
+                    <p className="text-sm sm:text-base text-gray-600 max-w-md">
+                      Configure your events and filters in the panel {window.innerWidth >= 1280 ? 'on the left' : 'above'}, then click Apply to visualize the user journey.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </div>

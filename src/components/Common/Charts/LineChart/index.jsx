@@ -254,7 +254,7 @@ const LineChart = ({
       gridColor: isDark ? "#6c757d" : "#e9ecef",
       backgroundColor: isDark ? "#374151" : "#ffffff",
       tooltipBg: isDark ? "rgba(31, 41, 55, 0.95)" : "rgba(17, 24, 39, 0.95)",
-      borderColor: isDark ? "#6c757d" : "#374151",
+      borderColor: isDark ? "#6c757d" : "#ffffffff",
     };
   }, [theme]);
 
@@ -519,15 +519,15 @@ const LineChart = ({
 
   // Comprehensive tooltip configuration supporting full ECharts tooltip API
   const getTooltipConfig = useCallback(() => {
-    // Default tooltip configuration with theme-aware styling
+    // Default tooltip configuration with forced white background
     const defaultTooltip = {
       trigger: "axis",
-      backgroundColor: themeConfig.tooltipBg,
+      backgroundColor: "#fff", // force white background
       borderColor: themeConfig.borderColor,
       borderWidth: 1,
       textStyle: {
-        color: "#ffffff",
-        fontSize: 14,
+        color: "#222",
+        fontSize: 13,
         fontWeight: 500,
       },
       extraCssText:
@@ -538,19 +538,18 @@ const LineChart = ({
         const paramArray = Array.isArray(params) ? params : [params];
         if (paramArray.length === 0) return "";
 
-        let result = `<div style="font-weight: 600; margin-bottom: 8px;">${paramArray[0].axisValue}</div>`;
+        let result = `<div style=\"font-weight: 600; margin-bottom: 8px; color: #2563eb;\">${paramArray[0].axisValue}</div>`;
 
         paramArray.forEach((param) => {
-          const value =
-            typeof param.value[1] === "number"
-              ? param.value[1].toFixed(4)
-              : param.value[1];
-
+          let value = param.value[1];
+          if (typeof value === "number") {
+            value = value.toFixed(1) + "%";
+          }
           result += `
-            <div style="display: flex; align-items: center; margin: 4px 0;">
-              <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background-color: ${param.color}; margin-right: 8px;"></span>
-              <span style="font-weight: 500; color: #e5e7eb;">${param.seriesName}:</span>
-              <span style="margin-left: 8px; font-weight: 600;">${value}</span>
+            <div style=\"display: flex; align-items: center; margin: 4px 0;\">
+              <span style=\"display: inline-block; width: 12px; height: 12px; border-radius: 50%; background-color: ${param.color}; margin-right: 8px;\"></span>
+              <span style=\"font-weight: 500; color: #222;\">${param.seriesName}:</span>
+              <span style=\"margin-left: 8px; font-weight: 600; color: #222;\">${value}</span>
             </div>
           `;
         });
@@ -773,17 +772,9 @@ const LineChart = ({
         margin: 10,
         formatter: (value) => {
           const numValue = parseFloat(value);
-          if (isNaN(numValue)) return "0";
-
-          // Dynamic rounding based on value range
-          const absValue = Math.abs(numValue);
-          if (absValue <= 1) {
-            return numValue.toFixed(2); // 2 decimals for values <= 1
-          } else if (absValue <= 100) {
-            return numValue.toFixed(1); // 1 decimal for values <= 100
-          } else {
-            return Math.round(numValue).toString(); // Integer for values > 100
-          }
+          if (isNaN(numValue)) return "0%";
+          // Always show as percent with 1 decimal
+          return numValue.toFixed(1) + "%";
         },
       },
       axisTick: {
