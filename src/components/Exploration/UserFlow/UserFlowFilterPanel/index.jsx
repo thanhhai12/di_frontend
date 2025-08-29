@@ -38,7 +38,8 @@ function UserFlowFilterPanel({
   const storageKey = `userFlowFilters_${ticketDetail?.id || 'default'}`;
   const defaultPersistentFilters = {
     selectFirstOrLast: "first",
-    firstOrLastEvent: ""
+  firstOrLastEvent: "",
+  events: ""
   };
   const { filters: persistentFilters, updateFilter } = useFilterStorage(storageKey, defaultPersistentFilters);
 
@@ -58,14 +59,22 @@ function UserFlowFilterPanel({
       const serverSelectFirstOrLast = ticketFilters.select_first_or_last;
       const serverFirstOrLastEvent = ticketFilters.first_or_last_event;
       const serverChartType = ticketFilters.chart_type;
-      const serverEvents = ticketFilters.event_id;
+  const serverEvents = ticketFilters.event_id;
       const serverGeneralFilters = ticketFilters.general_filter;
 
       // Use server values if available, otherwise use persistent values
       setSelectFirstOrLast(serverSelectFirstOrLast || persistentFilters.selectFirstOrLast);
       setFirstOrLastEvent(serverFirstOrLastEvent || persistentFilters.firstOrLastEvent);
       setChartType(serverChartType || "1");
-      setEvents(serverEvents || "");
+      // prefer server value, then persistent stored events, then empty
+      const rawEvents = serverEvents || persistentFilters.events || "";
+      // sanitize persisted CSV to only keep ids that exist in eventOptions
+      const validIds = new Set((eventOptions || []).map((o) => String(o.value)));
+      const beforeFilter = (rawEvents || "").split(',').map(s => s.trim()).filter(Boolean);
+      const afterFilter = beforeFilter.filter(id => validIds.has(String(id)));
+      const cleaned = afterFilter.join(',');
+      
+      setEvents(cleaned);
       setGeneralFilters(serverGeneralFilters || "");
       didInit.current = true;
       return;
@@ -129,6 +138,13 @@ function UserFlowFilterPanel({
     }
   }, []);
 
+  // Persist events when they change via the chart settings
+  const handleEventsCsvChange = useCallback((csv) => {
+    setEvents(csv);
+    updateFilter('events', csv);
+    setHasUpdates(true);
+  }, [updateFilter, events]);
+
   // Chips hiển thị dưới chart settings
   const selectedEventsArr = useMemo(() => (events || "").split(",").filter(Boolean), [events]);
   const eventValueToLabel = useMemo(() => {
@@ -166,7 +182,7 @@ function UserFlowFilterPanel({
         firstOrLastEvent={firstOrLastEvent}
         onChangeFirstOrLastEvent={handleFirstOrLastEventChange}
         eventsCsv={events}
-        onChangeEventsCsv={(csv) => { setEvents(csv); setHasUpdates(true); }}
+        onChangeEventsCsv={handleEventsCsvChange}
         selectedEventLabels={selectedEventLabels}
         eventsTagLimit={EVENTS_TAG_LIMIT}
         firstOrLastLabel={firstOrLastLabel}
