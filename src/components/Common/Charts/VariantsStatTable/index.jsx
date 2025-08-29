@@ -56,9 +56,9 @@ const VariantsStatTable = ({
     style: {
       fontSize: isMobile ? "10px" : isTablet ? "11px" : "12px",
     },
-    className: `p-datatable-sm sticky-header border-0 variants-stat-table ${isMobile ? "mobile-layout" : ""} ${
-      isTablet ? "tablet-layout" : ""
-    }`,
+    className: `p-datatable-sm sticky-header border-0 variants-stat-table ${
+      isMobile ? "mobile-layout" : ""
+    } ${isTablet ? "tablet-layout" : ""}`,
     scrollable: true,
     scrollHeight,
     sortMode: "multiple",
@@ -71,7 +71,8 @@ const VariantsStatTable = ({
   // Format confidence interval values
   const formatCI = (ciValue, rowData) => {
     // Show '-' for baseline variant
-    const isBaseline = rowData?.variant === baseLine || rowData?.variant === parseInt(baseLine);
+    const isBaseline =
+      rowData?.variant === baseLine || rowData?.variant === parseInt(baseLine);
     if (isBaseline) return "-";
 
     if (typeof ciValue === "string" && ciValue.includes(",")) {
@@ -96,7 +97,8 @@ const VariantsStatTable = ({
     const diffValue = parseFloat(rowData.diff);
     const isSignificant = rowData.is_significant;
     const pValue = parseFloat(rowData.p_value);
-    const isBaseline = rowData.variant === baseLine || rowData.variant === parseInt(baseLine);
+    const isBaseline =
+      rowData.variant === baseLine || rowData.variant === parseInt(baseLine);
 
     // Don't consider baseline as winner
     if (isBaseline) return false;
@@ -115,20 +117,36 @@ const VariantsStatTable = ({
   // Variant column template with significance indicator and winner badge
   const variantBodyTemplate = (rowData) => {
     const variantNumber = parseInt(rowData.variant);
-    const isBaseline = rowData.variant === baseLine || rowData.variant === parseInt(baseLine);
-    const variantName = isNaN(variantNumber) ? rowData.variant : isBaseline ? "Baseline" : `Variant ${variantNumber}`;
+    const isBaseline =
+      rowData.variant === baseLine || rowData.variant === parseInt(baseLine);
+    const variantName = isNaN(variantNumber)
+      ? rowData.variant
+      : isBaseline
+      ? "Baseline"
+      : `Variant ${variantNumber}`;
     const isWinner = isWinnerVariant(rowData);
 
     // Determine actual significance (use p-value as fallback if data is inconsistent)
     const pValue = parseFloat(rowData.p_value);
-    const isActuallySignificant = rowData.is_significant || (!isNaN(pValue) && pValue < 0.05);
+    const isActuallySignificant =
+      rowData.is_significant || (!isNaN(pValue) && pValue < 0.05);
 
     return (
       <div className="flex items-center gap-2">
-        <span className={`font-medium text-gray-900 dark:text-gray-100 ${isMobile ? "text-xs" : "text-sm"}`}>
-          {isMobile ? (isBaseline ? "Base" : `V${variantNumber}`) : variantName}
+        <span
+          className={`font-medium text-gray-900 dark:text-gray-100 ${
+            isMobile ? "text-xs" : "text-sm"
+          }`}
+        >
+          {variantName}
         </span>
-        {!isBaseline && <SignificantBadge isSignificant={isActuallySignificant} iconOnly={isMobile} size="small" />}
+        {!isBaseline && (
+          <SignificantBadge
+            isSignificant={isActuallySignificant}
+            iconOnly={isMobile}
+            size="small"
+          />
+        )}
         {isWinner && (
           <span
             className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300"
@@ -144,7 +162,8 @@ const VariantsStatTable = ({
   // Difference percentage template
   const diffBodyTemplate = (rowData) => {
     // Show '-' for baseline variant
-    const isBaseline = rowData.variant === baseLine || rowData.variant === parseInt(baseLine);
+    const isBaseline =
+      rowData.variant === baseLine || rowData.variant === parseInt(baseLine);
     if (isBaseline) return "-";
 
     if (rowData.diff === undefined || rowData.diff === null) return "N/A";
@@ -166,7 +185,8 @@ const VariantsStatTable = ({
   // P-value template with color coding
   const pValueBodyTemplate = (rowData) => {
     // Show '-' for baseline variant
-    const isBaseline = rowData.variant === baseLine || rowData.variant === parseInt(baseLine);
+    const isBaseline =
+      rowData.variant === baseLine || rowData.variant === parseInt(baseLine);
     if (isBaseline) return "-";
 
     if (rowData.p_value === undefined || rowData.p_value === null) return "-";
@@ -176,7 +196,9 @@ const VariantsStatTable = ({
 
     // Use actual p-value logic instead of is_significant field for color
     const colorClass =
-      pValue < 0.05 ? "text-green-600 dark:text-green-400 font-semibold" : "text-gray-600 dark:text-gray-400";
+      pValue < 0.05
+        ? "text-green-600 dark:text-green-400 font-semibold"
+        : "text-gray-600 dark:text-gray-400";
 
     return <span className={colorClass}>{pValue.toFixed(4)}</span>;
   };
@@ -240,7 +262,9 @@ const VariantsStatTable = ({
       body: (rowData) => (
         <span className="flex items-center gap-2">
           <i className="pi pi-user" />
-          {rowData.total_installs ? Number(rowData.total_installs).toLocaleString() : "N/A"}
+          {rowData.total_installs
+            ? Number(rowData.total_installs).toLocaleString()
+            : "N/A"}
         </span>
       ),
     },
@@ -250,7 +274,9 @@ const VariantsStatTable = ({
       style: { width: columnWidths.metric_value },
       sortable: true,
       body: (rowData) => {
-        const value = rowData.metric_value ? Number(rowData.metric_value).toLocaleString() : "N/A";
+        const value = rowData.metric_value
+          ? Number(rowData.metric_value).toLocaleString()
+          : "N/A";
         return value === "N/A" ? value : `${value}${value_suffix}`;
       },
     },
@@ -269,7 +295,9 @@ const VariantsStatTable = ({
       style: { width: columnWidths.treatment_mean },
       sortable: true,
       body: (rowData) => {
-        const value = rowData.treatment_mean ? Number(rowData.treatment_mean).toFixed(3) : "N/A";
+        const value = rowData.treatment_mean
+          ? Number(rowData.treatment_mean).toFixed(3)
+          : "N/A";
         return value === "N/A" ? value : `${value}${value_suffix}`;
       },
     },
@@ -344,49 +372,51 @@ const VariantsStatTable = ({
   }, {});
 
   // Create a map for easy lookup of custom columns by field name (extracted from field prop)
-  const customColumnsMap = customColumns ? customColumns.reduce((map, col, index) => {
-    // Extract field name from custom column props
-    const fieldName = col.props?.field || col.key || `custom_${index}`;
-    map[fieldName] = col;
-    return map;
-  }, {}) : {};
+  const customColumnsMap = customColumns
+    ? customColumns.reduce((map, col, index) => {
+        // Extract field name from custom column props
+        const fieldName = col.props?.field || col.key || `custom_${index}`;
+        map[fieldName] = col;
+        return map;
+      }, {})
+    : {};
 
   // Order columns based on displayColumns array or use default order
   const orderedColumns = [];
-  
+
   if (displayColumns && displayColumns.length > 0) {
     // Use displayColumns to determine order and filter
-    displayColumns.forEach(columnName => {
+    displayColumns.forEach((columnName) => {
       // Check if it's a default column
       if (defaultColumnsMap[columnName]) {
         orderedColumns.push({
-          type: 'default',
-          column: defaultColumnsMap[columnName]
+          type: "default",
+          column: defaultColumnsMap[columnName],
         });
       }
       // Check if it's a custom column
       else if (customColumnsMap[columnName]) {
         orderedColumns.push({
-          type: 'custom',
-          column: customColumnsMap[columnName]
+          type: "custom",
+          column: customColumnsMap[columnName],
         });
       }
       // Ignore column names that aren't found (as requested)
     });
   } else {
     // Default order: all default columns first, then custom columns
-    defaultColumns.forEach(col => {
+    defaultColumns.forEach((col) => {
       orderedColumns.push({
-        type: 'default',
-        column: col
+        type: "default",
+        column: col,
       });
     });
-    
+
     if (customColumns) {
-      customColumns.forEach(col => {
+      customColumns.forEach((col) => {
         orderedColumns.push({
-          type: 'custom',
-          column: col
+          type: "custom",
+          column: col,
         });
       });
     }
@@ -395,10 +425,14 @@ const VariantsStatTable = ({
   const tableContent = (
     <>
       <Tooltip target="[data-pr-tooltip]" />
-      <DataTable value={data} {...defaultTableProps} className={`${defaultTableProps.className} ${className}`}>
+      <DataTable
+        value={data}
+        {...defaultTableProps}
+        className={`${defaultTableProps.className} ${className}`}
+      >
         {/* Render ordered columns */}
         {orderedColumns.map((item, index) => {
-          if (item.type === 'default') {
+          if (item.type === "default") {
             const col = item.column;
             return (
               <Column
@@ -431,9 +465,21 @@ const VariantsStatTable = ({
       }`}
     >
       <InsetSpinner loading={loading} />
-      <div className={`flex items-center ${isMobile ? "gap-2 mb-2" : "gap-3 mb-4"}`}>
-        <div className={`w-1 ${isMobile ? "h-4" : "h-5"} ${titleColor} rounded-full`}></div>
-        <h5 className={`${isMobile ? "text-xs" : "text-sm"} font-semibold text-gray-700 dark:text-gray-200`}>
+      <div
+        className={`flex items-center ${
+          isMobile ? "gap-2 mb-2" : "gap-3 mb-4"
+        }`}
+      >
+        <div
+          className={`w-1 ${
+            isMobile ? "h-4" : "h-5"
+          } ${titleColor} rounded-full`}
+        ></div>
+        <h5
+          className={`${
+            isMobile ? "text-xs" : "text-sm"
+          } font-semibold text-gray-700 dark:text-gray-200`}
+        >
           {title}
         </h5>
       </div>

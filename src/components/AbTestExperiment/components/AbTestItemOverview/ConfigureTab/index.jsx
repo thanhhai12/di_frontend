@@ -214,6 +214,8 @@ const ConfigureTab = ({
         draggable={false}
         resizable={false}
         blockScroll={true}
+        modal={true}
+        // appendTo="self"
         footer={
           <div className="flex justify-end gap-2">
             <Button
@@ -222,6 +224,7 @@ const ConfigureTab = ({
               className="p-button-text"
               onClick={handleCloseDialog}
               disabled={saving}
+              severity="danger"
               aria-label={`Cancel ${title.toLowerCase()} configuration`}
             />
             <Button

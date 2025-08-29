@@ -6,42 +6,7 @@ import { FUNNEL_TYPE_OPTIONS } from "../../../constants";
 import { platformApi } from "../../../../ProjectManagement/api/platformApi";
 import SteppedEventParamSelector from "../../../../Common/SteppedEventParamSelector";
 
-/**
- * @typedef {Object} FunnelStep
- * @property {string} event - Event name
- * @property {Array<{param: string, operator: string, value: string[]}>} params - Step parameters
- */
 
-/**
- * @typedef {Object} Funnel
- * @property {string} name - Funnel name
- * @property {'S'|'NS'} funnel_type - Type of funnel
- * @property {FunnelStep[]} steps - Array of funnel steps
- */
-
-/**
- * @typedef {Object} FormData
- * @property {Object} app - Application data
- * @property {string|number} app.id - Application ID
- */
-
-/**
- * @typedef {Object} AbTestFunnelFormProps
- * @property {FormData} formData - Form data containing app information
- * @property {Object} errors - Validation errors
- * @property {Function} onInputChange - Input change handler
- * @property {boolean} loading - Loading state
- * @property {Funnel[]} funnels - Array of funnels
- * @property {Function} setFunnels - Function to update funnels
- * @property {boolean} [isEditing=false] - Whether the form is in editing mode
- * @property {boolean} [isAddMode=false] - Whether the form is in add mode (from Add Funnel tab)
- */
-
-/**
- * @typedef {Object} SteppedEventParamSelectorData
- * @property {string} eventName - Event name
- * @property {Array<{paramName: string, condition: string, value: string}>} params - Parameters
- */
 
 const defaultStep = () => ({
   event_name: "",
@@ -65,7 +30,9 @@ const convertStepToSelectorFormat = (step) => ({
   params: (step.event_params || []).map((param) => ({
     paramName: param.key || "",
     condition: param.operator || "em",
-    value: Array.isArray(param.value) ? param.value.join(",") : param.value || "",
+    value: Array.isArray(param.value)
+      ? param.value.join(",")
+      : param.value || "",
   })),
 });
 
@@ -91,8 +58,6 @@ const convertSelectorToStepFormat = (selectorData) => ({
  */
 const AbTestFunnelForm = ({
   formData,
-  errors,
-  onInputChange,
   loading,
   funnels,
   setFunnels,
@@ -102,19 +67,13 @@ const AbTestFunnelForm = ({
   // Refs for SteppedEventParamSelector components
   const stepSelectorRefs = useRef({});
 
-  // Debug: Log the funnels data
-  console.log("AbTestFunnelForm - funnels prop:", funnels);
-
   // Multiple funnels (tabs)
   const [activeFunnel, setActiveFunnel] = useState(0);
-  const [editingTab, setEditingTab] = useState(null);
-  const [eventParamOptions, setEventParamOptions] = useState({});
-  const [eventValueOptions, setEventValueOptions] = useState({});
-  const [valueLoading, setValueLoading] = useState({});
-  const [eventParamLoading, setEventParamLoading] = useState({});
+  // Removed unused editingTab state
+  // Removed unused eventParamOptions and eventParamLoading state
   const [eventOptions, setEventOptions] = useState([]);
   const [eventLoading, setEventLoading] = useState(false);
-  
+
   // Drag and drop state
   const [draggedStepIndex, setDraggedStepIndex] = useState(null);
   const [dragOverStepIndex, setDragOverStepIndex] = useState(null);
@@ -132,7 +91,9 @@ const AbTestFunnelForm = ({
    * @param {number} idx - Index of funnel to remove
    */
   const removeFunnel = (idx) => {
-    const updated = safeFunnels.filter((_, i) => i !== idx).map((f) => ({ ...f }));
+    const updated = safeFunnels
+      .filter((_, i) => i !== idx)
+      .map((f) => ({ ...f }));
     // Clamp activeFunnel to a valid index after removal
     let newActive = activeFunnel;
     if (idx === activeFunnel) {
@@ -150,7 +111,9 @@ const AbTestFunnelForm = ({
    * @param {string} name - New funnel name
    */
   const updateFunnelName = (idx, name) => {
-    setFunnels(safeFunnels.map((f, i) => (i === idx ? { ...f, name } : { ...f })));
+    setFunnels(
+      safeFunnels.map((f, i) => (i === idx ? { ...f, name } : { ...f }))
+    );
   };
 
   /**
@@ -159,7 +122,11 @@ const AbTestFunnelForm = ({
    * @param {'S'|'NS'} funnelType - New funnel type
    */
   const updateFunnelType = (idx, funnelType) => {
-    setFunnels(safeFunnels.map((f, i) => (i === idx ? { ...f, funnel_type: funnelType } : { ...f })));
+    setFunnels(
+      safeFunnels.map((f, i) =>
+        i === idx ? { ...f, funnel_type: funnelType } : { ...f }
+      )
+    );
   };
 
   /**
@@ -173,13 +140,13 @@ const AbTestFunnelForm = ({
 
     const newStepIdx = safeFunnels[activeFunnel].steps.length;
     const updated = safeFunnels.map((f, i) =>
-      i === activeFunnel ? { ...f, steps: [...(f.steps || []), defaultStep()] } : { ...f }
+      i === activeFunnel
+        ? { ...f, steps: [...(f.steps || []), defaultStep()] }
+        : { ...f }
     );
     setFunnels(updated);
 
-    // Initialize loading states for the new step
-    setEventParamLoading((prev) => ({ ...prev, [`${activeFunnel}_${newStepIdx}`]: false }));
-    setEventParamOptions((prev) => ({ ...prev, [`${activeFunnel}_${newStepIdx}`]: [] }));
+  // Removed unused eventParamLoading and eventParamOptions update
   };
 
   /**
@@ -188,7 +155,9 @@ const AbTestFunnelForm = ({
    */
   const removeStep = (stepIdx) => {
     const updated = safeFunnels.map((f, i) =>
-      i === activeFunnel ? { ...f, steps: (f.steps || []).filter((_, j) => j !== stepIdx) } : { ...f }
+      i === activeFunnel
+        ? { ...f, steps: (f.steps || []).filter((_, j) => j !== stepIdx) }
+        : { ...f }
     );
     setFunnels(updated);
   };
@@ -206,7 +175,9 @@ const AbTestFunnelForm = ({
       i === activeFunnel
         ? {
             ...f,
-            steps: (f.steps || []).map((step, j) => (j === stepIdx ? updatedStep : step)),
+            steps: (f.steps || []).map((step, j) =>
+              j === stepIdx ? updatedStep : step
+            ),
           }
         : { ...f }
     );
@@ -222,7 +193,14 @@ const AbTestFunnelForm = ({
     const copiedStep = JSON.parse(JSON.stringify(stepToCopy));
     const updated = safeFunnels.map((f, i) =>
       i === activeFunnel
-        ? { ...f, steps: [...(f.steps || []).slice(0, stepIdx + 1), copiedStep, ...(f.steps || []).slice(stepIdx + 1)] }
+        ? {
+            ...f,
+            steps: [
+              ...(f.steps || []).slice(0, stepIdx + 1),
+              copiedStep,
+              ...(f.steps || []).slice(stepIdx + 1),
+            ],
+          }
         : { ...f }
     );
     setFunnels(updated);
@@ -235,8 +213,8 @@ const AbTestFunnelForm = ({
    */
   const handleDragStart = (stepIdx, e) => {
     setDraggedStepIndex(stepIdx);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/html', e.target.outerHTML);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/html", e.target.outerHTML);
   };
 
   /**
@@ -246,7 +224,7 @@ const AbTestFunnelForm = ({
    */
   const handleDragOver = (stepIdx, e) => {
     e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
+    e.dataTransfer.dropEffect = "move";
     setDragOverStepIndex(stepIdx);
   };
 
@@ -274,19 +252,19 @@ const AbTestFunnelForm = ({
 
     const steps = [...safeFunnels[activeFunnel].steps];
     const draggedStep = steps[draggedStepIndex];
-    
+
     // Remove the dragged step from its original position
     steps.splice(draggedStepIndex, 1);
-    
+
     // Insert the dragged step at the new position
     steps.splice(dropStepIdx, 0, draggedStep);
-    
+
     // Update the funnel with reordered steps
     const updated = safeFunnels.map((f, i) =>
       i === activeFunnel ? { ...f, steps } : { ...f }
     );
     setFunnels(updated);
-    
+
     setDraggedStepIndex(null);
     setDragOverStepIndex(null);
   };
@@ -301,23 +279,9 @@ const AbTestFunnelForm = ({
     setDragOverStepIndex(null);
   };
 
-  /**
-   * Handle tab editing
-   * @param {number} idx - Tab index to edit
-   */
-  const handleEditTab = (idx) => setEditingTab(idx);
-
-  /**
-   * Handle tab edit blur
-   */
-  const handleEditTabBlur = () => setEditingTab(null);
-
-  /**
-   * Handle tab edit key down
-   * @param {KeyboardEvent} e - Keyboard event
-   */
+  // Removed unused tab editing handlers
   const handleEditTabKeyDown = (e) => {
-    if (e.key === "Enter" || e.key === "Escape") setEditingTab(null);
+    if (e.key === "Enter" || e.key === "Escape") return;
   };
 
   /**
@@ -364,7 +328,9 @@ const AbTestFunnelForm = ({
         setActiveFunnel(0);
       } else {
         // Set the first new funnel as active
-        const firstNewFunnelIndex = safeFunnels.findIndex((funnel) => !funnel.id);
+        const firstNewFunnelIndex = safeFunnels.findIndex(
+          (funnel) => !funnel.id
+        );
         if (firstNewFunnelIndex !== -1) {
           setActiveFunnel(firstNewFunnelIndex);
         }
@@ -372,8 +338,11 @@ const AbTestFunnelForm = ({
     }
   }, [isAddMode, safeFunnels, setFunnels]);
 
+  // Make the form scrollable with a max height
   return (
-    <div className="space-y-4 w-full max-w-full">
+    <div
+      className="space-y-4 w-full max-w-full max-h-[70vh] overflow-y-auto"
+    >
       {/* Funnel Tabs */}
       {safeFunnels.length > 0 && (
         <div className="flex gap-2 mb-2 overflow-x-auto whitespace-nowrap w-full pb-2">
@@ -386,7 +355,9 @@ const AbTestFunnelForm = ({
             // Common styles for tab header and tab content
             const isActive = idx === activeFunnel;
             const headerClassName = `relative flex items-center px-3 py-2 rounded-t-lg border-b-2 text-sm select-none ${
-              isActive ? "border-blue-400 bg-blue-400 text-white" : "border-transparent bg-gray-200 text-gray-600"
+              isActive
+                ? "border-blue-400 bg-blue-400 text-white"
+                : "border-transparent bg-gray-200 text-gray-600"
             }`;
             // Use text-sm for all tab states
             const tabClassName = `w-24 sm:w-28 text-sm bg-transparent h-8 focus:border-none focus:outline-none focus:ring-0 focus:bg-transparent`;
@@ -405,29 +376,29 @@ const AbTestFunnelForm = ({
                     onChange={(e) => updateFunnelName(idx, e.target.value)}
                     onKeyDown={handleEditTabKeyDown}
                     className={`${tabClassName} cursor-text border-b-white`}
-                    style={{ 
-                      minWidth: 60, 
-                      height: 24, 
-                      lineHeight: "24px", 
-                      padding: 0, 
+                    style={{
+                      minWidth: 60,
+                      height: 24,
+                      lineHeight: "24px",
+                      padding: 0,
                       margin: 0,
                       color: "white",
                       border: "none",
                       outline: "none",
                       boxShadow: "none",
-                      backgroundColor: "transparent"
+                      backgroundColor: "transparent",
                     }}
                   />
                 ) : (
                   <span
                     className={`${tabClassName} cursor-pointer`}
-                    style={{ 
-                      minWidth: 60, 
-                      height: 24, 
-                      lineHeight: "24px", 
-                      padding: 0, 
+                    style={{
+                      minWidth: 60,
+                      height: 24,
+                      lineHeight: "24px",
+                      padding: 0,
                       margin: 0,
-                      color: "inherit"
+                      color: "inherit",
                     }}
                   >
                     {funnel.name || `Funnel ${idx + 1}`}
@@ -468,8 +439,12 @@ const AbTestFunnelForm = ({
         <div className="flex flex-col items-center justify-center p-8 bg-gray-50 rounded-lg border border-gray-200">
           <div className="text-gray-500 text-center">
             <i className="pi pi-filter text-3xl mb-3"></i>
-            <h3 className="text-lg font-semibold mb-2">No Conversion Funnels</h3>
-            <p className="text-sm mb-4">This experiment doesn't have any conversion funnels defined.</p>
+            <h3 className="text-lg font-semibold mb-2">
+              No Conversion Funnels
+            </h3>
+            <p className="text-sm mb-4">
+              This experiment doesn't have any conversion funnels defined.
+            </p>
             {!isEditing && !isAddMode && (
               <Button
                 label="Add Funnel"
@@ -485,7 +460,9 @@ const AbTestFunnelForm = ({
       {/* Funnel Type Selector for Active Funnel */}
       {safeFunnels.length > 0 && (
         <div className="flex items-center gap-3 mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
-          <label className="text-sm font-medium text-gray-700 whitespace-nowrap">Funnel Type:</label>
+          <label className="text-sm font-medium text-gray-700 whitespace-nowrap">
+            Funnel Type:
+          </label>
           <Dropdown
             value={safeFunnels[activeFunnel]?.funnel_type || "S"}
             options={FUNNEL_TYPE_OPTIONS}
@@ -498,8 +475,10 @@ const AbTestFunnelForm = ({
           />
           <div className="text-xs text-gray-500 flex-1">
             {
-              FUNNEL_TYPE_OPTIONS.find((opt) => opt.value === (safeFunnels[activeFunnel]?.funnel_type || "S"))
-                ?.description
+              FUNNEL_TYPE_OPTIONS.find(
+                (opt) =>
+                  opt.value === (safeFunnels[activeFunnel]?.funnel_type || "S")
+              )?.description
             }
           </div>
         </div>
@@ -512,9 +491,11 @@ const AbTestFunnelForm = ({
             <div
               key={stepIdx}
               className={`bg-white border border-gray-200 rounded-xl shadow-sm p-4 relative w-full transition-all duration-200 ${
-                draggedStepIndex === stepIdx ? 'opacity-50 scale-95' : ''
+                draggedStepIndex === stepIdx ? "opacity-50 scale-95" : ""
               } ${
-                dragOverStepIndex === stepIdx && draggedStepIndex !== stepIdx ? 'border-blue-400 bg-blue-50' : ''
+                dragOverStepIndex === stepIdx && draggedStepIndex !== stepIdx
+                  ? "border-blue-400 bg-blue-50"
+                  : ""
               }`}
               draggable={true}
               onDragStart={(e) => handleDragStart(stepIdx, e)}
@@ -529,9 +510,11 @@ const AbTestFunnelForm = ({
                   <span className="flex items-center justify-center bg-blue-500 text-white rounded-full h-8 w-8 text-base font-bold mr-2 flex-shrink-0">
                     {stepIdx + 1}
                   </span>
-                  <span className="text-base font-semibold text-gray-700">Step {stepIdx + 1}</span>
-                  <span 
-                    className="ml-2 cursor-move text-gray-400 hover:text-gray-600 transition-colors" 
+                  <span className="text-base font-semibold text-gray-700">
+                    Step {stepIdx + 1}
+                  </span>
+                  <span
+                    className="ml-2 cursor-move text-gray-400 hover:text-gray-600 transition-colors"
                     title="Drag to reorder"
                     onMouseDown={(e) => e.stopPropagation()}
                   >
@@ -560,13 +543,16 @@ const AbTestFunnelForm = ({
                 <SteppedEventParamSelector
                   ref={(el) => {
                     if (el) {
-                      stepSelectorRefs.current[`${activeFunnel}_${stepIdx}`] = el;
+                      stepSelectorRefs.current[`${activeFunnel}_${stepIdx}`] =
+                        el;
                     }
                   }}
                   steps_={[convertStepToSelectorFormat(step)]}
                   projectId={formData.app?.id}
                   maxSteps={1}
-                  onStepsChange={(newSteps) => handleStepDataChange(stepIdx, newSteps)}
+                  onStepsChange={(newSteps) =>
+                    handleStepDataChange(stepIdx, newSteps)
+                  }
                 />
               </div>
             </div>
