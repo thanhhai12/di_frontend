@@ -245,7 +245,10 @@ function Overview() {
       try {
         const base_url = window.env.API_URL;
         const url_builder = `${base_url}/api/filters/general-filters`;
-        const response = await fetch(url_builder);
+        const token = localStorage.getItem("userToken");
+        const response = await fetch(url_builder, {
+          headers: token ? { Authorization: `Token ${token}` } : {},
+        });
         if (response.ok) {
           const data = await response.json();
           if (!ignore) setFilters(data);

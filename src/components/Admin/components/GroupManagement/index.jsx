@@ -41,6 +41,8 @@ function GroupManagement() {
   const [roleOptions, setRoleOptions] = useState(ROLE_OPTIONS); // cố định 5 role
   const [pendingRoleChanges, setPendingRoleChanges] = useState({});
   const [isSavingRoles, setIsSavingRoles] = useState(false);
+  // Force re-render of page roles table when local selection changes
+  const [rolesRenderTick, setRolesRenderTick] = useState(0);
 
   // Dialog states
   const [showGroupDialog, setShowGroupDialog] = useState(false);
@@ -59,23 +61,26 @@ function GroupManagement() {
   });
   const [selectedUsers, setSelectedUsers] = useState([]);
 
-  // Fetch page roles and keep 5 fixed options
+  // Fetch page catalog and keep 5 fixed role options
   useEffect(() => {
-    const fetchPageRoles = async () => {
+    const fetchPageCatalog = async () => {
       try {
-        const data = await groupApi.listPageRoles();
-        const rolesArray = Array.isArray(data) ? data : [];
+        const pages = await groupApi.listPages();
+        const rolesArray = (Array.isArray(pages) ? pages : []).map(p => ({
+          page_code: p.code,
+          page_name: p.description,
+        }));
         setPageRoles(rolesArray);
         setRoleOptions(ROLE_OPTIONS);
       } catch (error) {
-        console.error('Error fetching page roles:', error);
+        console.error('Error fetching pages:', error);
         setGroupsError(error.message);
         setPageRoles([]);
         setRoleOptions(ROLE_OPTIONS);
       }
     };
 
-    fetchPageRoles();
+    fetchPageCatalog();
   }, [setGroupsError]);
 
   // Helper function to get icon for page code
@@ -208,6 +213,7 @@ function GroupManagement() {
       ...prev,
       [pageCode]: role
     }));
+    setRolesRenderTick((t) => t + 1);
   };
 
   // Save all pending role changes (OPTIMISTIC UPDATE)
@@ -346,12 +352,6 @@ function GroupManagement() {
           <h2 className="text-2xl font-semibold text-gray-900">Group Management</h2>
           <small className="text-gray-500">Manage user groups and roles</small>
         </div>
-        <Button
-          label="New Group"
-          icon="pi pi-plus"
-          onClick={openNewGroupDialog}
-          className="p-button-primary"
-        />
       </div>
 
       <div className="grid grid-cols-12 gap-4 h-full px-4">
@@ -362,7 +362,15 @@ function GroupManagement() {
               <InsetSpinner loading={groupsLoading} />
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-semibold text-gray-800">Groups</h3>
-                <Badge value={Array.isArray(groups) ? groups.length : 0} severity="info" />
+                <div className="flex items-center gap-2">
+                  <Badge value={Array.isArray(groups) ? groups.length : 0} severity="info" />
+                  <Button
+                    label="New"
+                    icon="pi pi-plus"
+                    onClick={openNewGroupDialog}
+                    className="p-button-primary p-button-sm"
+                  />
+                </div>
               </div>
 
               <div className="space-y-2 max-h-96 overflow-y-auto">
@@ -462,12 +470,14 @@ function GroupManagement() {
                   <div className="relative">
                     <InsetSpinner loading={isSavingRoles} />
                     <h4 className="text-lg font-semibold text-gray-800 mb-4">Page Roles</h4>
-                    <DataTable
-                      value={pageOptions}
-                      className="p-datatable-sm"
-                      stripedRows
-                      showGridlines
-                    >
+                      <div className="max-h-[70vh] overflow-y-auto pr-2">
+                        <DataTable
+                          key={`page-roles-${rolesRenderTick}-${selectedGroup?.id ?? 'none'}`}
+                          value={pageOptions}
+                          className="p-datatable-sm"
+                          stripedRows
+                          showGridlines
+                        >
                       <Column
                         field="label"
                         header="Page"
@@ -490,12 +500,13 @@ function GroupManagement() {
                         body={(rowData) => {
                           // Role hiện tại: ưu tiên pending (UI value), nếu không có thì map từ backend value sang UI
                           const backendRole = selectedGroup.page_roles?.find(pr => pr.page_code === rowData.value)?.role;
-                          const currentRole =
-                            pendingRoleChanges[rowData.value] ||
-                            (backendRole ? fromApiPageRole(backendRole) : 'guest');
+                          const currentRole = (pendingRoleChanges && Object.prototype.hasOwnProperty.call(pendingRoleChanges, rowData.value))
+                            ? pendingRoleChanges[rowData.value]
+                            : (backendRole ? fromApiPageRole(backendRole) : 'guest');
 
                           return (
                             <Dropdown
+                              key={`${rowData.value}-${currentRole}`}
                               value={currentRole}
                               options={roleOptions} // 5 role cố định (admin/editor/curator/viewer/guest)
                               optionLabel="label"
@@ -506,8 +517,9 @@ function GroupManagement() {
                           );
                         }}
                         style={{ width: '40%' }}
-                      />
-                    </DataTable>
+                        />
+                        </DataTable>
+                      </div>
                     <div className="flex justify-end mt-4">
                       <Button
                         label="Save"

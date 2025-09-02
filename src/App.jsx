@@ -64,7 +64,10 @@ function App() {
         const base_url = window.env.API_URL;
         let url_builder = `${base_url}/api/filters/general-filter-with-custom-events`;
         url_builder += `?project_id=${selectedGame?.id}`;
-        const response = await fetch(url_builder);
+        const token = localStorage.getItem("userToken");
+        const response = await fetch(url_builder, {
+          headers: token ? { Authorization: `Token ${token}` } : {},
+        });
         if (response.ok) {
           const data = await response.json();
           dispatch(setFilters(data));

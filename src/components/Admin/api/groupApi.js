@@ -142,5 +142,21 @@ export const groupApi = {
 
   getPermissions: async (groupId) => {
     return await groupApi.getPageRoles(groupId);
+  },
+
+  // New: List all available pages as catalog (code + description)
+  listPages: async () => {
+    // Request a large page size to fetch all pages at once
+    const response = await fetch(`${api()}/pages/?limit=1000`, {
+      method: 'GET',
+      headers: getAuthHeaders()
+    });
+    if (!response.ok) throw new Error('Failed to fetch pages');
+    const data = await response.json();
+    const items = data.results || data;
+    return (Array.isArray(items) ? items : []).map(p => ({
+      code: p.code,
+      description: p.description || p.code,
+    }));
   }
 };
