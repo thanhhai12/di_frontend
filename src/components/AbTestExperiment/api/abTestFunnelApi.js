@@ -96,26 +96,29 @@ export const getFunnelsByExperiment = (experimentId) =>
  * @param {boolean} refresh - Force refresh from BigQuery (optional)
  * @returns {Promise<Object>} The response from the API
  */
-export const getExperimentFunnelChart = (experimentId, filterData, funnelId = null, refresh = false) => {
-  let url = `${getBaseUrl()}/api/ab-test/experiments/${experimentId}/funnel-chart/`;
+export const getExperimentFunnelChart = (
+  experimentId,
+  filterData,
+  funnelId = null,
+  refresh = false,
+  opts = {}
+) => {
+  const isViewer = !!opts.isViewer;
+  const urlBase = `${getBaseUrl()}/api/ab-test/experiments/${experimentId}/funnel-chart`;
   const params = new URLSearchParams();
-  
-  if (funnelId) {
-    params.append('funnel_id', funnelId);
-  }
-  
-  if (refresh) {
-    params.append('refresh', 'true');
-  }
-  
-  if (params.toString()) {
-    url += `?${params.toString()}`;
-  }
-  
+
+  if (funnelId) params.append('funnel_id', funnelId);
+  if (refresh) params.append('refresh', 'true');
+  // Always pass filter_id if available to alias cache for viewers
+  const filterId = opts.filterId || (typeof window !== 'undefined' ? (localStorage.getItem('abOverview__FilterId') || '').replaceAll('"','') : '');
+  if (filterId) params.append('filter_id', filterId);
+
+  const url = `${urlBase}${isViewer ? '/view' : '/'}${params.toString() ? `?${params.toString()}` : ''}`;
+
   return fetch(url, {
-    method: "POST",
+    method: isViewer ? 'GET' : 'POST',
     headers: getAuthHeaders(),
-    body: JSON.stringify(filterData),
+    body: isViewer ? undefined : JSON.stringify(filterData),
   }).then(async (res) => {
     if (!res.ok) throw new Error(await res.text());
     return res.json();

@@ -1,5 +1,6 @@
 import React from "react";
 import { useState, useEffect, useMemo, useRef } from "react";
+import { useSelector } from "react-redux";
 import ReactECharts from "echarts-for-react";
 import { formatLocalDate, getDefaultDateRange } from "../../utils/datetime";
 import InsetSpinner from "../InsetSpinner";
@@ -39,6 +40,10 @@ const savedKey = {
 };
 
 function Overview() {
+  const userProfile = useSelector((state) => state.user.userProfile);
+  const pagePermissions = userProfile?.permissions || {};
+  const overviewRole = pagePermissions["overview"]; // 'viewer' | 'curate' | 'editor' | 'admin'
+  const isViewerOnly = overviewRole === "viewer" && userProfile?.role !== "Administrator";
   const [chartData, setChartData] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem(savedKey.chartData));
@@ -151,6 +156,39 @@ function Overview() {
     return () => {};
   }, []);
 
+  // Ensure a filter_id exists for caching view endpoints
+  useEffect(() => {
+    try {
+      let fid = localStorage.getItem(savedKey.filterId);
+      if (!fid) {
+        fid = String(Date.now());
+        localStorage.setItem(savedKey.filterId, fid);
+        const params = new URLSearchParams(window.location.search);
+        params.set(savedKey.filterId, fid);
+        window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
+      }
+    } catch {}
+  }, []);
+
+  // If user has higher privilege than Viewer, use their user id as the shared filter_id seed
+  useEffect(() => {
+    try {
+      if (!userProfile) return;
+      if (!isViewerOnly) {
+        const seed = String(userProfile.id || "");
+        if (seed) {
+          const current = localStorage.getItem(savedKey.filterId);
+          if (current !== seed) {
+            localStorage.setItem(savedKey.filterId, seed);
+            const params = new URLSearchParams(window.location.search);
+            params.set(savedKey.filterId, seed);
+            window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
+          }
+        }
+      }
+    } catch {}
+  }, [userProfile, isViewerOnly]);
+
   const savedValues = useMemo(() => {
     try {
       return JSON.parse(localStorage.getItem(savedKey.filterValue));
@@ -206,16 +244,23 @@ function Overview() {
       setFetchingChartData(true);
       try {
         const base_url = window.env.API_URL;
-        const url_builder = `${base_url}/api/overview/charts`;
+        const filterId = localStorage.getItem(savedKey.filterId);
+        // Viewer: read cached data via GET /view; Curator/Editor: POST and also cache by filter_id
+        let url_builder = isViewerOnly
+          ? `${base_url}/api/overview/charts/view`
+          : `${base_url}/api/overview/charts`;
+        const qp = new URLSearchParams();
+        if (filterId) qp.set("filter_id", filterId.replaceAll('"',''));
+        const url_with_query = qp.toString() ? `${url_builder}?${qp.toString()}` : url_builder;
         const payload = getFilterValues();
         const token = localStorage.getItem("userToken");
-        const response = await fetch(url_builder, {
-          method: "POST",
+        const response = await fetch(url_with_query, {
+          method: isViewerOnly ? "GET" : "POST",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Token ${token}`,
           },
-          body: JSON.stringify(payload),
+          body: isViewerOnly ? undefined : JSON.stringify(payload),
         });
         const data = await response.json();
         if (!ignore) {

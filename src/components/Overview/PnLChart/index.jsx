@@ -12,6 +12,7 @@ import {
 } from "react-icons/fa";
 import { IoStatsChart, IoTrendingUp, IoTrendingDown } from "react-icons/io5";
 import { useOverviewFetch, useOverviewTheme } from "../../../hooks/overview";
+import { useSelector } from "react-redux";
 import { formatDate, getDefaultRangeLastNDaysExclToday, formatUSD } from "../../../utils/overview";
 
 const OverviewPnLChart = React.memo(function OverviewPnLChart({
@@ -37,7 +38,11 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
 
   // Read theme variables via shared hook
   const theme = useOverviewTheme('.overview-dashboard');
-  const { post } = useOverviewFetch();
+  const { post, get } = useOverviewFetch();
+  const userProfile = useSelector((state) => state.user.userProfile);
+  const pagePermissions = userProfile?.permissions || {};
+  const overviewRole = pagePermissions["overview"]; // 'viewer' | 'curate' | 'editor' | 'admin'
+  const isViewerOnly = overviewRole === "viewer" && userProfile?.role !== "Administrator";
 
   const getFilterValues = useMemo(() => {
     const defaultRange = getDefaultRangeLastNDaysExclToday(7);
@@ -57,10 +62,20 @@ const OverviewPnLChart = React.memo(function OverviewPnLChart({
       setFetchingChartData(true);
       try {
         const payload = getFilterValues();
-        const data = await post('/api/overview/pnl-chart', payload);
-        if (!ignore) {
-          setChartData(data);
+        const filterId = (localStorage.getItem(localKey.filterId) || '').replaceAll('"','');
+        if (isViewerOnly) {
+          const params = new URLSearchParams();
+          if (filterId) params.set('filter_id', filterId);
+          const data = await get(`/api/overview/pnl-chart/view${params.toString() ? `?${params.toString()}` : ''}`);
+          if (!ignore) setChartData(data);
+        } else {
+          const params = new URLSearchParams();
+          if (filterId) params.set('filter_id', filterId);
+          const endpoint = `/api/overview/pnl-chart${params.toString() ? `?${params.toString()}` : ''}`;
+          const data = await post(endpoint, payload);
+          if (!ignore) setChartData(data);
         }
+        
       } catch (error) {
         if (!ignore) setError(error);
       } finally {

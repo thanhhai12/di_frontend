@@ -43,6 +43,8 @@ function GroupManagement() {
   const [isSavingRoles, setIsSavingRoles] = useState(false);
   // Force re-render of page roles table when local selection changes
   const [rolesRenderTick, setRolesRenderTick] = useState(0);
+  // Bulk set role for all pages
+  const [bulkRole, setBulkRole] = useState(null);
 
   // Dialog states
   const [showGroupDialog, setShowGroupDialog] = useState(false);
@@ -470,6 +472,34 @@ function GroupManagement() {
                   <div className="relative">
                     <InsetSpinner loading={isSavingRoles} />
                     <h4 className="text-lg font-semibold text-gray-800 mb-4">Page Roles</h4>
+                    {/* Bulk set all pages role */}
+                    <div className="flex items-center gap-2 mb-3">
+                      <span className="text-sm text-gray-600">Set role for all pages:</span>
+                      <Dropdown
+                        value={bulkRole}
+                        options={roleOptions}
+                        optionLabel="label"
+                        optionValue="value"
+                        placeholder="Select role"
+                        className="w-48"
+                        onChange={(e) => setBulkRole(e.value)}
+                      />
+                      <Button
+                        label="Apply"
+                        icon="pi pi-check"
+                        className="p-button-sm"
+                        disabled={!bulkRole}
+                        onClick={() => {
+                          if (!bulkRole) return;
+                          const updates = {};
+                          (pageOptions || []).forEach((p) => {
+                            updates[p.value] = bulkRole;
+                          });
+                          setPendingRoleChanges((prev) => ({ ...prev, ...updates }));
+                          setRolesRenderTick((t) => t + 1);
+                        }}
+                      />
+                    </div>
                       <div className="max-h-[70vh] overflow-y-auto pr-2">
                         <DataTable
                           key={`page-roles-${rolesRenderTick}-${selectedGroup?.id ?? 'none'}`}

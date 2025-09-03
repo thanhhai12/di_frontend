@@ -25,6 +25,10 @@ function UserPersonaUserList() {
   const dispatch = useDispatch();
   const selectedGame = useSelector((state) => state.game.selectedGame);
   const prevGameIdRef = useRef();
+  const userProfile = useSelector((state) => state.user.userProfile);
+  const pagePermissions = userProfile?.permissions || {};
+  const upRole = pagePermissions["user_persona"]; // 'viewer' | 'curate' | 'editor' | 'admin'
+  const isViewerOnly = upRole === "viewer" && userProfile?.role !== "Administrator";
 
   const [itemList, setItemList] = useState([]);
   const [totalItems, setTotalItems] = useState(0);
@@ -79,6 +83,39 @@ function UserPersonaUserList() {
       );
     }
   }, []);
+
+  // Ensure a filter_id exists for user persona caching
+  useEffect(() => {
+    try {
+      let fid = localStorage.getItem(saveFilterKey.filterId);
+      if (!fid) {
+        fid = String(Date.now());
+        localStorage.setItem(saveFilterKey.filterId, fid);
+        const params = new URLSearchParams(window.location.search);
+        params.set(saveFilterKey.filterId, fid);
+        window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
+      }
+    } catch {}
+  }, []);
+
+  // If user has higher privilege, use their user id as shared filter_id seed
+  useEffect(() => {
+    try {
+      if (!userProfile) return;
+      if (!isViewerOnly) {
+        const seed = String(userProfile.id || "");
+        if (seed) {
+          const current = localStorage.getItem(saveFilterKey.filterId);
+          if (current !== seed) {
+            localStorage.setItem(saveFilterKey.filterId, seed);
+            const params = new URLSearchParams(window.location.search);
+            params.set(saveFilterKey.filterId, seed);
+            window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
+          }
+        }
+      }
+    } catch {}
+  }, [userProfile, isViewerOnly]);
   useEffect(() => {
     if (selectedGame?.id !== prevGameIdRef.current) {
       if (prevGameIdRef.current) {
@@ -141,11 +178,9 @@ function UserPersonaUserList() {
       try {
         const base_url = window.env.API_URL;
         const [body, filterId] = getFilterValues();
-        let url_builder = `${base_url}/api/user-persona/user-list?page=${page}&limit=${ticketPerPage}`;
-        if (filterId) url_builder += `&filterId=${filterId}`;
-        if (!isFirstRun.current) {
-          url_builder += `&refresh=true`;
-        }
+        let url_builder = `${base_url}${isViewerOnly ? "/api/user-persona/user-list-view" : "/api/user-persona/user-list"}?page=${page}&limit=${ticketPerPage}`;
+        if (filterId) url_builder += `&filter_id=${encodeURIComponent(filterId)}`;
+        if (!isViewerOnly && !isFirstRun.current) url_builder += `&refresh=true`;
         if (debouncedSearch) {
           url_builder += `&search=${encodeURIComponent(debouncedSearch)}`;
         }
@@ -156,12 +191,12 @@ function UserPersonaUserList() {
         }
         const token = localStorage.getItem("userToken");
         const response = await fetch(url_builder, {
-          method: "POST",
+          method: isViewerOnly ? "GET" : "POST",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Token ${token}`,
           },
-          body: JSON.stringify(body),
+          body: isViewerOnly ? undefined : JSON.stringify(body),
         });
         if (response.ok) {
           const data = await response.json();

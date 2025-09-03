@@ -15,6 +15,7 @@ import {
 import { IoStatsChart, IoAnalytics } from "react-icons/io5";
 import "./combined-metric-chart.css";
 import { useOverviewFetch } from "../../../hooks/overview";
+import { useSelector } from "react-redux";
 import { formatDate, getDefaultRangeLastNDaysExclToday } from "../../../utils/overview";
 import { useOverviewTheme } from "../../../hooks/overview";
 
@@ -75,7 +76,11 @@ const adFormatOptions = [
 const dateDiffOptions = Array.from({ length: 9 }, (_, i) => String(i + 1));
 
 function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
-  const { post } = useOverviewFetch();
+  const { post, get } = useOverviewFetch();
+  const userProfile = useSelector((state) => state.user.userProfile);
+  const pagePermissions = userProfile?.permissions || {};
+  const overviewRole = pagePermissions["overview"]; // 'viewer' | 'curate' | 'editor' | 'admin'
+  const isViewerOnly = overviewRole === "viewer" && userProfile?.role !== "Administrator";
   const savedValues = useMemo(() => {
     try {
       const values = JSON.parse(localStorage.getItem(localKey.filterValue));
@@ -167,14 +172,22 @@ function CombinedMetricChart({ refreshCount, filtersLoaded, localKey }) {
 
     const fetchChartData = async () => {
       try {
-        const apiEndpoint =
-          currentMetricCategory === "activity"
-            ? "/api/overview/activity-chart"
-            : "/api/overview/cohort-chart";
+        const isActivity = currentMetricCategory === "activity";
+        const base = isActivity ? "/api/overview/activity-chart" : "/api/overview/cohort-chart";
         const payload = getFilterValues();
-        const data = await post(apiEndpoint, payload);
-        if (!isMounted) return;
-        setChartData(data);
+        const filterId = (localStorage.getItem(localKey.filterId) || '').replaceAll('"','');
+        const params = new URLSearchParams();
+        if (filterId) params.set('filter_id', filterId);
+        const suffix = params.toString() ? `?${params.toString()}` : '';
+        if (isViewerOnly) {
+          const data = await get(`${base}/view${suffix}`);
+          if (!isMounted) return;
+          setChartData(data);
+        } else {
+          const data = await post(`${base}${suffix}`, payload);
+          if (!isMounted) return;
+          setChartData(data);
+        }
       } catch (error) {
         if (isMounted) {
           setError(error);

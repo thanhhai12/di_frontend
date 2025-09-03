@@ -32,6 +32,10 @@ function AbTestItemOverview() {
   const dispatch = useDispatch();
   const { id: experimentKey } = useParams(); // Get experiment key from URL
   const selectedApp = useSelector((state) => state.game.selectedGame);
+  const userProfile = useSelector((state) => state.user.userProfile);
+  const pagePermissions = (!Array.isArray(userProfile?.permissions) && userProfile?.permissions) || {};
+  const abRole = pagePermissions["ab_experiments"]; // 'viewer' | 'curate' | 'editor' | 'admin'
+  const isViewerOnly = abRole === "viewer" && userProfile?.role !== "Administrator";
 
   // New: store experiment metrics
   const [experimentMetrics, setExperimentMetrics] = useState([]); // [{id, label, ...}]
@@ -110,6 +114,38 @@ function AbTestItemOverview() {
   const [isPanelCollapsed, setIsPanelCollapsed] = useState(false);
   const [filterRefreshTrigger, setFilterRefreshTrigger] = useState(0);
   const [metricsUpdateTrigger, setMetricsUpdateTrigger] = useState(0);
+  // Ensure a filter_id exists for AB test overview view endpoints
+  useEffect(() => {
+    try {
+      let fid = localStorage.getItem(savedKey.filterId);
+      if (!fid) {
+        fid = String(Date.now());
+        localStorage.setItem(savedKey.filterId, fid);
+        const params = new URLSearchParams(window.location.search);
+        params.set(savedKey.filterId, fid);
+        window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
+      }
+    } catch {}
+  }, []);
+
+  // If user has higher privilege, use their user id as shared filter_id seed
+  useEffect(() => {
+    try {
+      if (!userProfile) return;
+      if (!isViewerOnly) {
+        const seed = String(userProfile.id || "");
+        if (seed) {
+          const current = localStorage.getItem(savedKey.filterId);
+          if (current !== seed) {
+            localStorage.setItem(savedKey.filterId, seed);
+            const params = new URLSearchParams(window.location.search);
+            params.set(savedKey.filterId, seed);
+            window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
+          }
+        }
+      }
+    } catch {}
+  }, [userProfile, isViewerOnly]);
 
   // Trigger chart data refresh when metrics are updated
   useEffect(() => {
@@ -336,20 +372,27 @@ function AbTestItemOverview() {
       try {
         setFetchingChartData(true);
         const base_url = window.env.API_URL;
-        let url_builder = `${base_url}/api/ab-test/overview-charts?`;
+        const filterId = (localStorage.getItem(savedKey.filterId) || '').replaceAll('"','');
+        // Viewer: GET cached view; Curator/Editor/Admin: POST and alias by filter_id
+        let url_builder = isViewerOnly
+          ? `${base_url}/api/ab-test/overview-charts/view`
+          : `${base_url}/api/ab-test/overview-charts`;
+        const qp = new URLSearchParams();
+        if (filterId) qp.set('filter_id', filterId);
+        const url_with_query = qp.toString() ? `${url_builder}?${qp.toString()}` : url_builder;
         // Remove filterId from API call since it's not needed for backend caching
         // The actual filter values are in the request body, not in URL parameters
 
         const payload = getExperimentResultFilterValues();
 
         const token = localStorage.getItem("userToken");
-        const response = await fetch(url_builder, {
-          method: "POST",
+        const response = await fetch(url_with_query, {
+          method: isViewerOnly ? "GET" : "POST",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Token ${token}`,
           },
-          body: JSON.stringify(payload),
+          body: isViewerOnly ? undefined : JSON.stringify(payload),
         });
         const data = await response.json();
 
@@ -420,7 +463,11 @@ function AbTestItemOverview() {
             experimentId,
             funnelFilterValues,
             funnel.id,
-            false
+            false,
+            {
+              isViewer: isViewerOnly,
+              filterId: (localStorage.getItem(savedKey.filterId) || '').replaceAll('"',''),
+            }
           );
           return { funnelId: funnel.id, data: chartData };
         } catch (err) {
