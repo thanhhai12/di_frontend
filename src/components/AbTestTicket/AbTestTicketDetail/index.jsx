@@ -38,10 +38,12 @@ function AbTestTicketDetail() {
     const base_url = window.env.API_URL;
     let url_builder = `${base_url}/api/ab-test/custom-report-ticket`
     url_builder += `/${id}`
+    const token = localStorage.getItem('userToken');
     const response = await fetch(url_builder, {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
+        'Authorization': `Token ${token}`,
       },
     });
     if (response.ok) {
@@ -61,7 +63,8 @@ function AbTestTicketDetail() {
       const base_url = window.env.API_URL;
       let url_builder = `${base_url}/api/ab-test/custom-report-ticket`
       url_builder += `/${id}`
-      const response = await fetch(url_builder);
+      const token = localStorage.getItem('userToken');
+      const response = await fetch(url_builder, { headers: { 'Authorization': `Token ${token}` } });
       if (!response.ok) {
         const errorData = await response.json();
         setError(errorData);

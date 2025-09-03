@@ -1779,6 +1779,15 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
       createTicket(data.ticket);
     }
   };
+  
+  // Permission gating
+  const userProfile = useSelector(state => state.user.userProfile);
+  const isAdmin = userProfile?.role === 'Administrator';
+  const pageRole = (userProfile?.permissions || {})['ab_custom'];
+  const canFilter = isAdmin || ['curate', 'editor', 'admin'].includes(pageRole);
+  const canCreate = isAdmin || ['editor', 'admin'].includes(pageRole);
+  const isCreating = !currentTicket;
+  const canSave = isCreating ? canCreate : canFilter;
 
   useEffect(() => {
     if (filterValues.variant.length == 0) {
@@ -2082,7 +2091,7 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
             />
             <Button
               onClick={onSave}
-              disabled={creatingTicket}
+              disabled={creatingTicket || !canSave}
               label={
                 fetchingFilters
                   ? "Loading..."
@@ -2095,6 +2104,11 @@ function AbTestNewTicket({ currentTicket, onClose, filters, fetchingFilters }) {
               className="bg-black text-white font-semibold px-6 py-2 rounded-lg shadow hover:bg-gray-800 transition"
             />
           </div>
+          {!canSave && (
+            <div className="mt-2 text-xs text-gray-500">
+              You don't have permission to {isCreating ? 'create' : 'modify'} this ticket.
+            </div>
+          )}
         </div>
         {/* Error Message */}
         {error && (

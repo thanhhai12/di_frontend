@@ -35,6 +35,13 @@ function AbTestTicket() {
   const [creating, setCreating] = useState(false);
   const editing = formData?.id;
   
+  // Permissions
+  const userProfile = useSelector(state => state.user.userProfile);
+  const isAdmin = userProfile?.role === 'Administrator';
+  const pageRole = (userProfile?.permissions || {})['ab_custom'];
+  const canFilter = isAdmin || ['curate', 'editor', 'admin'].includes(pageRole);
+  const canCreateDelete = isAdmin || ['editor', 'admin'].includes(pageRole);
+  
   const [searchTerm, setSearchTerm] = useState('');
   const filters = useSelector(state => state.filter.filters) || {};
   const fetchingFilters = !filters;
@@ -108,6 +115,7 @@ function AbTestTicket() {
 
   // Actions
   const handleDelete = async rowData => {
+    if (!canCreateDelete) return;
     if (!window.confirm(`Delete ticket ${rowData.id}?`)) return;
     try {
       const base_url = window.env.API_URL;
@@ -133,6 +141,7 @@ function AbTestTicket() {
   };
 
   const handleBulkDelete = async () => {
+    if (!canCreateDelete) return;
     if (!selectedRows || selectedRows.length === 0) return;
     if (!window.confirm(`Are you sure you want to delete ${selectedRows.length} selected ticket(s)?`)) return;
     try {
@@ -160,6 +169,7 @@ function AbTestTicket() {
   };
 
   const handleDuplicate = async rowData => {
+    if (!canCreateDelete) return;
     if (!window.confirm(`Duplicate ticket ${rowData.name}?`)) return;
     try {
       const base_url = window.env.API_URL;
@@ -311,8 +321,10 @@ function AbTestTicket() {
         tooltipOptions={{ position: 'top' }}
         onClick={(e) => { 
           e.stopPropagation(); 
+          if (!canCreateDelete) return;
           setFormData({ name: rowData.name, experiment: rowData.experiment, id: rowData.id }); 
         }}
+        disabled={!canCreateDelete}
       />
       <Button
         icon="pi pi-copy"
@@ -320,6 +332,7 @@ function AbTestTicket() {
         tooltip="Duplicate"
         tooltipOptions={{ position: 'top' }}
         onClick={(e) => { e.stopPropagation(); handleDuplicate(rowData); }}
+        disabled={!canCreateDelete}
       />
       <Button
         icon="pi pi-trash"
@@ -327,9 +340,10 @@ function AbTestTicket() {
         tooltip="Delete"
         tooltipOptions={{ position: 'top' }}
         onClick={(e) => { e.stopPropagation(); handleDelete(rowData); }}
+        disabled={!canCreateDelete}
       />
     </div>
-  ), []);
+  ), [canCreateDelete]);
 
   const rowClassName = useCallback(rowData => (String(rowData?.id) === id ? 'bg-blue-50' : ''), [id]);
 
@@ -442,7 +456,7 @@ function AbTestTicket() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2">
         <div className="text-2xl font-bold text-gray-800">A/B Testing Advanced Analysis</div>
         <div className="flex gap-2 items-center">
-          {selectedRows && selectedRows.length > 0 && (
+          {selectedRows && selectedRows.length > 0 && canCreateDelete && (
             <Button
               icon="pi pi-trash"
               label={`Delete (${selectedRows.length})`}
@@ -450,6 +464,7 @@ function AbTestTicket() {
               onClick={handleBulkDelete}
             />
           )}
+          {canCreateDelete && (
           <Button
             icon="pi pi-plus"
             label="Add ticket"
@@ -457,6 +472,7 @@ function AbTestTicket() {
             className="p-button-primary p-button-sm"
             onClick={() => setFormData({ name: "", experiment: "" })}
           />
+          )}
         </div>
       </div>
 
