@@ -229,7 +229,10 @@ function AbTestChart({ ticketInfo, refreshCount }) {
       let url = `${base_url}/api/ab-test/custom-report/metrics-variant-comparision_v2?id=${ticketInfo.id}`;
       if (refreshCount !== 0) url += '&refresh=true';
       try {
-        const response = await fetch(url);
+        const token = localStorage.getItem('userToken');
+        const response = await fetch(url, {
+          headers: token ? { 'Authorization': `Token ${token}` } : {},
+        });
         const data = await response.json();
         if (!ignore) {
           if (response.ok) setChartData(data.charts);

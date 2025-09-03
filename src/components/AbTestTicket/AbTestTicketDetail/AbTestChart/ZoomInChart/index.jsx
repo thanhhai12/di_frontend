@@ -459,7 +459,10 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
         url_builder += `&metric_type=${metricType}`;
         url_builder += `&metric_id=${metricId}`;
 
-        const response = await fetch(url_builder);
+        const token = localStorage.getItem('userToken');
+        const response = await fetch(url_builder, {
+          headers: token ? { 'Authorization': `Token ${token}` } : {},
+        });
         const data = await response.json();
         if (!response.ok) {
           setError(data);
@@ -522,7 +525,10 @@ function ZoomInChart({ ticketInfo, rawChartData, metricType, metricId }) {
     console.log("Distribution API URL:", url_builder);
 
     try {
-      const response = await fetch(url_builder);
+      const token = localStorage.getItem('userToken');
+      const response = await fetch(url_builder, {
+        headers: token ? { 'Authorization': `Token ${token}` } : {},
+      });
       const data = await response.json();
       if (response.ok) {
         setDistributionChartDataRaw(data.data);
